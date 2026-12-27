@@ -1114,6 +1114,229 @@ void freefors(void)
 
 /* ========================================================== For / Next */
 
+/* The loop of a program compiled without runtime error checking (#1440, no
+   asm counterpart; docs/blitz2/for-loops.md): a constant end value and step
+   are part of the instructions, a simple counter is addressed at a5 or a4;
+   only the rest is on the stack (fornode.flags), pushed in the order
+   address, end value, step.  The comparison finds what forload has loaded,
+   at the For and behind the addition: the counter's address in a2
+   (FORF_ADDR), a Float counter in d0 and the FFP base in a6.  The
+   comparisons are those of the original: no form may use the overflow of
+   the addition, since a counter that passes its limit wraps and goes on. */
+
+/* bytes of an end value or a step on the stack */
+static UWORD forvalsize(const struct fornode *f)
+{
+    return f->vartype < T_LONG ? 2 : 4;
+}
+
+/* bytes the loop f has on the stack */
+UWORD forsize(const struct fornode *f)
+{
+    UWORD n = 0;
+
+    if (f->flags & FORF_ADDR)
+        n += 4;
+    if (f->flags & FORF_END)
+        n += forvalsize(f);
+    if (f->flags & FORF_STEP)
+        n += forvalsize(f);
+    return n;
+}
+
+/* op d(a7), or op (a7) for d 0; op with (a7) as its source */
+static void forsp(UWORD op, UWORD d)
+{
+    if (!d) {
+        pokewd(op);
+        return;
+    }
+    pokewd(op + 0x18);          /* (a7) 010 111 -> d(a7) 101 111 */
+    pokewd(d);
+}
+
+/* op with the counter as its operand: d(a5), d(a4) or (a2); imm: the
+   immediate operand in front of its displacement, immsize 0, 2 or 4 bytes */
+static void forcounter(const struct fornode *f, UWORD op, ULONG imm, UWORD immsize)
+{
+    pokewd(op | (f->flags & FORF_ADDR ? 0x12 : f->flags & FORF_LOCAL ? 0x2c : 0x2d));
+    if (immsize == 4)
+        pokel(imm);
+    else if (immsize)
+        pokewd((UWORD)imm);
+    if (!(f->flags & FORF_ADDR))
+        pokewd(f->offset);
+}
+
+/* the size field (bits 6-7) of the counter's type */
+static UWORD forsz(const struct fornode *f)
+{
+    return f->vartype == T_BYTE ? 0 : f->vartype == T_WORD ? 0x40 : 0x80;
+}
+
+/* the constant v as the counter's type holds it */
+static LONG forsized(const struct fornode *f, ULONG v)
+{
+    return f->vartype == T_BYTE ? (BYTE)v : f->vartype == T_WORD ? (WORD)v : (LONG)v;
+}
+
+/* the counter into Dn, in its size */
+static void forgetcounter(const struct fornode *f, UWORD n)
+{
+    UWORD op = f->vartype == T_BYTE ? 0x1000 : f->vartype == T_WORD ? 0x3000 : 0x2000;
+
+    forcounter(f, op | (n << 9), 0, 0);
+}
+
+/* the constant v into Dn: moveq or move.l */
+static void forconst(UWORD n, ULONG v)
+{
+    if ((LONG)v >= -128 && (LONG)v <= 127)
+        pokewd(0x7000 | (n << 9) | (UBYTE)v);
+    else {
+        pokewd(0x203c | (n << 9));
+        pokel(v);
+    }
+}
+
+/* the end value into Dn, for a Byte its low byte */
+static void forgetend(const struct fornode *f, UWORD n)
+{
+    if (f->flags & FORF_END)
+        forsp((f->vartype < T_LONG ? 0x3017 : 0x2017) | (n << 9), f->flags & FORF_STEP ? forvalsize(f) : 0);
+    else
+        forconst(n, (ULONG)(f->vartype == T_FLOAT ? (LONG)f->end : forsized(f, f->end)));
+}
+
+/* what the comparison and the addition need, at the For and at Next */
+static void forload(const struct fornode *f)
+{
+    if (f->flags & FORF_ADDR)
+        forsp(0x2457, forsize(f) - 4);          /* move.l d(a7),a2 */
+    if (f->vartype == T_FLOAT) {
+        forgetcounter(f, 0);
+        tokejsr(getffpbase);
+    }
+}
+
+/* the step added to the counter in memory, behind forload */
+static void foradd(const struct fornode *f)
+{
+    UWORD size = forsz(f);
+    LONG v;
+
+    if (f->vartype == T_FLOAT) {
+        if (f->flags & FORF_STEP)
+            forsp(0x2217, 0);                   /* move.l (a7),d1 */
+        else
+            forconst(1, f->step);
+        pokel(0x4eaeffbeUL);                    /* jsr -66(a6): SPAdd */
+        if (f->flags & FORF_ADDR)
+            pokewd(0x2480);                     /* move.l d0,(a2) */
+        else {
+            pokewd(f->flags & FORF_LOCAL ? 0x2940 : 0x2b40);    /* move.l d0,d(a5) */
+            pokewd(f->offset);
+        }
+        return;
+    }
+    if (f->flags & FORF_STEP) {
+        forsp(f->vartype < T_LONG ? 0x3017 : 0x2017, 0);        /* move (a7),d0 */
+        forcounter(f, 0xd100 | size, 0, 0);     /* add d0,counter */
+        return;
+    }
+    v = forsized(f, f->step);
+    if (size == 0x80 && !(v & 0xffff)) {
+        /* a whole Quick: the high word alone changes */
+        v >>= 16;
+        size = 0x40;
+    }
+    if (!v)
+        return;
+    if (v >= 1 && v <= 8)
+        forcounter(f, 0x5000 | size | (UWORD)((v & 7) << 9), 0, 0);     /* addq */
+    else if (v >= -8 && v < 0)
+        forcounter(f, 0x5100 | size | (UWORD)((-v & 7) << 9), 0, 0);    /* subq */
+    else if (size == 0x80 && v >= -128 && v <= 127) {
+        forconst(0, (ULONG)v);
+        forcounter(f, 0xd180, 0, 0);            /* add.l d0,counter */
+    } else                                      /* addi; of a Byte the low byte of a word */
+        forcounter(f, 0x0600 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
+}
+
+/* the comparison, behind forload: returns the branch (bgt.w or blt.w) that
+   leaves the loop.  A constant step fixes the direction, else its sign is
+   tested: of a Byte or Word the sign of the word */
+static UWORD forcompare(const struct fornode *f)
+{
+    UWORD size = forsz(f);
+    BOOL down;
+    LONG v;
+
+    if (f->vartype == T_FLOAT) {
+        forgetend(f, 1);
+        if (f->flags & FORF_STEP) {
+            pokel(0x4a2f0003UL);                /* tst.b 3(a7): the FFP sign */
+            pokewd(0x6a02);                     /* bpl.s .up */
+        }
+        if ((f->flags & FORF_STEP) || (f->step & 0x80))
+            pokewd(0xc141);                     /* exg d0,d1 */
+        pokel(0x4eaeffd6UL);                    /* .up: jsr -42(a6): SPCmp */
+        return 0x6e00;
+    }
+    if (f->flags & FORF_STEP) {
+        forgetcounter(f, 0);
+        forgetend(f, 1);
+        pokewd(0x4a57);                         /* tst.w (a7) */
+        pokewd(0x6a02);                         /* bpl.s .up */
+        pokewd(0xc141);                         /* exg d0,d1 */
+        pokewd(0xb001 | size);                  /* .up: cmp d1,d0 */
+        return 0x6e00;
+    }
+    down = (LONG)f->step < 0;
+    v = forsized(f, f->end);
+    if ((f->flags & FORF_END) || (size == 0x80 && v && v >= -128 && v <= 127)) {
+        forgetend(f, 0);
+        forcounter(f, 0xb000 | size, 0, 0);     /* cmp counter,d0: end - counter */
+        return down ? 0x6e00 : 0x6d00;
+    }
+    if (!v)
+        forcounter(f, 0x4a00 | size, 0, 0);     /* tst counter */
+    else                                        /* cmpi #end,counter */
+        forcounter(f, 0x0c00 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
+    return down ? 0x6d00 : 0x6e00;
+}
+
+/* the value (the end or the step) of the For f evaluated: a constant into
+   *k, its code taken back (evalctype, so the same in a pass without room
+   for the code), else pushed and flag set.  A constant that does not fit
+   the counter's type is computed at run time by the conversion, so it is
+   pushed, but a whole number for a Byte, Word or Long counter: its low
+   bits, unless overflow checking wants its conversion.  With runtime
+   error checking everything is pushed.  Returns the next character. */
+static UWORD forvalue(struct fornode *f, ULONG *k, UBYTE flag)
+{
+    ULONG s_pc = pc, s_bigpc = bigpc, v;
+    WORD s_nomemleft = nomemleft;
+    UWORD t = f->vartype, c, ct;
+
+    c = eval(&t);
+    t = f->vartype;
+    ct = evalctype;
+    if (ct && !chklayout && (ct == t || (ct <= T_LONG && t <= T_LONG))) {
+        v = evalcvalue;
+        if (ct < T_LONG || t < T_LONG)
+            v = (ULONG)(LONG)(WORD)v;
+        *k = v;
+        pc = s_pc;
+        bigpc = s_bigpc;
+        nomemleft = s_nomemleft;
+        return c;
+    }
+    pokewd(t < T_LONG ? pushd0wd[0] : pushd0l[0]);
+    f->flags |= flag;
+    return c;
+}
+
 /* blitz2.s:14130 donext */
 void donext(UWORD c)
 {
@@ -1133,7 +1356,7 @@ void donext(UWORD c)
 
         c = getvname(c, &len);
         f = firstfor;
-        if ((UWORD)(f->len - 18) != len)
+        if ((UWORD)(f->len - (NAMEOFF_FOR + 1)) != len)
             noforerr();
         if (memcmp(namebuff, f->name, len))
             noforerr();
@@ -1155,6 +1378,11 @@ static void donext2(struct fornode *f)
     ULONG exitdist, backdist;
 
     popnext(f);             /* error checking for next. */
+    if (!chklayout) {
+        forload(f);
+        foradd(f);
+        goto back;
+    }
     vtype = f->vartype;
     if (vtype == 1) {
         code = nextb; codeend = nextbf;
@@ -1165,6 +1393,7 @@ static void donext2(struct fornode *f)
         code = nextf; codeend = nextff;
     }
     pokecode(code, codeend);
+back:
     pokel(tl(thebra));
     firstfor = f->next;
     /* pass2, o.k. to put in my BRA's! */
@@ -1173,7 +1402,8 @@ static void donext2(struct fornode *f)
         bigforerr();
     if (!nomemleft)
         W_(f->brapc - 2) = exitdist;
-    backdist = pc - f->toppc - 6;
+    /* to the comparison; with runtime error checking behind its load of a2 */
+    backdist = pc - f->toppc - (chklayout ? 6 : 2);
     if (backdist >= 32768)
         bigforerr();
     if (!nomemleft)
@@ -1188,7 +1418,7 @@ void dofor(UWORD c)
 {
     struct node *last;
     struct fornode *f;
-    UWORD vartype, t, op, namelen;  /* namelen: asm global fortemp (14226) */
+    UWORD vartype, namelen; /* namelen: asm global fortemp (14226) */
     WORD offset;
     UWORD *code, *codeend;
 
@@ -1213,30 +1443,45 @@ void dofor(UWORD c)
         syntaxerr();
     if ((UBYTE)vartype >= 6)
         badforerr();
-    if (!(vartype & 0x8000)) {
+    if (varmode)
+        f->flags |= FORF_LOCAL;
+    f->offset = offset;
+    if (chklayout && !(vartype & 0x8000)) {
         pokewda5s(leaamp[0]);
         pokewd(offset);
+        vartype |= 0x8000;
     }
-    pokewd(pushindex[0]);   /* index lea on stack */
+    if (vartype & 0x8000) {
+        pokewd(pushindex[0]);   /* index lea on stack */
+        f->flags |= FORF_ADDR;
+    }
     vartype &= 255;
     f->vartype = vartype;
-    t = vartype;
-    c = eval(&t);           /* get fin */
-    op = vartype >= 3 ? pushd0l[0] : pushd0wd[0];
-    pokewd(op);             /* push fin on stack */
-    if (c == TOK_STEP) {
-        t = vartype;
-        eval(&t);           /* get step */
-    } else if (vartype < 4)
-        pokewd(0x7001);     /* moveq #1,d0 */
-    else if (vartype == 4) {
-        pokewd(0x7001);
-        pokewd(swapd0[0]);
-    } else {
-        pokewd(0x203c);
-        pokel(0x80000041);  /* ffp '1' */
+    c = forvalue(f, &f->end, FORF_END);         /* get fin */
+    if (c == TOK_STEP)
+        forvalue(f, &f->step, FORF_STEP);       /* get step */
+    else if (!chklayout)
+        f->step = vartype < T_QUICK ? 1 : vartype == T_QUICK ? 0x10000 : 0x80000041;
+    else {
+        if (vartype < 4)
+            pokewd(0x7001);     /* moveq #1,d0 */
+        else if (vartype == 4) {
+            pokewd(0x7001);
+            pokewd(swapd0[0]);
+        } else {
+            pokewd(0x203c);
+            pokel(0x80000041);  /* ffp '1' */
+        }
+        pokewd(vartype >= 3 ? pushd0l[0] : pushd0wd[0]);    /* push step on stack */
     }
-    pokewd(op);             /* push step on stack */
+    if (!chklayout) {
+        forload(f);
+        f->toppc = pc;
+        pokel(((ULONG)forcompare(f) << 16) | 0xfffe);
+        f->brapc = pc;
+        reget();
+        return;
+    }
     f->toppc = pc;
     if (vartype == 1) {
         code = forcompb; codeend = forcompbf;

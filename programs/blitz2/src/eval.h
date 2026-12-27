@@ -273,6 +273,13 @@ extern WORD unknown;
 extern BOOL constknown;
 extern ULONG constvalue;
 
+/* no asm counterpart (#1440): the evaluation just built (eval) is a
+   constant: evalctype the type its code leaves in D(regat) before the
+   conversion to the type asked for (0: no constant), evalcvalue the value
+   (a Byte or a Word: the low word) */
+extern UWORD evalctype;
+extern ULONG evalcvalue;
+
 /* ================================================ operator code generators
    blitz2.s:14704 operators - 0-terminated table (moved here from chunk 10's
    range).  Entries named in the asm: */

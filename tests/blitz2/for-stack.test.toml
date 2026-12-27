@@ -1,0 +1,58 @@
+# for-stack.test.bas: an extension of the port (#1440), without runtime error
+# checking.  The original keeps the counter's address, the end value and the
+# step of every loop on the stack: 12 bytes, 8 for a Byte or Word counter.
+extension = 1440
+runtime-errors = "off"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+"check.constant.long" = "== fail"
+"check.constant.long.actual" = "== 12"
+"check.constant.down" = "== fail"
+"check.constant.down.actual" = "== 12"
+"check.constant.byte" = "== fail"
+"check.constant.byte.actual" = "== 8"
+"check.constant.word" = "== fail"
+"check.constant.word.actual" = "== 8"
+"check.constant.quick" = "== fail"
+"check.constant.quick.actual" = "== 12"
+"check.constant.float" = "== fail"
+"check.constant.float.actual" = "== 12"
+"check.constant.expression" = "== fail"
+"check.constant.expression.actual" = "== 12"
+"check.constant.wrapped" = "== fail"
+"check.constant.wrapped.actual" = "== 8"
+"check.variable_end.long" = "== fail"
+"check.variable_end.long.actual" = "== 12"
+"check.variable_end.word" = "== fail"
+"check.variable_end.word.actual" = "== 8"
+"check.variable_end.byte" = "== fail"
+"check.variable_end.byte.actual" = "== 8"
+"check.variable_end.quick" = "== fail"
+"check.variable_end.quick.actual" = "== 12"
+"check.variable_end.float" = "== fail"
+"check.variable_end.float.actual" = "== 12"
+"check.variable_step.long" = "== fail"
+"check.variable_step.long.actual" = "== 12"
+"check.variable_step.long_both" = "== fail"
+"check.variable_step.long_both.actual" = "== 12"
+"check.variable_step.word_both" = "== fail"
+"check.variable_step.word_both.actual" = "== 8"
+"check.variable_step.float_both" = "== fail"
+"check.variable_step.float_both.actual" = "== 12"
+"check.computed_counter.constant" = "== fail"
+"check.computed_counter.constant.actual" = "== 12"
+"check.computed_counter.end" = "== fail"
+"check.computed_counter.end.actual" = "== 12"
+
+[deviations."compiler=orig210,case=locals"]
+"check.stack_locals.local_constant" = "== fail"
+"check.stack_locals.local_constant.actual" = "== 12"
+"check.stack_locals.local_end" = "== fail"
+"check.stack_locals.local_end.actual" = "== 12"
+"check.stack_locals.local_both" = "== fail"
+"check.stack_locals.local_both.actual" = "== 8"

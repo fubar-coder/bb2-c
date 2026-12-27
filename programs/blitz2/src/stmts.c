@@ -242,9 +242,12 @@ void popnext(struct fornode *f)
     }
 }
 
-/* blitz2.s:3430 popnext3 - fix stack of a For */
+/* blitz2.s:3430 popnext3 - fix stack of a For.  DIFF (#1440): without
+   runtime error checking what the loop has on the stack (forsize) */
 void popnext3(struct fornode *f)
 {
+    UWORD n;
+
     if (chklayout) {            /* DIFF (#1438): the "fO" is always there */
         if (f->vartype < 3)
             pokel(L_(nextfixw2));
@@ -252,10 +255,11 @@ void popnext3(struct fornode *f)
             pokel(L_(nextfixl2));
         return;
     }
-    if (f->vartype < 3)
-        pokewd(*nextfixw);
-    else
-        pokel(L_(nextfixl));
+    n = forsize(f);
+    if (n > 8)
+        pokel(0x4fef0000UL | n);        /* lea n(a7),a7 */
+    else if (n)
+        pokewd(0x504f | (UWORD)((n & 7) << 9));     /* addq.w #n,a7 */
 }
 
 /* blitz2.s:3424 popnext2 - Pop For */

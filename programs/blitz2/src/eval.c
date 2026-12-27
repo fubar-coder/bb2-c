@@ -8202,23 +8202,38 @@ static BOOL p5constwhole(const struct p5node *root, UWORD t, ULONG v)
     return e > 0 && !(m & ((1UL << (24 - e)) - 1));
 }
 
-static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
+/* the value the code of root leaves in D(regat), where root is one
+   constant: written by the pass (p5constset) or a lone constant's leaf
+   (constemit); returns its type, 0 for no constant */
+static UWORD p5constcode(const struct p5node *root, ULONG *v)
 {
     const struct exprnode *x = root->x;
+
+    if (root->cset && root->df == ETF_TYPE) {
+        *v = root->enc;
+        return root->dt;
+    }
+    if (root->t.kind == ETN_CONST && !root->cset && !(x->lflags & ELF_SIGNEXT)) {
+        *v = (x->lflags & ELF_FFP) ? x->aux : x->value;
+        return p5leaft(root);
+    }
+    return 0;
+}
+
+UWORD evalctype;
+ULONG evalcvalue;
+
+static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
+{
     UWORD t = 0;
     ULONG v = 0;
     int64_t w;
     BOOL lit = p5pointlit(&root->t, &w);
 
     constknown = FALSE;
-    if (ok && root->cset && root->df == ETF_TYPE) {
-        t = root->dt;
-        v = root->enc;
-    } else if (ok && root->t.kind == ETN_CONST && !root->cset && !(x->lflags & ELF_SIGNEXT)) {
-        /* a lone constant: constemit's value */
-        t = p5leaft(root);
-        v = (x->lflags & ELF_FFP) ? x->aux : x->value;
-    } else if (classed && !root->cset && root->t.kind != ETN_CONST && p5const(&root->t)) {
+    if (ok && (t = p5constcode(root, &v)) != 0)
+        ;
+    else if (classed && !root->cset && root->t.kind != ETN_CONST && p5const(&root->t)) {
         /* a tree the pass refuses that the classes type (an operand of the
            assembler): its value in its class (p5encode), as
            the pass would write it */
@@ -9367,6 +9382,7 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
     ULONG kv = 0;
 
     constknown = FALSE;             /* p5constresult */
+    evalctype = 0;
     if (!p5nm)
         return FALSE;
     p5nm--;
@@ -9605,6 +9621,8 @@ static BOOL p5end(UWORD asked, WORD unk, UWORD *type, struct exprnode *e, WORD p
         /* the value of the constant */
         p5constresult(root, !pair && root->df == ETF_TYPE && S == root->dt, FALSE);
     }
+    if (!pair && root->df == ETF_TYPE && S == root->dt)
+        evalctype = p5constcode(root, &evalcvalue);     /* #1440: For */
     *type = S;
     return TRUE;
 }

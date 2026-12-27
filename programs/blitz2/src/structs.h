@@ -243,19 +243,29 @@ struct selnode {
 };
 SIZE(selnode, 14);
 
-/* For (firstfor, d7=17) */
-#define NAMEOFF_FOR 17
+/* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
+   are (flags) and the values that are part of its instructions */
+#define NAMEOFF_FOR 27
 struct fornode {
     struct fornode *next;   /* 0 */
     ULONG toppc;            /* 4  pc of the compare code (loop top) */
-    ULONG brapc;            /* 8  pc after bgt.w */
+    ULONG brapc;            /* 8  pc after the branch out of the loop */
     UWORD vartype;          /* 12 */
-    UWORD unk14;            /* 14 ? */
-    UBYTE len;              /* 16 node size */
-    char name[];            /* 17 */
+    UBYTE flags;            /* 14 FORF_... */
+    UBYTE pad15;            /* 15 */
+    ULONG end;              /* 16 the end value (not FORF_END) */
+    ULONG step;             /* 20 the step (not FORF_STEP) */
+    WORD offset;            /* 24 the counter's offset (not FORF_ADDR) */
+    UBYTE len;              /* 26 node size */
+    char name[];            /* 27 */
 };
 OFFS(fornode, toppc, 4); OFFS(fornode, brapc, 8); OFFS(fornode, vartype, 12);
-OFFS(fornode, len, 16); OFFS(fornode, name, 17);
+OFFS(fornode, len, 26); OFFS(fornode, name, 27);
+/* fornode.flags: on the stack while the loop runs, in the order pushed */
+#define FORF_ADDR   1       /* the counter's address, a long */
+#define FORF_END    2       /* the end value: a word (Byte, Word) or a long */
+#define FORF_STEP   4       /* the step, the same */
+#define FORF_LOCAL  8       /* the counter is addressed at a4, not a5 */
 
 /* ---------------------------------------------------- object code relocs */
 

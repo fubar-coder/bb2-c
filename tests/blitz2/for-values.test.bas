@@ -43,6 +43,15 @@ Macro forforms                         ; the counter
   If t<>-19 OR `1<>4:bad+8192:EndIf
 End Macro
 
+; counter, start, end, step: the loop with constants and the same one with
+; variables make the same passes and leave the same counter
+Macro sameloop
+  n=0:For `1=`2 To `3 Step `4:n+1:Next:fa.f=`1
+  fe.f=`3:fs.f=`4
+  m=0:For `1=`2 To fe Step fs:m+1:Next:fb.f=`1
+  np+1:If n<>m OR n=0 OR fa<>fb:If bad=0:bad=np:EndIf:EndIf
+End Macro
+
 Statement local_forms{}                ; the counters in the frame
   Shared rb,rw,rl,rq,rf
   !forforms{lb.b}
@@ -218,6 +227,109 @@ End NEWTYPE
   Next
 .wr_4
   !CheckEq{t,32766,"word_down"}
+!EndTestCase
+
+!TestCase{limits_long}                 ; the same for a Long, compared exactly
+  n=0
+  For i=2147483645 To 2147483647
+    n+1:t=i
+    If n=5 Then Pop For:Goto ll_1
+  Next
+.ll_1
+  !CheckEq{t,-2147483647,"up"}
+  e=2147483647:n=0
+  For i=2147483645 To e
+    n+1:t=i
+    If n=5 Then Pop For:Goto ll_2
+  Next
+.ll_2
+  !CheckEq{t,-2147483647,"up_variable"}
+  n=0
+  For i=-2147483646 To $80000000 Step -1
+    n+1:t=i
+    If n=5 Then Pop For:Goto ll_3
+  Next
+.ll_3
+  !CheckEq{t,2147483646,"down"}
+  s=-1:n=0
+  For i=-2147483646 To $80000000 Step s
+    n+1:t=i
+    If n=5 Then Pop For:Goto ll_4
+  Next
+.ll_4
+  !CheckEq{t,2147483646,"down_variable"}
+  n=0
+  For i=2147483647 To -2147483647 Step -2147483647
+    n+1:t=i
+    If n=4 Then Pop For:Goto ll_5
+  Next
+.ll_5
+  !CheckEq{t,2,"far_step"}
+  n=0
+  For i=2147483647 To 0:n+1:Next
+  For i=2147483647 To -5:n+1:Next
+  For i=2147483647 To -2147483647:n+1:Next
+  For i=$80000000 To 0 Step -1:n+1:Next
+  For i=$80000000 To 5 Step -1:n+1:Next
+  For i=$80000000 To 2147483647 Step -1:n+1:Next
+  !CheckEq{n,0,"far_apart"}
+!EndTestCase
+
+!TestCase{constants}                   ; constants of every size
+  bad=0:np=0
+  !sameloop{lc.l,-3,0,1}
+  !sameloop{lc,3,0,-1}
+  !sameloop{lc,-10,-1,8}
+  !sameloop{lc,1,127,9}
+  !sameloop{lc,1,128,-8+16}
+  !sameloop{lc,200,-128,-9}
+  !sameloop{lc,200,-129,-8}
+  !sameloop{lc,1,1000,127}
+  !sameloop{lc,1,1000,128}
+  !sameloop{lc,1,-1000,-128}
+  !sameloop{lc,1,-1000,-129}
+  !sameloop{lc,1,1000000,65536}
+  !sameloop{lc,1,-1000000,-65536*3}
+  !sameloop{lc,1,1000000,100000}
+  !CheckEq{bad,0,"long"}
+  bad=0:np=0
+  !sameloop{wc.w,-3,0,1}
+  !sameloop{wc,3,0,-1}
+  !sameloop{wc,1,127,9}
+  !sameloop{wc,1,1000,8}
+  !sameloop{wc,1,-1000,-8}
+  !sameloop{wc,1,-1000,-9}
+  !sameloop{wc,-32000,32000,1000}
+  !sameloop{wc,32000,-32000,-1000}
+  !CheckEq{bad,0,"word"}
+  bad=0:np=0
+  !sameloop{bc.b,-3,0,1}
+  !sameloop{bc,3,0,-1}
+  !sameloop{bc,-100,100,8}
+  !sameloop{bc,-100,100,9}
+  !sameloop{bc,100,-100,-8}
+  !sameloop{bc,100,-100,-9}
+  !CheckEq{bad,0,"byte"}
+  bad=0:np=0
+  !sameloop{qc.q,-3,0,1}
+  !sameloop{qc,3,0,-1}
+  !sameloop{qc,1,100.5,8}
+  !sameloop{qc,1,100.5,9}
+  !sameloop{qc,1,-100.5,-8}
+  !sameloop{qc,1,-100.5,-300}
+  !sameloop{qc,0,3,0.125}
+  !sameloop{qc,3,-3,-1.75}
+  !sameloop{qc,-32000,32000,1000}
+  !CheckEq{bad,0,"quick"}
+  bad=0:np=0
+  !sameloop{fc.f,-3,0,1}
+  !sameloop{fc,3,0,-1}
+  !sameloop{fc,1,1000000,100000}
+  !sameloop{fc,1,-1.5,-0.25}
+  !sameloop{fc,0,3,0.125}
+  !CheckEq{bad,0,"float"}
+  n=0:For i=2 To 3*4 Step 7-4:n+1:Next       ; computed by the compiler
+  !CheckEq{n,4,"expression"}
 !EndTestCase
 
 !TestCase{changed_in_body}

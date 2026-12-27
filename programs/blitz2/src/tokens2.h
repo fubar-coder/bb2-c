@@ -98,6 +98,9 @@ void freefwdfields(void);
 
 void dofor(UWORD c);        /* 14228 For var=a To b [Step c] */
 void donext(UWORD c);       /* 14130 Next [var[,var...]] */
+/* no asm counterpart (#1440): bytes the loop f has on the stack in a
+   program compiled without runtime error checking */
+UWORD forsize(const struct fornode *f);
 /* blitz2.s:13988 freefors - free the whole firstfor list */
 void freefors(void);
 extern UWORD forlineat;     /* 14225 line of the last For (errchx) */
