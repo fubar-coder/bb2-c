@@ -298,6 +298,16 @@ instead of 4027 cycles, where the wait for the blitter ends at another poll.
 `bmod` and `btrk` that run under an interrupt have new counts, so that they
 run as long as before.
 
+**The marks of Pop For (task 2.4).** A mark holds the depth of the block its
+Pop For stands in (the number of open If, While, Repeat, Select and SetErr);
+the end of a block or branch and an unconditional jump clear the marks of
+that depth and deeper ones. So no block has to save the marks of its start.
+SetErr is a block for this too, beyond the four of decision 4: its handler
+runs on behind End SetErr. A loop's own body is none: `Next` ends the loop
+with its mark.
+
+**Results of task group 2:** [prev-intended-2.md](prev-intended-2.md).
+
 ## Risks / Trade-offs
 
 - [Every checked executable changes, which hides an unintended change in the

@@ -101,6 +101,12 @@ void donext(UWORD c);       /* 14130 Next [var[,var...]] */
 /* no asm counterpart (#1440): bytes the loop f has on the stack in a
    program compiled without runtime error checking */
 UWORD forsize(const struct fornode *f);
+/* no asm counterpart (#1440): the loop the next Pop For removes (NULL:
+   none left), and the end of a block, of its branch or of the code in it
+   that can be reached, where the count of Pop For goes back to that of the
+   block's start */
+struct fornode *forpopped(void);
+void forblockend(void);
 /* blitz2.s:13988 freefors - free the whole firstfor list */
 void freefors(void);
 extern UWORD forlineat;     /* 14225 line of the last For (errchx) */

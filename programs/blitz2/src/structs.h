@@ -245,7 +245,7 @@ SIZE(selnode, 14);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */
-#define NAMEOFF_FOR 27
+#define NAMEOFF_FOR 29
 struct fornode {
     struct fornode *next;   /* 0 */
     ULONG toppc;            /* 4  pc of the compare code (loop top) */
@@ -256,11 +256,12 @@ struct fornode {
     ULONG end;              /* 16 the end value (not FORF_END) */
     ULONG step;             /* 20 the step (not FORF_STEP) */
     WORD offset;            /* 24 the counter's offset (not FORF_ADDR) */
-    UBYTE len;              /* 26 node size */
-    char name[];            /* 27 */
+    UWORD popped;           /* 26 0, or 1 + the block depth of its Pop For (forpopped) */
+    UBYTE len;              /* 28 node size */
+    char name[];            /* 29 */
 };
 OFFS(fornode, toppc, 4); OFFS(fornode, brapc, 8); OFFS(fornode, vartype, 12);
-OFFS(fornode, len, 26); OFFS(fornode, name, 27);
+OFFS(fornode, len, 28); OFFS(fornode, name, 29);
 /* fornode.flags: on the stack while the loop runs, in the order pushed */
 #define FORF_ADDR   1       /* the counter's address, a long */
 #define FORF_END    2       /* the end value: a word (Byte, Word) or a long */

@@ -262,10 +262,11 @@ void popnext3(struct fornode *f)
         pokewd(0x504f | (UWORD)((n & 7) << 9));     /* addq.w #n,a7 */
 }
 
-/* blitz2.s:3424 popnext2 - Pop For */
+/* blitz2.s:3424 popnext2 - Pop For.  DIFF (#1440): of the innermost loop
+   no Pop For of this block has removed yet (the asm: the innermost one) */
 void popnext2(void)
 {
-    struct fornode *f = firstfor;
+    struct fornode *f = forpopped();
 
     if (!f)
         noforerr();
@@ -532,6 +533,7 @@ void doendseterr(UWORD c)
     (void)c;
     if (!inerr)
         errerr3();
+    forblockend();
     inerr = 0;
     if (!nomemleft)
         L_(errjmp_) = pc;

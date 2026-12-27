@@ -322,6 +322,7 @@ void doelse(UWORD c)
        word was in the low word (a placeholder, patched by EndIf) */
     pokel(0x60000000);
     doendif2(ifn, 0);
+    forblockend();
     ifn->brapc = pc;
     dothen(c);
 }
@@ -1249,6 +1250,7 @@ static void unlinkrep(void)
 {
     struct repnode *r = firstrep;
 
+    forblockend();
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
 }
@@ -1362,6 +1364,7 @@ void doendsel(UWORD c)
         FreeMem(b, sizeof(struct addrnode));
     }
     popselect(s);                               /* fix stack on select */
+    forblockend();
     s = firstsel;
     firstsel = s->next;
     FreeMem(s, sizeof(struct selnode));
@@ -1378,6 +1381,7 @@ void dodefault(UWORD c)
         defaerr();
     fillbra(s);
     fillbne(s);
+    forblockend();
     s->bnepc = 0;
     casechk(s->type);
 }
@@ -1394,6 +1398,7 @@ void docase(UWORD c)
         caseerr();
     fillbra(s);
     fillbne(s);
+    forblockend();
     t = s->type;                                /* type to get! */
     casechk(t);
     if (t == T_STRING) {

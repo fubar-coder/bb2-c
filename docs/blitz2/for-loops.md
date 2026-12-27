@@ -70,11 +70,37 @@ there and not compared ([extensions.md](extensions.md)).
 ## Leaving a loop
 
 Pop For removes what the innermost open loop of the source has on the
-stack. A Goto removes nothing, so jumping out of the body and back into it
-works.
+stack. A further one in the same block removes the next outer loop: the
+compiler marks the loop a Pop For removes (`forpopped`, `fornode.popped`) and
+takes the innermost one without a mark. A Pop For without a loop left is the
+compile error "Next without For".
+
+The marks set in a block (If, While, Repeat, Select, SetErr) go at its end
+and at Else, Case and Default; an unconditional Goto, Return, Statement
+Return, Function Return or End takes back those of the block it stands in
+(`forblockend`). So several blocks of one loop can each remove it:
+
+```
+For i=1 To n
+  For w.w=1 To 9
+    If a=1 Then Pop For:Goto one       ; removes w
+    If a=2 Then Pop For:Pop For:Goto out   ; removes w and i
+  Next
+.one
+Next
+.out
+```
+
+This is no analysis of the program's flow: in a block that goes on behind
+its Pop For, a later Pop For meant for the outer loop is counted for the
+inner one again. With loops of the same size on the stack the result is right
+all the same.
+
+A Goto removes nothing, so jumping out of the body and back into it works.
 
 ## Tests
 
 `for-values` (what a loop computes), `for-leave` (procedures, Pop For, Goto,
-interrupts), `for-stack` (the bytes on the stack), `for-checks` (the runtime
+interrupts), `for-pop` (several Pop For), `for-stack` (the bytes on the
+stack), `for-checks` (the runtime
 errors) in `tests/blitz2/`; the cycles: `tests/perf/bench/bfor.bas`.

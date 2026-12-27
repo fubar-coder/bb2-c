@@ -192,6 +192,7 @@ void dogoto(UWORD c)
 {
     (void)c;
     dogoto2(gotocode[0]);
+    forblockend();
 }
 
 /* blitz2.s:13440 dogoto2 - d1 = opcode (jmp.l / jsr.l) */
@@ -212,6 +213,7 @@ void eos_(UWORD c)
     (void)c;
     if (procmode == 0)
         badpenderr();
+    forblockend();
     pokewd(0x4ef9);
     addoff();
     n = doallocerr(8, MEMF_PUBLIC);
@@ -258,6 +260,7 @@ static void funcret(UWORD c)
 void doreturn(UWORD c)
 {
     (void)c;
+    forblockend();
     if (chklayout) {
         if (debugga)
             tokejsr(gosubret);
@@ -980,6 +983,7 @@ static void doendif(UWORD kind)
 /* blitz2.s:13869 freetheifz */
 void freetheifz(struct ifnode *node)
 {
+    forblockend();
     firstif = node->next;
     FreeMem(node, 14);
 }
@@ -999,6 +1003,7 @@ void doend(UWORD c)
         /* .done */
         if (dirmode)
             baddirerr();
+        forblockend();
         tokejsr(endjmp);
         return;
     }
@@ -1113,6 +1118,54 @@ void freefors(void)
 }
 
 /* ========================================================== For / Next */
+
+/* the number of open blocks: If, While, Repeat, Select and SetErr */
+static UWORD fordepth(void)
+{
+    const struct node *lists[3] = { (struct node *)firstif, (struct node *)firstrep,
+                                    (struct node *)firstsel };
+    UWORD n = inerr != 0, i;
+
+    for (i = 0; i < 3; i++) {
+        const struct node *p;
+
+        for (p = lists[i]; p; p = p->next)
+            n++;
+    }
+    return n;
+}
+
+/* no asm counterpart (#1440): the loop a Pop For removes, marked as
+   removed: the innermost open one without the mark, so that several Pop
+   For in a row remove the loops from the inside out; NULL: none left.  The
+   original took the innermost loop each time.  The mark holds the depth
+   of the block it is set in, for forblockend */
+struct fornode *forpopped(void)
+{
+    struct fornode *f;
+
+    for (f = firstfor; f && f->popped; f = f->next)
+        ;
+    if (f)
+        f->popped = fordepth() + 1;
+    return f;
+}
+
+/* no asm counterpart (#1440): the loops removed by a Pop For of the
+   innermost open block count as open again: the block or its branch ends
+   here, or an unconditional Goto, Return or End stands here */
+void forblockend(void)
+{
+    struct fornode *f;
+    UWORD n;
+
+    if (!firstfor)
+        return;
+    n = fordepth() + 1;
+    for (f = firstfor; f; f = f->next)
+        if (f->popped >= n)
+            f->popped = 0;
+}
 
 /* The loop of a program compiled without runtime error checking (#1440, no
    asm counterpart; docs/blitz2/for-loops.md): a constant end value and step
