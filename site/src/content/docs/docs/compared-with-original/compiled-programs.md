@@ -2,7 +2,7 @@
 title: Compiled programs
 description: Fixed bugs of Blitz Basic 2 in the program the compiler generates -
   AmigaOS functions and objects in the generated code, the end of a program,
-  library calls, the executable file and runtime error checking.
+  library calls, the executable file, For loops and runtime error checking.
 sidebar:
   order: 4
 prev:
@@ -15,8 +15,8 @@ source compiled without a message, but the program computed a wrong
 value, crashed or hung when it ran, or the executable file was not what
 it should be: the code around an AmigaOS function or an object inside a
 calculation, the code that ends a program, the calls of libraries in an
-assignment, the executable itself, and the checks of a program compiled
-with runtime error checking. The first sections show the ones
+assignment, the executable itself, `Pop For`, and the checks of a program
+compiled with runtime error checking. The first sections show the ones
 an ordinary program can run into, each with a short program. The other
 fixes follow in tables by topic.
 
@@ -263,6 +263,62 @@ details.
 | Very large executables, with very many relocations, did not load on AmigaOS 2.0 and later. | Their relocation table is split into groups AmigaOS accepts. | [#943](https://github.com/fubar-coder/bb2-c/issues/943) |
 | On a 68010 processor, runtime errors and the debugger took the trap vectors from the wrong table when the system had moved it. | The moved table is used. | [#42](https://github.com/fubar-coder/bb2-c/issues/42) |
 | An operation of two constants, such as `7 Mod 3`, is worked out while compiling. When it was the first use of a library, such as the one of `Mod`, the addresses in that library's code were left out of the list AmigaOS uses to adjust addresses when it loads the program: a later `Mod` of Long values jumped into the compiler's memory and worked only while that memory was unchanged. | The addresses are in the list. | [#1049](https://github.com/fubar-coder/bb2-c/issues/1049) |
+
+### For loops {#for-loops}
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| Several `Pop For` in a row all removed the innermost loop. When the loops had variables of different types, the program could crash. | Each `Pop For` removes one more loop, from the inside out ([below](#several-pop-for)). | [#1451](https://github.com/fubar-coder/bb2-c/issues/1451) |
+
+#### Several Pop For in a row {#several-pop-for}
+
+A program that jumps out of two nested loops needs two `Pop For`, one for
+each loop. In the original both removed the data of the inner loop. That
+went well only when both loops keep the same amount of data on the stack:
+in the original 8 bytes for a Byte or Word variable, and 12 for any other
+type.
+
+```blitzbasic
+Gosub search
+NPrint "back"
+End
+
+.search
+For i.l=1 To 5
+  For w.w=1 To 5
+    If w=3 Then Pop For:Pop For:Return
+  Next
+Next
+Return
+```
+
+The original leaves 4 bytes too many on the stack here, and `Return`
+jumps to a wrong address. With runtime error checking the second `Pop For`
+stops the program with "Next without For". The port removes both loops
+and prints `back`.
+
+The compiler counts the `Pop For` in one block, such as an `If` with its
+`End If`. It starts again at the end of the block and behind a `Goto`, a
+`Return` or an `End`. So several `If` blocks in one loop can each have
+their own `Pop For`.
+
+A `Pop For` for which no loop is left is now the compile error "Next
+without For". The original accepted it, and the program took something
+else off the stack.
+
+```basic
+For i=1 To 5
+  If i=3 Then Pop For:Pop For:Goto out   ; port: "Next without For"
+Next
+.out
+```
+
+**What to change:** nothing in a source that has one `Pop For` for each
+loop it leaves. If the compiler reports "Next without For" at a `Pop For`,
+remove the one too many. When two ways out of the loop stand in one block
+under different labels, end each with its own `Goto` or `Return`.
+
+Issue: [Several Pop For in a row all removed the innermost loop (#1451)](https://github.com/fubar-coder/bb2-c/issues/1451).
 
 ### Runtime error checking {#runtime-error-checking}
 

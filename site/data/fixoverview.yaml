@@ -8172,3 +8172,12 @@ rows:
     short: "Endless recursion through a Function without parameters stops with \"Out of Stack Space\" (from the editor)."
     page: compiled-programs
     anchor: function-recursion-stack
+  - issue: 1451
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "Pop For"
+    text: "Several `Pop For` in a row remove the loops from the inside out, and one too many is \"Next without For\"; the original removed the innermost loop each time, and the program could crash."
+    short: "Several in a row remove one loop each; one too many is \"Next without For\"."
+    page: compiled-programs
+    anchor: several-pop-for

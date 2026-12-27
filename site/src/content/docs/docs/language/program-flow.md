@@ -148,6 +148,18 @@ Next
 found:
 ```
 
+Each `Pop For` removes one loop, the innermost first. To leave two
+nested loops, write it twice:
+
+```basic
+For y=0 To 9
+  For x=0 To 9
+    If map(x,y)=0 Then Pop For : Pop For : Goto empty
+  Next
+Next
+empty:
+```
+
 `Pop Gosub`, `Pop For` and `Pop Select` are needed in this case. `Pop If`,
 `Pop While` and `Pop Repeat` are accepted as well, but do nothing: these
 statements keep nothing on the stack.
