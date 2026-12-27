@@ -325,10 +325,10 @@ __asm__(
 
 /* a runtime error while the line runs, a7 as at the error.  Fixed (#1445):
    the original goes to dirdone with that a7, whose RTS then returns into
-   the code the line called.  Here the line ends: its Gosubs leave the list
-   of the stopped place, and the stack pointer and the nesting of the
-   procedures (TRAP #4/#5) are those before the line.
-   The list (docs/blitz2/call-frames.md) exists only in a program with the
+   the code the line called.  Here the line ends: its Gosubs and its For
+   loops (#1440) leave the lists of the stopped place, and the stack pointer
+   and the nesting of the procedures (TRAP #4/#5) are those before the line.
+   The lists (docs/blitz2/call-frames.md) exist only in a program with the
    port's call frames, which is not known here: an entry is taken out only
    if it lies in the part of the stack the line used, so nothing is written
    in a program without the frames. */
@@ -340,16 +340,19 @@ __asm__(
 "   bne.s   2f\n"
 "   cmp.l   dira7(pc),a0\n"
 "   bls.s   2f\n"
+"   moveq   #1,d1\n"                   /* the Gosubs, then the loops */
 "1: move.l  -4(a0),d0\n"               /* the newest entry */
 "   cmp.l   a7,d0\n"
-"   bcs.s   2f\n"
+"   bcs.s   3f\n"
 "   cmp.l   dira7(pc),d0\n"
-"   bcc.s   2f\n"
+"   bcc.s   3f\n"
 "   btst    #0,d0\n"
-"   bne.s   2f\n"
+"   bne.s   3f\n"
 "   move.l  d0,a1\n"
 "   move.l  (a1),-4(a0)\n"             /* the one before it */
 "   bra.s   1b\n"
+"3: subq.l  #4,a0\n"                   /* the head at -8(a4) */
+"   dbra    d1,1b\n"
 "2: move.l  dira7(pc),a7\n"
 "   move.l  dirproc(pc),a0\n"
 "   move.l  a0,_procsp\n"

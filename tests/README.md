@@ -2618,6 +2618,10 @@ program runs.
   called code does not go on (EVL of its counter), the program stays stopped
   where it was, EVL finds the main program's names only, and the `Return`
   of the stopped subroutine goes on behind its `Gosub`.
+* `debugger_linefor` (#1440; `linefor.bas`): the program is stopped in a loop;
+  EXC of a `Gosub` and of a Statement that fail inside two For loops: the
+  error is shown, and after RUN the program's own loop makes its passes to
+  the end;
 * `debugger_loops` (#1440; `loops.bas`): a runtime error in the end value of a
   `For` inside another loop, EXC that puts the index right, RUN: the `For`
   runs again and both loops make their passes; OVR over a loop without a pass

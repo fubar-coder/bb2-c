@@ -127,6 +127,10 @@ The two lists are independent. An open loop inside a subroutine lies on top
 of the Gosub's entry, so Return finds that entry not on top of the stack:
 "Return without Gosub", as in the original, also for a loop without values.
 
+When a line of EVL or EXC ends with a runtime error, debuglib (`direrr`)
+takes the Gosubs and loops of the line out of both lists of the stopped
+place.
+
 ## The root frame of the main program
 
 The main program has a frame of the same layout, whose saved A4 is 0, so a
