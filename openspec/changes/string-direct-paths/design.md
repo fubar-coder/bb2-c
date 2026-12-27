@@ -43,7 +43,7 @@ When a node qualifies but the work area was already used by the same evaluation 
 
 The user, 2026-12-28: the rule holds for string comparisons too, where `v\s$` is fine as well, that is, a string field of a NewType variable or of a NewType array This replaces for comparisons the decision of 2026-12-14 that both operands have to be simple and array elements stay out. Assignments and concatenation keep decision 2.
 
-- A simple operand here is a variable, a literal, an array element, a field of a NewType variable or of an element of a NewType array, at any depth of fields. Its characters are read in its own memory. A field through a pointer (`*p\s$`) belongs to it too (the user, 2026-12-28: in any case). Open: a field of the current element of a List (`ll()\s$`); the user is not sure. `NextItem` and the like are library functions that change the current element, so its address would have to be taken in its place in the source, like an array index, with the check for a current element (`currentchk`) there; `Len` and `Asc` read no List element directly, today or after decision 5.
+- A simple operand here is a variable, a literal, an array element, a field of a NewType variable or of an element of a NewType array, at any depth of fields. Its characters are read in its own memory. A field through a pointer (`*p\s$`) belongs to it too (the user, 2026-12-28: in any case). Open: a field of the current element of a List (`ll()\s$`); the user is not sure. `NextItem` and the like are library functions that change the current element, so its address would have to be taken in its place in the source, like an array index, with the check for a current element (`currentchk`) there. `Len` and `Asc` take it (decision 5).
 - Any other operand is evaluated into the work area as today, and compare gets its address and length there. The rule of decision 2 that a fast path never mixes with the work area does not hold for this case: the evaluated operand uses the work area, and its space is given back behind the comparison as `strcomp` does today.
 - *The order:* today the left operand is copied before the right one is evaluated. In `a$=f${}` the Function can change `a$` or move its memory, so a left operand is copied as today when the right one calls a Function of the program. A library function changes no variable of the program. An index of an array is evaluated in its place in the source; address and length of the characters are read when both operands are evaluated. For the right operand there is no such limit (`f${}=a$`).
 - Two array elements (`a$(i)<a$(j)`, the comparison of a sort) are both read directly. The address of the first element is kept while the second index is computed; that address is the one of the variable in the array, which no evaluation moves, and the characters are read behind both. A bench loop of its own.
@@ -58,9 +58,11 @@ Targets: a plain string variable (global, local, Shared, procedure parameter), a
 
 `Select` keeps its code: the Select string is copied once into the work area (no look-ahead over the Case lines without a syntax tree of the whole statement, the user's reason). A `Case` whose expression is a single simple operand in the sense of decision 2a compares it directly with the Select string through compare; any other `Case` expression keeps `casestrcomp`.
 
-### 5. `Len` and `Asc` of a field
+### 5. `Len` and `Asc` of a field, an array element and a List element
 
-The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take a field path (NewType variable or pointer) besides a plain variable: the path is emitted as for any field read, the length or first character read from the address. Array elements stay on the library call (an index; not in this change).
+The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take, besides a plain variable, a field path (of a NewType variable or through a pointer), an array element (`a$(i)`), a field of an element of a NewType array (`v(i)\s$`) and a field of the current element of a List (`ll()\s$`). The user, 2026-12-28, sees no problem with `a$(i)` and `ll()\s$` for `Asc` and `Len`, and `v(i)\s$`, an element of a NewType array, is fine too.
+
+The address is emitted as for any read of that element, with its runtime checks (the array subscript, the current element of a List); the length or first character is read from there. There is one argument only, so nothing is evaluated between the address and the read, and the order of decision 2a does not come up. An index can be any expression, also one with a call.
 
 ### 6. Both modes
 

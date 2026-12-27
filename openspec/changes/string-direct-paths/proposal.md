@@ -14,7 +14,7 @@ Fast paths in blitz2 for strings whose operands are a plain string variable, a s
 - **Concatenation of two simple operands (concat2):** `r$=a$+b$`, `r$="literal"+a$`, `r$=a$+"literal"` copy both parts directly into the target. The target is not an operand (`a$=a$+b$` keeps the present code).
 - **Comparisons with fewer copies:** in `=`, `<>`, `<`, `<=`, `>`, `>=` in `If`, `While`, `Until` and wherever a comparison is a value, a simple operand is compared in its own memory, whatever the other one is: a variable, a literal, an array element (`a$(i)`), a field of a NewType variable (`v\s$`) or of an element of a NewType array (`v(i)\s$`). The other operand is evaluated into the work area as today if it is not simple. An operand in front of one that calls a Function of the program is still copied (design, decision 2a).
 - **`Select` with a string:** the Select string is copied once, as today; a `Case` with a simple operand of the same kinds compares directly with it.
-- **`Len` and `Asc` of a string field:** read the length or the first character from the field's memory, as the intrinsics do today for a plain variable.
+- **`Len` and `Asc` of a string field, an array element and a List element** (`v\s$`, `*p\s$`, `a$(i)`, `v(i)\s$`, `ll()\s$`): read the length or the first character from its memory, as the intrinsics do today for a plain variable.
 - Targets of the new paths: a plain string variable (global, local, Shared), a string field of a NewType variable (`rr\name`, nested fields too), a string field through a pointer (`*p\name`) only where no operand can be the target at run time (no other pointer field among the operands; "reading A" of the round). Not now: array elements with an index, the current list element (`ll()\name`).
 - The new routines live in compilerlib (library 64030).
 - Every program's executable that uses one of these forms changes (an intended change, `-DPREV_INTENDED`); compilerlib grows by the new routines. What a program prints and writes stays the same.
@@ -35,7 +35,7 @@ Fast paths in blitz2 for strings whose operands are a plain string variable, a s
 ### Modified Capabilities
 
 - `compiler/fast-paths`: new requirements for the string fast paths (assignment with one copy, concat2, direct comparisons, `Select`/`Case` with strings, the targets and the aliasing rule), under its existing rules (same value as the general path, a host model, a bench loop per fast path).
-- `compiler/intrinsics`: `Len` and `Asc` of a string field read from the field's memory; the requirement that keeps fields on the library call changes.
+- `compiler/intrinsics`: `Len` and `Asc` of a string field, an array element and a List element read from its memory; the requirement that keeps fields and array elements on the library call changes.
 
 ## Impact
 
