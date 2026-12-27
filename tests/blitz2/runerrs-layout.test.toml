@@ -10,6 +10,8 @@ libs = ["cd", "clib"]
 [deviations."compiler=orig210"]
 "check.for_types.b_checked_stack" = "== fail"
 "check.for_types.b_checked_stack.actual" = "== -2"
+"check.for_dynamic.checked_stack" = "== fail"
+"check.for_dynamic.checked_stack.actual" = "== -2"
 "check.for_checked.word_stack" = "== fail"
 "check.for_checked.word_stack.actual" = "== -2"
 "check.for_checked.long_stack" = "== fail"
@@ -40,6 +42,10 @@ requester = "contains \"Next without For\""
 "end.case" = "not exists"
 
 [deviations."compiler=orig210,case=for_types"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=for_dynamic"]
 requester = "contains \"Next without For\""
 "end.case" = "not exists"
 

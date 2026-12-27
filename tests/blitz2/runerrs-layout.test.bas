@@ -325,3 +325,30 @@ DEFTYPE .l
   !CheckEq{r,4,"default"}
   !CheckEq{sp1-sp0,0,"default_stack"}
 !EndTestCase
+
+!TestCase{for_dynamic}                ; end and step as variables, downwards
+  n=0:e=1:s=-1
+  MOVE.l a7,d0:PutReg d0,sp0
+  For j=3 To e Step s
+    n+1
+    RunErrsOff
+    If n=9 Then Pop For:Goto fd_out
+  Next
+  RunErrsOn
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,3,"checked"}
+  !CheckEq{sp1-sp0,0,"checked_stack"}
+  MOVE.l a7,d0:PutReg d0,sp0
+  RunErrsOff
+  For i.w=3 To e Step s
+    RunErrsOn
+    n+1
+    If n=5 Then Pop For:Goto fd_out
+  Next
+.fd_out
+  MOVE.l a7,d0:PutReg d0,sp1
+  GetReg d0,sp0:MOVE.l d0,a7
+  !CheckEq{n,5,"unchecked"}
+  !CheckEq{sp1-sp0,0,"unchecked_stack"}
+!EndTestCase
