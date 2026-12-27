@@ -8,12 +8,12 @@ The decisions are the user's, in the round `strings` (`~/.local/share/bb2-c-work
 
 ## What Changes
 
-Fast paths in blitz2 for strings whose operands are a plain string variable, a string field or a string literal (a "simple operand"); an operand that is a function, a procedure call or an expression keeps the present code:
+Fast paths in blitz2 for strings whose operands are a plain string variable, a string field or a string literal (a "simple operand"); an operand that is a function, a procedure call or an expression keeps the present code. For comparisons an array element is a simple operand too, and each operand counts on its own (the user, 2026-12-28):
 
 - **Assignment with one copy:** `r$=a$` and `r$="literal"` copy the source directly into the target, without the work area.
 - **Concatenation of two simple operands (concat2):** `r$=a$+b$`, `r$="literal"+a$`, `r$=a$+"literal"` copy both parts directly into the target. The target is not an operand (`a$=a$+b$` keeps the present code).
-- **Comparisons without a copy:** `=`, `<>`, `<`, `<=`, `>`, `>=` of two simple operands in `If`, `While`, `Until` and wherever a comparison is a value compare the strings in their own memory.
-- **`Select` with a string:** the Select string is copied once, as today; `Case "literal"` and `Case b$` compare directly with it.
+- **Comparisons with fewer copies:** in `=`, `<>`, `<`, `<=`, `>`, `>=` in `If`, `While`, `Until` and wherever a comparison is a value, a simple operand is compared in its own memory, whatever the other one is: a variable, a literal, an array element (`a$(i)`), a field of a NewType variable (`v\s$`) or of an element of a NewType array (`v(i)\s$`). The other operand is evaluated into the work area as today if it is not simple. An operand in front of one that calls a Function of the program is still copied (design, decision 2a).
+- **`Select` with a string:** the Select string is copied once, as today; a `Case` with a simple operand of the same kinds compares directly with it.
 - **`Len` and `Asc` of a string field:** read the length or the first character from the field's memory, as the intrinsics do today for a plain variable.
 - Targets of the new paths: a plain string variable (global, local, Shared), a string field of a NewType variable (`rr\name`, nested fields too), a string field through a pointer (`*p\name`) only where no operand can be the target at run time (no other pointer field among the operands; "reading A" of the round). Not now: array elements with an index, the current list element (`ll()\name`).
 - The new routines live in compilerlib (library 64030).
@@ -22,7 +22,7 @@ Fast paths in blitz2 for strings whose operands are a plain string variable, a s
 ## Not in scope
 
 - Appending in place (`a$=a$+b$`), repeating (`a$=a$+a$`), a string builder for longer chains, a string allocator, moving a buffer into the variable (decisions of the round; the builder may come after a measurement).
-- Function or procedure operands (`If a$=f{}`, `Case f{}`, `r$="x"+Str$(n)`).
+- Function or procedure operands themselves: their result is in the work area as today. `If a$=f{}` and `Case f{}` keep the present code; in `If f{}=a$` only `a$` is read directly. `r$="x"+Str$(n)` keeps the present code.
 - Constant folding of strings: the change `string-constant-folding`.
 - String v2 (a new kind of string parameter for libraries, ByVal/ByRef): later.
 

@@ -39,13 +39,23 @@ The decision is taken on the expression tree (`docs/blitz2/expression-tree.md`):
 
 When a node qualifies but the work area was already used by the same evaluation (`sbgot`, a string expression around it), the fast path is not taken: a fast path never mixes with the work area protocol of an enclosing expression. This keeps the stack and a3 bookkeeping of step 3e unchanged for every case that is not one of the new forms.
 
+### 2a. Comparisons: each operand on its own
+
+The user, 2026-12-28: the rule holds for string comparisons too, where `v\s$` is fine as well, that is, a string field of a NewType variable or of a NewType array This replaces for comparisons the decision of 2026-12-14 that both operands have to be simple and array elements stay out. Assignments and concatenation keep decision 2.
+
+- A simple operand here is a variable, a literal, an array element, a field of a NewType variable or of an element of a NewType array, at any depth of fields. Its characters are read in its own memory. Not named by the user and to be confirmed: a field of the current element of a List (`ll()\s$`) and through a pointer (`*p\s$`), which need nothing more than an array element does.
+- Any other operand is evaluated into the work area as today, and compare gets its address and length there. The rule of decision 2 that a fast path never mixes with the work area does not hold for this case: the evaluated operand uses the work area, and its space is given back behind the comparison as `strcomp` does today.
+- *The order:* today the left operand is copied before the right one is evaluated. In `a$=f${}` the Function can change `a$` or move its memory, so a left operand is copied as today when the right one calls a Function of the program. A library function changes no variable of the program. An index of an array is evaluated in its place in the source; address and length of the characters are read when both operands are evaluated. For the right operand there is no such limit (`f${}=a$`).
+- An index can call a Function too (`a$(f{})="x"`): the index counts as part of its operand, so the rule above covers it.
+- `Case`: the Select string is a copy of its own that nothing changes, so the order does not matter there.
+
 ### 3. Targets and aliasing (reading A)
 
 Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. For a pointer field target, the new path is taken only when no operand is a pointer field (a pointer field operand could be the target at run time); `*p\name=*p\name+x$` is not concat2 anyway (the target is an operand). For a plain assignment `*p\name=*q\name` the user's rule is applied as written, although the copy onto itself would be harmless: the pointer field operand keeps the present path.
 
 ### 4. `Select` and `Case`
 
-`Select` keeps its code: the Select string is copied once into the work area (no look-ahead over the Case lines without a syntax tree of the whole statement, the user's reason). A `Case` whose expression is a single simple operand compares it directly with the Select string through compare; any other `Case` expression keeps `casestrcomp`.
+`Select` keeps its code: the Select string is copied once into the work area (no look-ahead over the Case lines without a syntax tree of the whole statement, the user's reason). A `Case` whose expression is a single simple operand in the sense of decision 2a compares it directly with the Select string through compare; any other `Case` expression keeps `casestrcomp`.
 
 ### 5. `Len` and `Asc` of a field
 
