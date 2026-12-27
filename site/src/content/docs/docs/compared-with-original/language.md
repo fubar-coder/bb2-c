@@ -724,6 +724,77 @@ End
 
 Issue: [For a$=… To … with a global string variable compiled (#39)](https://github.com/fubar-coder/bb2-c/issues/39).
 
+#### Jumps between `For` loops {#jumps-between-loops}
+
+A `For` loop keeps data on the stack, and its `Next` reads it there. A
+`Goto` from one loop into another arrives at a `Next` that finds the data
+of the wrong loop. The original compiled this without a message, and the
+program counted the wrong variable. The port refuses it:
+
+```basic
+For i=1 To 10
+  ; port: "Goto from one For loop into another"
+  If a(i)=0 Then Goto second
+Next
+For j=1 To 10
+second:
+  NPrint j
+Next
+```
+
+The labels of an `On … Goto` must all lie inside the same number of `For`
+loops. With one label inside the loop and one behind it, no `Pop For`
+is right for both:
+
+```basic
+For i=1 To 10
+  ; port: "On..Goto to different For depths"
+  On a(i) Goto again,done
+again:
+Next
+done:
+```
+
+A jump from an inner loop into the loop around it is no error, and neither
+is a jump to the `For` itself.
+
+**What to change:** jump to the `For` of the second loop, with a `Pop For`
+in front of the `Goto`. If the loop has to begin further on, give it
+another start value:
+
+```basic
+start=1
+For i=1 To 10
+  If a(i)=0 Then start=5 : Pop For : Goto second
+Next
+second:
+For j=start To 10
+  NPrint j
+Next
+```
+
+Write an `On … Goto` with labels at different depths as separate `If`
+lines, with a `Pop For` for the labels outside the loop:
+
+```basic
+For i=1 To 10
+  If a(i)=2 Then Pop For : Goto done
+again:
+Next
+done:
+```
+
+**When the program runs:** with runtime error checking, `Next` and `Pop For`
+now check that they belong to the loop started last. A program that leaves
+an inner loop with `Goto` and without `Pop For`, and goes on in the outer
+loop, can stop at the outer `Next` with "Next without For". The original
+went on there with the end value of the inner loop. Write `Pop For` in
+front of the `Goto`. blitz2-compiler finds these places with the warning
+`forleave`
+([The warnings about For loops](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings)).
+
+Issue: [For loops use less stack, and jumps between them are checked (#1440)](https://github.com/fubar-coder/bb2-c/issues/1440).
+
 #### `Dcb` with a count of 0 or less {#dcb-count}
 
 The original took the count of `Dcb` as an unsigned number, so a count of

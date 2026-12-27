@@ -8181,3 +8181,12 @@ rows:
     short: "Several in a row remove one loop each; one too many is \"Next without For\"."
     page: compiled-programs
     anchor: several-pop-for
+  - issue: 1440
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "For, Goto, On"
+    text: "A `Goto` from one `For` loop into another, and an `On … Goto` whose labels lie inside different numbers of `For` loops, are compile errors; the original compiled them, and `Next` counted the wrong loop."
+    short: "A `Goto` from one `For` loop into another is a compile error."
+    page: language
+    anchor: jumps-between-loops

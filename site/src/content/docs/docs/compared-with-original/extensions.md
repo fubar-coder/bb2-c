@@ -396,7 +396,7 @@ the main program and in every procedure, with the list of the active
 that changes a4 must restore it before the next Basic statement
 ([Assembler and runtime error checking](/docs/language/inline-assembler/#assembler-and-runtime-error-checking)).
 The executables compiled with runtime error checking differ from the
-original's for this; a program compiled without it is the same as before.
+original's for this; a program compiled without it has no such frame.
 
 ## Forms the original refused {#forms-the-original-refused}
 
@@ -605,13 +605,13 @@ Issue: [A `~constant~` after a macro call and blanks is taken as the rest of the
 ## Warnings
 
 The compiler of the port can warn about a source without refusing it. A
-warning never changes the program that is compiled. There are ten. Two
+warning never changes the program that is compiled. Two
 residents that define the same constant with different values give the
 warning "Clash in Residents", where the original said nothing; the value
 of the first resident is used, by the original and by the port. This is
-the only warning the editor shows. The other nine concern the type of
-an expression, and the compiler prints them only when you compile from
-the Shell
+the only warning the editor shows. The others concern the type of an
+expression, or a jump into or out of a `For` loop, and the compiler prints
+them only when you compile from the Shell
 ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)).
 
 The setting **WARNINGS** in the compiler options turns warnings off,

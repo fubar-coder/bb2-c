@@ -160,9 +160,47 @@ Next
 empty:
 ```
 
-`Pop Gosub`, `Pop For` and `Pop Select` are needed in this case. `Pop If`,
+`Pop Gosub` and `Pop Select` are needed in the same way. `Pop If`,
 `Pop While` and `Pop Repeat` are accepted as well, but do nothing: these
 statements keep nothing on the stack.
+
+`Pop For` only removes the loop's data; it does not jump. A `Goto`, a
+`Return` or an `End` has to follow in the same block. Without one, the
+program goes on inside a loop that is gone.
+
+A `Goto` into the loop around, for example to its `Next`, leaves the inner
+loop and needs a `Pop For` too:
+
+```basic
+For y=0 To 9
+  For x=0 To 9
+    If map(x,y)=0 Then Pop For : Goto nextrow
+  Next
+nextrow:
+Next
+```
+
+Without the `Pop For`, a program with runtime error checking can stop at
+the outer `Next` with "Next without For".
+
+### Jumps between loops
+
+Three rules hold for `Goto` and `On … Goto`:
+
+* A jump from one `For` loop into another is the compile error "Goto from
+  one For loop into another".
+* All labels of an `On … Goto` must lie inside the same number of `For`
+  loops. Otherwise the compiler reports "On..Goto to different For depths".
+* A jump into a loop from outside is allowed, but only works when that
+  loop is still running: when the program left it with `Goto` and without
+  `Pop For`.
+
+[Jumps between For loops](/docs/compared-with-original/language/#jumps-between-loops)
+shows how to change a source with one of the errors. `Gosub` may call a
+label in any loop. blitz2-compiler
+[warns](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings) about a jump
+into a loop, about a missing `Pop For` and about a `Pop For` without a jump
+behind it.
 
 ## Ending a program
 

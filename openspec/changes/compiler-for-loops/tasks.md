@@ -28,8 +28,8 @@ this directory).
 ## 4. Jumps
 
 - [x] 4.1 Loops of labels and jumps recorded; the errors for a jump between loops and for On..Goto. Verify: the scenarios pass, forward and backward; `memory_a500` passes or its change is named.
-- [ ] 4.2 The warnings `forenter`, `popforstay` and `forleave`, with their entries wherever the docs and the site list the warnings, each with an example and what to change (`popforstay`: an If block with Pop For and no Goto, Return or End behind it). Verify: the scenarios of `compiler/warnings` pass; the CD's sources compile with the same results, and the list of their warnings is in this directory.
-- [ ] 4.3 The site: the errors with what to change, the warnings, Pop For. Verify: `ctest --preset site`.
+- [x] 4.2 The warnings `forenter`, `popforstay` and `forleave`, with their entries wherever the docs and the site list the warnings, each with an example and what to change (`popforstay`: an If block with Pop For and no Goto, Return or End behind it). Verify: the scenarios of `compiler/warnings` pass; the CD's sources compile with the same results, and the list of their warnings is in this directory.
+- [x] 4.3 The site: the errors with what to change, the warnings, Pop For. Verify: `ctest --preset site`.
 
 ## 5. Acceptance
 
