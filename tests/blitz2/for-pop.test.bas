@@ -1,4 +1,4 @@
-; for-pop (#1440) - Pop For: several in a row remove the inner and then the
+; for-pop (#1451) - Pop For: several in a row remove the inner and then the
 ; outer loops, each with what it has on the stack, and the count goes back at
 ; the end of a block or branch and behind Goto and Return.  a7 is read before
 ; the outer For and behind the exit (through d0: PutReg a7 would give a7-60)

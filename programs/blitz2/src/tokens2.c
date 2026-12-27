@@ -1133,7 +1133,7 @@ static UWORD fordepth(void)
     return n;
 }
 
-/* no asm counterpart (#1440): the loop a Pop For removes, marked as
+/* no asm counterpart (Fixed (#1451)): the loop a Pop For removes, marked as
    removed: the innermost open one without the mark, so that several Pop
    For in a row remove the loops from the inside out; NULL: none left.  The
    original took the innermost loop each time.  The mark holds the depth
@@ -1149,7 +1149,7 @@ struct fornode *forpopped(void)
     return f;
 }
 
-/* no asm counterpart (#1440): the loops removed by a Pop For of the
+/* no asm counterpart (#1451): the loops removed by a Pop For of the
    innermost open block count as open again: the block or its branch ends
    here, or an unconditional Goto, Return or End stands here */
 void forblockend(void)

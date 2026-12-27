@@ -261,8 +261,10 @@ void popnext3(struct fornode *f)
         pokel(0x295ffff8UL);            /* move.l (a7)+,-8(a4) */
 }
 
-/* blitz2.s:3424 popnext2 - Pop For.  DIFF (#1440): of the innermost loop
-   no Pop For of this block has removed yet (the asm: the innermost one) */
+/* blitz2.s:3424 popnext2 - Pop For.  Fixed (#1451): of the innermost loop
+   no Pop For of this block has removed yet, "Next without For" when there
+   is none left.  The asm takes the innermost one for each of several Pop
+   For in a row: a7 is wrong afterwards when the loops differ in size. */
 void popnext2(void)
 {
     struct fornode *f = forpopped();

@@ -103,7 +103,7 @@ void donext(UWORD c);       /* 14130 Next [var[,var...]] */
    into a2 */
 UWORD forsize(const struct fornode *f);
 BOOL forentry(const struct fornode *f, UWORD d);
-/* no asm counterpart (#1440): the loop the next Pop For removes (NULL:
+/* no asm counterpart (#1451): the loop the next Pop For removes (NULL:
    none left), and the end of a block, of its branch or of the code in it
    that can be reached, where the count of Pop For goes back to that of the
    block's start */
