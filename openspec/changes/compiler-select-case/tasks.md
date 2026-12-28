@@ -23,9 +23,9 @@ this directory).
 
 ## 4. Acceptance
 
-- [ ] 4.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; the outputs of the corpus are unchanged; a change of `memory_a500` is shown to the user.
-- [ ] 4.2 The report for #1441: cycles, code size, stack use on the A500, before and after. Verify: in this directory.
-- [ ] 4.3 `openspec validate compiler-select-case --strict`. Verify: passes.
+- [x] 4.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; the outputs of the corpus are unchanged; a change of `memory_a500` is shown to the user.
+- [x] 4.2 The report for #1441: cycles, code size, stack use on the A500, before and after. Verify: in this directory.
+- [x] 4.3 `openspec validate compiler-select-case --strict`. Verify: passes.
 
 ## Workflow follow-up
 
