@@ -12,7 +12,7 @@ and get a commit each.
 
 ## 2. The routines
 
-- [ ] 2.1 Host models of assign, concat2 (both entries) and compare against the general path: lengths 0, 1 and around the allocated length, no memory yet, parts in the target's memory for the entry that always allocates, characters from `$80`. Verify: the host tests pass before the 68000 code is written.
+- [x] 2.1 Host models of assign, concat2 (both entries) and compare against the general path: lengths 0, 1 and around the allocated length, no memory yet, parts in the target's memory for the entry that always allocates, characters from `$80`. Verify: the host tests pass before the 68000 code is written.
 - [ ] 2.2 The entries in compilerlib from `$D61C` on, each a unit of its own or sharing code only with its own kind; `KEEPS` cases and value tests in the library tests. Verify: a clean build without warnings; `blitzlib units --report` shows each entry's closure; no executable changes.
 
 ## 3. Assignment

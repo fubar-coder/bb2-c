@@ -14,6 +14,9 @@
 #                        rule (exprarith_q48_ffp, programs/blitz2/src/
 #                        exprarith.c): the chosen Quick values against both
 #                        models, wide values against a reference of the rule
+#   libs_strdirect       compilerlib's string routines ($D61C-$D623): a
+#                        model of each sequence against a model of the
+#                        general path through the string work area
 set(LIBS_TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 add_library(libs_capture_host STATIC ${LIBS_TESTS_DIR}/capture.c)
@@ -40,3 +43,10 @@ target_compile_options(test_qutofl PRIVATE -Wall -Wextra)
 own_warnings(test_qutofl)
 set_target_properties(test_qutofl PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME libs_qutofl COMMAND test_qutofl)
+
+add_executable(test_strdirect test_strdirect.cpp)
+target_link_libraries(test_strdirect PRIVATE snitch::snitch)
+target_compile_options(test_strdirect PRIVATE -Wall -Wextra)
+own_warnings(test_strdirect)
+set_target_properties(test_strdirect PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME libs_strdirect COMMAND test_strdirect)
