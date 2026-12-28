@@ -104,6 +104,8 @@ Targets: a plain string variable (global, local, Shared, procedure parameter), a
 
 `Select` keeps its code: the Select string is copied once into the work area (no look-ahead over the Case lines without a syntax tree of the whole statement, the user's reason). A `Case` whose expression is a single simple operand in the sense of decision 2a compares it directly with the Select string through compare; any other `Case` expression keeps `casestrcomp`.
 
+`docase` asks for this form as an assignment does, without a target (`strletarm(NULL)`, `strletdone`, section 2c), so it holds at the evaluation of the `Case` whatever `evaldepth` a compile error inside an expression has left, and in direct mode only when the program contains compilerlib. The string's address is then in `a0`; `docase` writes `move.l (a7),a1` and the call of `streqh`. A `Case` needs only equal or not equal, so the length test of section 2d applies to it. Cycles in `results-4-5.md`.
+
 ### 5. `Len` and `Asc` of a field, an array element and a List element
 
 The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take, besides a plain variable, a field path (of a NewType variable or through a pointer), an array element (`a$(i)`), a field of an element of a NewType array (`v(i)\s$`) and a field of the current element of a List (`ll()\s$`). The user, 2026-12-28, sees no problem with `a$(i)` and `ll()\s$` for `Asc` and `Len`, and `v(i)\s$`, an element of a NewType array, is fine too.

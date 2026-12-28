@@ -28,7 +28,7 @@ and get a commit each.
 
 ## 5. Case
 
-- [ ] 5.1 A string Case through compare. Verify: its scenario and the tests of `compiler/select-case` pass; `bselect.string*` are faster.
+- [x] 5.1 A string Case through compare. Verify: its scenario and the tests of `compiler/select-case` pass; `bselect.string*` are faster.
 
 ## 6. Len and Asc
 

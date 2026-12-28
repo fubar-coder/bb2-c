@@ -1435,8 +1435,15 @@ void docase(UWORD c)
     if (s->type == T_STRING) {
         UWORD type = T_STRING;
 
+        strletarm(NULL);
         bakeval(&type);
-        tokejsr(casestrcomp);                   /* Strings.... */
+        if (strletdone()) {
+            /* DIFF (string-direct-paths): the Case's string at a0, the
+               Select's at (a7) */
+            pokewd(0x2257);                     /* move.l (a7),a1 */
+            tokejsr(streqh);
+        } else
+            tokejsr(casestrcomp);               /* Strings.... */
     } else
         selcase(s->type);
     pokewd(selbne[0]);                          /* .doneit */
