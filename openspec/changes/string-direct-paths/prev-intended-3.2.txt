@@ -245,5 +245,6 @@ site_examples_run:fileiolib-1
 site_examples_run_rwe_1999_eval:rievallib-1
 site_examples_run_rwe_1999:riencryptlib-1
 ted_ab:29-cmp-t03_str:Cc-Pc
+ted_ab:29-cmp-t04_arr:Cc-Pc
 ted_ab:29-cmp-t06_flow:Cc-Pc
 ted_ab:31-literal:Cc-Pc
