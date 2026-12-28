@@ -148,7 +148,7 @@ the test logic itself is C:
 | `libtest compilerlib` `[libtest]` | `libtest.c` | compilerlib (the C set only: no original; cases `[fixed #1178]`) | 20 729 cases per routine of `$D600`-`$D602`, the limits of ldivlib's inputs, the kept registers; the 48.16 routines (`libtest_q48.c`) against `exprarith.c` for 5309 operand pairs, with their kept registers |
 | `[sys]` | `systest.c` | memlib, datalib, chipbaselib, strings1lib, staticslib, varslib, exitslib, clrlib | 48 |
 | `[mathstr]` | `systest_mathstr.c` | strings2lib, ffplib, strcomplib, floatquicklib, modlib, maxlenlib | 56 864 |
-| `[strdirect]` | `systest_strdirect.c` | compilerlib's string routines `$D61C`-`$D621` (in both runs, with the memlib, strings2lib and strcomplib of the run's set) against the general path through the work area: contents, reuse of the memory, CCR, kept registers | 3 490 |
+| `[strdirect]` | `systest_strdirect.c` | compilerlib's string routines `$D61C`-`$D623` (in both runs, with the memlib, strings2lib and strcomplib of the run's set) against the general path through the work area: contents, reuse of the memory, CCR, kept registers | 4 670 |
 | `[runtime]` | `systest_runtime.c` | arrayslib, maxslib, errtraplib, rundebuglib | 113 |
 | `[system]` | `systest_system.c` | wbstartuplib, intlib, switchlib, runerrlib, debuglib | 178 |
 | `[cmd]` | `systest_cmdlibs.c` | memacclib, sortlib, mathtranslib, utillib, environlib (command libraries, see below); the exceptions of the register rule; the small assembler entries of vallib, scrolllib, gameiolib, mouselib, collslib, shapeslib, fontlib, windowslib and blitzkeyslib | 3 187 |
@@ -301,7 +301,7 @@ number (`AmiBlitz/AmiBlitz3@7ab0350b`).
 ### compilerlib: the compiler's own library (#1178)
 
 `libs/compilerlib/compilerlib.c`, system library 64030 with the tokens
-`$D600`-`$D621` (free in the port's, the CD's and AmiBlitz3's library
+`$D600`-`$D623` (free in the port's, the CD's and AmiBlitz3's library
 sets; `blitzlib numbers` checks it against acidlibs and deflibs), is not
 part of `blitz2:acidlibs`: it is a BigLib of its own
 (`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2`
@@ -365,7 +365,7 @@ Like every library it is copied into a program only when the program
 uses one of its routines, and then whole (2682 bytes, 2702 with runtime
 error checking). Register contracts:
 
-* `$D61C`-`$D621` (strings read where they are): d0/d1/a0/a1
+* `$D61C`-`$D623` (strings read where they are; `$D620`-`$D623` by the comparisons): d0/d1/a0/a1
   changed, a6 kept by the local forms and the comparisons, 8 higher behind the
   global forms; the comparisons' result in the CCR
 * `$D600`-`$D602`, `$D60F`, `$D615`, `$D616` as longmult and longdiv: d0/d1

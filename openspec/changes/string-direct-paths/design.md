@@ -73,6 +73,25 @@ The user decided on 2026-12-28 that the rule holds for string comparisons too, w
 - *The libraries:* the uses of `workstart` and `copstring` are held back in every string expression (`strelemuse` counts the elements, `strmark` takes one that is read in its own memory off again) until the decision, so a program whose strings are all direct does not contain them. A program that needs them has them in the place they had before: the first use of another library and a new variable make the held back uses first (`strletflush`). So a program in which a new variable stands behind another string (`b$="x"+n$`, `n$` never assigned) still contains the two routines although it calls none; its relocations have to be kept then (`p5unit`, `unitwrite`).
 - *Direct mode* has only the libraries of the program. A line takes the direct path when the program contains compilerlib, else the present code. A program that contains neither a string in the work area nor its library gives "Library not Available in Direct Mode" for a line that needs it (`a$=Str$(n)+a$`), as for every library a program does not use.
 
+### 2d. The comparison in the compiler (tasks 4.1, 4.2)
+
+`binopbuild` asks for each comparison of two strings, when both operands are built and nothing of them is written (`strbuild`): each operand on its own by `exprtree_direct`, a left one only when `exprtree_canwrite` says 0 for the right one. What it decides is noted on the nodes: `BNF_DIRECT` on the operator, `ELF_DIRECT` on the leaf of an operand read in its own memory. Such a leaf writes no code but its path; the operator writes the rest (`strcmpemit`).
+
+- *Both direct:* a literal or a plain variable is loaded into `a0` or `a1` behind both operands. A path ends with its address in `a2`: the right one's is read from there, the left one's is kept in `D(regat)` when the right operand has a path too (`ELF_KEEP`). Kept is the address of the variable; the characters are read behind both operands.
+- *One operand in the work area:* its length comes from the stack into `D(regat)`, `a3` goes back to its characters, and it is the first string of `strcmpl` or `streql`. When it stands on the right, `<` and `>` change places, `<=` and `>=` too. A direct left operand gets the string base in its place (`ELF_BASE`), so the base lies on the stack where it does with two evaluated operands.
+- *d6:* the right operand of a comparison compiled for d6 is evaluated with d6 saved on the stack (`getelement`). When it leaves its length there, that length is in d6 behind the operand and the saved d6, the kept address, on the stack; the code takes both from there. Whether d6 was saved is decided by the register the operator was read at (`n->reg`): the typing pass can move a comparison one register higher, where nothing is saved. Two operands in the work area keep the code of #1457.
+- *The length test* of `=` and `<>` is in the routine: `streqh` and `streql` (`$D622`, `$D623`) are `strcmph` and `strcmpl` with a comparison of the lengths in front. Measured with `If a$="..." Then c=1`, `a$` = "Hello, World of Blitz", cycles for the whole line:
+
+  | | equal | first character differs, same length | "Hello, World" | bytes in the program | compiler |
+  |---|---:|---:|---:|---|---:|
+  | not at all | 724 | 217 | 496 | 0 | 0 |
+  | in the routine | 740 | 233 | 149 | 22 once | +112 |
+  | inline (a literal on the right) | 742 | 235 | 77 | 14 for each comparison | +96 |
+
+  With different lengths and a different first character "not at all" takes 217 and the other two what they take for "Hello, World". That compared strings mostly differ in length is an assumption (a chain of `If a$="..."`); then the test pays, and for equal strings it costs 2 %. In the routine it costs a program nothing for each comparison, and it helps every `=` and `<>` (a variable, an element, an operand in the work area, a `Case`), not only one with a literal.
+- *The libraries:* as in 2c; `strbuild` takes the elements read in their own memory off (`strmark`).
+- *Direct mode* has only the libraries of the program: a line takes the direct comparison when the program contains compilerlib, else the present code. In a program without a string in the work area a line that needs it (`If a$+b$=c$`) gives "Library not Available in Direct Mode".
+
 ### 3. Targets and aliasing
 
 Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. Not: array elements, the current element of a List, a field with an index.
@@ -109,6 +128,7 @@ All entries take addresses of characters. 0 is a string that was never assigned:
 | `$D61E` / `$D61F` | concat2, memory reused, local / global | `a0`, `a1` = parts, neither of them the target's string; `a2`, `a6` as assign | as assign | kept / +8 |
 | `$D620` | compare | `a0`, `a1` = both strings by their header | CCR as `strcomp` | kept |
 | `$D621` | compare, left string by address and length | `a0`, `d0` = left characters (any address, also an odd one) and length; `a1` = right string by its header | CCR as `strcomp` | kept |
+| `$D622` / `$D623` | `=` and `<>`: as `$D620` / `$D621`, the lengths compared first | as `$D620` / `$D621` | Z set when equal, the other flags undefined | kept |
 
 The local entry comes first and the global one is +1, as `lastring`/`lastring + 1` (tokens2.c:1879). The second compare entry is for an operand in the work area, which has no header. With the evaluated operand on the right the caller exchanges the operands and mirrors the condition (`a$<f${}` is `f${}>a$`). Two operands in the work area keep `strcomp`.
 

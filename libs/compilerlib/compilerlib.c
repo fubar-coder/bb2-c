@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D621), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D623), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list,
@@ -158,11 +158,13 @@
  *   $D620 strcmph   a0 compared with a1            the CCR as strcomp's
  *   $D621 strcmpl   the string at a0 of length d0  ($CE00): MOVEQ or TST of
  *                   (the work area) with a1        -1/0/1
+ *   $D622 streqh    as strcmph                     Z set when equal: = and
+ *   $D623 streql    as strcmpl                     <>, by the lengths first
  *
  * Registers: d0, d1, a0 and a1 changed, d2-d7 and a2-a5 kept.  a6 (the
  * assignments: memlib's membase, loaded by the compiler from the entry's
  * register list) is kept by the local entries; the global ones leave it 8
- * higher, as astring ($C701).  strcmph and strcmpl need no a6 and keep it.
+ * higher, as astring ($C701).  The comparisons need no a6 and keep it.
  */
 #include "blitzlib.h"
 #include "blitzobj.h"
@@ -176,11 +178,11 @@ void q16mod(void), q48mull(void), q48mulf(void);
 void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
 void qmxns(void), qmwns(void), qqmultns(void), q16modns(void), q48tof(void);
 void strasg(void), gstrasg(void), strcat2(void), gstrcat2(void);
-void strcmph(void), strcmpl(void);
+void strcmph(void), strcmpl(void), streqh(void), streql(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d622,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd622, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d624,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd624, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -215,6 +217,8 @@ BLITZ_NULLSUB(strcat2, 0, 0, LIB_memlib, BL_LA6);   /* $D61E strcat2 */
 BLITZ_NULLSUB(gstrcat2, 0, 0, LIB_memlib, BL_LA6);  /* $D61F gstrcat2 */
 BLITZ_NULLSUB(strcmph, 0, 0);           /* $D620 strcmph */
 BLITZ_NULLSUB(strcmpl, 0, 0);           /* $D621 strcmpl */
+BLITZ_NULLSUB(streqh, 0, 0);            /* $D622 streqh */
+BLITZ_NULLSUB(streql, 0, 0);            /* $D623 streql */
 BLITZ_LIBFIN();
 
 /**
@@ -1598,7 +1602,9 @@ BLITZ_ASM_BLOCK(strcat2,
 /**
  * @brief strcmph ($D620) and strcmpl ($D621): two strings compared, the
  * first one a string in its own memory (strcmph) or given by its address
- * and length (strcmpl: a string in the work area, at any address).
+ * and length (strcmpl: a string in the work area, at any address);
+ * streqh ($D622) and streql ($D623): the same for = and <>, where strings
+ * of different lengths are not equal and no character is read.
  *
  * The loop of strcomp (strcomplib, $CE00) and its result, only in the CCR:
  * -1, 0 or 1 (left <, =, > right) as a MOVEQ or TST sets it, V = C = 0.
@@ -1610,11 +1616,11 @@ BLITZ_ASM_BLOCK(strcat2,
  * (regat > 0, eval.c savereg), as around every routine of an operator, so
  * that the condition of an If does not pay for it.
  *
- * @arg a0 left, the left characters (strcmph: 0 = never assigned)
- * @arg d0 len, strcmpl only: the left string's length
+ * @arg a0 left, the left characters (strcmph, streqh: 0 = never assigned)
+ * @arg d0 len, strcmpl and streql only: the left string's length
  * @arg a1 right, the right characters (0: never assigned)
  * @par Result
- * the CCR
+ * the CCR; of streqh and streql only Z (set: equal)
  */
 BLITZ_ASM_BLOCK(strcmph,
         "   .globl  _strcmph\n"
@@ -1623,7 +1629,7 @@ BLITZ_ASM_BLOCK(strcmph,
         "   .globl  _strcmpl\n"
         "_strcmpl:\n"
         CL_STRLEN("a1", "d1")
-        "   sub.l   d0,d1\n"                /* right - left length */
+        "6: sub.l   d0,d1\n"                /* right - left length */
         "   bpl.s   1f\n"
         "   add.l   d1,d0\n"                /* the shorter one */
         "1: subq.l  #1,d0\n"
@@ -1640,6 +1646,15 @@ BLITZ_ASM_BLOCK(strcmph,
         "   moveq   #-1,d0\n"
         "   rts\n"
         "5: moveq   #1,d0\n"
+        "   rts\n"
+        "   .globl  _streqh\n"
+        "_streqh:\n"
+        CL_STRLEN("a0", "d0")
+        "   .globl  _streql\n"
+        "_streql:\n"
+        CL_STRLEN("a1", "d1")
+        "   cmp.l   d0,d1\n"
+        "   beq.s   6b\n"
         "   rts");
 
 /*

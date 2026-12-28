@@ -1152,6 +1152,10 @@
 # from two runs of ctest -R perf_bstr, before with the compiler of task 3.2:
 # bstr.concat 2141.5 -> 1019.6, concatlit 1922.9 -> 967.7.  concatptr has a
 # pointer in the target's path and keeps the work area.
+# Comparisons of strings read in their own memory (string-direct-paths tasks
+# 4.1 and 4.2): from two runs of ctest -R perf_bstr, bstr.strcmp 2133.2 ->
+# 746.1 (2158 -> 755), strcmplit 2075.1 -> 739.6 (2099 -> 749) and strcmpel
+# 2192.3 -> 805.5 (2220 -> 815).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1506,7 +1510,7 @@ bstr.instr                   1988     3513.0  c=Instr(a$,"Blitz")
 bstr.ucase                   2767     3124.0  r$=UCase$(a$)
 bstr.hex                     1074     1570.0  r$=Hex$(a)
 bstr.concat                  1030     2318.5  r$=a$+b$
-bstr.strcmp                  2158     2943.5  If a$=b$ Then c=1
+bstr.strcmp                   755     2943.5  If a$=b$ Then c=1
 bstr.string                  3253     4376.0  r$=String$("a",20)
 bstr.read4                    261      254.0  Restore dd : Read c,c,c,c
 bstr.nextitem51               219      217.8  ResetList ll() : While NextItem(ll()) : Wend
@@ -1549,8 +1553,8 @@ bstr.asglit                    456     1310.3  r$="Hello, World of Blitz"
 bstr.asgel                     511     1413.9  r$=s$(k) (an array element, 21 characters)
 bstr.concatlit                 978     1930.0  r$="Greetings: "+a$
 bstr.concatptr                2185     2337.1  *pc\name=a$+b$
-bstr.strcmplit                2099     2874.3  If a$="Hello, World of Blitz" Then c=1
-bstr.strcmpel                 2220     2989.8  If s$(k)<s$(m) Then c=1 (equal strings, 21 characters)
+bstr.strcmplit                 749     2874.3  If a$="Hello, World of Blitz" Then c=1
+bstr.strcmpel                  815     2989.8  If s$(k)<s$(m) Then c=1 (equal strings, 21 characters)
 bstr.lenptr                     87      747.3  c=Len(*pt\name)
 bstr.ascptr                    123      814.3  c=Asc(*pt\name)
 bstr.lenaf                     160      821.3  c=Len(va(k)\name) (a field of a NewType array element)

@@ -1,4 +1,4 @@
-// test_strdirect - the string routines of compilerlib ($D61C-$D621,
+// test_strdirect - the string routines of compilerlib ($D61C-$D623,
 // libs/compilerlib/compilerlib.c; OpenSpec change string-direct-paths,
 // task 2.1): the model of each 68000 sequence, register by register,
 // against a model of the general path, the string protocol through the work
@@ -16,6 +16,7 @@
 //   asg   strasg/gstrasg    the target's memory reused or freed first
 //   cat2  strcat2/gstrcat2  two parts, allocation as asg
 //   cmp   strcmph, strcmpl  the CCR as strcomp leaves it
+//   eq    streqh, streql    its Z, by the lengths first
 //
 // The Amiga side, the assembler itself on the same cases:
 // libs/tests/systest_strdirect.c.
@@ -289,6 +290,17 @@ int cmph(memory &m, regs r)
     return cmpl(m, r);
 }
 
+// streql, streqh: true = Z set
+bool eql(memory &m, regs r)
+{
+    return strlen_(m, r.a1) == r.d0 && cmpl(m, r) == 0;
+}
+bool eqh(memory &m, regs r)
+{
+    r.d0 = strlen_(m, r.a0);
+    return eql(m, r);
+}
+
 // ------------------------------------------------------------- the cases
 
 // n characters, all byte values from the start value on (with 0 and $80-)
@@ -432,13 +444,13 @@ TEST_CASE("compare: strcomp's result", "[strdirect]")
         u32 work = m.alloc((u32)x.size() + 2);
         r.a0 = make(m, x, (u32)x.size());
         r.a1 = make(m, y, (u32)y.size());
-        bool ok = cmph(m, r) == strcomp(x, y);
+        bool ok = cmph(m, r) == strcomp(x, y) && eqh(m, r) == (strcomp(x, y) == 0);
         // the left string in the work area, at an odd address
         for (size_t i = 0; i < x.size(); i++)
             m.wb(work + 1 + (u32)i, (uint8_t)x[i]);
         r.a0 = work + 1;
         r.d0 = (u32)x.size();
-        return ok && cmpl(m, r) == strcomp(x, y) && !m.fault;
+        return ok && cmpl(m, r) == strcomp(x, y) && eql(m, r) == (strcomp(x, y) == 0) && !m.fault;
     };
 
     for (const std::string &x : s)
@@ -462,6 +474,7 @@ TEST_CASE("compare: a string that was never assigned is empty", "[strdirect]")
     auto cmp = [&](u32 x, u32 y) {
         r.a0 = x;
         r.a1 = y;
+        CHECK(eqh(m, r) == (cmph(m, r) == 0));
         return cmph(m, r);
     };
     CHECK(cmp(0, 0) == 0);

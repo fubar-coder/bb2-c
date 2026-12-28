@@ -314,7 +314,6 @@ ophandler doeqb, doneb, doltb, doleb, dogtb, dogeb;
 ophandler doeqw, b2donew, doltw, dolew, dogtw, dogew;
 ophandler doeql, donel, doltl, dolel, dogtl, dogel;
 ophandler doeqf, donef, doltf, dolef, dogtf, dogef;
-ophandler doeqs, dones, dolts, doles, dogts, doges;
 ophandler doplusb, doplusw, doplusl, doplusf, addstrings;
 ophandler dominusb, dominusw, dominusl, dominusf;
 ophandler dotimesb, dotimesw, dotimesq, dotimesl, dotimesf;

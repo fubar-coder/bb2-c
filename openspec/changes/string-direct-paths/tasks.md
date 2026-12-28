@@ -23,8 +23,8 @@ and get a commit each.
 
 ## 4. Comparisons
 
-- [ ] 4.1 Both operands in their own memory, then one operand in the work area; the order of decision 2a. Verify: the scenarios pass; the conditions still end in `Bcc.w`; `bstr.strcmp` and the new loops are faster.
-- [ ] 4.2 The length test in front of `=` and `<>` with a literal: inline, in the routine or not at all. Verify: cycles and bytes of the three are in design.md, the choice named.
+- [x] 4.1 Both operands in their own memory, then one operand in the work area; the order of decision 2a. Verify: the scenarios pass; the conditions still end in `Bcc.w`; `bstr.strcmp` and the new loops are faster.
+- [x] 4.2 The length test in front of `=` and `<>` with a literal: inline, in the routine or not at all. Verify: cycles and bytes of the three are in design.md, the choice named.
 
 ## 5. Case
 

@@ -213,9 +213,13 @@ enum {
     ELF_NARROW = 4096,          /* CONST, VAR: the last code of a later array index, only
                                    its low word built: a constant's move.w, a conversion
                                    to Long without its ext.l (#1179, arrevalchk) */
-    ELF_DIRECT = 8192           /* STRING, VAR of a string: the address of its characters
+    ELF_DIRECT = 8192,          /* STRING, VAR of a string: the address of its characters
                                    loaded, no copy in the work area; tbefore: the move.l that
                                    loads it without its source, 0: written by its operator */
+    ELF_KEEP = 16384,           /* such a VAR, the left one: its path's address (a2) kept in
+                                   D(regat) while the right operand is evaluated */
+    ELF_BASE = 32768            /* such a left operand, the right one in the work area: the
+                                   string base got in its place (makesbase) */
 };
 
 /** @brief What the source read for a node holds (exprnode.reg of a LEAF, a

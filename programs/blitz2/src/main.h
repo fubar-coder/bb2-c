@@ -106,6 +106,10 @@
 #define getdstart   0xcd00     /* 64535 datalib */
 #define strasg      0xd61c     /* 64030 compilerlib: a string assigned (+1: global) */
 #define strcat2     0xd61e     /* two joined in the target (+1: global) */
+#define strcmph     0xd620     /* two strings by their header compared */
+#define strcmpl     0xd621     /* the left one by address and length */
+#define streqh      0xd622     /* the same two for = and <> */
+#define streql      0xd623
 #define strcomp     0xce00     /* 64435 strcomplib */
 #define casestrcomp 0xce01
 #define setmaxs     0xcf00     /* 64335 maxslib */

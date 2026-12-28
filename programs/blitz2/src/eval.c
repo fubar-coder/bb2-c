@@ -1408,19 +1408,17 @@ static BOOL modpow2right(WORD note, UWORD t, LONG *m)
     return TRUE;
 }
 
-/* blitz2.s:9001 eval5's operator: the operator n of two strings (+ or
-   the comparison of a string comparison's leaf) as doop writes it; the
-   result type of the decision.  Every numeric operator is written by the
-   typing pass (p5binopact) */
+/* blitz2.s:9001 eval5's operator: the operator n of two strings (+) as
+   doop writes it; the result type of the decision.  Every numeric operator
+   is written by the typing pass (p5binopact) */
 static UWORD operate(struct exprnode *n)
 {
     struct exprtype_binfacts f;
     struct exprtype_bin d;
 
-    /* only the operators of strings
-       (+, the comparison of a string comparison's leaf); every numeric
-       operator's code is the typing pass's (p5binopact), every folded
-       constant its value */
+    /* only the + of strings; their comparison's code is strcmpemit's,
+       every numeric operator's is the typing pass's (p5binopact), every
+       folded constant its value */
     memset(&f, 0, sizeof f);
     d = exprtype_binop(n->op, n->tbefore, n->vtype, &f);
     if (d.handler != T_STRING)
@@ -1435,12 +1433,15 @@ static UWORD operate(struct exprnode *n)
    (blitz2.s:9007-9083); the typing pass writes every folded constant of
    an expression it takes (p5constapply); one it refuses (a string in it)
    has none */
+static void strcmpemit(const struct exprnode *n);
 static void binopact(struct expract *a)
 {
     struct exprnode *n = a->p;
 
     if (n->lflags & BNF_DIRECT)
         strjoinemit(n);
+    else if (exprtype_iscompare(n->op))
+        strcmpemit(n);
     else if (operate(n) != n->tafter)
         internalerr();           /* not reached: typed when it was built */
 }
@@ -1672,6 +1673,45 @@ static BOOL cmpconst(struct exprnode *r, UWORD to)
     return TRUE;
 }
 
+static BOOL strnolib(void);
+static void strmark(struct exprnode *l, UWORD op);
+
+/* no asm counterpart: the operator n of two strings is built: whether its
+   operands are read in their own memory (OpenSpec change
+   string-direct-paths, design decisions 2a and 2d), each operand of a
+   comparison on its own.  A left one is copied as before when the right
+   one holds a call that can write a variable.  FALSE: the code of the work
+   area for both. */
+static __attribute__((noinline)) BOOL strbuild(struct exprnode *n)
+{
+    struct exprnode *l = NULL, *r = NULL;
+
+    if (exprtype_iscompare(n->op) && !cfetchmode && !constmode) {
+        l = (struct exprnode *)exprtree_direct(n->left);
+        r = (struct exprnode *)exprtree_direct(n->right);
+        if (l && exprtree_canwrite(n->right))
+            l = NULL;
+        if (strnolib())
+            l = r = NULL;
+    }
+    if (!l && !r)
+        return FALSE;
+    if (!l || !r)
+        strletflush();
+    if (l) {
+        strmark(l, 0);
+        if (!r)
+            l->lflags |= ELF_BASE;
+        if (l->op != ELK_STRING && (l->vtype & TF_ADDRINA2)
+            && (!r || (r->op != ELK_STRING && (r->vtype & TF_ADDRINA2))))
+            l->lflags |= ELF_KEEP;
+    }
+    if (r)
+        strmark(r, 0);
+    tokuse(n->op <= ETO_NE ? streqh : strcmph);
+    return TRUE;
+}
+
 static UWORD binopbuild(struct exprnode *n, UWORD right)
 {
     struct exprnode *l = n->left, *r = n->right;
@@ -1732,7 +1772,7 @@ static UWORD binopbuild(struct exprnode *n, UWORD right)
     p5constfloatbin(n);
     if (p5relaxbin(n, &d))
         n->lflags |= BNF_P5 | BNF_NOFOLD;
-    else
+    else if (n->tbefore != T_STRING || right != T_STRING || !strbuild(n))
         binopprep(n->op, &d, n->off != 0);
     if (!(bforth[nbforth - 2].constgot | bforth[nbforth - 1].constgot))
         n->lflags |= BNF_FOLD;
@@ -2354,20 +2394,6 @@ UWORD dolef(UWORD t) { (void)t; return dofcmp(dolecmp); }
 UWORD dogtf(UWORD t) { (void)t; return dofcmp(dogtcmp); }
 UWORD dogef(UWORD t) { (void)t; return dofcmp(dogecmp); }
 
-/* blitz2.s:9273-9290 string compares.
-   BUG(orig) (#1457): at regat 6 (an argument from the 7th on, or a comparison
-   nested that deep) getelement's spill of d6 around the right string pops
-   the right string's length into d6 and leaves the saved d6 on the stack
-   (as in addstrings, #971), so strcomp takes the saved d6 for the right
-   length: 1+(2+(3+(4+(5+(6+(a$=b$)))))) is wrong for equal strings (test
-   compiler-strcmp-d6). */
-UWORD doeqs(UWORD t) { (void)t; tokejsr(strcomp); return doeqcmp(); }
-UWORD dones(UWORD t) { (void)t; tokejsr(strcomp); return donecmp(); }
-UWORD dolts(UWORD t) { (void)t; tokejsr(strcomp); return doltcmp(); }
-UWORD doles(UWORD t) { (void)t; tokejsr(strcomp); return dolecmp(); }
-UWORD dogts(UWORD t) { (void)t; tokejsr(strcomp); return dogtcmp(); }
-UWORD doges(UWORD t) { (void)t; tokejsr(strcomp); return dogecmp(); }
-
 /* blitz2.s:9343 doplus2 - op.x D(regat+1),D(regat) */
 static void doplus2(UWORD opcode)
 {
@@ -2750,12 +2776,12 @@ struct opentry operators[] = {
     { TOK_ASM_ASR, { doasrb, doasrw, doasrl, doasrl, 0, 0, 0 }, 6000 }, /* ASR */
     { TOK_MOD, { domodb, domodw, domodl, 0, 0, 0, 0 }, 5000 },
     { '^', { dopow, dopow, dopow, dopow, dopow, 0, 0 }, 7000 },
-    /* [15] opeq */ { '=', { doeqb, doeqw, doeql, doeql, doeqf, doeql, doeqs }, 2000 },
-    /* [16] opne */ { 0x3c3e, { doneb, b2donew, donel, donel, donef, donel, dones }, 2000 },
-    /* [17] oplt */ { '<', { doltb, doltw, doltl, doltl, doltf, doltl, dolts }, 2000 },
-    /* [18] ople */ { 0x3c3d, { doleb, dolew, dolel, dolel, dolef, dolel, doles }, 2000 },
-    /* [19] opgt */ { '>', { dogtb, dogtw, dogtl, dogtl, dogtf, dogtl, dogts }, 2000 },
-    /* [20] opge */ { 0x3e3d, { dogeb, dogew, dogel, dogel, dogef, dogel, doges }, 2000 },
+    /* [15] opeq */ { '=', { doeqb, doeqw, doeql, doeql, doeqf, doeql, 0 }, 2000 },
+    /* [16] opne */ { 0x3c3e, { doneb, b2donew, donel, donel, donef, donel, 0 }, 2000 },
+    /* [17] oplt */ { '<', { doltb, doltw, doltl, doltl, doltf, doltl, 0 }, 2000 },
+    /* [18] ople */ { 0x3c3d, { doleb, dolew, dolel, dolel, dolef, dolel, 0 }, 2000 },
+    /* [19] opgt */ { '>', { dogtb, dogtw, dogtl, dogtl, dogtf, dogtl, 0 }, 2000 },
+    /* [20] opge */ { 0x3e3d, { dogeb, dogew, dogel, dogel, dogef, dogel, 0 }, 2000 },
     { TOK_BITTST, { bittst, bittst, bittst, bittst, 0, 0, 0 }, 8000 },
     { TOK_BITSET, { bitset, bitset, bitset, bitset, 0, 0, 0 }, 8000 },
     { TOK_BITCLR, { bitclr, bitclr, bitclr, bitclr, 0, 0, 0 }, 8000 },
@@ -4290,17 +4316,23 @@ static void strmark(struct exprnode *l, UWORD op)
     p5unit = TRUE;                  /* a library used and not called: its relocations (unitwrite) */
 }
 
-/* see eval.h */
-void strletarm(const struct exprnode *target)
+/* no asm counterpart: whether a direct mode line, which has only the
+   libraries of the program, cannot call compilerlib */
+static BOOL strnolib(void)
 {
     struct blitzlib *bl;
 
-    if (dirmode) {
-        /* a direct mode line has only the libraries of the program */
-        looktoke(strasg, &bl);
-        if (bl->varoff == -1)
-            return;
-    }
+    if (!dirmode)
+        return FALSE;
+    looktoke(strasg, &bl);
+    return bl->varoff == -1;
+}
+
+/* see eval.h */
+void strletarm(const struct exprnode *target)
+{
+    if (strnolib())
+        return;
     slet.armed = TRUE;
     slet.depth = evaldepth + 1;
     slet.target = target;
@@ -4383,6 +4415,89 @@ static void strjoinemit(const struct exprnode *n)
         pokewd(MOVEL_A0 | regat);       /* move.l D(regat),a0 */
     if (!r->tbefore)
         strload(r, MOVEL_A1);
+}
+
+/* no asm counterpart: the leaf's part of the code of a string l read in its
+   own memory: loaded, or for its operator to load */
+static void strdirect(const struct exprnode *l)
+{
+    if (l->lflags & ELF_BASE)
+        makesbase();
+    if (l->lflags & ELF_KEEP)
+        pokewd(0x200a | (regat << 9));  /* move.l a2,D(regat) */
+    strload(l, l->tbefore);
+}
+
+/* no asm counterpart: the string operand l loaded into a1, or a0 (op),
+   behind both operands; keep: the code that reads the address kept */
+static __attribute__((noinline)) void strfetch(const struct exprnode *l, UWORD op, UWORD keep)
+{
+    if (l->lflags & ELF_KEEP) {
+        pokewd(op | keep);              /* move.l D(regat),? or move.l (a7)+,? */
+        pokewd(op | 0x10 | ((op >> 9) & 7));    /* move.l (?),? */
+    } else
+        strload(l, op);
+}
+
+/* blitz2.s:9273-9290 string compares - the comparison n of two strings.
+   Both in the work area: strcomp.
+   BUG(orig) (#1457): at regat 6 (an argument from the 7th on, or a comparison
+   nested that deep) getelement's spill of d6 around the right string pops
+   the right string's length into d6 and leaves the saved d6 on the stack
+   (as in addstrings, #971), so strcomp takes the saved d6 for the right
+   length: 1+(2+(3+(4+(5+(6+(a$=f${})))))) is wrong for equal strings (test
+   compiler-strcmp-d6).
+   One or both read in their own memory (strbuild; no asm counterpart):
+   compilerlib's strcmph and strcmpl (= and <>: streqh and streql).  An
+   operand in the work area is strcmpl's left string; standing on the
+   right, it is exchanged with the other one and the condition mirrored. */
+static void strcmpemit(const struct exprnode *n)
+{
+    const struct exprnode *l = exprtree_strleaf(n->left), *r = exprtree_strleaf(n->right);
+    UWORD cond = mseq[n->op - ETO_EQ], tok = strcmpl;
+    ULONG push, pull;
+
+    if (l && !(l->lflags & ELF_DIRECT))
+        l = NULL;
+    if (r && !(r->lflags & ELF_DIRECT))
+        r = NULL;
+    if (!l && !r) {
+        tokejsr(strcomp);
+        cpoke(cond);
+        return;
+    }
+    if (l && r) {
+        tok = strcmph;
+        strfetch(l, MOVEL_A0, regat);
+        strload(r, MOVEL_A1);
+    } else {
+        if (r)
+            strload(r, MOVEL_A1);
+        else if (cond >= *msge)
+            cond ^= 0x0300;             /* < and >, <= and >= */
+        if (l && n->reg == 6) {
+            /* getelement's code around the right operand: its length is in
+               d6, the d6 it saved on the stack: the address kept, or
+               nothing of use */
+            if (!(l->lflags & ELF_KEEP))
+                pokewd(0x588f);         /* addq.l #4,a7 */
+            strfetch(l, MOVEL_A1, 0x1f);
+        } else {
+            if (l)
+                strfetch(l, MOVEL_A1, regat);
+            pokewd(0x201f | (regat << 9));  /* move.l (a7)+,D(regat): the length */
+        }
+        pokel(0x97c0204bUL | (ULONG)regat << 16);   /* suba.l D(regat),a3 : move.l a3,a0 */
+    }
+    savereg(&push, &pull);
+    if ((UWORD)push)
+        pokel(push);
+    if (tok == strcmpl && regat)
+        pokewd(0x2000 | regat);         /* move.l D(regat),d0 */
+    tokejsr(n->op <= ETO_NE ? tok + (streqh - strcmph) : tok);
+    if ((UWORD)pull)
+        pokel(pull);
+    cpoke(cond);
 }
 
 /* no asm counterpart; replaces blitz2.s:10121-10128 libfunction's .no0
@@ -4669,8 +4784,12 @@ static void makesbase(void)
    work area */
 static void litbase(struct expract *a)
 {
-    ((struct exprnode *)a->p)->start = pc;
-    if (!(((struct exprnode *)a->p)->lflags & ELF_DIRECT))
+    struct exprnode *l = a->p;
+
+    l->start = pc;
+    if (l->lflags & ELF_DIRECT)
+        strdirect(l);
+    else
         makesbase();
 }
 
@@ -4682,16 +4801,13 @@ static void litemit(struct expract *a)
 {
     struct exprnode *l = a->p;
 
-    if (l->lflags & ELF_DIRECT) {
-        strload(l, l->tbefore);
-        l->end = pc;
-        return;
+    if (!(l->lflags & ELF_DIRECT)) {
+        pokewd(*numtoa0);
+        addoff();
+        pokel(l->value);
+        pokewd(*pushlen);
+        tokejsr(copstring);
     }
-    pokewd(*numtoa0);
-    addoff();
-    pokel(l->value);
-    pokewd(*pushlen);
-    tokejsr(copstring);
     l->end = pc;
 }
 
@@ -5056,7 +5172,7 @@ static void varemit(struct expract *a)
     l->start = pc;
     varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;   /* pokewda5s: a4 or a5 */
     if (l->lflags & ELF_DIRECT)
-        strload(l, l->tbefore);
+        strdirect(l);
     else {
         variable2(l);
         contcode(l);

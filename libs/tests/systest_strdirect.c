@@ -1,8 +1,8 @@
 /*
- * systest_strdirect - the string routines of compilerlib ($D61C-$D621,
- * OpenSpec change string-direct-paths: strasg and strcat2 with their global
- * entries, strcmph, strcmpl) on the Amiga, observed as cases
- * (sysload.h; the expected data libs/tests/expected/systest_strdirect.txt).
+ * systest_strdirect - the string routines of compilerlib ($D61C-$D623,
+ * OpenSpec change string-direct-paths: strasg and strcat2 with their
+ * global entries, strcmph, strcmpl, streqh, streql) on the Amiga, observed as
+ * cases (sysload.h; the expected data libs/tests/expected/systest_strdirect.txt).
  *
  *   systest_strdirect DIR
  *
@@ -23,7 +23,8 @@
 #include "rwe/rwemem.h"
 
 /* the entries' indexes from $D600 */
-enum { STRASG = 0x1c, STRCAT2 = 0x1e, STRCMPH = 0x20, STRCMPL = 0x21 };
+enum { STRASG = 0x1c, STRCAT2 = 0x1e, STRCMPH = 0x20, STRCMPL = 0x21, STREQH = 0x22,
+       STREQL = 0x23 };
 
 #define NOMEM 0xffffffffUL              /* never assigned: the variable is 0 */
 #define BIG 0x40006UL                   /* more than 64K longs */
@@ -199,6 +200,15 @@ static void compare(void)
     CALL(entry("compilerlib", STRCMPL), R.a[0] = (ULONG)work + 1; R.d[0] = n; R.a[1] = b);
     OBS("ccr", CCR);
     check("strcmpl: the CCR of strcomp", CCR == want);
+    /* = and <>: only Z */
+    ROUT = "streqh";
+    CALL(entry("compilerlib", STREQH), R.a[0] = a; R.a[1] = b);
+    OBS("z", CCR & 4);
+    check("streqh: the Z of strcomp", (CCR & 4) == (want & 4));
+    ROUT = "streql";
+    CALL(entry("compilerlib", STREQL), R.a[0] = (ULONG)work + 1; R.d[0] = n; R.a[1] = b);
+    OBS("z", CCR & 4);
+    check("streql: the Z of strcomp", (CCR & 4) == (want & 4));
 }
 
 static void setstr(ULONG *v, const char *s, ULONG len)
@@ -283,6 +293,8 @@ int main(int argc, char **argv)
     KEEPS("gstrcat2", d2-d7|a2|a3);
     KEEPS("strcmph", d2-d7|a2|a3|a6);
     KEEPS("strcmpl", d2-d7|a2|a3|a6);
+    KEEPS("streqh", d2-d7|a2|a3|a6);
+    KEEPS("streql", d2-d7|a2|a3|a6);
 
     work = AllocMem(BIG + 1024, MEMF_PUBLIC);
     if (!work) {

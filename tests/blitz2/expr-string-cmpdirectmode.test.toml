@@ -1,0 +1,14 @@
+# expr-string-cmpdirectmode.test.bas: the port only, whose compiled code it
+# tests; the programs run from the editor in the compile phase of the cell
+jobline = ["run=direct|@DATA:direct.bas@|RAM:direct.con", "run=copied|@DATA:copied.bas@|RAM:copied.con"]
+
+[matrix]
+libs = ["cd", "clib"]
+
+[data]
+"direct.bas" = "basic-compile"
+"copied.bas" = "basic-compile"
+
+[asserts]
+"compile.log.direct" = "contains \"OUTPUT\tdirect\ttokone (not implemented, line left as is): \\\"!first\\\"\nOUTPUT\tdirect\t-1\nOUTPUT\tdirect\ttokone (not implemented, line left as is): \\\"!second\\\"\nOUTPUT\tdirect\t1281974898\nOUTPUT\tdirect\t5\nOUTPUT\tdirect\ttokone (not implemented, line left as is): \\\"!third\\\"\nOUTPUT\tdirect\t-2\nREQUESTERS\tdirect\t0\n\""
+"compile.log.copied" = "contains \"OUTPUT\tcopied\ttokone (not implemented, line left as is): \\\"!first\\\"\nOUTPUT\tcopied\ttokone (not implemented, line left as is): \\\"!second\\\"\nOUTPUT\tcopied\t-1\nOUTPUT\tcopied\t-2\nREQUESTERS\tcopied\t0\n\""
