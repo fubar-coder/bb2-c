@@ -236,8 +236,10 @@ enum {
                                    Function of the program, an OS call (it can get any
                                    address), a library function with a parameter that
                                    takes a variable by its address (BL_VARPTR:
-                                   FileRequest$); a library function that writes to an
-                                   address it gets as a number is not recognised */
+                                   FileRequest$) or a whole array or List (BL_ARRAY:
+                                   StringSort of risortlib, NextItem); a library
+                                   function that writes to an address it gets as a
+                                   number is not recognised */
     EXR_PTR = 4,                /* VAR and its element's leaf: the path follows a pointer
                                    (*p\s, a pointer array's element, a pointer field on
                                    the way); a pointer in an index of it is not meant */

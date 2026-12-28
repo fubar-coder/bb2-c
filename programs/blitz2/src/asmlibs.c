@@ -781,6 +781,7 @@ UWORD handlearr(UWORD type, UWORD pmode)
     struct var *v;
     struct type *t;
 
+    exprtree_readfact(EXR_CANWRITE);    /* the function can write its elements */
     baseadd(&v, &t, pmode);
     if (type & 0x10)
         highadd(v, pmode);

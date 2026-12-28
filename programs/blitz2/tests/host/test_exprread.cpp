@@ -77,6 +77,12 @@ void parameters(char end)
                 src++;
                 path(name(), false);
                 exprtree_readfact(EXR_CANWRITE);
+            } else if (*src == '#') {   // asmlibs.c handlearr: a whole array or List
+                src++;
+                name();
+                expect('(');
+                expect(')');
+                exprtree_readfact(EXR_CANWRITE);
             } else
                 evaluation();
             if (*src != ',')
@@ -453,6 +459,11 @@ TEST_CASE("exprread: a call that can write a variable, at any depth", "[exprread
     CHECK(facts("U$(R$(\"\",@p$,@f$))") == "-fp");
     CHECK(facts("p$=R$(\"\",@p$,@f$)") == "-fp");
     CHECK(facts("U$(\"\",p$)") == "-p");
+    // a whole array or List: StringSort(a$(),1), Str$(NextItem(ll()))
+    CHECK(facts("S(#a$(),1)") == "-fp");
+    CHECK(facts("U$(N(#ll()))") == "-fp");
+    CHECK(facts("a$+U$(N(#ll()))") == "-fp");
+    CHECK(facts("U$(a$(1))") == "-p");
 }
 
 TEST_CASE("exprread: each operand on its own", "[exprread]")

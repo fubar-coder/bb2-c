@@ -64,9 +64,9 @@ that of the general path.
 
 ### Requirement: A comparison keeps the order of its operands
 A left operand SHALL be copied as before when the right one calls a Function
-of the program, a library function that takes a variable by its address, or
-AmigaOS. An index and the current element of a List SHALL be evaluated
-in their place in the source.
+of the program, a library function that takes a variable by its address or a
+whole array or List, or AmigaOS. An index and the current element of a List
+SHALL be evaluated in their place in the source.
 
 #### Scenario: A Function that changes the left operand
 - **WHEN** a program has `If a$=f${}` and `f$` assigns a longer string to `a$`
@@ -74,6 +74,10 @@ in their place in the source.
 
 #### Scenario: A library function that writes the left operand
 - **WHEN** a program has `If p$=FileRequest$("",p$,f$)`
+- **THEN** the compiled code is the same as before this change
+
+#### Scenario: A library function that writes an array
+- **WHEN** a program has a comparison of `a$(i)` with `Str$()` of a library function that takes the whole array `a$()`
 - **THEN** the compiled code is the same as before this change
 
 #### Scenario: An AmigaOS call that writes the left operand
