@@ -396,7 +396,7 @@ and the references between units are tested on the test library
 `libs/tests/unitlib` on the host. `q48add`, `q48sub`, the casts and
 `q48sat` are never called by the compiler (it writes them inline), and
 `lqdiv` only in direct mode: their units are not linked into a program
-(`openspec/changes/compilerlib-routine-linking/reports/units-check.md`).
+(`openspec/changes/archive/2026-12-28-compilerlib-routine-linking/reports/units-check.md`).
 
 ## State: command libraries (acidlibs)
 
