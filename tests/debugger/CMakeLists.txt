@@ -17,12 +17,14 @@
 #            error (#1440)
 #   select   a Select stopped at its first Case, with EVL and EXC there; d0 and
 #            d1 over a stop (#1441)
+#   selskip  SKP over the first statement behind a Select, a string's Case and a
+#            Select: the stack pointer stays right (#1441)
 #   panic    !PANIC! of a running program, then another program (panic2.bas; #1431)
 # On Kickstart 1.3 (ks13.cmake, driven by memdrv on the a500; teddrive needs
 # 2.0), each with its twin NAME_broken:
 #   trace_ks13  TRC on a loop: the window grows once and stays inside the
 #               screen (#1387)
-set(dbg_progs flow nested linerr linefor loops select trace end include inc panic panic2 politerun panicwait cdstop)
+set(dbg_progs flow nested linerr linefor loops select selskip trace end include inc panic panic2 politerun panicwait cdstop)
 set(dbg_tok)
 foreach(p IN LISTS dbg_progs)
 	set(out ${CMAKE_CURRENT_BINARY_DIR}/${p}.bb2)
@@ -68,7 +70,7 @@ set(dbg_twin_panicnodbg "teddrive: FAIL step [0-9]+ no window with this title")
 set(dbg_twin_politecd "teddrive: FAIL step [0-9]+ no window with this title")
 # with the CD's debug module (label originals; skipped without the CD)
 set(dbg_dbug_politecd ${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2/DEFAULTDBUG)
-foreach(t flow nested linerr linefor loops select trace end include panic politerun politestop panicwait panictwice
+foreach(t flow nested linerr linefor loops select selskip trace end include panic politerun politestop panicwait panictwice
 		panicnodbg politecd)
 	set(main ${t})
 	if(DEFINED dbg_main_${t})

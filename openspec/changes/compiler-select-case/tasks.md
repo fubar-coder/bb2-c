@@ -16,9 +16,9 @@ this directory).
 
 ## 3. The value
 
-- [ ] 3.1 Numbers in the register, constant Cases as immediates; the push for code before the first Case. Verify: 1.1 and the scenarios for numbers pass; a debugger session with SKP over the first statement behind Select leaves the stack right.
-- [ ] 3.2 Strings freed where the search ends. Verify: the string scenarios pass, also with the CD's `acidlibs`; the bench before and after is in design.md.
-- [ ] 3.3 Pop Select, Goto and Return in a body; `sE` and the calls of `casechkw` and `casechkl` removed. Verify: "A body can be left by a jump" passes; `runerrs-layout` passes, its Select cases adapted.
+- [x] 3.1 Numbers in the register, constant Cases as immediates; the push for code before the first Case. Verify: 1.1 and the scenarios for numbers pass; a debugger session with SKP over the first statement behind Select leaves the stack right.
+- [x] 3.2 Strings freed where the search ends. Verify: the string scenarios pass, also with the CD's `acidlibs`; the bench before and after is in design.md.
+- [x] 3.3 Pop Select, Goto and Return in a body; `sE` and the calls of `casechkw` and `casechkl` removed. Verify: "A body can be left by a jump" passes; `runerrs-layout` passes, its Select cases adapted.
 - [ ] 3.4 `docs/blitz2/deviations.md`, `extensions.md` and `expression-types.md`; the site's page on program flow (Pop Select, code before the first Case, empty and repeated Cases). Verify: `ctest --preset site`; current state only.
 
 ## 4. Acceptance

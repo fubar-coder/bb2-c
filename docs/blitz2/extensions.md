@@ -271,8 +271,8 @@ message. `ted` and `blitz2-compiler` are unchanged.
 With runtime error checking the layout of the calls (the frames and the
 list of the active Gosubs, [call-frames.md](call-frames.md)) is decided by
 the option at the start of the compile, once for the whole program.
-The same option (`chklayout` in `compile.c`) decides what Data, For, Select,
-the mode statements and SetInt routines leave in the program or on the
+The same option (`chklayout` in `compile.c`) decides what Data, For, the
+mode statements and SetInt routines leave in the program or on the
 stack ([below](#the-layout-beside-the-calls), #1438).
 `RunErrsOff` and `RunErrsOn` switch only the checks. For a call these are the stack
 check in front of a Gosub and On..Gosub, and the check of Return and
@@ -325,7 +325,7 @@ runtime error checking, on either side of the directives:
 | Data | the type word `D`, type in front of each value (`pdt`) | | no type word |
 | Read | takes the type word | compares it (`datachk`) | reads the type word of a checked Data as the value; a checked Read of unchecked Data: "Data type mismatch" |
 | For, Next, Pop For | the entry of the loop in the list of open loops ([for-loops.md](for-loops.md)) | Next and Pop For check it, the stack check of For | the word `fO`, which For pushes and Next compares in a checked section, is missing: from a checked For to an unchecked Next a7 is 2 too low; the reverse: "Next without For" |
-| Select, Case, Default, End Select, Pop Select | the word `sE` on the stack, with a 48.16 value a long on top | the comparison | as For; "End Select/Case/Default without Select" |
+| Select, Case, Default, End Select, Pop Select | nothing: the layout is the same in every program, and there is no check (#1441, [deviations.md](deviations.md)) | | the word `sE`, which Select pushes and the others compare in a checked section, is missing: from a checked Select to an unchecked End Select a7 is 2 too low; the reverse: "End Select/Case/Default without Select" |
 | BLITZ, AMIGA, QAMIGA | the mode is written to the mode flag | commands for one mode test the flag | the flag keeps the old mode: "Command only available in BLITZ mode!" (or AMIGA) at a checked command further down |
 | SetInt | `gosup`, TRAP #2 and TRAP #3, `gouse` | | none of them |
 

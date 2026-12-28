@@ -180,16 +180,16 @@ void p5constleaf(struct exprnode *l, BOOL point, BOOL inexact, BOOL pattern, ULO
    literal from 2^32 is read there (#1328), else refused by the reader */
 BOOL p5takesconst(void);
 /* the Case evaluated next belongs to a 48.16 Select: a literal there is
-   read as a 48.16 constant (#1250; set by docase, cleared by p5end) */
+   read as a 48.16 constant (#1250; set and cleared by selcase) */
 extern BOOL evalcase48;
 /* the Case evaluated next belongs to a Byte, Word or Long Select: its
    width (8, 16, 32; 0 none), the Case compared as an equality (#1321;
-   set by docase, cleared by it after the evaluation) */
+   set and cleared by selcase) */
 extern UBYTE evalcasew;
 /* the Case evaluated next is a constant evaluated again in the type of
    its Select (selcasefits): an equality, its decwrap not given (#1328:
    Case 4294967295 of a Long Select is the bit pattern, decpattern; set
-   and cleared by docase) */
+   and cleared by selcase) */
 extern BOOL evalcaseagain;
 /* the evaluation read next is a condition (If, While, Until: doif2): a
    48.16 value without a wanted type is tested as itself (the pass's FIT);
@@ -209,21 +209,17 @@ void condcmpmark(UWORD opcode);
 /* Select and Case (#1216, #1238): evalwide asks the evaluation read next
    to keep its value as 48.16 when the typing pass computes it in 48.16; p5wide
    says it did, in D(regat)/D(regat+1).  A Select with such a value has
-   the type T_SELWIDE: the value kept as 48.16 on the stack (8 bytes, in a
-   program with runtime error checking 6 more: the frame "sE" for
-   casechkw); a Quick or 16.16 Select value is a Quick.  Every Case of a
-   numeric Select is evaluated so, without a wanted type, and compared
-   with the Select's value exactly in the wider of the two types
-   (selwidestart, selwidecase); a constant Case the Select's type holds
-   exactly is read again in that type (selcasefits).  selwidepush and
-   selwidedrop push and drop a T_SELWIDE value. */
+   the type T_SELWIDE; a Quick or 16.16 Select value is a Quick.  The value
+   of a numeric Select stays in d0 (T_SELWIDE: d0/d1) while the Cases are
+   compared (#1441): selcase reads a Case, evaluates it above the value
+   without a wanted type and writes the comparison, exact in the wider of
+   the two types, its flags for docase's bne.  selpush and selpull put the
+   value on the stack and back (code in front of the first Case). */
 extern BOOL evalwide, p5wide;
 #define T_SELWIDE 9
-void selwidepush(void);
-void selwidestart(void);
-UWORD selwidecase(UWORD st, UWORD type);
-BOOL selcasefits(UWORD st);
-void selwidedrop(void);
+void selcase(UWORD st);
+void selpush(UWORD st);
+void selpull(UWORD st);
 /* findtoke and uselib for an expression being built: the use now, the
    library's relocations where its code is written (eval.c) */
 UBYTE *findtokeact(UWORD tok, struct blitzlib **libp);
@@ -279,6 +275,9 @@ extern ULONG constvalue;
    (a Byte or a Word: the low word) */
 extern UWORD evalctype;
 extern ULONG evalcvalue;
+/* the same for a value of type t: *v the value in it, sign-extended, whose
+   code the caller can take back */
+BOOL evalconstas(UWORD t, ULONG *v);
 
 /* ================================================ operator code generators
    blitz2.s:14704 operators - 0-terminated table (moved here from chunk 10's

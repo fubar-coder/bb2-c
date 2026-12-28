@@ -1585,19 +1585,13 @@ static void fordist(ULONG at, LONG dist)
    back).  Returns the next character. */
 static UWORD forvalue(struct fornode *f, ULONG *k, UBYTE flag)
 {
-    ULONG s_pc = pc, s_bigpc = bigpc, v;
+    ULONG s_pc = pc, s_bigpc = bigpc;
     WORD s_nomemleft = nomemleft;
-    UWORD t = f->vartype, c, ct;
+    UWORD t = f->vartype, c;
 
     c = eval(&t);
     t = f->vartype;
-    ct = evalctype;
-    if (ct && (ct == t || (ct <= T_LONG && t <= T_LONG
-                           && !((debugga >> 8) && (b2opts.ovfcheck & B2OPT_ON))))) {
-        v = evalcvalue;
-        if (ct < T_LONG || t < T_LONG)
-            v = (ULONG)(LONG)(WORD)v;
-        *k = v;
+    if (evalconstas(t, k)) {
         pc = s_pc;
         bigpc = s_bigpc;
         nomemleft = s_nomemleft;

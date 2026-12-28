@@ -276,30 +276,23 @@ void popnext2(void)
     popnext3(f);        /* falls through into popnext3 */
 }
 
-/* blitz2.s:3465 popselect - fix stack on select */
+/* no asm counterpart; replaces blitz2.s:3489 popselect .string - the
+   address of a Select's string off the stack, the string freed */
+void selfree(void)
+{
+    pokecode(endselstr, endselstrf);
+    tokejsr(globfree);              /* $c003 global freemem */
+}
+
+/* blitz2.s:3465 popselect - fix stack on select: what the Select s has on
+   the stack (its state) off it.  DIFF (#1441): in a body it has nothing */
 void popselect(struct selnode *s)
 {
-    UWORD seltype = s->type, drop;
-
-    if (seltype == T_SELWIDE) {
-        selwidedrop();          /* a 48.16 Select (#1216) */
-        return;
-    }
-    if (DEBUGGA)
-        tokejsr(seltype < 3 ? casechkw : casechkw + 1); /* make sure next
-                                                    thing on stack is a select */
-    if (seltype < 3)
-        drop = 2;
-    else if (seltype < 7)
-        drop = 4;
-    else {
-        pokecode(endselstr, chklayout ? endselstrf2 : endselstrf);
-        tokejsr(globfree);      /* $c003 global freemem */
-        return;
-    }
-    if (chklayout)
-        drop += 2;              /* for the "sE" (DIFF (#1438): always there) */
-    pokewd((UWORD)(drop << 9) | *endsel);
+    if (s->type == T_STRING) {
+        if (s->state < SEL_BODY)
+            selfree();
+    } else if (s->state == SEL_PUSHED)
+        pokewd(s->type == T_SELWIDE ? 0x504f : 0x584f);     /* addq #8,a7, addq #4,a7 */
 }
 
 /* blitz2.s:3460 popselect2 - Pop Select.  Fixed (#1453): of the innermost
@@ -856,18 +849,13 @@ void sizecheck_start(void)
 
 void sizecheck_end(void)
 {
-    int i, bad = 0;
+    int i;
 
     sizecheck_sizes(sizecheck.got);
+    sizecheck.state = SIZECHECK_OK;
     for (i = 0; i < 4; i++)
         if (sizecheck.got[i] != sizecheck.want[i])
-            bad |= 1 << i;
-    if (!bad)
-        sizecheck.state = SIZECHECK_OK;
-    else if (bad == 1 && sizecheck.select && sizecheck.got[0] < sizecheck.want[0])
-        sizecheck.state = SIZECHECK_SELECT;
-    else
-        sizecheck.state = SIZECHECK_BAD;
+            sizecheck.state = SIZECHECK_BAD;
 }
 #endif
 
@@ -880,7 +868,6 @@ BOOL alloxadj(void)
         pcsize += 1024;
 #ifdef BLITZ2_SIZECHECK
     sizecheck_sizes(sizecheck.want);
-    sizecheck.select = sizecheck.pass;
     pcsize += sizecheck.skew;
     sizecheck.want[0] = (pcsize + 1) & ~1UL;
 #endif

@@ -1,0 +1,9 @@
+# select-include.test.bas: with and without runtime error checking, the port and the
+# original compiler
+files = ["src/select-include.case|@TESTDATA@/select-include.case", "src/select-include.code|@TESTDATA@/select-include.code"]
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

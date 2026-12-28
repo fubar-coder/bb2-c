@@ -2635,6 +2635,11 @@ program runs.
   its own. After STP the registers have their values and the body of the
   Case that matches runs. A later Case is no stop: the failed comparison
   branches behind its trap;
+* `debugger_selskip` (#1441; `selskip.bas`): SKP over the first statement
+  behind a Select (its value is still compared), over the first Case of a
+  string (its body runs, the string is freed) and over a Select with the code
+  in front of its first Case. EVL says what has run, and that the stack
+  pointer at the end is the one at the start;
 * `debugger_panic`: !PANIC! removes a program that runs, twice, then another
   program (`panic2.bas`) is compiled over it and run again without a compile:
   nothing of the first debugger may be left (#1431; without the fix the
@@ -3459,11 +3464,7 @@ measured, the job's result is `RESULT ID failed sizecheck: code W/G libs
 W/G data1 W/G data2 W/G` (W measured, G at the end; word-rounded) and its
 executable is deleted, so every test that compiles through `tedstub-c`
 fails on it (behind a run from the editor the line follows the run's
-lines). The one exception, accepted silently: a 48.16 Select's constant
-Case evaluated under `nomemleft` in the measuring pass gets the longer
-general comparison (`selq48case`), so that pass may measure more code than
-the next writes; the other three sizes must still be equal. The test with
-broken input, registered only with the option: `blitz2_sizecheck_skew`
+lines). The test with broken input, registered only with the option: `blitz2_sizecheck_skew`
 (`tests/blitz2/sizecheck/`, tedstub-c's job list key `sizeskew=2` adds 2
 bytes to the measured code size: the case fails naming the check's
 result).

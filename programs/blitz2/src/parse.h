@@ -170,6 +170,9 @@ void typewarnpass(void);
    (typewarnasmstart, which returns the state typewarnasmend restores) */
 UBYTE typewarnasmstart(void);
 void typewarnasmend(UBYTE on);
+/* no warnings while an expression is read a second time, until
+   typewarnasmend with the state returned (selcase) */
+UBYTE typewarnhold(void);
 extern WORD ezerr;          /* 7636 !=0: simple error, skip compile cleanup */
 
 /* blitz2.s:7360/7361 asmerr2/asmerr - NOT errors: linenumat = asm line of

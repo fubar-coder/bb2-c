@@ -84,6 +84,7 @@ void popnext3(struct fornode *f);       /* emit stack drop of a For (donext 1421
 void popnext(struct fornode *f, BOOL keep);     /* debug: the check of Next and Pop For */
 void popselect2(void);                  /* Pop Select: uses firstsel */
 void popselect(struct selnode *s);      /* drop a Select's stack (doendsel 13061) */
+void selfree(void);                     /* free the string of a Select, its address off the stack */
 
 /* ------------------------------------------------------------- misc */
 

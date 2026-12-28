@@ -62,35 +62,24 @@ UWORD thetst1[] = {
 /* blitz2.s:13014 firstsel dc.l 0 */
 struct selnode *firstsel;
 
-/* blitz2.s:13015 selpushb..endsel (26 bytes).  DIFF: and #255,d0 as Devpac
-   encodes it (andi, $0240) like the compiler of the CD (2.10, docs/v2.10):
-   the programs are byte-identical to those of 2.10; the reference build
-   (vasm) has $C07C */
-UWORD selpushb[] = {
-    0x0240, 0x00FF,                    /* +0   selpushb and #255,d0 */
-    0x3F00,                            /* +4   selpushw move d0,-(a7) */
-    0x2F00,                            /* +6   selpushl move.l d0,-(a7) */
-    0x45EF, 0x0004,                    /* +8   selpushs lea 4(a7),a2 ;(a7)=len of string! */
-    0x0240, 0x00FF,                    /* +12  selcomb and #255,d0 */
-    0xB057,                            /* +16  selcomw cmp (a7),d0 */
-    0xB097,                            /* +18  selcoml cmp.l (a7),d0 */
-    0x6600, 0xFFFE,                    /* +20  selbne bne selbne */
-    0x504F,                            /* +24  endsel addq #8,a7 */
+/* blitz2.s:13019 selpushs, 13029 selbne (of selpushb..endsel; the pushes
+   and comparisons of a number are eval.c's, #1441) */
+UWORD selpushs[] = {
+    0x45EF, 0x0004,                    /* +0   selpushs lea 4(a7),a2 ;(a7)=len of string! */
+    0x6600,                            /* +4   selbne bne selbne */
 };
 
-/* blitz2.s:13070 endselstr..endselstrf2 (10 bytes, used by popselect) */
+/* blitz2.s:13070 endselstr (the word for the runtime errs left out, #1441) */
 UWORD endselstr[] = {
     0x225F,                            /* +0   endselstr move.l (a7)+,a1 */
     0x5149,                            /* +2   subq #8,a1 */
     0x7009,                            /* +4   moveq #9,d0 */
     0xD091,                            /* +6   add.l (a1),d0 */
-    0x544F,                            /* +8   endselstrf addq #2,a7 ;for runtime errs! */
 };
 
-/* blitz2.s:13169 pcchk / clrst (6 bytes) */
-UWORD pcchk[] = {
-    0x3F3C, 0x7345,                    /* +0   pcchk move #"sE",-(a7) */
-    0x42A7,                            /* +4   clrst clr.l -(a7) */
+/* blitz2.s:13171 clrst (2 bytes) */
+UWORD clrst[] = {
+    0x42A7,                            /* +0   clrst clr.l -(a7) */
 };
 
 /* blitz2.s:13173 sellineat dc 0 / 13271 iflineat dc 0 */
@@ -1337,13 +1326,6 @@ static void fillbra(struct selnode *s)
     pokewd(0);  /* DIFF: asm poked d1 as left by doallocmem (placeholder) */
 }
 
-/* blitz2.s:13121 casechk */
-static void casechk(UWORD type)
-{
-    if (debugga)                /* a 48.16 Select (#1216): its "sE" at 2(a7) */
-        tokejsr(type < T_LONG || type == T_SELWIDE ? casechkw : casechkl);
-}
-
 /* no asm counterpart (DIFF, #1441): a Case or Default stands in the block of
    its Select, not in an If, While, Repeat, For or SetErr that began behind it
    and is still open: such a block would pass over the comparison.  The newest
@@ -1357,7 +1339,22 @@ static void caseblock(const struct selnode *s)
         caseblockerr();
 }
 
-/* blitz2.s:13032 doendsel - END SELECT */
+/* no asm counterpart (#1441): the string of the Select s freed where the
+   search ends.  first: at its first Case, its Default or End Select without
+   a Case; the statement's Skip goes to the freeing code, since it
+   passes over the comparison with the string still on the stack */
+static void endsearch(struct selnode *s, BOOL first)
+{
+    if (s->type != T_STRING)
+        return;
+    if (first)
+        skipto();
+    selfree();
+}
+
+/* blitz2.s:13032 doendsel - END SELECT.  DIFF (#1441): nothing is on the
+   stack behind a body; what no Case matched is freed here, passed over by
+   the last body */
 void doendsel(UWORD c)
 {
     struct selnode *s = firstsel;
@@ -1367,7 +1364,15 @@ void doendsel(UWORD c)
     (void)c;
     if (!s)
         eselerr();
+    if (s->bnepc && s->type == T_STRING)
+        fillbra(s);
     fillbne(s);
+    if (s->state < SEL_BODY) {
+        if (s->state == SEL_PUSHED)             /* selbefore did not see the End */
+            popselect(s);
+        endsearch(s, TRUE);
+    } else if (s->bnepc)
+        endsearch(s, FALSE);
     /* fill in all bras at end of cases! */
     while ((b = s->bras) != NULL) {             /* .loop */
         d = pc - b->addr;
@@ -1378,7 +1383,6 @@ void doendsel(UWORD c)
         s->bras = b->next;                      /* free it up! */
         FreeMem(b, sizeof(struct addrnode));
     }
-    popselect(s);                               /* fix stack on select */
     forblockend(TRUE);
     s = firstsel;
     firstsel = s->next;
@@ -1390,26 +1394,30 @@ void doendsel(UWORD c)
 void dodefault(UWORD c)
 {
     struct selnode *s = firstsel;
+    BOOL first;
 
     (void)c;
     if (!s)
         defaerr();
-    if (s->deflt)
+    if (s->state == SEL_DEFAULT)
         defdeferr();                            /* DIFF (#1441) */
     caseblock(s);
-    s->deflt = TRUE;
+    first = s->state < SEL_BODY;
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
     s->bnepc = 0;
-    casechk(s->type);
+    endsearch(s, first);
+    s->state = SEL_DEFAULT;
 }
 
-/* blitz2.s:13130 docase - eg : CASE a+10 */
+/* blitz2.s:13130 docase - eg : CASE a+10.  DIFF (#1441): the value of a
+   numeric Select is in d0 (selcase), the string of a Case that matches
+   freed in front of its body */
 void docase(UWORD c)
 {
     struct selnode *s = firstsel;
-    UWORD t, type;
+    BOOL first;
 
     (void)c;
     /* first, fill in last bra (if there is one!) */
@@ -1417,69 +1425,25 @@ void docase(UWORD c)
         caseerr();
     /* DIFF (#1441): the body of Default has no branch to the end, so the
        original goes on with the comparison and can run a second body */
-    if (s->deflt)
+    if (s->state == SEL_DEFAULT)
         casedeferr();
     caseblock(s);
+    first = s->state < SEL_BODY;
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
-    t = s->type;                                /* type to get! */
-    casechk(t);
-    if (t == T_STRING) {
-        type = t;
-        bakeval(&type);
-    } else {
-        /* Fixed (#1238): the Case evaluated as itself (no wanted type, a
-           48.16 value kept) and compared with the Select's value exactly,
-           in the wider of the two types; the original converted it to the
-           Select's type first.  Fixed (#1358): a Case whose first
-           character comes from a constant maker is read again from its
-           '~' in the line (cmakeline, taken here: the evaluation below
-           changes cmakeat), not from cmakebuff, which a later ~expr~ of
-           the Case has overwritten (Case ~1~~2~ compared with 2) */
-        UBYTE *at = srcptr, *prev = cmakeline(prevloc);
-        WORD a6qf[2] = { lasta6qf[0], lasta6qf[1] }, oqf = oldqflag;
-        UWORD lc = lastchar;
+    if (s->type == T_STRING) {
+        UWORD type = T_STRING;
 
-        type = 0;
-        evalwide = TRUE;
-        evalcase48 = t == T_SELWIDE;            /* #1250: its literal a 48.16 constant */
-        /* #1321: the width of a whole Select, a Case of it an equality */
-        evalcasew = t == T_BYTE ? 8 : t == T_WORD ? 16 : t == T_LONG || t == T_ADDR ? 32 : 0;
-        selwidestart();
-        bakevalu(&type);
-        evalcase48 = FALSE;
-        evalcasew = 0;
-        if (selcasefits(t)) {
-            /* a constant the Select's type holds exactly: read again and
-               evaluated in that type, the code as before */
-            srcptr = at;
-            prevloc = prev;
-            lasta6qf[0] = a6qf[0];
-            lasta6qf[1] = a6qf[1];
-            oldqflag = oqf;
-            lastchar = lc;
-            type = t;
-            evalcaseagain = TRUE;               /* #1328 */
-            bakeval(&type);
-            evalcaseagain = FALSE;
-        } else
-            t = selwidecase(t, type);
-    }
-    /* types to compare: the select's type (asm: popped d2) */
-    if (!t)
-        ;                                       /* selwidecase's compare */
-    else if (t == T_BYTE)
-        pokecode(selcomb, selcombf);
-    else if (t == T_WORD)
-        pokecode(selcomw, selcombf);
-    else if (t < T_STRING)
-        pokecode(selcoml, selcomlf);
-    else
+        bakeval(&type);
         tokejsr(casestrcomp);                   /* Strings.... */
+    } else
+        selcase(s->type);
     pokewd(selbne[0]);                          /* .doneit */
-    firstsel->bnepc = pc;
+    s->bnepc = pc;
     pokewd(selbne[0]);                          /* disp placeholder */
+    endsearch(s, first);
+    s->state = SEL_BODY;
 }
 
 /* no asm counterpart; replaces blitz2.s:13183-13192 doselect's pushstart,
@@ -1492,15 +1456,14 @@ static void selclr(UWORD type)
         pokewd(clrst[0]);
 }
 
-/* blitz2.s:13175 doselect - OK, as in : SELECT opt */
+/* blitz2.s:13175 doselect - OK, as in : SELECT opt.  DIFF (#1441): a
+   number stays in d0 (d0/d1), no "sE" in front of the value */
 void doselect(UWORD c)
 {
     struct selnode *s;
     UWORD type;
 
     (void)c;
-    if (chklayout)                              /* DIFF (#1438): not debugga */
-        pokel(tl(pcchk));                       /* move #"sE",-(a7) */
     sellineat = linenumat;
     type = 0;
     evalwide = TRUE;                            /* #1216: with a fraction 48.16 */
@@ -1508,14 +1471,7 @@ void doselect(UWORD c)
     if (p5wide) {
         p5wide = FALSE;
         type = T_SELWIDE;
-        selwidepush();
-    } else if (type == T_BYTE) {
-        pokecode(selpushb, selpushbf);
-    } else if (type == T_WORD) {
-        pokecode(selpushw, selpushbf);
-    } else if (type < T_STRING) {
-        pokecode(selpushl, selpushlf);
-    } else {
+    } else if (type == T_STRING) {
         pokewd(moved0a3[0]);                    /* d0 to a3! */
         pokecode(selpushs, selpushsf);
         tokejsr(astring);
@@ -1526,7 +1482,7 @@ void doselect(UWORD c)
     s->bras = NULL;
     s->bnepc = 0;                               /* default mode! */
     s->type = type;
-    s->deflt = FALSE;
+    s->state = SEL_VALUE;
     s->popped = 0;
     s->pc = pc;
 }

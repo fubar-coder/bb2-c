@@ -63,6 +63,8 @@ UWORD d_nomemleft;              /* blitz2.s:2863 */
 ULONG cont_pc;                  /* blitz2.s:2864 */
 ULONG cont_pc2;                 /* blitz2.s:2865 */
 ULONG lastcontlink;             /* blitz2.s:2866 */
+static ULONG skiprec, skipat;   /* skipto: the record and its target; 0: none */
+static UBYTE *stmtsrc;          /* srcptr at the start of the statement */
 
 /* ------------------------------------------------- dispatch tables */
 
@@ -713,6 +715,7 @@ void setcvars(void)
     cont_pc = 0;
     cont_pc2 = 0;
     lastcontlink = 0;
+    skiprec = 0;
 
     pc = pcat;
     bigpc = pcat;
@@ -748,9 +751,6 @@ void dopass(void)
     resetlibs();
     freeemup();
     typewarnpass();             /* only the first pass reports */
-#ifdef BLITZ2_SIZECHECK
-    sizecheck.pass = 0;
-#endif
 
     for (i = 1; i <= 4; i++)
         titleadd[i] = 0;
@@ -1082,7 +1082,7 @@ void debugstuff(void)
     cont_pc = here;
     cont_pc2 = prev;
     if (prev && !nomemleft) {
-        W_(prev + 6) = (UWORD)(here - prev);
+        W_(prev + 6) = (UWORD)((prev == skiprec ? skipat + 2 : here) - prev);
         lastcontlink = prev;
     }
     pokel((ULONG)b2thisitem);
@@ -1109,6 +1109,19 @@ void undodebug(void)
     bigpc = d_bigpc;
     pc = d_pc;
     cont_pc = cont_pc2;
+}
+
+/* the last record's Skip goes on at pc */
+static void skiplink(void)
+{
+    skiprec = cont_pc;
+    skipat = (pc + 1) & ~1UL;
+}
+
+void skipto(void)
+{
+    if (DEBUGON && !macmask && !dirmode)    /* the statement has a record */
+        skiplink();
 }
 
 /* blitz2.s:2927 setsvars - set statement vars... */
@@ -1145,6 +1158,69 @@ static BOOL smode(void)
     return TRUE;
 }
 
+/* no asm counterpart (#1441): the statement that begins with c is a Case,
+   Default or End Select */
+static BOOL selpart(UWORD c)
+{
+    const UBYTE *p = srcptr;
+
+    if (c != TOK_END)
+        return c == TOK_CASE || c == TOK_DEFAULT;
+    while (*p == ' ')
+        p++;
+    return ((UWORD)p[0] << 8 | p[1]) == TOK_SELECT;
+}
+
+/* no asm counterpart (#1441): no code runs in the statement that begins with c, a directive */
+static BOOL directive(UWORD c)
+{
+    switch (c) {
+    case '#':
+    case TOK_NEWTYPE:
+    case TOK_MACRO:
+    case TOK_INCLUDE:
+    case TOK_XINCLUDE:
+    case TOK_INCDIR:
+    case TOK_USEPATH:
+    case TOK_DEFTYPE:
+    case TOK_RUNERRSON:
+    case TOK_RUNERRSOFF:
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* no asm counterpart (#1441): the number of the innermost Select, which is
+   in d0 up to its first Case, pushed in front of the first statement
+   behind the Select that is no part of it, taken back in front of its first
+   Case, Default or End Select.  The code belongs to the Select: it
+   stands in front of the statement's record (Skip of the statement
+   before goes there) and of a label. */
+static void selbefore(UWORD c)
+{
+    struct selnode *s = firstsel;
+    UBYTE *at = srcptr;
+    BOOL part;
+
+    if (!s || s->type == T_STRING || s->state >= SEL_BODY)
+        return;
+    part = selpart(c);
+    if (s->state == SEL_VALUE ? part || directive(c) : !part)
+        return;
+    undodebug();
+    skiplink();
+    if (part) {
+        selpull(s->type);
+        s->state = SEL_VALUE;
+    } else {
+        selpush(s->type);
+        s->state = SEL_PUSHED;
+    }
+    srcptr = stmtsrc;
+    debugstuff();
+    srcptr = at;
+}
+
 static void handlechar(void);
 static void handleascii(UWORD c);
 static void handleeol(UWORD c);
@@ -1163,6 +1239,7 @@ void dostatement(void)
 {
     chkstop();
     expandmax();
+    stmtsrc = srcptr;
     debugstuff();
     handlechar();               /* falls through into handlechar */
 }
@@ -1179,6 +1256,7 @@ static void handlechar(void)
     setsvars();
     if (smode())
         return;
+    selbefore(c);
     if (c == '.') {
         handlemouse();
         return;

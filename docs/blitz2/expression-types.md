@@ -759,12 +759,12 @@ destination can compare as equal (#1177, #1183).
 its text, [Constants with a point](#constants-with-a-point)); `l/3>3.2` is
 false because the whole quotient 3 stays whole, and `l/3.0>3.2` is true
 (10/3.0 is the Quick 3.333). `Select` follows the same rule: a 48.16 value of
-the `Select` is kept as 48.16 (8 bytes on the stack) and each `Case` is
+the `Select` is kept as 48.16 (in d0/d1) and each `Case` is
 compared with it exactly (a Float `Case` in Float); with a Quick, whole or
 Float `Select` each `Case` is evaluated as itself and compared with the
 `Select`'s value in the wider of the two types, so `Select w` with `w=3` does
 not match `Case 3.5` (#1238); a constant `Case` that the `Select`'s type holds
-exactly is compiled as the `Select`'s type, the code as before, and so is a
+exactly is compiled as the `Select`'s type, and so is a
 whole constant from 128 to 255 under a Byte `Select` and from 32768 to 65535
 under a Word `Select` (a literal, a `#constant`, a fold, a whole value with a
 point): the byte or word it stands for, so `Case $90` matches `a.b=$90` and
@@ -1066,7 +1066,7 @@ compared such a `Case` exactly in the wider type and so never matched;
 `selcasefits` now takes a whole `Case` from 128 to 255 under a Byte
 `Select` and from 32768 to 65535 under a Word `Select` (also an operation of
 constants, whose value `p5end` records after the classing: `p5casefold`),
-`docase` evaluates it again in the `Select`'s type and `p5end` writes it as
+`selcase` evaluates it again in the `Select`'s type and `p5end` writes it as
 the byte or word it stands for (`p5casebits`). Every other `Case` stays
 exact as #1238 has it, and the originals match these controls too
 (`Case $FF90` under a Byte, `Case 144.5`, `Case 36864.5`, `Case 65536`
@@ -1500,7 +1500,7 @@ operand of a bit operator or a shift, a constant with a point as a count).
   wraps, `decwrap` and "Numeric Over Flow" of a decimal calculation from
   `exprtyping_decimal` through `p5decimal`), `typewarn` in `parse.c`, the names and texts in
   `shared/cmdline/warnlist.h`.
-* `Select`: `selwidecase`, `selcasefits`, `selcmptype`, `selload` in
+* `Select`: `selcase`, `selcasefits`, `selcmptype`, `selcompare` in
   `eval.c` and `docase` in `tokens1.c`.
 * The constant of a comparison in the compared type: `cmpconst` in
   `eval.c` (called by `binopbuild`; test `tests/blitz2/expr-tsr-cmp-const`);

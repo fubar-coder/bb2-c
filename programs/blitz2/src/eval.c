@@ -239,6 +239,19 @@ static struct {
     struct exprnode *leaf, *neg;
 } bcst;
 
+/* no asm counterpart (#1441): the Case being read (selcase) is tried with
+   the value of its Select kept below its registers; regfull: they do not
+   suffice, so its code is not written and it is read again with d0 free */
+static BOOL regtry = FALSE, regfull = FALSE;
+
+/* no asm counterpart: the expression needs a register beyond d7 */
+static void regsout(void)
+{
+    if (!regtry)
+        conmemerr();                /* "Expression too Complex" */
+    regfull = TRUE;
+}
+
 /* no asm counterpart: the state of the build reset (prepstack).
    Fixed (#1215): also the states a compile error inside an expression
    leaves set (the next index, the next element's minus sign, the armed
@@ -995,6 +1008,8 @@ UWORD eval(UWORD *type)
 UWORD maineval(WORD push, UWORD *type, WORD unk)
 {
     if (regat >= 6) {
+        if (regtry)
+            regfull = TRUE;         /* #1441: the Case as it is with d0 free */
         push = -1;
         regat = 6;                  /* not restored (setsvars resets it) */
     }
@@ -1164,8 +1179,13 @@ static UWORD evalunit(WORD push, UWORD *type, WORD unk, void (*before)(UWORD typ
         if (!constknown)
             badconerr();
         unitdrop(&u);
-    } else
-        unitwrite(&u);
+    } else {
+        regtry = FALSE;
+        if (regfull)
+            unitdrop(&u);           /* #1441: selcase reads it again */
+        else
+            unitwrite(&u);
+    }
     return c;
 }
 
@@ -1860,7 +1880,7 @@ void exprtree_pre(void *x, struct exprnode *n)
        code.  The expression stack's error instead, before any code of the
        operator or its right operand. */
     if (regat >= 7)
-        conmemerr();
+        regsout();
     /* Fixed (#1177): the operands of a comparison are compared with their
        own values, not in the type the expression is wanted in (the
        original handed that type to both, and varcont cut a Quick under a
@@ -5116,6 +5136,7 @@ static void p5reset(void)
     p5leafx = NULL;
     p5unit = FALSE;
     evalcond = evalwide = p5wide = FALSE;
+    regtry = regfull = FALSE;
 }
 
 /* the build records the tree of the evaluation */
@@ -6048,7 +6069,7 @@ static void p5l(ULONG l)
 static void p5reg(UWORD r)
 {
     if (r > 7)
-        conmemerr();                /* #1185: no register beyond d7 */
+        regsout();                  /* #1185: no register beyond d7 */
 }
 
 /* jsr lvo(a6) of mathffp */
@@ -7880,7 +7901,7 @@ static void p5shift(const struct p5node *R)
         } else if (a->fn == libenter || a->fn == procenter)
             call = a->p;
         if (a->fn == spillact || ++a->ctx[0] > 7)
-            conmemerr();            /* #1185 */
+            regsout();              /* #1185 */
     }
 }
 
@@ -8223,6 +8244,24 @@ static UWORD p5constcode(const struct p5node *root, ULONG *v)
 
 UWORD evalctype;
 ULONG evalcvalue;
+
+/* the constant evaluated for a value of type t (evalctype): the value its
+   code gives, a Byte or a Word sign-extended, in *v; the code can be taken
+   back.  FALSE: no constant, or its conversion to t is computed at run time.
+   With overflow checking that is so for every whole number of another
+   type: overchk's call cannot be taken back. */
+BOOL evalconstas(UWORD t, ULONG *v)
+{
+    UWORD ct = evalctype;
+
+    if (!ct || (ct != t && (ct > T_LONG || t > T_LONG
+                            || ((debugga >> 8) && (b2opts.ovfcheck & B2OPT_ON)))))
+        return FALSE;
+    *v = evalcvalue;
+    if (ct < T_LONG || t < T_LONG)
+        *v = (ULONG)(LONG)(WORD)*v;
+    return TRUE;
+}
 
 static void p5constresult(struct p5node *root, BOOL ok, BOOL classed)
 {
@@ -9819,139 +9858,63 @@ static void p5check(const struct expract *a)
             if ((e->lflags & EVF_P5) && (P5(e->left)->df == ETF_Q48 || e->vtype == P5C_PAIR))
                 need = r + ((e->lflags & EVF_FIT) || e->vtype == ETC_SAT ? 2 : 1);
         }
-        if (need > 7)
-            conmemerr();            /* "Expression too Complex" */
+        if (need > 7) {
+            regsout();              /* "Expression too Complex" */
+            return;
+        }
     }
 }
 
-/* ------------------------------------------- Select with a 48.16 value
-   No asm counterpart (#1216; decisions "the Select value with a fraction",
-   "only a 48.16 Select is wide"):
-   a Select whose value the pass computes in 48.16 (T_SELWIDE, eval.h)
-   keeps it as 48.16 on the stack, the low 32 bits at P5SELLO(a7), the
-   high ones 4 bytes above; with runtime error checking a long $7345 on
-   top, so that casechkw finds the frame "sE" at 2(a7) as for a Byte or
-   Word Select (the "sE" doselect pushed lies below the value). */
-#define P5SELLO (chklayout ? 4 : 0)
+/* ------------------------------------------------------ the Case of a Select
+   No asm counterpart (#1441, design in openspec: compiler-select-case).  The
+   value of a numeric Select stays in d0 while its Cases are compared; a value
+   the pass computes in 48.16 (T_SELWIDE, eval.h; #1216, decisions "the
+   Select value with a fraction", "only a 48.16 Select is wide") as 48.16 in
+   d0/d1.  A Case is evaluated in the registers above it, as the right
+   operand of value=case, and compared with it or with a converted copy.
+   The original kept the value on the stack until End Select. */
 
-/* doselect: the 48.16 value in D(regat)/D(regat+1) pushed */
-void selwidepush(void)
+/* the registers the value of a Select of type st has */
+#define SELREGS(st) ((st) == T_SELWIDE ? 2 : 1)
+
+/* the value of a numeric Select of type st in d0 (d0/d1) on the stack, and
+   back; a Byte or Word as a long too */
+void selpush(UWORD st)
 {
-    UWORD r = regat;
-
-    p5reg(r + 1);
-    pokewd(0x2f00 | (r + 1));               /* move.l D(r+1),-(a7): the high part */
-    pokewd(0x2f00 | r);                     /* move.l D(r),-(a7): the low part */
-    if (chklayout) {
-        pokewd(0x2f3c);                     /* move.l #$7345,-(a7) */
-        pokel(0x7345);
-    }
+    if (st == T_SELWIDE)
+        pokel(0x48e7c000UL);                /* movem.l d0-d1,-(a7) */
+    else
+        pokewd(0x2f00);                     /* move.l d0,-(a7) */
 }
 
-/* the emitter's state before a Case's evaluation (selwidestart) */
-static ULONG p5casepc, p5casebig, p5caseoffs;
+void selpull(UWORD st)
+{
+    if (st == T_SELWIDE)
+        pokel(0x4cdf0003UL);                /* movem.l (a7)+,d0-d1 */
+    else
+        pokewd(0x201f);                     /* move.l (a7)+,d0 */
+}
 
-/* docase, before the Case's evaluation: where its code begins */
-void selwidestart(void)
+/* the emitter's state before a Case's evaluation, and back: its code (a
+   constant's load) taken back */
+static ULONG p5casepc, p5casebig;
+static WORD p5casenomem;
+
+static void casestart(void)
 {
     p5casepc = pc;
     p5casebig = bigpc;
-    p5caseoffs = reloffs.count;
+    p5casenomem = nomemleft;
 }
 
-/* the Case's code since selwidestart, when it is a constant's load into
-   d0 alone (moveq, move.w # of a Byte or Word, move.l # without a
-   relocation): its value as 48.16 in *v */
-static BOOL p5caseconst(UWORD type, int64_t *v)
+static void casetake(void)
 {
-    ULONG at = (p5casepc + 1) & ~1UL, n = pc - at;
-    UWORD w;
-    LONG x;
-
-    if (nomemleft || reloffs.count != p5caseoffs || pc < at)
-        return FALSE;
-    w = W_(at);
-    if (n == 2 && (w & 0xff00) == 0x7000)
-        x = (BYTE)w;                        /* moveq #n,d0 */
-    else if (n == 4 && w == 0x303c && (type == T_BYTE || type == T_WORD))
-        x = (WORD)W_(at + 2);               /* move.w #n,d0 */
-    else if (n == 6 && w == 0x203c)
-        x = (LONG)(((ULONG)W_(at + 2) << 16) | W_(at + 4));    /* move.l #n,d0 */
-    else
-        return FALSE;
-    switch (type) {
-    case T_BYTE: *v = (int64_t)(BYTE)x * 65536; return TRUE;
-    case T_WORD: *v = (int64_t)(WORD)x * 65536; return TRUE;
-    case T_LONG: *v = (int64_t)x * 65536; return TRUE;
-    case T_QUICK: *v = x; return TRUE;
-    default: return FALSE;
-    }
+    pc = p5casepc;
+    bigpc = p5casebig;
+    nomemleft = p5casenomem;
 }
 
-/* cmpi.l #k,d(a7), tst.l d(a7) for k 0 (d 0: (a7)) */
-static void p5cmpsp(ULONG k, UWORD d)
-{
-    pokewd(k ? (d ? 0x0caf : 0x0c97) : (d ? 0x4aaf : 0x4a97));
-    if (k)
-        pokel(k);
-    if (d)
-        pokewd(d);
-}
-
-/* the size of p5cmpsp's instruction */
-static UWORD p5cmpsize(ULONG k, UWORD d)
-{
-    return (UWORD)(2 + (k ? 4 : 0) + (d ? 2 : 0));
-}
-
-/* the Case of a 48.16 Select: its value in D(regat) of type type (T_SELWIDE: a 48.16
-   value, p5wide) compared with the Select's: a whole number or a Quick as
-   48.16, a Float with the Select's value made a Float; the flags for
-   docase's bne.  A constant Case (p5caseconst) is compared as immediates
-   against the Select's value on the stack, its load taken back (task 4.3,
-   the candidate of 2026-11-26; the same flags) */
-static void selq48case(UWORD type)
-{
-    UWORD lo = P5SELLO;
-    int64_t v;
-
-    if (type == T_FLOAT) {
-        pokewd(0x2f00);                     /* move.l d0,-(a7): the Case */
-        pokewd(0x202f);                     /* move.l lo+4(a7),d0 */
-        pokewd(lo + 4);
-        pokewd(0x222f);                     /* move.l lo+8(a7),d1 */
-        pokewd(lo + 8);
-        p5q48tof(0);
-        pokewd(0x221f);                     /* move.l (a7)+,d1 */
-        pokewd(0xb081);                     /* cmp.l d1,d0 */
-        return;
-    }
-#ifdef BLITZ2_SIZECHECK
-    if (type != T_SELWIDE && nomemleft)
-        sizecheck.pass++;               /* the size check's exception */
-#endif
-    if (type != T_SELWIDE && p5caseconst(type, &v)) {
-        ULONG kl = (ULONG)v, kh = (ULONG)((uint64_t)v >> 32);
-
-        pc = p5casepc;
-        bigpc = p5casebig;
-        p5cmpsp(kl, lo);                    /* the low parts */
-        pokewd(0x6600 | p5cmpsize(kh, (UWORD)(lo + 4)));       /* bne.s: not equal */
-        p5cmpsp(kh, (UWORD)(lo + 4));       /* the high parts */
-        return;
-    }
-    if (type == T_BYTE)
-        pokewd(0x4880);                     /* ext.w d0 */
-    if (type != T_SELWIDE)
-        p5widen(0, type);
-    pokewd(0xb0af);                         /* cmp.l lo(a7),d0 */
-    pokewd(lo);
-    pokewd(0x6604);                         /* bne.s: not equal */
-    pokewd(0xb2af);                         /* cmp.l lo+4(a7),d1 */
-    pokewd(lo + 4);
-}
-
-/* docase (#1238): the Case just evaluated is a constant (p5caseok, no
+/* (#1238): the Case just evaluated is a constant (p5caseok, no
    48.16 value) whose value the type st of the Select holds exactly: a
    whole number in the range of a Byte, Word or Long Select; for a Quick
    Select a value of its range, read as a Quick (as beside a Quick in a
@@ -9961,11 +9924,10 @@ static void selq48case(UWORD type)
    from 32768 to 65535 under a Word Select (a literal, a #constant, an
    operation of constants: p5casefold, a whole value with a point): the
    byte or word it stands for, as in the original ("Case $90" matches
-   a.b=$90).  Its code is
-   taken back and docase evaluates it again in st, as before: the
-   original's code, with the value of the exact comparison.  The decision
-   reads no code, so it is the same in a pass without room for the code. */
-BOOL selcasefits(UWORD st)
+   a.b=$90).  Its code is taken back and selcase evaluates it again in st:
+   the value of the exact comparison.  The decision reads no code, so it
+   is the same in a pass without room for the code. */
+static BOOL selcasefits(UWORD st)
 {
     int64_t n = p5caseq.n, d = p5caseq.d, lo, hi;
     BOOL bits;
@@ -9976,8 +9938,7 @@ BOOL selcasefits(UWORD st)
     bits = d == 1 && ((st == T_BYTE && n >= 128 && n <= 255) || (st == T_WORD && n >= 32768 && n <= 65535));
     if (bits) {
         p5casebits = TRUE;      /* p5end: its value written as the byte or word */
-        pc = p5casepc;
-        bigpc = p5casebig;
+        casetake();
         return TRUE;
     }
     if (!p5caseok)
@@ -9996,8 +9957,7 @@ BOOL selcasefits(UWORD st)
     }
     if (lo != hi && (d != 1 || n < lo || n > hi))
         return FALSE;
-    pc = p5casepc;
-    bigpc = p5casebig;
+    casetake();
     return TRUE;
 }
 
@@ -10020,92 +9980,236 @@ static UWORD selcmptype(UWORD st, UWORD type)
     return st > type ? st : type;
 }
 
-/* the value of the Select of type st on the stack at d(a7) (doselect: a
-   Byte as the Word its and #255 left, then extended from its low byte)
-   into Dn */
-static void selload(UWORD st, UWORD n, UWORD d)
+/* the long constant k compared with D(r), D(t) free */
+static void selcmpk(ULONG k, UWORD r, UWORD t)
 {
-    UWORD op = st == T_BYTE || st == T_WORD ? 0x3000 : 0x2000;
-
-    pokewd(op | (n << 9) | (d ? 0x2f : 0x17));  /* move.w/move.l d(a7),Dn */
-    if (d)
-        pokewd(d);
-    if (st == T_BYTE)
-        pokewd(0x4880 | n);                 /* ext.w Dn */
+    if (!k)
+        pokewd(0x4a80 | r);                 /* tst.l D(r) */
+    else if ((LONG)k >= -128 && (LONG)k <= 127) {
+        pokewd(0x7000 | (t << 9) | (UBYTE)k);       /* moveq #k,D(t) */
+        pokewd(0xb080 | (r << 9) | t);      /* cmp.l D(t),D(r) */
+    } else {
+        pokewd(0x0c80 | r);                 /* cmpi.l #k,D(r) */
+        pokel(k);
+    }
 }
 
-/* docase (Fixed (#1238)): the Case's value in D(regat) of type type
-   (p5wide: a 48.16 value, evaluated without a wanted type) compared with
-   the value of the Select of type st on the stack, both exact in the type
-   selcmptype gives: where it is st, the Case is converted to st and the
-   result is st, docase writes the comparison as before; else the
-   Select's value is raised to that type and compared here, the result 0
-   (the flags for docase's bne).  The original converted every Case to st
-   (Select w matched Case 3.5 with w=3, Case l with l=70003 w=4467). */
-UWORD selwidecase(UWORD st, UWORD type)
+/* the Case, a constant of the value k in the type st of the Select,
+   compared with the Select's value */
+static void selcmpconst(UWORD st, ULONG k)
 {
-    UWORD k;
+    if (st == T_BYTE)
+        k = (UBYTE)k;
+    else if (st == T_WORD)
+        k = (UWORD)k;
+    else {
+        selcmpk(k, 0, 1);
+        return;
+    }
+    if (st == T_WORD)
+        pokewd(k ? 0x0c40 : 0x4a40);        /* cmpi.w #k,d0, tst.w d0 */
+    else
+        pokewd(k ? 0x0c00 : 0x4a00);        /* cmpi.b #k,d0, tst.b d0 */
+    if (k)
+        pokewd((UWORD)k);
+}
 
-    if (regat)
-        internalerr();             /* not reached: a statement's evaluation */
-    if (p5wide) {
+/* the Case of a 48.16 Select, a constant of the value k in the type type,
+   compared with the Select's value as two immediates; FALSE: a Float */
+static BOOL selcmpconst48(UWORD type, ULONG k)
+{
+    int64_t v;
+    ULONG ne;
+
+    switch (type) {
+    case T_BYTE: v = (int64_t)(BYTE)k * 65536; break;
+    case T_WORD: v = (int64_t)(WORD)k * 65536; break;
+    case T_LONG: v = (int64_t)(LONG)k * 65536; break;
+    case T_QUICK: v = (LONG)k; break;
+    default: return FALSE;
+    }
+    casetake();
+    selcmpk((ULONG)v, 0, 2);                /* the low parts */
+    ne = p5bra(0x6600);                     /* bne.s: not equal */
+    selcmpk((ULONG)((uint64_t)v >> 32), 1, 2);      /* the high parts */
+    p5patch(ne);
+    return TRUE;
+}
+
+/* the 48.16 pairs D(a)/D(a+1) and D(b)/D(b+1) compared */
+static void selcmp48(UWORD a, UWORD b)
+{
+    pokewd(0xb080 | (a << 9) | b);          /* cmp.l D(b),D(a) */
+    pokewd(0x6602);                         /* bne.s: not equal */
+    pokewd(0xb080 | ((a + 1) << 9) | (b + 1));      /* cmp.l D(b+1),D(a+1) */
+}
+
+/* the value of type type in D(r) as the 48.16 pair D(r)/D(r+1) */
+static void selwiden(UWORD r, UWORD type)
+{
+    if (type == T_BYTE)
+        pokewd(0x4880 | r);                 /* ext.w D(r) */
+    p5widen(r, type == T_BYTE ? T_WORD : type);
+}
+
+/* (Fixed (#1238)): the Case's value of type type (T_SELWIDE: a 48.16
+   value) in the registers above the value of the Select of type st compared
+   with it, both exact in the type selcmptype gives; the flags for docase's
+   bne.  The original converted every Case to st (Select w matched Case 3.5
+   with w=3, Case l with l=70003 w=4467).  The Select's value stays as it
+   is, a copy is converted. */
+static void selcompare(UWORD st, UWORD type)
+{
+    UWORD c = SELREGS(st), k = selcmptype(st, type), v;
+
+    v = c + SELREGS(type);                  /* free: the copy */
+    if (k == T_SELWIDE) {
+        if (type != T_SELWIDE)
+            selwiden(c, type);
+        if (st == T_SELWIDE)
+            v = 0;
+        else {
+            v = c + 2;
+            pokewd(0x2000 | (v << 9));      /* move.l d0,D(v) */
+            selwiden(v, st);
+        }
+        selcmp48(v, c);
+        return;
+    }
+    regat = c;
+    if (type == T_SELWIDE)
+        p5q48tof(c);                        /* under a Float Select */
+    else if (type != k)
+        convtype(type, k);
+    if (st == k)
+        v = 0;
+    else {
+        pokewd(0x2000 | (v << 9));          /* move.l d0,D(v) */
+        if (st == T_SELWIDE) {
+            pokewd(0x2001 | ((v + 1) << 9));        /* move.l d1,D(v+1) */
+            p5q48tof(v);
+        } else {
+            if (st == T_BYTE)
+                pokewd(0x4880 | v);         /* ext.w D(v) */
+            regat = v;
+            convtype(st, k);
+        }
+    }
+    regat = 0;
+    pokewd((k == T_BYTE ? 0xb000 : k == T_WORD ? 0xb040 : 0xb080) | (v << 9) | c);  /* cmp D(c),D(v) */
+}
+
+/* a Case that needs the registers of the Select's value: the value, of type
+   deepst, saved in front of its evaluation in d0 up (deeppush, the before
+   of evalunit), then the Case's value of type type moved up and the
+   Select's taken back, as if it had been kept */
+static UWORD deepst;
+
+static void deeppush(UWORD type)
+{
+    (void)type;
+    selpush(deepst);
+}
+
+static void deeppull(UWORD st, UWORD type)
+{
+    UWORD c = SELREGS(st);
+
+    if (type == T_SELWIDE)
+        pokewd(0x2001 | ((c + 1) << 9));    /* move.l d1,D(c+1) */
+    pokewd(0x2000 | (c << 9));              /* move.l d0,D(c) */
+    selpull(st);
+}
+
+/* where the Case's expression begins, to read it again.  Fixed (#1358): a
+   Case whose first character comes from a constant maker is read again from
+   its '~' in the line (cmakeline, taken here: the evaluation changes
+   cmakeat), not from cmakebuff, which a later ~expr~ of the Case has
+   overwritten (Case ~1~~2~ compared with 2) */
+struct caseplace {
+    UBYTE *at, *prev;
+    WORD a6qf[2], oqf;
+    UWORD lc;
+};
+
+static void caseback(const struct caseplace *p)
+{
+    srcptr = p->at;
+    prevloc = p->prev;
+    lasta6qf[0] = p->a6qf[0];
+    lasta6qf[1] = p->a6qf[1];
+    oldqflag = p->oqf;
+    lastchar = p->lc;
+}
+
+/* the Case read here compared with the value of the numeric Select of type
+   st in d0 (d0/d1), which is kept; the flags for docase's bne.  Fixed
+   (#1238): the Case evaluated as itself (no wanted type, a 48.16 value
+   kept) and compared with the Select's value exactly, in the wider of the
+   two types; the original converted it to the Select's type first.  A
+   constant the Select's type holds exactly is read again in that type.
+
+   A Case that needs all of d0 to d7 does not fit beside the value: the
+   build notes it (regtry, regfull) and writes no code; the Case is read
+   again, its warnings given already, with d0 free and the value pushed. */
+void selcase(UWORD st)
+{
+    const struct caseplace at = { srcptr, cmakeline(prevloc), { lasta6qf[0], lasta6qf[1] }, oldqflag, lastchar };
+    UWORD type = 0, ks = p5norm(st);
+    BOOL deep = FALSE, taken;
+    UBYTE warn = 0;
+    ULONG k;
+
+    casestart();
+    for (;;) {
+        evalwide = TRUE;
+        evalcase48 = st == T_SELWIDE;       /* #1250: its literal a 48.16 constant */
+        /* #1321: the width of a whole Select, a Case of it an equality */
+        evalcasew = ks == T_BYTE ? 8 : ks == T_WORD ? 16 : ks == T_LONG ? 32 : 0;
+        regfull = FALSE;
+        regtry = !deep;
+        regat = deep ? 0 : SELREGS(st);
+        bakup();
+        evalunit(0, &type, -1, deep ? deeppush : NULL);
+        evalcase48 = FALSE;
+        evalcasew = 0;
+        if (!regfull)
+            break;
+        regfull = FALSE;
+        deep = TRUE;
+        deepst = st;
+        warn = typewarnhold();
+        caseback(&at);
+        type = 0;
+    }
+    if (deep)
+        typewarnasmend(warn);
+    taken = selcasefits(st);
+    if (taken) {
+        caseback(&at);
+        type = st;
+        evalcaseagain = TRUE;               /* #1328 */
+        regat = deep ? 0 : SELREGS(st);
+        bakup();
+        evalunit(0, &type, 0, deep ? deeppush : NULL);
+        evalcaseagain = FALSE;
+        if (evalconstas(ks, &k)) {
+            casetake();
+            selcmpconst(ks, k);
+            regat = 0;
+            return;
+        }
+    } else if (p5wide) {
         p5wide = FALSE;
         type = T_SELWIDE;
+    } else if (type == T_STRING)
+        noconerr();                         /* as a Case of a numeric Select */
+    else if (st == T_SELWIDE && evalctype && selcmpconst48(p5norm(evalctype), evalcvalue)) {
+        regat = 0;
+        return;
     }
-    if (type == T_STRING)
-        noconerr();                 /* as a Case of a numeric Select */
-    if (st == T_SELWIDE) {
-        selq48case(type);
-        return 0;
-    }
-    st = p5norm(st);
     type = p5norm(type);
-    k = selcmptype(st, type);
-    if (k == st) {
-        if (type == T_SELWIDE)
-            p5q48tof(0);            /* under a Float Select */
-        else
-            convtype(type, st);
-        return st;
-    }
-    switch (k) {
-    case T_FLOAT:
-        pokewd(0x2f00);                     /* move.l d0,-(a7): the Case */
-        selload(st, 0, 4);
-        convtype(st, T_FLOAT);
-        pokewd(0x221f);                     /* move.l (a7)+,d1 */
-        pokewd(0xb081);                     /* cmp.l d1,d0 */
-        break;
-    case T_WORD:
-    case T_LONG:
-        selload(st, 1, 0);
-        if (k == T_LONG) {
-            pokewd(0x48c1);                 /* ext.l d1 */
-            pokewd(0xb081);                 /* cmp.l d1,d0 */
-        } else
-            pokewd(0xb041);                 /* cmp.w d1,d0 */
-        break;
-    default:                                /* 48.16 */
-        if (type != T_SELWIDE) {
-            if (type == T_BYTE)
-                pokewd(0x4880);             /* ext.w d0 */
-            p5widen(0, type);
-        }
-        selload(st, 2, 0);
-        p5widen(2, st == T_BYTE ? T_WORD : st);
-        pokewd(0xb082);                     /* cmp.l d2,d0 */
-        pokewd(0x6602);                     /* bne.s: not equal */
-        pokewd(0xb283);                     /* cmp.l d3,d1 */
-        break;
-    }
-    return 0;
-}
-
-/* End Select and Pop Select: the value and its frame off the stack */
-void selwidedrop(void)
-{
-    if (debugga)
-        tokejsr(casechkw);          /* the frame "sE" */
-    pokewd(0x4fef);                         /* lea d(a7),a7 */
-    pokewd(chklayout ? 4 + 8 + 2 : 8);
+    if (deep)
+        deeppull(st, type);
+    selcompare(ks, type);
 }

@@ -266,11 +266,18 @@ struct selnode {
     struct addrnode *bras;  /* 4  pending end-of-case bra list */
     ULONG bnepc;            /* 8  address of pending bne disp word (0 = none) */
     UWORD type;             /* 12 */
-    UWORD deflt;            /* 14 its Default was there (#1441) */
+    UWORD state;            /* 14 SEL_... (#1441) */
     ULONG pc;               /* 16 pc behind the Select (#1441) */
     UWORD popped;           /* 20 0, or 1 + the block depth of its Pop Select (#1453) */
 };
 SIZE(selnode, 22);
+/* selnode.state: where the value is.  A number stays in d0 (T_SELWIDE:
+   d0/d1), pushed while code in front of the first Case runs; the address
+   of a string is on the stack until a body begins. */
+#define SEL_VALUE   0       /* behind the Select: a number in d0 */
+#define SEL_PUSHED  1       /* code in front of the first Case: a number on the stack */
+#define SEL_BODY    2       /* a Case was there: nothing on the stack in its body */
+#define SEL_DEFAULT 3       /* its Default was there: the same */
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */

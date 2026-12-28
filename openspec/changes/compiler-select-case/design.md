@@ -261,6 +261,107 @@ its body's statement subtracted.
 A Default costs 4 bytes (checked 24); a statement in front of the first Case
 costs nothing beyond itself.
 
+### 10. The value off the stack (tasks 3.1 to 3.3)
+
+**A Case is read as the right operand of `value=case`** (`selcase`, `eval.c`):
+result register 1, or 2 beside a 48.16 value, so everything a call or a
+routine saves includes d0 (d0/d1). A constant that fits the value's type is
+an immediate (`tst`, `moveq`/`cmp.l`, `cmpi`); a constant beside a 48.16 value
+is two immediates, the low part first. When the Case has the wider type, a copy
+of the value is converted, never d0 itself.
+
+**A Case that needs all of d0 to d7.** The build of the expression notes it
+(`regsout`, the four places that report "Expression too Complex", and a
+parenthesis that starts at d6) and goes on; no code of it is written (the
+expression tree writes only when it is complete). `selcase` then reads the Case
+again from its first character, with d0 free, pushes the value in front of the
+evaluation and moves the result up behind it. The other way, to count the
+registers of an expression before it is built, needs a second set of
+the rules of every node, so this is the simpler one. The place and the constant
+makers (#1358) are restored as for a constant Case, which is read twice
+too; warnings of the second reading are held back. The size is the same in every
+pass, since the decision depends on no code. The exception costs 6 bytes,
+12 beside a 48.16 value.
+
+**Code in front of the first Case.** `selbefore` (`compile.c`) looks at the
+first word of each statement while a numeric Select waits for its first Case. It
+takes back the statement's debug record, writes the push (`move.l d0,-(a7)`,
+`movem.l` for 48.16) and makes the record again behind it. Directives (a
+`#constant`, `NEWTYPE`, `Macro`, `INCLUDE`, `XINCLUDE`, `INCDIR`, `USEPATH`,
+`DEFTYPE`, `RunErrsOn`, `RunErrsOff`) are no such statement; the statements of
+an included file and of a macro are looked at themselves. The pull stands in front of
+the record of the first Case, Default or End Select. A Byte or Word is pushed as a
+long: one form for both, and no `andi` is needed.
+
+**Skip in the debugger.** The record of a statement holds the distance to the
+next record, which would jump over the push, the pull or the freeing of a
+string. `skipto`/`skiplink` let the record in front point at that code instead
+(`debugger_selskip`: SKP over the first statement behind Select, over a
+string's first Case, whose body then runs, and over a Select together with the
+code behind it).
+
+**The size check** of "make smallest code" no longer needs its exception: the
+48.16 constant Case has the same size in both passes.
+
+**Pop Select** (#1453) counts with a mark per block, as Pop For does (`selpopped`,
+`forblockend`). `Pop Select:Pop Select` is legal where two Selects are
+open; a further one is "End Select without Select".
+
+**Results of task group 3:** [prev-intended-3.md](prev-intended-3.md). `ted` is
+277,120 bytes instead of 276,436; `memory_a500` has 616 to 920 bytes less than
+its reference values, more than its tolerance of 256.
+
+**Bytes after the change**, counted as above:
+
+| Value | Select, End Select | constant Case | variable Case | checked: Select, End Select | constant Case | variable Case |
+|---|---|---|---|---|---|---|
+| Byte | 6 | 12 | 16 | 26 | 22 | 26 |
+| Word | 4 | 12 | 14 | 24 | 22 | 24 |
+| Long | 4 | 12 | 14 | 24 | 22 | 24 |
+| Quick | 4 | 14 | 14 | 24 | 24 | 24 |
+| Float | 4 | 14 | 14 | 24 | 24 | 24 |
+| 48.16 (`q*n`, its computation included) | 20 | 18 | 24 | 40 | 28 | 34 |
+| String (a constant of five characters) | 80 | 78 | 76 | 100 | 88 | 86 |
+
+A Default costs 4 bytes (checked 14), code in front of the first Case 4 bytes
+for the push and the pull. Only a Case of a string is longer, by 18 bytes
+(checked 8): the freeing code in front of its body, which End Select needs once
+more for the search without a match.
+
+**Cycles after the change**, the forms and the way of measuring as in the table before
+the change (the largest of six runs):
+
+| Value | Cases | first matches | last matches | none | checked: first | last | none |
+|---|---|---|---|---|---|---|---|
+| Byte | constant | 47 | 117 | 107 | 1167 | 1236 | 865 |
+| Byte | variable | 72 | 183 | 178 | 1189 | 1298 | 922 |
+| Word | constant | 42 | 113 | 103 | 1168 | 1245 | 862 |
+| Word | variable | 59 | 145 | 154 | 1179 | 1282 | 901 |
+| Long | constant | 60 | 119 | 128 | 1179 | 1247 | 871 |
+| Long | variable | 61 | 187 | 185 | 1191 | 1305 | 934 |
+| Quick | constant | 53 | 147 | 146 | 1182 | 1277 | 897 |
+| Quick | variable | 61 | 188 | 185 | 1183 | 1312 | 930 |
+| Float | constant | 61 | 139 | 146 | 1179 | 1272 | 891 |
+| Float | variable | 69 | 180 | 185 | 1200 | 1311 | 928 |
+| 48.16 | constant | 365 | 492 | 488 | 1483 | 1612 | 1242 |
+| 48.16 | variable | 389 | 643 | 629 | 1512 | 1756 | 1378 |
+| String | constant | 5015 | 9165 | 9130 | 6118 | 10266 | 9872 |
+| String | variable | 5059 | 9420 | 9411 | 6178 | 10543 | 10154 |
+
+| Other form | Unchecked | Checked |
+|---|---|---|
+| a Long, only a Default | 17 | 1148 |
+| a Long, `n=1` in front of the first Case, which matches | 98 | 1583 |
+| a Word, five Long variables, the last matches | 225 | 1348 |
+| a Word, the Cases `w1+w2`, `w2*w3`, `al(n)`, the last matches | 265 | 1442 |
+| a Long, one Case, left by Pop Select and Goto | 51 | 1553 |
+
+Every form is faster or as fast as before, except a string whose last Case
+matches without runtime error checking: 19 cycles more with constant Cases (9165
+instead of 9146) and 7 with variables, beyond the noise of 1 cycle between the
+runs. Its body branches over the freeing code behind it. With checks each Case saves the call of
+`casechkw` or `casechkl`.
+
 ## Risks / Trade-offs
 
 - [A Case expression that destroys d0 gives wrong branches without an error]
@@ -269,7 +370,9 @@ costs nothing beyond itself.
 - [A program that forgets Pop Select works here and fails with the original
   compiler] → named in the documentation.
 - [SKP over the Select statement itself: the Cases compare with a random
-  value] → as today without the check; for #1430.
+  value, and those of a string take an address from the stack that Select did not
+  put there] → as before without the check; for #1430.
 - [A jump from outside into the code in front of the first Case leaves the
   stack wrong and is no longer reported] → documented; none known on the CD.
-- [Freeing code in each body makes string Selects longer] → measured.
+- [Freeing code in each body makes string Selects longer] → 18 bytes per Case,
+  checked 8 (section 10).

@@ -98,10 +98,10 @@ extern UWORD debugga;       /* 2518 debugger enabled; asm writes it with
 extern BOOL chklayout;      /* not in blitz2.s (#1439, #1438): runtime error
                                checking was on at the start of the compile.
                                Decides the layout of calls, Data, For,
-                               Select, SetInt routines and the mode flag in
-                               the whole program and in its direct-mode
-                               lines; RunErrsOn and RunErrsOff switch only
-                               debugga, the checks */
+                               SetInt routines and the mode flag in the
+                               whole program and in its direct-mode lines;
+                               RunErrsOn and RunErrsOff switch only debugga,
+                               the checks */
 extern ULONG endjmpat;      /* 2686 object address of the final jmp's long */
 extern ULONG d_pc, d_bigpc; /* 2861 saved pc/bigpc for undodebug */
 extern UWORD d_nomemleft;   /* 2863 */
@@ -167,6 +167,9 @@ void prepstack(void);       /* 2824 reset forth/prec stacks */
 void maketrap(UWORD n);     /* 2868 emit TRAP #n ($4E40|n) */
 void debugstuff(void);      /* 2871 emit TRAP #1 debug record */
 void undodebug(void);       /* 2915 take back last debug record */
+void skipto(void);          /* no asm counterpart (#1441): the debugger's
+                               Skip of the statement here goes on at the code
+                               written next, not behind the statement */
 void setsvars(void);        /* 2927 per-statement variable init */
 void stmtvars(void);        /* 2930 setsvars after its prepstack */
 void dostatement(void);     /* 2953 compile one statement (falls into

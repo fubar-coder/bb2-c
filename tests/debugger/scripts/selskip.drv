@@ -1,0 +1,65 @@
+; SKP at a Select (selskip.bas, #1441): the code that puts a number on the
+; stack in front of the first Case and the code that takes it back or frees a
+; string run also when the statement in front of them is skipped, so the stack
+; pointer at the end is the one at the start.  EVL of b and y says what ran.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "Select x"
+log "SKP over the first statement behind Select: its value is still compared"
+wgad 2
+wgad 4
+wgad 2
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b+30"
+wgad 1
+win "Blitz Debugger"
+dbgtext "31" ; @twin "32"
+log "SKP over the Case of a string: its body runs, the string is freed"
+wgad 2
+wgad 2
+wgad 4
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b+30"
+wgad 1
+win "Blitz Debugger"
+dbgtext "41" ; @twin "42"
+log "SKP over the Select and all the code in front of its first Case"
+wgad 2
+wgad 4
+wgad 4
+wgad 4
+log "RUN to the end"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1011" ; @twin "1012"
+wgad 10
+win "Evaluate..."
+wstr 1 "y+70"
+wgad 1
+win "Blitz Debugger"
+dbgtext "70" ; @twin "72"
+wgad 10
+win "Evaluate..."
+wstr 1 "s1-s0+500"
+wgad 1
+win "Blitz Debugger"
+dbgtext "500" ; @twin "502"
+wgad 6
+timeout 60
+wait screen
+menu 0 9
+wait exit

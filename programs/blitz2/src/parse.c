@@ -740,6 +740,14 @@ UBYTE typewarnasmstart(void)
     return on;
 }
 
+UBYTE typewarnhold(void)
+{
+    UBYTE on = typewarnon;
+
+    typewarnon = 0;
+    return on;
+}
+
 void typewarnasmend(UBYTE on)
 {
     typewarnon = on;
