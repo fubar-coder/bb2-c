@@ -2,7 +2,7 @@
 title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
-  faster, the animations LoadShape loads, windows in the Workbench's
+  faster, the faster strings, the animations LoadShape loads, windows in the Workbench's
   colours, the original's products, the editor's keys across lines and
   mouse wheel, the clean end of a program by !PANIC!, the debugger module,
   the frames of a program with runtime error checking, and the forms the
@@ -31,6 +31,7 @@ that does the same with the port, extensions or not. The port's
 executable differs on purpose, in some places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
+strings are copied less often ([Faster strings](#faster-strings)),
 and a branch with the size `.b` in inline assembler is a short branch
 ([Short branches in inline assembler](#short-branches-in-inline-assembler)).
 The code of `For` loops and of `Select` is the port's own as well: it is
@@ -105,20 +106,63 @@ the program is faster:
 |---|---|---|
 | `Int` | the argument is a Quick | 189 → 63 |
 | `Frac` | the argument is a Quick and the call is all of the right side of an assignment to a Quick, as in `q2=Frac(q1)` | 1316 → 62 |
-| `Len` | the argument is a string variable, as in `Len(a$)` | 679 → 63 |
-| `Asc` | the argument is a string variable, as in `Asc(a$)` | 745 → 99 |
+| `Len` | the argument is a string variable, an array element or a field of a NewType, as in `Len(a$)`, `Len(s$(i))` and `Len(*p\name)` | 679 → 63 |
+| `Asc` | as for `Len`, for example `Asc(a$)` | 745 → 99 |
 
-`Len` and `Asc` no longer copy the string first, so their time does not
-depend on its length any more: `Len` of a string of 1000 characters took
-8261 cycles and now takes 63.
+The cycles of `Len` and `Asc` are those of a variable with 21 characters.
+An array element or a field takes a little longer, because the program has
+to find it first: `Len(s$(3))` takes 109 cycles. The index can be any
+expression, and runtime error checking still checks it. The inline code
+does not copy the string, so its time does not depend on the length: `Len`
+of a string variable takes 63 cycles with 1000 characters too, where the
+call takes 8261.
 
-Everything else is compiled with the call, as before:
+The library is still called for:
 
 * `Frac` inside a larger expression, a condition or `Print`, or with a
   Float or Long target;
-* `Len` and `Asc` of an expression (`Len(a$+b$)`), of a function
-  (`Len(Left$(a$,2))`), of a literal, of an array element or of a field
-  of a NewType.
+* `Len` and `Asc` of an expression (`Len(a$+b$)`), of the result of a
+  function (`Len(Left$(a$,2))`) or of a literal (`Len("abc")`).
+
+## Faster strings
+
+The original builds every string expression in a buffer. For `r$=a$` it
+copies `a$` into the buffer and from there into `r$`, and for `If a$=b$` it
+copies both strings before it compares them. The port reads a string where
+it is when that needs no function call: a literal, a variable, an array
+element or a field of a NewType, also through a pointer or in a List. The
+results are the same, but the program makes fewer copies and is faster in
+these places:
+
+* **Assigning one string** to a variable or a field, as in `r$=a$`,
+  `r$="Hello"`, `r$=s$(i)` or `*p\name=a$`: the characters are copied once
+  instead of twice.
+* **Joining two strings**, as in `r$=a$+b$` or `r$="Name: "+a$`: both parts
+  are copied directly into the target.
+* **Comparing strings**, as in `If a$=b$` or `While s$(i)<s$(j)`: nothing is
+  copied. If one side has to be built first, as in `If a$=UCase$(b$)`, only
+  that side goes through the buffer. The left string is also copied when the
+  right side calls something that could change it, such as a Function of the
+  program.
+* **`Case` in a `Select` with a string**, as in `Case "yes"`: the string of
+  the `Select` is copied once, the strings of the `Case` lines are not.
+
+With strings of 21 characters on an A500, `r$=a$` takes 459 cycles (1368 in
+the original), and `If a$=b$` with two equal strings 746 (2931 in the
+original).
+
+Some statements that look similar still build the string in the buffer and
+are not faster for this:
+
+* appending, as in `a$=a$+b$`, and every other joining whose target is also
+  one of its parts. The whole string is copied each time, so a loop that
+  appends to a long string stays slow;
+* joining through a pointer, as in `*p\name=a$+b$` or `r$=*p\name+a$`,
+  because the pointer may lead to a string that is target and part at once;
+* joining three or more strings, or joining with the result of a function,
+  as in `r$="No. "+Str$(n)`;
+* an assignment to an array element, to the current element of a List or to
+  a field of one, as in `s$(i)=a$`.
 
 ## Short branches in inline assembler
 
