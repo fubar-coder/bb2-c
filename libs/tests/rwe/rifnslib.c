@@ -51,6 +51,10 @@
 #define PLANE (BPR * ROWS)
 #define GUARD 256
 #define BMSZ (GUARD + 8 * PLANE + GUARD)
+/* The loaded files' buffer.  The original draws 65536 rows of a font of
+   height 0 (#663), 6 bytes each for the 48 pixel font at 10000, so it reads
+   that far behind the file: 0 there, whatever the memory's layout */
+#define BANKSZ (20000 + 6 * 65536UL)
 
 enum { PRINT, INSTALL, OUTPUT, INK, PREFS, HEIGHT, CLIP, CLIPOUT, REMOVE, UNDERL, LENGTH,
        VERSION, ORIGIN, WIDTH, LOAD, SLOT, UNLOAD, SETTAB, SHADOW, FINIT, INIT };
@@ -365,7 +369,7 @@ int main(int argc, char **argv)
     KEEPS("FNSLoad", d2|d3|d6|d7|a2|a3|a6);
     KEEPS("FNSUnload", d2|d3|d5-d7|a1-a3|a6);
     bmbuf = AllocMem(BMSZ, MEMF_PUBLIC);
-    bank = AllocMem(20000, MEMF_PUBLIC | MEMF_CLEAR);
+    bank = AllocMem(BANKSZ, MEMF_PUBLIC | MEMF_CLEAR);
     for (f = 0; f < 5; f++) {
         font[f] = AllocMem(20000, MEMF_PUBLIC | MEMF_CLEAR);  /* behind the glyphs: 0 */
         fontsz[f] = mkfont(font[f], fws[f], fhs[f], (UWORD)(fhs[f] - 2 + f % 2 * 4));
@@ -601,7 +605,7 @@ int main(int argc, char **argv)
     strcpy(VEC, "second run");
     DO1(ENT(LIB, FINIT, 0), (void)0);
     FreeMem(bmbuf, BMSZ);
-    FreeMem(bank, 20000);
+    FreeMem(bank, BANKSZ);
     for (f = 0; f < 5; f++)
         FreeMem(font[f], 20000);
     (void)VECSTR;
