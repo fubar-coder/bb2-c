@@ -8208,3 +8208,12 @@ rows:
     short: "A `Case` behind `Default` or inside another block is a compile error."
     page: language
     anchor: case-behind-default
+  - issue: 1456
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: ""
+    text: "A command that takes a whole array, such as `AddItem`, `NextItem` or `Sort`, works on an array or List dimensioned inside a `Statement` or `Function`; the original passed a wrong address, so the command stopped with \"Array is not a List\", did nothing or damaged memory."
+    short: "Commands that take a whole array work on one local to a procedure."
+    page: compiled-programs
+    anchor: library-calls
