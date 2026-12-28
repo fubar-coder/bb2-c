@@ -1,0 +1,5 @@
+# expr-string-len.test.bas: without and with runtime error checking, with
+# the C libraries and the CD's
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

@@ -6,7 +6,7 @@ and get a commit each.
 
 ## 1. Before the change
 
-- [ ] 1.1 Tests on main (`tests/blitz2/expr-strings.test.bas` or a file beside it): the scenarios of the spec deltas as far as they state results; these hold today. Verify: they pass on the unchanged compiler, with runtime error checking on and off.
+- [x] 1.1 Tests on main (`tests/blitz2/expr-strings.test.bas` or a file beside it): the scenarios of the spec deltas as far as they state results; these hold today. Verify: they pass on the unchanged compiler, with runtime error checking on and off.
 - [ ] 1.2 Bench loops in `tests/perf/bench/bstr.bas` for the forms without one: `r$="literal"`, `r$=a$(i)`, `r$="literal"+a$`, `*p\name=a$+b$`, `If a$="literal"`, `If a$(i)<a$(j)`, `Len` and `Asc` of `*p\s$`, `v(i)\s$` and `ll()\s$`; a string Case is in `bselect`. Verify: budgets from main; today's cycles are in design.md.
 - [ ] 1.3 Find out which registers and what of the stack the compiler holds live at each place of a new call (a comma list of assignments, a comparison deep in an expression, Select's string), and whether an address of an operand can be kept while the other operand is evaluated. Verify: the register contract of each routine is in design.md.
 

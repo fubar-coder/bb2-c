@@ -1,0 +1,7 @@
+# expr-string-len-error.test.bas: runtime error checking (the errors of the
+# element's subscript and of the current element), with the C libraries and
+# the CD's
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]
