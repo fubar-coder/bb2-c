@@ -41,11 +41,13 @@ statement may change them. Values go in and out with `GetReg` and
 
 A program compiled with runtime error checking uses a4 for more than the
 local variables. In the main program and in every procedure, a4 points to
-the frame that holds the list of the `Gosub`s that are active there. Every
-`Gosub`, `Return` and `Pop Gosub` reads and changes it, and a procedure
-ends by taking its frame off the stack through a4. So assembler that
-changes a4 must restore it before the next Basic statement, in a procedure
-and in the main program:
+the frame in which two lists begin: the active `Gosub`s and the open `For`
+loops ([The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/)).
+Every `Gosub`, `Return` and `Pop Gosub` reads and changes the first one,
+every `For`, `Next` and `Pop For` the second, and a procedure ends by
+taking its frame off the stack through a4. So assembler that changes a4
+must restore it before the next Basic statement, in a procedure and in the
+main program:
 
 ```basic
 Goto start
@@ -68,15 +70,17 @@ Return
 ```
 
 The same assembler without the `MOVE.l (a7)+,a4` crashes or goes wrong at
-the `Gosub`, which writes its entry to the memory around the address in
-a4. The compiler gives no warning: assembler that saves a4, changes it and
-restores it is the usual way, and it is correct.
+the `Gosub`, which writes to the memory in front of the address in a4. A
+`For` in its place would do the same. The compiler gives no warning:
+assembler that saves a4, changes it and restores it is the usual way, and
+it is correct.
 
 What breaks, in a program compiled with runtime error checking:
 
 * Assembler in the main program that leaves a4 changed. The main program
   keeps its variables at a5, so without runtime error checking a4 is free
-  there; with it the next `Gosub`, `Return` or `Pop Gosub` goes wrong.
+  there; with it the next `Gosub`, `Return`, `Pop Gosub`, `For`, `Next` or
+  `Pop For` goes wrong.
 * Assembler in a procedure that leaves a4 changed. This includes a
   procedure without parameters and locals, which has the frame too, and
   ends by taking it off the stack through a4.
@@ -87,10 +91,11 @@ What breaks, in a program compiled with runtime error checking:
   an `RTS` alone returns with the frame still on the stack.
 
 None of this applies to a program compiled without runtime error checking,
-where only a procedure with parameters or locals uses a4. A command of a library that changes a4 must give it back too: `CludgeAcid 1`
-of rishapezlib loads a4 from the value an earlier `CludgeAcid 0` saved, so
-a program that calls it first leaves a4 at 0. The port's compiler makes
-these frames and the list of the Gosubs; see
+where only a procedure with parameters or locals uses a4. A command of a
+library that changes a4 must give it back too: `CludgeAcid 1` of
+rishapezlib loads a4 from the value an earlier `CludgeAcid 0` saved, so a
+program that calls it first leaves a4 at 0. The port's compiler makes these
+frames and both lists; see
 [Extensions](/docs/compared-with-original/extensions/#runerrsoff-and-runerrson-switch-only-the-checks).
 
 ## GetReg and PutReg

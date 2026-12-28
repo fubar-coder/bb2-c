@@ -391,9 +391,9 @@ checks for its commands in the checked lines further down
 ([Runtime error checking](/docs/compared-with-original/compiled-programs/#runtime-error-checking)).
 
 A program compiled with runtime error checking also has a frame on a4 in
-the main program and in every procedure, with the list of the active
-`Gosub`s, which a program compiled without it does not have. Assembler
-that changes a4 must restore it before the next Basic statement
+the main program and in every procedure, with
+[the lists of the active `Gosub`s and the open `For` loops](/docs/blitz2-internals/gosub-and-loop-lists/),
+which a program compiled without it does not have. Assembler that changes a4 must restore it before the next Basic statement
 ([Assembler and runtime error checking](/docs/language/inline-assembler/#assembler-and-runtime-error-checking)).
 The executables compiled with runtime error checking differ from the
 original's for this; a program compiled without it has no such frame.
