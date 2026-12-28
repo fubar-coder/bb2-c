@@ -242,13 +242,14 @@ static struct {
     struct exprnode *leaf, *neg;
 } bcst;
 
+/* the string elements whose uses of the string library are held back
+   (strletflush) */
+static UWORD strpend = 0;
 /* the right side of a string assignment (eval.h strletarm): its evaldepth,
-   the decision, the uses held back */
-enum { SLP_COPY = 1, SLP_START = 2 };   /* copstring; workstart before it */
+   the decision */
 static struct {
     BOOL armed;
     UWORD depth, direct;
-    UBYTE pend;
     const struct exprnode *target;
 } slet;
 
@@ -271,7 +272,7 @@ static void regsout(void)
    intrinsic), so that they do not reach the next statement or compile. */
 static void p5reset(void);
 /* the unit being built has code of the typing pass (#1216, unitwrite), or
-   may use a library without a call of it (strletdecide) */
+   may use a library without a call of it (strmark) */
 static BOOL p5unit = FALSE;
 
 void exprbuildreset(void)
@@ -281,7 +282,7 @@ void exprbuildreset(void)
     elemnode = NULL;
     slet.armed = FALSE;
     slet.direct = 0;
-    slet.pend = 0;
+    strpend = 0;
     p5reset();
     idxnext = FALSE;
     negnext = FALSE;
@@ -1141,6 +1142,8 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     e->right = elemnode;            /* what the expression is */
     if (slet.armed && evaldepth == slet.depth)
         strletdecide(e);
+    if (t == T_STRING && !(e->lflags & EVF_DIRECT))
+        strletflush();              /* it ends in the work area */
     /* the typing pass (#1216, #1183): its decisions written into the
        actions, t the type it gives, or the code as built (strings, the
        assembler's operands: neither has a raw Quick, #1178, nor a later
@@ -1554,8 +1557,10 @@ static void opprep(unsigned op, UWORD t, BOOL words)
     case ETO_EQ: case ETO_NE: case ETO_LT: case ETO_LE: case ETO_GT: case ETO_GE:
         if (t == T_FLOAT)
             tokuse(getffpbase);
-        else if (t == T_STRING)
+        else if (t == T_STRING) {
+            strletflush();          /* both in the work area */
             tokuse(strcomp);
+        }
         break;
     case ETO_LSL: case ETO_ASL: case ETO_LSR: case ETO_ASR:     /* shpoke */
         convprep(t, T_WORD);
@@ -4254,33 +4259,35 @@ static void sbaseuse(void)
     bsbase = TRUE;
 }
 
-/* no asm counterpart: the libraries of a string element's code used (a
-   literal, a variable): the work area (sbaseuse) and copstring.  Those of
-   an element of the right side of a string assignment are held back until
-   it is decided whether its text is copied at all (strletdecide) */
+/* no asm counterpart: the libraries of a string element's code (a literal,
+   a variable): the work area and copstring, held back (eval.h) */
 static void strelemuse(void)
 {
-    if (slet.armed && evaldepth == slet.depth) {
-        bstrwork = TRUE;
-        if (!slet.pend)
-            slet.pend = bsbase ? SLP_COPY : SLP_COPY | SLP_START;
-        bsbase = TRUE;
-        return;
-    }
-    sbaseuse();
-    tokuse(copstring);
+    strpend++;
+    if (cfetchmode || constmode)
+        strletflush();
 }
 
 /* see eval.h */
 void strletflush(void)
 {
-    UBYTE p = slet.pend;
+    if (!strpend)
+        return;
+    strpend = 0;
+    sbaseuse();
+    tokuse(copstring);
+}
 
-    slet.pend = 0;
-    if (p & SLP_START)
-        tokuse(workstart);
-    if (p)
-        tokuse(copstring);
+/* no asm counterpart: the string leaf l is read in its own memory, loaded
+   by op (strload): what is held back for it goes, that of an evaluation
+   around this one stays */
+static void strmark(struct exprnode *l, UWORD op)
+{
+    l->lflags |= ELF_DIRECT;
+    l->tbefore = op;
+    if (strpend)                    /* 0: made since, by strletflush */
+        strpend--;
+    p5unit = TRUE;                  /* a library used and not called: its relocations (unitwrite) */
 }
 
 /* see eval.h */
@@ -4322,7 +4329,7 @@ static __attribute__((noinline)) void strletdecide(struct exprnode *e)
 
     slet.armed = FALSE;
     if (l) {
-        l->tbefore = MOVEL_A0;
+        strmark(l, MOVEL_A0);
         slet.direct = strasg;
     } else if (t && n && n->kind == EXN_BINOP && n->op == ETO_ADD
                && (l = (struct exprnode *)exprtree_direct(n->left)) != NULL
@@ -4334,20 +4341,13 @@ static __attribute__((noinline)) void strletdecide(struct exprnode *e)
            its own is loaded behind both */
         BOOL rpath = r->op != ELK_STRING && (r->vtype & TF_ADDRINA2);
 
-        l->tbefore = l->op == ELK_STRING || !(l->vtype & TF_ADDRINA2) ? 0
-                     : rpath ? 0x2000 | (regat << 9) : MOVEL_A0;
-        r->tbefore = rpath ? MOVEL_A1 : 0;
-        r->lflags |= ELF_DIRECT;
+        strmark(l, l->op == ELK_STRING || !(l->vtype & TF_ADDRINA2) ? 0
+                   : rpath ? 0x2000 | (regat << 9) : MOVEL_A0);
+        strmark(r, rpath ? MOVEL_A1 : 0);
         n->lflags |= BNF_DIRECT;
         slet.direct = strcat2;
-        p5unit = TRUE;              /* strletflush in the second one (a new variable): a
-                                       library used and not called (unitwrite) */
-    } else {
-        strletflush();
+    } else
         return;
-    }
-    slet.pend = 0;
-    l->lflags |= ELF_DIRECT;
     e->lflags |= EVF_DIRECT;
 }
 
@@ -5022,8 +5022,13 @@ static void contrecord(struct exprnode *l, exprtree_actfn *fn)
 {
     UWORD relocs = relocpending();
 
-    if (l->lflags & ELF_CONV)
+    if (l->lflags & ELF_CONV) {
+        UWORD pend = strpend;
+
         convprep(l->own, l->tafter);
+        if (pend && !strpend)
+            relocs = relocpending();    /* strletflush's stay (relocforget) */
+    }
     emitact(fn, l, 0, 0);
     p5leaf(l, P5L_CONT);            /* the typing pass (#1216) */
     bforth[nbforth - 1].wordval = (l->lflags & ELF_WORD) != 0;

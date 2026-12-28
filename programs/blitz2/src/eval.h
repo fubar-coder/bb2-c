@@ -251,15 +251,16 @@ void intrinsic_let(void);
    of compilerlib for the target a2: strasg, it is one string read without
    a call, the address of its characters is in a0; strcat2, it is two of
    them joined, the second one's in a1.  Then nothing is in the work area
-   and on the stack; 0: the string is in the work area as always.
-   The uses of workstart and copstring for the elements of the right side
-   are held back until then, so that a program without a string in the
-   work area does not link them: strletflush makes them, before anything
-   whose place in the program or among the variables depends on their
-   order (the first use of another library, a new variable). */
+   and on the stack; 0: the string is in the work area as always. */
 struct exprnode;
 void strletarm(const struct exprnode *target);
 UWORD strletdone(void);
+/* The uses of workstart and copstring for the string elements of an
+   expression are held back until it is decided whether their text is copied
+   into the work area, so that a program without a string there does not
+   link them.  strletflush makes them: at that decision and before anything
+   whose place in the program or among the variables depends on their order
+   (the first use of another library, a new variable). */
 void strletflush(void);
 WORD intrinsic_argpush(void);
 BOOL intrinsic_code(void);
