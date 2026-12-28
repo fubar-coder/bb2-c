@@ -107,9 +107,25 @@ End Select
 
 A `Case` takes one value, which may be an expression (`Case n+1`); a list
 of values, such as `Case 1,2`, is the compile error "Garbage at End of
-Line". The values are compared in the type of the `Select` expression, and
-strings can be selected as well (`Select a$` with `Case "yes"`). Only the
-first matching `Case` runs, even if a later one has the same value.
+Line". The values are compared exactly, also when they have different types:
+with a Word in `Select`, `Case 3.5` is never equal. Strings can be selected as
+well (`Select a$` with `Case "yes"`).
+
+Only the first `Case` that is equal runs its part, even if a later one has
+the same value. A `Case` without a part does nothing, and the program goes on
+after `End Select`. It does not share the part of the next `Case`, as it would
+in C:
+
+```basic
+Select key
+  Case 1                ; with 1 nothing is printed
+  Case 2
+    NPrint "two"
+End Select
+```
+
+To use one part for several values, make it a Statement that each `Case`
+calls, or use `If key=1 OR key=2`.
 
 ### Default is the last part
 
@@ -246,6 +262,66 @@ The line of an `If … Then` is such a block up to its end, so the next
 `Case` needs a line of its own. Blocks that end before the next `Case`
 are allowed, and so is a whole `Select` inside a block.
 
+### Code in front of the first Case
+
+Statements between `Select` and its first `Case` always run, whatever value
+is selected. `Select` has computed its value before them, so they can change
+the variable without changing which `Case` is equal:
+
+```blitzbasic
+x=1
+Select x
+  NPrint "always"
+  x=2
+  Case 1
+    NPrint "one"
+  Case 2
+    NPrint "two"
+End Select
+End
+```
+
+It prints "always" and "one". The same statements in front of the `Select` do
+the same and are easier to read, if they do not change the value.
+
+Only while this code runs does `Select` keep its value on the stack. To leave
+the `Select` from there with `Goto` or `Return`, write `Pop Select` first:
+
+```blitzbasic
+x=1 : ready=0
+Select x
+  If ready=0 Then Pop Select : Goto later
+  Case 1
+    NPrint "one"
+End Select
+later:
+NPrint "later"
+End
+```
+
+### Leaving a Select
+
+The part of a `Case` or of `Default` can be left with `Goto` or `Return`, and
+nothing else is needed:
+
+```blitzbasic
+For n=1 To 3
+  Select n
+    Case 2
+      NPrint "two"
+      Goto goon
+  End Select
+  NPrint "not two"
+goon:
+Next
+End
+```
+
+`Pop Select` is allowed there and does nothing. A program that also has to
+compile with the original Blitz Basic 2 still needs it in front of every such
+`Goto` and `Return`: the original keeps the value on the stack until `End
+Select`.
+
 ## Labels, Goto and Gosub
 
 `Goto label` jumps to a label and goes on from there.
@@ -278,9 +354,9 @@ How a program with runtime error checking keeps track of its active
 
 ## Leaving a loop: Pop
 
-A `Gosub`, a `For` loop and a `Select` keep data on the stack until their
-`Return`, `Next` or `End Select`. A program that leaves one of them with
-a `Goto` first removes that data with `Pop`:
+A `Gosub` and a `For` loop keep data on the stack until their `Return` or
+`Next`. A program that leaves one of them with a `Goto` first removes that
+data with `Pop`:
 
 ```basic
 For i=1 To 100
@@ -301,7 +377,8 @@ Next
 empty:
 ```
 
-`Pop Gosub` and `Pop Select` are needed in the same way. `Pop If`,
+`Pop Gosub` is needed in the same way. `Pop Select` is needed only in
+[code in front of the first Case](#code-in-front-of-the-first-case). `Pop If`,
 `Pop While` and `Pop Repeat` are accepted as well, but do nothing: these
 statements keep nothing on the stack.
 

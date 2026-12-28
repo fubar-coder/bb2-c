@@ -48,6 +48,9 @@ page-blitz2-internals-gosub-and-loop-lists-2 compile src/content/docs/docs/blitz
 page-language-program-flow-1 run src/content/docs/docs/language/program-flow.md#1
 page-language-program-flow-2 run src/content/docs/docs/language/program-flow.md#2
 page-language-program-flow-3 run src/content/docs/docs/language/program-flow.md#3
+page-language-program-flow-4 run src/content/docs/docs/language/program-flow.md#4
+page-language-program-flow-5 run src/content/docs/docs/language/program-flow.md#5
+page-language-program-flow-6 run src/content/docs/docs/language/program-flow.md#6
 page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
 page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib
