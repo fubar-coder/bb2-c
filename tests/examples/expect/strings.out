@@ -1,0 +1,24 @@
+The text:    Blitz Basic on the Amiga
+Its length:  24
+Left 5:      Blitz
+Right 5:     Amiga
+Mid 7,5:     Basic
+Upper case:  BLITZ BASIC ON THE AMIGA
+Lower case:  blitz basic on the amiga
+Reversed:    agimA eht no cisaB ztilB
+'Basic' at:  7
+'C' at:      0
+Words:       5
+Replaced:    Blitz Basic on the A500
+
+[left      ]
+[     right]
+[  centre  ]
+-=-=-=-=-=-=-=-=-=-=-=-=
+
+Str$(1234) has 4 characters: '1234'
+Val("42.5")*2 = 85
+Asc("A") = 65, Chr$(66) = B
+255 in hex: FF, 10 in binary: 00001010
+The alphabet: abcdefghijklmnopqrstuvwxyz
+rc=0

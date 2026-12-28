@@ -1,0 +1,287 @@
+# Call frames and the lists of Gosubs and For loops
+
+A program compiled with runtime error checking (the option at the start
+of the compile, `chklayout` in `programs/blitz2/src/compile.c`) has a
+frame on A4 for the main program, for every Statement and Function and for
+every SetInt routine, and in each frame the heads of two lists: the active
+Gosubs and the open For loops. The checks of Return and Pop Gosub read the
+list of Gosubs, those of Next and Pop For the list of loops (#1440). A debugger that
+follows the frames (#1430) is what the layout is for. A program compiled
+without runtime error checking has none of this: its code, its stack use
+and its executable are as they were without the layout. The directives
+`RunErrsOff` and `RunErrsOn` do not change the layout of the program ([What the directives switch](#what-runerrsoff-and-runerrson-switch)).
+
+The requirements: `openspec/specs/compiler/call-frames/spec.md`. The
+decisions and the evidence: `design.md` in
+`openspec/changes/archive/2026-12-20-compiler-call-frames/`, issue #1439. The
+deviation entries are in [deviations.md](deviations.md) and
+[extensions.md](extensions.md).
+
+## The frame of a procedure
+
+`Statement` and `Function` start with `LINK a4` and end with `UNLK a4`,
+also when they have no parameters and no local variables (`dofunc2` starts
+the offset of the locals at -8: `programs/blitz2/src/tokens2.c`; the
+`LINK`, `clrloc` and `UNLK` come from `procfixer` and the end of the
+procedure as for any procedure with locals). Seen from A4:
+
+| Address | Content |
+|---|---|
+| `4(a4)` | the return address of the call |
+| `(a4)` | the caller's A4 |
+| `-4(a4)` | the head of the list of active Gosubs of this invocation; 0 when the procedure starts |
+| `-8(a4)` | the head of the list of open For loops of this invocation; 0 when the procedure starts |
+| `-12(a4)` and below | the local variables (`clrloc` clears them together with the heads) |
+
+String parameters lie on the stack above the return address, from `8(a4)`
+on, as without the layout; the other parameters are stored in the area of
+the locals. Each call of a procedure, also a recursive
+one, has its own heads: a Gosub or a loop of the outer invocation is not
+visible in the inner one.
+
+`Statement Return` and `Function Return` leave through `UNLK a4`, which
+sets the stack pointer from A4, so a Return inside a subroutine of the
+procedure (entries of the list still on the stack) leaves with the stack
+balanced.
+
+## The list of active Gosubs
+
+A Gosub (and an On..Gosub that takes a label, behind its range tests)
+pushes the old head and makes the address of that long the new head
+(`dogosub`, `doongo` in `tokens2.c`):
+
+```
+  move.l -4(a4),-(a7)      the previous head, 0 for none
+  move.l a7,-4(a4)         the new head
+  jsr    label             the return address, in the long below the head
+```
+
+An entry is the long the head points to (the previous head, an address
+inside the stack or 0); the return address of the Gosub is the long at
+entry - 4. A debugger that walks the list reads the newest entry from
+`-4(a4)` and the next ones from the entries themselves. An On..Gosub
+without a matching label changes neither the stack nor the head.
+
+The checked Return and Pop Gosub are in gosublib
+(`libs/gosublib/gosublib.c`, library 64020, `$D700`-`$D702`; the token
+numbers `gosubret` and `gosubpop` in `programs/blitz2/src/main.h`). The
+compiler embeds it with compilerlib, so it is there whichever library set a
+compile loads, the CD's `acidlibs` included (the routine `retchk` of the
+CD's runerrlib knows only the word `gS` of the original's Gosub and is no
+longer called). Between `RunErrsOff` and `RunErrsOn` the compiler emits
+both inline, without the check (`doreturn` in `tokens2.c`, `popreturn` in
+`stmts.c`). Every routine of gosublib returns to its caller with `RTS`: a
+debugger that runs a library call through with a replaced return address
+gets control back behind the `jsr`.
+
+| Statement | Code | Check |
+|---|---|---|
+| Return | `jsr gosubret` (`$D700`), `rts` | yes |
+| Return between `RunErrsOff` and `RunErrsOn` | `move.l 4(sp),-4(a4)`, `move.l (sp)+,(sp)`, `rts` | no |
+| Pop Gosub | `jsr gosubpop` (`$D701`) | yes |
+| Pop Gosub between `RunErrsOff` and `RunErrsOn` | `move.l 4(sp),-4(a4)`, `addq.l #8,sp` | no |
+
+In the subroutine the return address of the Gosub is at `(sp)` and the
+previous head at `4(sp)` when the stack is balanced; the inline code
+restores the head from there and removes both longs. `gosubret` does the
+same one long further up (its own return address is on top), moves its own
+return address over the previous head and returns, so that the `rts` behind
+the `jsr` goes on behind the Gosub.
+
+The check: the newest entry of the list is the one on top of the stack
+(`lea 8(sp),a0` and `cmpa.l -4(a4),a0` in `gosubret`). If it is not, the
+runtime error "Return without Gosub" is raised. That is the case with no
+active Gosub, in the main program or in a procedure (also when the word
+`$6753`, the old marker, happens to lie on the stack), and when anything is
+left on the stack since the Gosub, an open For. The routine takes the
+newest entry out of the list and then goes on behind the Gosub (Return) or
+at the statement after Pop Gosub, as before. A Return in a procedure whose own list is empty
+finds no entry on top, whatever the caller's list holds: the error is
+raised.
+
+## The list of open For loops
+
+A For pushes the old head and makes the address of that long the new head
+when the loop's values are on the stack (`dofor` in `tokens2.c`):
+
+```
+  move.l -8(a4),-(a7)      the previous head, 0 for none
+  <the values: S bytes, 0 to 12>
+  lea    S(a7),a2
+  move.l a2,-8(a4)         the new head
+```
+
+An entry is the long the head points to: the previous head, an address
+inside the stack or 0. The values of the loop lie in the longs and words
+below it; how many there are, only the code of the loop knows. The entry is
+in the list from the first comparison to the end of the loop or its Pop For,
+which put the previous head back.
+
+Next and Pop For give the address where their loop's entry must be, `S(a7)`,
+to `nextchk` of gosublib (`$D702`), which raises "Next without For" unless
+the head is that address. Behind `RunErrsOff` the entries are made and
+removed without the check. The code and what the check finds:
+[for-loops.md](for-loops.md).
+
+The two lists are independent. An open loop inside a subroutine lies on top
+of the Gosub's entry, so Return finds that entry not on top of the stack:
+"Return without Gosub", as in the original, also for a loop without values.
+
+When a line of EVL or EXC ends with a runtime error, debuglib (`direrr`)
+takes the Gosubs and loops of the line out of both lists of the stopped
+place.
+
+## The root frame of the main program
+
+The main program has a frame of the same layout, whose saved A4 is 0, so a
+walk along the saved A4 values ends there. The start code builds it:
+`makeinits` (`programs/blitz2/src/libcall.c`) emits it
+(`rootframe`, `libcall.c`) inside the init subroutine, directly after
+varslib's init and before the init of every other library. It
+changes A4 and no other register, so the later inits find the start's
+values. Its cells:
+
+| Address | Content |
+|---|---|
+| `4(a4)` | the return address of the program, to its caller |
+| `(a4)` | 0 |
+| `-4(a4)` | the head of the list of Gosubs, 0 |
+| `-8(a4)` | the head of the list of open For loops, 0 |
+
+The saved A4 of 0 and the heads are written explicitly (`clr.l`), whatever
+A4 holds when the program starts: the frame does not depend on it.
+
+`End` can come from any procedure: the code at `endop` first sets A4 to
+the root frame (`lea 8(a7),a4`, `compile.c`), so the libraries'
+finits run with the main program's A4, and the end code removes the frame
+with `UNLK a4` before it returns to the caller (`compile.c`).
+runerrlib's `ctrlcend` (the end after Ctrl-C at a console input or output,
+`libs/acidlibs/runerrlib.c`) finds the program's return address above the
+frame: when the long at `ostack + 12`, the saved A4, is 0 it is at
+`ostack + 16`, else at `ostack + 4`. The code of an original compiler with
+the port's libraries has no frame; there the stack size the Shell passes is
+at `ostack + 8` and an address the Shell keeps, never 0, at `ostack + 12`
+(Kickstart 1.3, 2.04 and 3.1).
+
+A debugger for the code of the inits and finits is not part of this:
+dhandlerlib starts last and ends first.
+
+## SetInt routines
+
+A SetInt routine runs on its own, from an interrupt, while any other code
+of the program may be running; its Gosubs and loops must not touch the lists
+of the interrupted code. It therefore has a root frame of its own
+(`setint2`, `programs/blitz2/src/stmts.c`): right after the routine's
+register save, `suba.l a4,a4` makes A4 0, `link a4,#-8` pushes it as the
+saved A4, and `clr.l -4(a4)` and `clr.l -8(a4)` empty the lists.
+Procedures the routine calls make their frames on top of it, as in the main
+program. The interrupted code finds its A4 and its lists unchanged, since
+the routine's `movem` at its end restores A4.
+
+At `End SetInt` the frame is removed by size (`lea 12(a7),a7`,
+`tokens2.c`), not by `UNLK a4`: when the debugger skips the rest of a
+routine after a runtime error inside a procedure, A4 is still that
+procedure's frame, and `UNLK` would take the stack pointer from it.
+
+This root looks like the main program's (saved A4 of 0, empty heads). It
+is a detail of this version that a debugger cannot tell the two apart by
+the saved A4; it is no guarantee and may change.
+
+## SetErr
+
+SetErr is allowed in the main program only (`doseterr`,
+`programs/blitz2/src/stmts.c`), but it can be executed inside a
+subroutine reached by Gosub, and the error can come from a procedure
+called from a deeper subroutine. SetErr therefore stores A4 and the two
+heads (`-4(a4)`, `-8(a4)`) at that moment in three longs that lie between
+its `jmp` and the handler, and the handler starts by loading them back
+(`movea.l saved(pc),a4`, `move.l saved+4(pc),-4(a4)` and `move.l
+saved+8(pc),-8(a4)`). The stack pointer
+errtraplib restores is that of the same moment, so a Return in the
+subroutine that executed SetErr goes on behind its Gosub. errtraplib is
+unchanged, since it is also linked into programs without runtime error
+checking.
+
+## What RunErrsOff and RunErrsOn switch
+
+The layout of a program is decided by the option at the start of the
+compile, once for the whole program; `RunErrsOff` and `RunErrsOn` switch
+only the checks. For the calls these are the stack check in front of a
+Gosub and On..Gosub, and the check of Return and Pop Gosub (the inline
+code above). A Gosub and its Return can lie on
+different sides of the directives, and a procedure defined between them has
+the same frame as any other.
+
+The option at the start of the compile also decides which part of a library
+is linked: a checked program has the error check area of every library, also
+of one first used between the directives (`noerrchk`, `asmlibs.c`; #1446).
+
+Original: `RunErrsOff` also changes what a Gosub leaves on the stack: the
+word `gS` is pushed only in a checked section. From a checked Gosub to an
+unchecked Return or Pop Gosub that word stays on the stack (a7 is 2 too
+low afterwards); from an unchecked Gosub to a checked Return the check
+finds no marker and raises "Return without Gosub"; a procedure without
+parameters and locals has no frame whatever the directives say. This is an
+extension of the port ([extensions.md](extensions.md), "RunErrsOff and
+RunErrsOn switch only the checks"); the test `tests/blitz2/runerrs-calls`
+(`extension = 1439`) declares the original's values.
+
+## The rule for A4
+
+With runtime error checking A4 belongs to the frame: every Gosub, Return
+and Pop Gosub reads and writes `-4(a4)`, every For, Next and Pop For
+`-8(a4)`, and every procedure ends with
+`UNLK a4`. Code that is not generated by the compiler must therefore have
+A4 as it was when the next Basic statement starts, in a procedure and in
+the main program:
+
+* **Inline assembler** in the main program or in a procedure that changes
+  A4 saves it and restores it before the next Basic statement. Where A4 is
+  only used as a register in between this is `MOVE.l a4,-(a7)` before and
+  `MOVE.l (a7)+,a4` after. Nothing of this applies to assembler that does
+  not change A4. The compiler gives no warning: the usual code saves A4,
+  changes it and restores it, and a warning would hit that too. The
+  debugger stops at Basic statements only; an assembler line has no trap.
+* **A procedure in assembler** that ends with its own `RTS` removes its
+  frame first: `UNLK a4` in front of the `RTS` (or `AsmExit`, which jumps to
+  the end of the procedure that does it). A procedure with parameters or
+  locals needs this always, one without both with runtime error checking: an `RTS` without the `UNLK` returns with
+  the frame still on the stack.
+* **Assembler in the main program**: without runtime error checking a
+  changed A4 does no harm there, since the main program keeps its variables
+  at A5. With it the next Gosub or For writes to `-4(a4)` or `-8(a4)`,
+  whatever A4 points to.
+
+Compiled without runtime error checking nothing of this applies.
+
+### Libraries
+
+A library routine must give A4 back as it got it; a routine that does
+not leaves the program with the Gosub list at the wrong place. The
+compiler itself saves A4 around a library command that has
+a parameter in A4 (Window with a BitMap#, `makelsub3` in
+`programs/blitz2/src/libcall.c`, #1443; AmigaOS calls with a parameter in
+A4 or A5, #958). The cases of a library that does not:
+
+* the original riapplib's `AddAppIcon` passes the tag list in A4 and
+  leaves A4 at 0 afterwards (fixed in the port's riapplib, #516:
+  [../libs/deviations.md](../libs/deviations.md));
+* rishapezlib's `CludgeAcid 1` loads A4 with the value that an earlier
+  `CludgeAcid 0` saved: before that A4 is 0
+  ([../rwelibs/port/rishapezlib.md](../rwelibs/port/rishapezlib.md)). A
+  program that calls `CludgeAcid 1` before `CludgeAcid 0` ends with A4 at 0
+  and a Gosub or a For after it writes to the long at address -4 or -8.
+
+In both A4 is the base of the locals and the frame, which the rule of the
+libraries already asked for; only with runtime error checking do the
+program's Gosub and For depend on it as well.
+
+## Tests
+
+`tests/blitz2/frames-procedures`, `frames-gosub`, `frames-end`,
+`frames-ctrlc`, `frames-setint-error`, `frames-setint-seterr` and `runerrs-calls`
+(`tests/blitz2/`): the frames with and without parameters and locals,
+recursion, the list of Gosubs, Return and Pop Gosub with their errors, End
+from a procedure, Ctrl-C, SetInt routines and SetErr, and the directives.
+`for-list`: the list of loops, also in procedures, in SetInt routines and with
+SetErr.

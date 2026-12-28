@@ -1,0 +1,11 @@
+# compiler-amigalib-a4-nested.test.bas: the original works the arguments out
+# rightly, but leaves the parameter in a4 after the call; the library is
+# staged where the port and where the original 1.95 looks for it (#2)
+fixed-orig = 958
+files = ["blitz2/userlibs/bugorig/a4d0.obj|@A4D0LIB@", "blitz2/bugorig/a4d0.obj|@A4D0LIB@"]
+
+[deviations."compiler=orig195"]
+"check.local_values.local.actual" = "!= 100"
+"check.local_values.a4_kept" = "== fail"
+"check.local_values_d0a4.local.actual" = "!= 100"
+"check.local_values_d0a4.a4_kept" = "== fail"

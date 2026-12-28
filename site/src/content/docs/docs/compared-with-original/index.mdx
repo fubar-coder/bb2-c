@@ -56,7 +56,9 @@ against the original yourself.
   the original compiled is never given a new meaning. It also compiles
   `Int`, `Frac`, `Len` and `Asc` faster where it can, with the same
   results. `LoadShape` loads animations that the original stopped with
-  an error.
+  an error. The debugger module is the port's own, with the original's
+  gadgets and a few additions
+  ([The debugger](/docs/editor/debugger/#differences-from-the-original)).
 * **Memory and the library files.** blitz2 leaves the code of
   `acidlibs` and the help texts of `acidlibs` and `deflibs` in their
   files and reads them when a compile or the HELP key needs them
@@ -85,10 +87,13 @@ against the original yourself.
 The port's editor is TED 1.1, the editor of Blitz Basic 2, translated
 like the compiler. It is checked against a build of the original editor's
 source: both are given the same key presses and their screens, requesters
-and saved files are compared. Apart from the fixed bugs of the original
-([Editor](/docs/compared-with-original/editor/)),
-the differences that exist are internal and cannot be seen from the
-outside.
+and saved files are compared. It fixes bugs of the original editor,
+which the list of the editor's deviations below names, and adds two
+things: Return, Del and Backspace split and join lines, and the mouse
+wheel scrolls the text
+([The editor](/docs/compared-with-original/extensions/#the-editor) on
+Extensions). The other differences are internal and cannot be seen from
+the outside.
 
 ## The full lists
 
@@ -103,14 +108,12 @@ Every fixed bug has an issue on GitHub with the details and the test
 that shows the fix; the pages link them.
 
 <CardGrid>
-  <LinkCard title="Important Fixes & Breaking Changes" href="/docs/compared-with-original/important-fixes/" description="All fixed bugs in one table, by what they can change in an existing program." />
+  <LinkCard title="Important Fixes & Breaking Changes" href="/docs/compared-with-original/important-fixes/" description="The fixed bugs a program can notice, in one table, by what they can change in an existing program." />
   <LinkCard title="Language" href="/docs/compared-with-original/language/" description="Fixed bugs in how the compiler reads a source: arrays, NewTypes, procedures, names, include files and macros." />
   <LinkCard title="Expressions" href="/docs/compared-with-original/expressions/" description="Fixed bugs in the value of an expression: operators, numbers, comparisons and Quicks in Long computations." />
   <LinkCard title="Expression type system" href="/docs/compared-with-original/expressions/type-system/" description="How the original and the port type each operation of an expression, with the results that differ, by example." />
   <LinkCard title="Type system changes" href="/docs/compared-with-original/expressions/type-system-changes/" description="Does a program compute other values with the port? The fixes of the type system by theme, with short programs." />
   <LinkCard title="Compiled programs" href="/docs/compared-with-original/compiled-programs/" description="Fixed bugs in the generated program: AmigaOS functions and objects, the end of a program, the executable." />
-  <LinkCard title="Running blitz2" href="/docs/compared-with-original/running-blitz2/" description="Fixed bugs of blitz2 as a program: loading the libraries, starting and ending, its memory, and the editor's compiler menu." />
-  <LinkCard title="Editor" href="/docs/compared-with-original/editor/" description="Fixed bugs of the editor TED: blocks, JOIN, accented letters, loading, saving, options and low memory." />
   <LinkCard title="Libraries" href="/docs/compared-with-original/libraries/" description="Fixed bugs of the command libraries, of AmigaOS calls and of the RWE userlibs, one page per library." />
   <LinkCard title="Extensions" href="/docs/compared-with-original/extensions/" description="What the compiler and the libraries accept beyond Blitz Basic 2." />
   <LinkCard title="Bugs not fixed yet" href="/docs/compared-with-original/bugs-not-fixed-yet/" description="The known bugs of the original that the port still shows, and how they are tracked and tested." />

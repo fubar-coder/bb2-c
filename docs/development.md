@@ -165,11 +165,16 @@ deliberately"; spec `testing/bug-fix-workflow`). A fix delivers:
    commit message only in that line: GitHub closes the issue for any
    of them, also in the name of a `[fixed #NNN]` test case. Write such
    a name rephrased ("the fixed case of #NNN");
-3. the entry on the website page of fixed original bugs
+3. for a fix that a program or its author can notice in the language,
+   the compiler's results or a library (not a fix in TED, not a fix
+   without a visible effect such as a leak, a wrong free size, or a case
+   only under out of memory or a read error; those keep their kind-F
+   entry and their issue only): the entry on the website page of fixed
+   original bugs
    (in `site/src/content/docs/docs/compared-with-original/`: for the compiler
    `language.md` (what a source may contain), `expressions/index.md`
    (the value of an expression) or `compiled-programs.md` (the generated
-   program), then `running-blitz2.md`, `editor/`, `libraries/` with
+   program), then `libraries/` with
    `commands/`, `userlibs/` and `amigaos.md`: a row in its group's table
    (What was wrong | Now | Issue) or a one-sentence entry; a fix of level 3
    or 4 is an entry of its own with the program (the original's and the
@@ -209,7 +214,7 @@ missing).
 
 The instruction comparison of the acidlibs routines that stay assembler
 (`asmcmp_runerrlib`, `asmcmp_debuglib`, `asmcmp_dhandlerlib`,
-`asmcmp_memacclib`; `refcheck asm`, the routine lists of `asm_check` in
+`asmcmp_memacclib`, `asmcmp_bb2mullib`; `refcheck asm`, the routine lists of `asm_check` in
 `libs/acidlibs/CMakeLists.txt`) lists only routines still equal to the
 original: a fix that changes a listed routine removes the routine from
 its `asm_check` list in the same commit and names it in the commit
@@ -287,10 +292,7 @@ A run that finds differences prints the list to quote in the commit
 message (`prev differs in: PREV_INTENDED="..."`). Options, what is compared and how the
 tests are skipped without a prev build: `tests/README.md`, "The prev
 build". Without the option nothing of this is configured or built;
-`prev_results` is then skipped. With `-DBLITZ2_AB3=ON` (AB3 mode, suspended)
-the CD's sources are compared for `blitz2-ab3` too (`corpus_cd_ab3_prev`,
-entry `corpus_cd_ab3_prev:PATH`), and so are the cases of `ab3_cli`
-(`ab3_cli_prev_N`, entry `ab3_cli_prev:CASE`).
+`prev_results` is then skipped.
 
 ## Checks in the build
 
@@ -299,9 +301,14 @@ as not built, and nothing that depends on it is built (the next run checks
 again):
 
 * the toolchain, at configure (`cmake/check-toolchain.cmake`):
-  m68k-amigaos-gcc 16.2-rc28 or later, checked by what the build relies
-  on - `__saveds` loads a4 (`jsr ___restore_a4`), and the NDK's varargs
-  wrappers are `static inline` (a file that calls none holds none, with
+  m68k-amigaos-gcc 16.2-rc29 or later by the first line of its
+  `--version`: `(AmigaDev X.Y[.Z][-rcN])` read as the SemVer version
+  X.Y.Z[-rc.N] and compared with 16.2.0-rc.29 by SemVer precedence (the
+  core first; with an equal core, the final version above every rc, the
+  rc numbers as numbers); an earlier version or a line in another form is
+  refused, then what the build relies on - `__saveds` loads a4 (`jsr
+  ___restore_a4`), and the NDK's varargs wrappers are `static inline` (a
+  file that calls none holds none, with
   `-fno-toplevel-reorder` as the libraries are compiled), and an
   `__entrypoint` routine is not folded with a plain function of the same
   body (identical code folding; `BLITZ_ENTRYPOINT`), and `__far` on an
@@ -309,7 +316,13 @@ again):
   object into `.bssfar`, addressed absolutely (TED's `scdata`). ctest
   `toolchain_saveds_broken`, `toolchain_varargs_broken`,
   `toolchain_icf_broken`, `toolchain_far_broken`,
-  `toolchain_far_near_broken` (`cmake/toolchain/`).
+  `toolchain_far_near_broken` (`cmake/toolchain/`); the version check on
+  given lines: `toolchain_version_rc28_broken`,
+  `toolchain_version_rc3_broken`, `toolchain_version_16_1_rc40_broken`,
+  `toolchain_version_format_broken` (refused) and `toolchain_version_rc29`,
+  `toolchain_version_rc100`, `toolchain_version_final`,
+  `toolchain_version_16_2_1`, `toolchain_version_16_3_rc1`,
+  `toolchain_version_17_0` (accepted).
 * every library file (`blitzlib check`, in the same step as link and
   strip): one code hunk, relocs only into it, library header, token table
   readable up to the end, no reference from the normal code into the error
@@ -405,7 +418,7 @@ again):
   division, a 32-bit multiply or a `memcpy` the compiler emits in the
   writer or the CRC32 fails the build. ctest
   `basictest_writer_check_broken` (a writer that divides:
-  `___amigaos_udivmodsi4`), `basictest_writer_check_good`.
+  `@__udivmodsi4`), `basictest_writer_check_good`.
 * the macro text of the Blitz test drivers
   (`shared/basictest/macros.bas`), in the step that copies it next to the
   test library (`variants/bb2-2.10/userlibs/testlib/macros.bas`,
@@ -413,12 +426,10 @@ again):
   `shared/basictest/check-macros.cmake`): no macro is named like a token
   (compared without case; such a macro is a "Syntax Error" in the
   driver) of any library set of the build - `blitz2` with the default
-  `acidlibs`, `deflibs` and userlibs, `blitz2-ab3`'s AmiBlitz3 list (with `-DBLITZ2_AB3=ON`), and
+  `acidlibs`, `deflibs` and userlibs, and
   every variant with its `acidlibs`, `deflibs` and RWE userlibs. ctest
   `basictest_macros_tokens_broken` (macros named `NPrint` and
-  `loadshape`), and `basictest_macros_tokens_ab3` (with `-DBLITZ2_AB3=ON`; label `originals`,
-  skipped without the fetched files): AmiBlitz3 v3.14.0's compiler and
-  BigLibs.
+  `loadshape`).
 * the command reference of the website (`blitzlib cmdref`, in the same
   step as link and strip of every library file of acidlibs and deflibs of
   the default variant and of every RWE userlib): the command table the
@@ -471,8 +482,7 @@ again):
   the acidlibs loaded with it) – two libraries with one number would have
   the same tokens.
 * `ted`, `blitz2-compiler` and the test program on the compiler
-  (`tedstub-c`; with `-DBLITZ2_AB3=ON` also `blitz2-ab3` and
-  `tedstub-ab3`) after every link (POST_BUILD, in
+  (`tedstub-c`) after every link (POST_BUILD, in
   `blitz2_program`): `cmake/checklink-ks13.cmake` on the link map - no
   libnix20 member and no base of a library that Kickstart 1.3 lacks
   (`UtilityBase`): the programs start on Kickstart 1.x like the original
@@ -480,15 +490,21 @@ again):
   the instruction, the others come from libgcc; ctest
   `blitz2_checklink_broken_*` with the map of the earlier link). The same
   check after every link of the corpus helpers that run on Kickstart 1.x
-  (`reqtrap`, `rcput`, `reqtrapdirect`, `patchflagstest`; ctest
+  (`reqtrap`, `rcput`, `flushlibs`, `reqtrapdirect`, `patchflagstest`; ctest
   `corpus_helpers_checklink_broken` with the map of reqtrap linked without
   libgcc).
-* `checkcore.cmake` (`programs/blitz2/`) after every link of those
-  programs: no `BLITZ2_AB3` in the sources of the library and its
-  extensions in `programs/blitz2/src/` except `src/ext.h`, which chooses
-  the form of the AB3-specific extension points with it (ctest
-  `blitz2_checkcore_broken`, a chunk file with the define, and
-  `blitz2_checkcore_broken_extbb2`, a copy of `ext_bb2.c` with it).
+* the compiler library `blitz2_core` (and the one with the size check) after
+  it is built (POST_BUILD, in `blitz2_core_library`):
+  `cmake/check-core-ui.cmake` lists its undefined symbols with the
+  toolchain's `gcc-nm` - a reference to `IntuitionBase`, `GfxBase` or a
+  service of an editor (`ed_...`) stops the build and is named with its
+  member: the library has no user interface (change `compiler-ui-to-ted`;
+  what it calls in its host is named `host_...`, `b2host.h`). The members
+  are compiled for link-time optimisation, so their symbols are only in the
+  LTO data, which `gcc-nm` reads with the linker plugin; a listing without
+  them is refused. ctest `blitz2_coreui_broken_*` and `blitz2_coreui_fails`
+  with an object that has the three references, `blitz2_coreui_plain_nm`
+  with the plain `nm`.
 * the a4 areas (`cmake/check-a4-area.cmake`, on the maps' `___data_size`):
   after every link of `ted` (TED and the compiler share one area) and of
   `blitz2-compiler`, each its own, at most 65,534 bytes less a reserve of 4 KB
@@ -592,7 +608,8 @@ for `refcheck asm`, removes its routine).
   ```
 
 * **Instructions** (`refcheck asm`; ctests `asmcmp_runerrlib`,
-  `asmcmp_debuglib`, `asmcmp_dhandlerlib`, `asmcmp_memacclib`): no list.
+  `asmcmp_debuglib`, `asmcmp_dhandlerlib`, `asmcmp_memacclib`,
+  `asmcmp_bb2mullib`): no list.
   The routines of `asm_check` in `libs/acidlibs/CMakeLists.txt` are those
   still equal to the original; a fix that changes one removes it from
   the list in the same commit ("Fixing an original bug").

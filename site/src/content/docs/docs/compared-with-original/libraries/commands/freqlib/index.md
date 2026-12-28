@@ -25,7 +25,7 @@ The result of `FileRequest$` itself was right.
 
 **What happened**
 
-```
+```basic
 Screen 0,0,0,320,256,2,0,"freqlib",1,2
 Use Screen 0
 MaxLen p$=160
@@ -45,7 +45,7 @@ drawer `a` of the volume `CORPUS:`, and the user clicks PARENT, which
 with an empty path goes to the parent of the current directory, and then
 OK. The original prints
 
-```
+```text
 ok 8 [CORPUS:x]
 path 0 []
 file 4
@@ -56,7 +56,7 @@ still has the length 4.
 
 **With the port**
 
-```
+```text
 ok 8 [CORPUS:x]
 path 7 [CORPUS:]
 file 1
@@ -89,7 +89,7 @@ bar of the screen until the user clicks the next button, field or line.
 
 **What happened**
 
-```
+```basic
 Screen 0,0,0,320,256,2,0,"freqlib",1,2
 Use Screen 0
 d$="CORPUS:fqname/"
@@ -116,7 +116,7 @@ The click is refused, and the screen's title bar says so:
 
 OK then returns the file the requester held before:
 
-```
+```text
 15 [CORPUS:fqname/x] file 1 [x]
 ```
 
@@ -173,19 +173,10 @@ file requester is the same code and has the same fixes, except for the
   that requester and in all later ones, because CD damaged the gadget's
   data instead of resetting its cursor; CD resets the cursor and the scroll position of the path
   ([#345](https://github.com/fubar-coder/bb2-c/issues/345)).
-* PARENT with an empty path and CD, which find the path of the current
-  directory, left every parent directory in use until the next reboot,
-  so that such a disk could not be renamed or ejected cleanly; the
-  directories are released
-  ([#158](https://github.com/fubar-coder/bb2-c/issues/158)).
 * DRIVES read the system's list of volumes, assigns and devices without
   locking it, so a disk change, an assign or a mount at that moment could
   make the requester read freed memory; it locks the list while it reads
   it, and shows the same entries
   ([#156](https://github.com/fubar-coder/bb2-c/issues/156)).
-* Every call opened the DOS, Intuition and graphics libraries of the
-  system and never closed them, so their use counts rose with every
-  requester; they are closed at the end of each call
-  ([#154](https://github.com/fubar-coder/bb2-c/issues/154)).
 
 ::fixed-bugs-library{part="elsewhere"}

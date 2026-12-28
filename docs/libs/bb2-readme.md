@@ -231,12 +231,32 @@ cases:
 
 Word and byte multiplications use MULS and were never affected. A program
 that needs the original's results, e.g. a calculation that lets a Long
-overflow on purpose and must give the same numbers as before, can compute
-them with these functions (from the analysis of #199, checked in the
-emulator with 3000 pairs of mixed sizes and signs against the original
-library and the fixed one: the same results with both). Every
-multiplication in them has factors below 65536, which both libraries
-compute exactly; a call per product is far slower than the operator.
+overflow on purpose and must give the same numbers as before (its own
+random generator `seed=seed*69069+1`), calls the functions `LMulBB2(a,b)`
+(Long) and `QMulBB2(a,b)` (Quick) of `bb2mullib` (library 115 in
+`acidlibs`, `libs/acidlibs/bb2mullib.c`; #1036): their routines are the
+original lmullib's `longmult` and `quickmult`, instruction for
+instruction (`asmcmp_bb2mullib`), so they give the original's products
+for every pair of factors (`libtest_bb2mullib_orig`: the blocks of the
+library test equal those the CD's lmullib gave; tests/blitz2
+`original-products`) at the original operator's cost (tests/perf
+`bmulbb2`: 383.3 and 434.8 cycles per call on the A500, the original's
+`c=a*b` 383.0 and `q3=q1*q2` 434.0). `seed=LMulBB2(seed,69069)+1` gives
+the original's sequence (from 4711: 325384060, -1612219560, ...; the
+operator gives -1612219827 as the second number). The operator `*`
+keeps the port's products. Inside a larger expression the compiler may
+save its live registers around the call, which it does not around the
+operator: a few cycles more there.
+
+With the CD's libraries there is no
+`bb2mullib` (the compiler stops with "Token Not Found"). There the
+original's products come from these Blitz functions (from the analysis
+of #199, checked in the emulator with 3000 pairs of mixed sizes and signs
+against the original library and the fixed one: the same results with
+both; tests/blitz2 `original-products` compares them with `LMulBB2` and
+`QMulBB2`). Every multiplication in them has factors below 65536, which
+both libraries compute exactly; a call per product is far slower than the
+operator.
 
 ```
 ; the product as the original lmullib gave it (Long)
@@ -273,11 +293,9 @@ non-negative `x`, `x*69069+(((x LSR 16)*3533) LSR 16)` is the original's
 `t159_polyfuzz` compute it from 16 bit products in their `rn{}`).
 AmiBlitz3's own lmullib keeps the original routines (only its 68020
 entry `$CA02`, which its compiler uses with 68020 optimisation, multiplies
-with `MULS.L`; the AmiBlitz3 mode of `blitz2-ab3` loads that library;
-`docs/ab3/acidlibs-a-l.md`), and AmiBlitz3 lets a
+with `MULS.L`), and AmiBlitz3 lets a
 library of its userlibs directory replace a loaded library of the same
-number (`AmiBlitz/AmiBlitz3@7ab0350b`, test `ab3_cli` case `userlib`, also
-run with AmiBlitz3's compiler).
+number (`AmiBlitz/AmiBlitz3@7ab0350b`).
 
 ### compilerlib: the compiler's own library (#1178)
 
@@ -285,10 +303,10 @@ run with AmiBlitz3's compiler).
 `$D600`-`$D61B` (free in the port's, the CD's and AmiBlitz3's library
 sets; `blitzlib numbers` checks it against acidlibs and deflibs), is not
 part of `blitz2:acidlibs`: it is a BigLib of its own
-(`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2` and
-`blitz2-ab3` embed (`#embed` in `programs/blitz2/src/asmlibs.c`) and link
-first in their library list at every `loadlibs`, in BB2 and AB3 mode,
-whatever library set they load. It holds the routines of generated code
+(`build/amiga/libs/compilerlib/compilerlib.big`) that `blitz2`
+embeds (`#embed` in `programs/blitz2/src/asmlibs.c`) and links
+first in its library list at every `loadlibs`,
+whatever library set it loads. It holds the routines of generated code
 that no library set has: `mixmult` (`$D600`, floor(l*q)), `qqmult`
 (`$D601`, floor(q*p)) and `lqdiv` (`$D602`, trunc(l/q), with its error
 check), the arithmetic of a Quick under a Long type so far
@@ -329,6 +347,18 @@ range it gives the bits of `qutofl` for the same value; its value is
 `exprarith_q48_ffp` of `programs/blitz2/src/exprarith.c`. The compiler
 calls it for every conversion of a 48.16 value to a Float
 ([../blitz2/expression-types.md](../blitz2/expression-types.md)).
+
+gosublib (`libs/gosublib/gosublib.c`, system library 64020 with the
+tokens `$D700`-`$D702`) is joined into the same BigLib
+(`compilerlib.big`; `libs/compilerlib/CMakeLists.txt`) and so embedded and
+linked like compilerlib, whatever library set a compile loads. It holds
+the checked Return and Pop Gosub of a program compiled with runtime error
+checking and the check of its Next and Pop For; in the `RunErrsOff`
+sections, which leave out the checks, the compiler emits Return and Pop
+Gosub inline ([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439,
+#1440). runerrlib's `retchk`, `nextchkw` and `nextchkl` (`$C305`-`$C307`)
+stay for the contract of the original's library; the port's compiler does
+not call them.
 
 Like every library it is copied into a program only when the program
 uses one of its routines, and then whole (2682 bytes, 2702 with runtime
@@ -443,6 +473,7 @@ checked twice:
 | 94 | animlib | LoadAnim InitAnim NextFrame Frames | identical | t162, t168 | inline Frames; err1–7 stubs |
 | 144 | blitzcoplib | Slice CopLoc CustomCop Show ShowF ShowB CopLen ColSplit ShowBlitz FreeSlices DisplayOff DisplayOn SetBPLCON0 SetBLWait (binary without Help) | identical | t163, t166 | $A001 heads |
 | 143 | displaylib | InitCopList CreateDisplay DisplayBitMap … DisplayGenlock (24) | identical | t164, t167, t169 | error stubs, _checkcoplist |
+| 115 | bb2mullib | QMulBB2 LMulBB2 (the products of the original lmullib, #1036) | new: not on the CD; the routines are the CD's lmullib's quickmult and longmult | `asmcmp_bb2mullib`, `libtest_bb2mullib_orig`, tests/blitz2 `original-products`, tests/perf `bmulbb2` | the number is free in the CD's, AmiBlitz 2.42's and AmiBlitz3's lists and libraries (`docs/libs/variants.md`) |
 | 33 | literallib | – (127 dummy tokens `$9081`-`$90FF`: the names of the literal characters, #1018) | new: not on the CD (also the userlib `literal/literallib.obj`) | `tokens_port`, `test_blitzlib`, tests/blitz2 `literal-stray` | the first byte `$90` (libraries 32 and 33) is reserved for it, decision of 2026-11-11 (`docs/token-table.md`) |
 | 1 | dhandlerlib | – (init/finit: the debugger process, Ctrl-LAlt-C) | identical (lib number `LIB_dhandlerlib`) | `asmcmp_dhandlerlib`; the binary is the original's but the cache flush of #409 | everything but the header and token table (process segment template, relocation order) |
 

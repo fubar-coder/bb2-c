@@ -12,10 +12,9 @@ add_custom_command(TARGET tedstub POST_BUILD
 
 # tedstub-c: the job logic of tedstub on the direct binding of the edstub
 # frame (shared/edstub/direct.c), linked with the compiler library and
-# ext_bb2.c like blitz2 (blitz2_program, programs/blitz2/CMakeLists.txt):
-# the port's compiler of the test runs, started as `tedstub-c JOBLIST`;
-# tedstub-ab3 (only with BLITZ2_AB3) the same with blitz2-ab3's AB3 modules.  Next to blitz2 in
-# build/<preset>/blitz2/: a runner takes the form of a compiler directory
+# incmsg_ed.c like ted (blitz2_program, programs/blitz2/CMakeLists.txt):
+# the port's compiler of the test runs, started as `tedstub-c JOBLIST`.
+# Next to blitz2 in build/<preset>/blitz2/: a runner takes the form of a compiler directory
 # by what it holds (tests/README.md, "The prev build")
 # With BLITZ2_SIZECHECK (programs/blitz2/CMakeLists.txt) on the core with
 # the size check of "make smallest code", which tedstub.c reports.
@@ -24,16 +23,11 @@ if(BLITZ2_SIZECHECK)
 else()
 	set(tedstub_core "")
 endif()
-blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_SRC_DIR}/ext_bb2.c
-	${BLITZ2_SRC_DIR}/ext_bb2ed.c tedstub.c ${tedstub_core})
-target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR})
+blitz2_program(tedstub-c ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${EDSTUB_RUN_SOURCES}
+	${BLITZ2_SRC_DIR}/incmsg_ed.c $<TARGET_OBJECTS:progrun> tedstub.c ${tedstub_core})
+target_include_directories(tedstub-c PRIVATE ${EDSTUB_DIR} ${PROGRUN_DIR})
 if(BLITZ2_SIZECHECK)
 	target_compile_definitions(tedstub-c PRIVATE BLITZ2_SIZECHECK=1)
-endif()
-if(BLITZ2_AB3)
-	blitz2_program(tedstub-ab3 ${BLITZ2_SRC_DIR}/progmain.c ${EDSTUB_DIRECT_SOURCES} ${BLITZ2_AB3_SOURCES}
-		tedstub.c)
-	target_include_directories(tedstub-ab3 PRIVATE ${EDSTUB_DIR} ${BLITZ2_AB3_INCLUDE_DIRS})
 endif()
 
 # scriptdbug: a scripted debugger module, blitz2:defaultdbug of a test
@@ -64,6 +58,8 @@ add_executable(reqclose reqtrap.c)
 target_compile_definitions(reqclose PRIVATE REQCLOSE)
 add_executable(reqclosetest reqclosetest.c)
 add_executable(rcput rcput.c)
+# flushlibs: exec removes the unused libraries (flush= of a pass, tests/perf)
+add_executable(flushlibs flushlibs.c)
 # hangstub: never ends (the fake prev compiler of compiler_selftest_lost_*_prev)
 add_executable(hangstub hangstub.c)
 # patchblocktest: proves patchblock.h (the patches reqtrap and teddrive
@@ -77,18 +73,22 @@ add_executable(patchflagstest patchflagstest.c)
 add_executable(reqtraptest reqtraptest.c)
 add_executable(reqtrapdirect reqtrap.c)
 target_compile_definitions(reqtrapdirect PRIVATE CW_DIRECT)
-foreach(t reqtrap reqclose reqclosetest rcput hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect)
+# wbmode WIDTH HEIGHT DEPTH ID COMMAND: the Workbench in another mode, also one
+# of the graphics card, then COMMAND (the tests ted_workbench_* of
+# tests/bug-port, environlib-workbench-rtg of tests/bug-orig/libs)
+add_executable(wbmode wbmode.c)
+foreach(t reqtrap reqclose reqclosetest rcput flushlibs hangstub patchblocktest patchflagstest reqtraptest reqtrapdirect wbmode)
 	target_compile_options(${t} PRIVATE -Wall -Wno-pointer-sign)
 	own_warnings(${t})
 	set_target_properties(${t} PROPERTIES SUFFIX "")
 endforeach()
 set_source_files_properties(reqtrap.c patchblocktest.c patchflagstest.c PROPERTIES
 	OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patchblock.h;${CMAKE_CURRENT_SOURCE_DIR}/ctxwrite.h")
-foreach(t reqtrap rcput reqtrapdirect patchflagstest)
+foreach(t reqtrap rcput flushlibs reqtrapdirect patchflagstest)
 	# libnix13 in front of the default libnix20: what it has comes from it
 	# (-mcrt=nix13 would select it alone, but cannot go with -noixemul of
 	# the toolchain's flags); libgcc too, so that the multiply and divide
-	# helpers (__mulsi3, __divsi3 ...) are libgcc's 68000 code and not
+	# helpers (@__mulsi3, @__udivmodsi4 ...) are libgcc's 68000 code and not
 	# libnix20's utility.library calls
 	target_link_libraries(${t} PRIVATE nix13 gcc)
 	# checked after every link like blitz2: no libnix20 member, no base of a

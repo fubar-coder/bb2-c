@@ -1,0 +1,27 @@
+; compiler-run-after-calc (#1420): the calculator starts like a compile
+; (setcvars) and clears anyerrs, which is also the mark that there is no
+; program to run.  CALCULATOR before anything was compiled, 1, BYE BYE,
+; RUN (item 1).  Correct: RUN starts nothing, COMPILE AND RUN works
+; afterwards (ok.txt); the original's RUN starts the empty object buffer.
+; @fixed-orig #1420
+; @file small.bas "If WriteFile(0,\"TEDRUN:work/ok.txt\")\nFileOutput 0\nNPrint \"small ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @source F small.bas
+; @expect file ok.txt "small ok"
+timeout 20
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 7
+wait req "BYE BYE"
+str 1 "1"
+gad 1
+gad 5
+wait screen
+menu 4 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 20
+wait screen
+menu 0 9
+wait exit

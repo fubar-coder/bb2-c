@@ -20,7 +20,8 @@
 ; is whole (l=1e10, 1e10 LSR 1, Data.l 1e10); none for -2147483648 (also
 ; in Data.l), $FFFFFFFF, a Float destination, Data.f, a Case of a Long
 ; Select (decpattern); q=4294967295 gives quickwrap, l=3000000000.5
-; longwrap
+; longwrap; a Case that needs all of d0 to d7, which the compiler reads
+; twice (#1441), warns once
 #tag=$80080000
 #x=$8000+12
 #c=65536*65536
@@ -77,3 +78,9 @@ Data.l 4294967301
 Data.l 1e10
 Data.l -2147483648
 Data.f 3000000000
+Function.l fl{p.l}
+  Function Return p
+End Function
+Select l
+  Case l+(l+(l+(l+(l+(l+fl{65536*65536}*l)))))
+End Select

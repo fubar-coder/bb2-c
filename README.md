@@ -31,7 +31,7 @@ compiler and libraries.
 
 * CMake ≥ 4.3 and Ninja (Ubuntu 26.04 LTS ships 4.2.3: install a newer CMake there,
   from Kitware's packages or the official binary, cmake.org/download)
-* m68k-amigaos-gcc (bebbo/AmigaDev) 16.2-rc28 or later in `PATH`,
+* m68k-amigaos-gcc (bebbo/AmigaDev) 16.2-rc29 or later in `PATH`,
   otherwise `-DAMIGA_TOOLCHAIN_PREFIX=…` or the environment variable of
   the same name; configure checks that it is recent enough
   (`cmake/check-toolchain.cmake`)
@@ -71,6 +71,10 @@ The build checks its results itself; if a check fails, the result counts
 as not built. Other presets, the checks and using an IDE:
 `docs/development.md`; variants of the libraries: `docs/libs/variants.md`.
 
+The release packages (two ADFs and an LHA archive in `build/amiga/release/`;
+needs the toolchain's `lha`): `cmake --build --preset amiga --target
+release-packages`; the steps of a release: `docs/release.md`.
+
 ## Testing
 
 ```
@@ -94,14 +98,8 @@ CD's compiler, apart from the documented bug fixes. Its extensions only
 give a meaning to sources the original refuses, except the short branch
 of `Bcc.b` in the inline assembler: `docs/blitz2/extensions.md`.
 
-## AmiBlitz3 sources: AB3 mode, suspended
-
-`blitz2-ab3`, the compiler that also compiles AmiBlitz3 sources from the
-shell (AB3 mode), is suspended until it is taken up again: it is not
-maintained and not part of the release, and the default build neither
-builds nor tests it. `cmake --preset amiga -DBLITZ2_AB3=ON` configures it
-and its tests again, without a guarantee that they build. The notes on
-AmiBlitz3 and AB3 mode stay in `docs/ab3/`.
+An AB3 mode (AmiBlitz3 sources) may be planned anew later, as a superset of
+BB2 mode.
 
 ## Directories
 
@@ -129,7 +127,6 @@ The full listing: `docs/structure.md`.
 * `docs/README.md`: index of the documentation
 * `tests/README.md`: the test suites and how to run them
 * `AMIGA-EMULATION-SETUP.md`: setting up the emulator tests locally
-* `docs/ab3/`: AmiBlitz3's changes and the AB3 mode (suspended)
 * `TODO.md`: open items; `CLAUDE.md`: working rules of the repository
 * `archive/README.md`: the originals and their licenses
 

@@ -5,8 +5,8 @@ description: The parts of the BB2 C port's repository, how the build fits them
 sidebar:
   order: 11
 prev:
-  link: /docs/blitz2-internals/compiler-source/
-  label: Inside the compiler source
+  link: /docs/blitz2-internals/gosub-and-loop-lists/
+  label: The lists of Gosubs and For loops
 next:
   link: /docs/project-structure/repository/
   label: Finding your way in the repository
@@ -56,7 +56,7 @@ The project relies on original material in three ways:
   third-party contributions, is unclear. One command downloads them for
   the tests, checks them by their checksums and unpacks them:
 
-  ```
+  ```text
   cmake -P cmake/fetch-originals.cmake
   ```
 
@@ -69,7 +69,7 @@ The project relies on original material in three ways:
   * a few tests;
   * some optional build targets.
 * **Some files of AmiBlitz3** (Apache licence) are downloaded the same way,
-  for the tests of AB3 mode.
+  for some of the tests.
 
 What each downloaded part is, where it comes from and what is known about
 its licence is listed in the repository's

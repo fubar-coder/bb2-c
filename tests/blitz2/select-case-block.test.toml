@@ -1,0 +1,51 @@
+# select-case-block.test.bas: an extension of the port (#1441), with and without
+# runtime error checking.  The original accepts a Case and a Default inside a
+# block that began behind their Select.
+extension = 1441
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"if.bas" = "basic-compile"
+"else.bas" = "basic-compile"
+"while.bas" = "basic-compile"
+"repeat.bas" = "basic-compile"
+"for.bas" = "basic-compile"
+"seterr.bas" = "basic-compile"
+"default.bas" = "basic-compile"
+"then.bas" = "basic-compile"
+"line.bas" = "basic-compile"
+"inner.bas" = "basic-compile"
+"swap.bas" = "basic-compile"
+"legal.bas" = "basic-compile"
+
+[asserts]
+"data.if.bas" = "== \"error 5 Case inside another block\""
+"data.else.bas" = "== \"error 8 Case inside another block\""
+"data.while.bas" = "== \"error 6 Case inside another block\""
+"data.repeat.bas" = "== \"error 5 Case inside another block\""
+"data.for.bas" = "== \"error 5 Case inside another block\""
+"data.seterr.bas" = "== \"error 6 Case inside another block\""
+"data.default.bas" = "== \"error 7 Case inside another block\""
+"data.then.bas" = "== \"error 4 Case inside another block\""
+"data.line.bas" = "== \"error 4 Case inside another block\""
+"data.inner.bas" = "== \"error 10 Case inside another block\""
+"data.swap.bas" = "== \"error 8 Case inside another block\""
+"data.legal.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+"data.if.bas" = "== \"ok\""
+"data.else.bas" = "== \"ok\""
+"data.while.bas" = "== \"ok\""
+"data.repeat.bas" = "== \"ok\""
+"data.for.bas" = "== \"ok\""
+"data.seterr.bas" = "== \"ok\""
+"data.default.bas" = "== \"ok\""
+"data.then.bas" = "== \"ok\""
+"data.line.bas" = "== \"ok\""
+"data.inner.bas" = "== \"ok\""
+"data.swap.bas" = "== \"ok\""

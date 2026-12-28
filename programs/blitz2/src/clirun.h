@@ -8,21 +8,21 @@
 
 #include <exec/types.h>
 
-struct ab3job;
+struct cmdline_job;
 struct xtra_error;
 
 /** @brief The job of the run, set by the program's command line before
  *         the compiler starts (cli_args); NULL: nothing to compile. */
-extern struct ab3job *clijob;
+extern struct cmdline_job *clijob;
 
 /** @brief The program's name, for the messages before the job's source
  *         is known; set by cli_args. */
 extern const char *cliname;
 
 /**
- * @brief The program's command line (blitz2-compiler: compargs.c,
- *        blitz2-ab3: ab3main.c): parse it, print the usage and the
- *        messages of argument errors, decide the mode and set clijob.
+ * @brief The program's command line (blitz2-compiler: compargs.c): parse
+ *        it, print the usage and the messages of argument errors and set
+ *        clijob.
  * @param argc  the number of arguments with the program's name (0: from
  *              the Workbench)
  * @param argv  the arguments
@@ -33,27 +33,34 @@ int cli_args(int argc, char **argv);
 
 /**
  * @brief -w and -werr of the job change the warning sets of the
- *        source's setting (ext_warnsets; clijob.c).
+ *        source's setting (host_warnsets; clijob.c).
  */
-void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors);
+void cli_warnsets(const struct cmdline_job *job, ULONG *enabled, ULONG *errors);
 
 /**
- * @brief A warning of the compile (ext_warning; clijob.c): "SOURCE:
+ * @brief A warning of the compile (host_message; clijob.c): "SOURCE:
  *        warning: MSG (DETAIL) [NAME]" on the console ("SOURCE:LINE: ..."
  *        for a warning with a line, "INC:INCLINE: ..." inside an include
- *        the program places, cli_incplace), counted in the job; a warning that is an
- *        error is only counted (the run prints the error that follows).
+ *        the program places, cli_incplace), counted in the job.
  * @param inc      the include of a warning with a line (NULL: the source)
  * @param incline  its line
- * @return TRUE if printed
  */
-BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
-                 BOOL error, const char *inc, ULONG incline);
+void cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *detail, WORD line,
+                 const char *inc, ULONG incline);
+
+/**
+ * @brief An error of the compiler (host_message; clirun.c): during the
+ *        compile the run keeps the first one and prints it with its place
+ *        when the compile has returned; else (loading the libraries or the
+ *        residents) it is a set-up error and printed at once.
+ * @param msg  the text
+ */
+void cli_error(const char *msg);
 
 struct include;
 
 /**
- * @brief The program's ext_incopen opened the include inc: its lines are
+ * @brief The program's host_incopen opened the include inc: its lines are
  *        counted from now on, for the place of a message inside it
  *        (cliinc.c; nothing without a job, up to 16 nested includes).
  * @param inc  the include
@@ -78,15 +85,31 @@ void cli_inctext(struct include *inc, const char *name);
  */
 const char *cli_incplace(ULONG *line);
 
-/** @brief Is the line just read one of the empty lines the embedded
- *         header of the innermost include became (cliinc.c, AB3 mode's
- *         escapes)? */
-BOOL cli_incheaderline(void);
+/**
+ * @brief The place of a value that host_place gave for a place inside an
+ *        include (cliinc.c), also when that include is closed.
+ * @param place  the value, below -1
+ * @param line   the include's line (from 1)
+ * @return the include's name as the compiler opened it; NULL if there is no
+ *         such place
+ */
+const char *cli_placed(WORD place, ULONG *line);
 
-/** @brief blitz2:defaultdbug may be loaded (b2_ready; at the first
- *         compile that needs it): the program's choice (compargs.c,
- *         ab3main.c). */
-extern const BOOL cli_debugger;
+/** @brief The places of host_place are forgotten: a pass begins, or the
+ *         compile is over. */
+void cli_freeplaces(void);
+
+/**
+ * @brief The place of the compile's error into the job (errfile, errline).
+ * @param name  the include
+ * @param line  its line (from 1)
+ */
+void cli_errat(const char *name, ULONG line);
+
+/** @brief A pass of the compile has ended (B2PHASE_END): the place of an
+ *         error inside an include into the job (errfile, errline;
+ *         cliinc.c). */
+void cli_errplace(void);
 
 /**
  * @brief The job cannot go on: print "FILE: why" (FILE = the file being

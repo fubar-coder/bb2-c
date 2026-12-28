@@ -113,7 +113,7 @@ void cifge(int res);    /* 12337 */
    suboff = offset of a sub-list head in each item (d3, 0 = none),
    subsize = sub-item size (d4).  The head is cleared. */
 void freereps(void);                                    /* firstrep, 8 */
-void freesels(void);                                    /* firstsel, 14 */
+void freesels(void);                                    /* firstsel */
 void freeslist(APTR head, ULONG size);                  /* freelist, suboff 0 */
 void freelist(APTR head, ULONG size, UWORD suboff, ULONG subsize);
 
@@ -152,29 +152,16 @@ extern UWORD thetst1[];
 #define posbr       (&thetst1[6])   /* beq.w * ($6700 $FFFE) */
 #define negbr       (&thetst1[8])   /* bne.w * ($6600 $FFFE) */
 
-/* 13015 Select push / compare templates, selbne, endsel */
-extern UWORD selpushb[];
-#define selpushw    (&selpushb[2])
-#define selpushbf   (&selpushb[3])
-#define selpushl    (&selpushb[3])
-#define selpushlf   (&selpushb[4])
-#define selpushs    (&selpushb[4])
-#define selpushsf   (&selpushb[6])
-#define selcomb     (&selpushb[6])
-#define selcomw     (&selpushb[8])
-#define selcombf    (&selpushb[9])
-#define selcoml     (&selpushb[9])
-#define selcomlf    (&selpushb[10])
-#define selbne      (&selpushb[10]) /* bne.w * ($6600, 1st word used) */
-#define endsel      (&selpushb[12]) /* addq #8,a7 ($504F; popselect ORs n<<9) */
+/* 13019 Select's string push, 13029 selbne */
+extern UWORD selpushs[];
+#define selpushsf   (&selpushs[2])
+#define selbne      (&selpushs[2])  /* bne.w * ($6600) */
 
-/* 13070 endselstr..endselstrf..endselstrf2 (used by popselect, chunk 03) */
+/* 13070 endselstr..endselstrf (used by selfree, chunk 03) */
 extern UWORD endselstr[];
 #define endselstrf  (&endselstr[4])
-#define endselstrf2 (&endselstr[5])
 
-/* 13169 pcchk: move #"sE",-(a7) (long) / clrst: clr.l -(a7) */
-extern UWORD pcchk[];
-#define clrst       (&pcchk[2])
+/* 13171 clrst: clr.l -(a7) */
+extern UWORD clrst[];
 
 #endif

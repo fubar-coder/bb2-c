@@ -76,6 +76,15 @@ endforeach()
 # -u pulls libnix swapstack.o, which honours __stack at startup
 target_link_options(libs_tests PRIVATE -Wl,-u,___stkinit)
 target_link_libraries(libs_tests PRIVATE libs_capture snitch::snitch)
+# the coverage configuration: the gcov data of the libraries a test loads
+# (gcovlibs.h; change coverage-ted-libs, D2), with the writer of
+# shared/cov and libgcov's stream code
+if(BLITZ2_COVERAGE)
+	target_sources(libs_tests PRIVATE gcovlibs.c ${PROJECT_SOURCE_DIR}/shared/cov/gcovw.c)
+	target_include_directories(libs_tests PRIVATE ${PROJECT_SOURCE_DIR}/shared/cov)
+	target_compile_definitions(libs_tests PRIVATE BL_GCOV=1)
+	target_link_libraries(libs_tests PRIVATE gcov)
+endif()
 
 # in Amiberry: libs_tests with every acidlib of this build and the RWE
 # userlibs (label emulator; skipped without Amiberry).  libs_emulator runs
@@ -111,6 +120,13 @@ foreach(libset obj orig)
 	set(name libs_emulator)
 	set(labels emulator)
 	set(originals -DNO_ORIGINALS=ON)
+	set(tolerated)
+	if(BLITZ2_COVERAGE AND libset STREQUAL "obj")
+		# the register checks of the cases of coverage-tolerated.txt are not judged
+		# there (#1413: the counter code of gcov changes d0/d1 of routines that
+		# keep them only by chance)
+		set(tolerated -DTOLERATED=${CMAKE_CURRENT_SOURCE_DIR}/coverage-tolerated.txt)
+	endif()
 	if(libset STREQUAL "orig")
 		set(name libs_emulator_originals)
 		set(labels emulator originals)
@@ -123,11 +139,27 @@ foreach(libset obj orig)
 		-DLIBS=${CMAKE_BINARY_DIR}/libs/acidlibs
 		-DUSERLIBS=${rwe_userlibs}
 		-DLIBSET=${libset} -DEXPECTED=${expected} -DRESULTS=${RESULTS}
+		${tolerated}
 		-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name} -DTIMEOUT=${LIBS_TESTS_TIMEOUT}
 		-DTEST_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/emulator.cmake -P ${WITH_WORKDIR})
 	set_tests_properties(${name} PROPERTIES LABELS "${labels}" SKIP_RETURN_CODE 77
 		TIMEOUT ${limit})
 endforeach()
+# bb2mullib (#1036): its QMulBB2 and LMulBB2 are the original lmullib's
+# routines, so the blocks of its capture (expected data of the port, KEY
+# [fixed #1036]) are the [orig] blocks of libtest_lmullib, recorded from the
+# CD's library; with broken input (ldivlib's [orig] blocks) the check fails
+set(blocks_same ${CMAKE_CURRENT_SOURCE_DIR}/blocks-same.cmake)
+add_test(NAME libtest_bb2mullib_orig COMMAND ${CMAKE_COMMAND}
+	-DFILE=${expected}/libtest_bb2mullib.txt "-DQUALIFIER=[fixed #1036]"
+	-DREF=${expected}/libtest_lmullib.txt "-DREF_QUALIFIER=[orig]" -P ${blocks_same})
+add_test(NAME libtest_bb2mullib_orig_broken COMMAND ${CMAKE_COMMAND}
+	-DFILE=${expected}/libtest_bb2mullib.txt "-DQUALIFIER=[fixed #1036]"
+	-DREF=${expected}/libtest_ldivlib.txt "-DREF_QUALIFIER=[orig]" -P ${blocks_same})
+set_tests_properties(libtest_bb2mullib_orig PROPERTIES
+	PASS_REGULAR_EXPRESSION "the 11 block cases of [^\n]* are those of ")
+set_tests_properties(libtest_bb2mullib_orig_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "differs from [^\n]*libtest_ldivlib.txt \\[orig\\]: BLOCK:1\t")
 # a USERLIBS original made by a test (the reference build of an RWE
 # source, libs/userlibs/rwe/refbuild.cmake): its fixture
 get_property(rwe_fixtures GLOBAL PROPERTY RWE_EMULATOR_FIXTURES)
@@ -408,12 +440,17 @@ set_tests_properties(libs_mem_wrong PROPERTIES LABELS emulator SKIP_RETURN_CODE 
 # the files of the default build (if bb2-2.10 is the default variant); one
 # with fadelib (157) and inputoutputlib (164) moved to 3 and 4 must move
 # their tokens, and debuglib's call of inputoutputlib (#inputoutputlib<<7+4)
-# with them
+# with them.  The files of the same numbers are not the same in the
+# coverage configuration (each library holds the paths of its own objects
+# in its gcov data, cmake/BlitzLibrary.cmake): no variant_selftest_same and
+# variant_rwe_1999_ahi there
 set(vcheck ${CMAKE_CURRENT_SOURCE_DIR}/variants/check.cmake)
 if(BLITZ_DEFAULT_VARIANT STREQUAL "bb2-2.10")
-	add_test(NAME variant_selftest_same COMMAND ${CMAKE_COMMAND} -DMODE=same
-		-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-same -DDEFAULT=${BLITZ2_DIR}
-		-P ${vcheck})
+	if(NOT BLITZ2_COVERAGE)
+		add_test(NAME variant_selftest_same COMMAND ${CMAKE_COMMAND} -DMODE=same
+			-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-same -DDEFAULT=${BLITZ2_DIR}
+			-P ${vcheck})
+	endif()
 	add_test(NAME variant_selftest_renumbered COMMAND ${CMAKE_COMMAND} -DMODE=renumbered
 		-DVARIANT=${CMAKE_CURRENT_BINARY_DIR}/variants/selftest-renumbered
 		-DBBSRC=${BBSRC} -DBLITZ2=$<TARGET_FILE:blitz2-compiler>
@@ -429,10 +466,13 @@ if(BLITZ_DEFAULT_VARIANT STREQUAL "bb2-2.10")
 		-DTOKENS=${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt -DMAP=121:87
 		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/variant_rwe_1999_eval_tokens.txt -P ${vcheck})
 	# rwe-1999-ahi: rwe-1999's numbers (only risoundlib2 instead of
-	# risoundlib), so rwe-1999's acidlibs and deflibs
-	add_test(NAME variant_rwe_1999_ahi COMMAND ${CMAKE_COMMAND} -DMODE=same
-		-DVARIANT=${BLITZ_VARIANTS_DIR}/rwe-1999-ahi -DDEFAULT=${BLITZ_VARIANTS_DIR}/rwe-1999
-		-P ${vcheck})
+	# risoundlib), so rwe-1999's acidlibs and deflibs (not in the coverage
+	# configuration, as variant_selftest_same)
+	if(NOT BLITZ2_COVERAGE)
+		add_test(NAME variant_rwe_1999_ahi COMMAND ${CMAKE_COMMAND} -DMODE=same
+			-DVARIANT=${BLITZ_VARIANTS_DIR}/rwe-1999-ahi -DDEFAULT=${BLITZ_VARIANTS_DIR}/rwe-1999
+			-P ${vcheck})
+	endif()
 endif()
 
 # the test library of the linking by units (change compilerlib-routine-
@@ -440,14 +480,18 @@ endif()
 # UNITS, its table unitlib/unitlib.lunits written and checked in its build
 # step; in no library set and no compiler: the host test of the placement
 # (libunits_files, tools/tests/test_libunits.cpp "[files]") places its
-# units.  Its number is checked against acidlibs and deflibs
+# units.  Its number is checked against acidlibs and deflibs.  Not in the
+# coverage configuration: gcov's counters are units there too, which the
+# test's lists of the closures do not name
 blitz_library(libs_unitlib UNITS OBJ ${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.obj
 	unitlib/unitlib.c CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)
-add_test(NAME libunits_files COMMAND ${CMAKE_COMMAND} -E env
-	"LIBUNITS_LIB=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.obj"
-	"LIBUNITS_TABLE=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.lunits"
-	"LIBUNITS_MAP=${CMAKE_CURRENT_BINARY_DIR}/libs_unitlib.map"
-	${HOST_TOOLS_DIR}/tests/test_libunits "[files]")
+if(NOT BLITZ2_COVERAGE)
+	add_test(NAME libunits_files COMMAND ${CMAKE_COMMAND} -E env
+		"LIBUNITS_LIB=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.obj"
+		"LIBUNITS_TABLE=${CMAKE_CURRENT_BINARY_DIR}/unitlib/unitlib.lunits"
+		"LIBUNITS_MAP=${CMAKE_CURRENT_BINARY_DIR}/libs_unitlib.map"
+		${HOST_TOOLS_DIR}/tests/test_libunits "[files]")
+endif()
 # the check of the unit table with broken input on real toolchain output:
 # a library whose routine branches PC-relative into another section
 # (unitlib/pcrel_broken.c), built with UNITS only by this test (its target

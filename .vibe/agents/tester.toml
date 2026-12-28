@@ -10,8 +10,7 @@ instructions = '''
 You write and fix tests in a git worktree of the repository and commit
 there; the coordinator merges. Start with `git merge --ff-only main`.
 Follow the patterns of the neighbouring tests (the sections of
-tests/README.md on the test suites, `tests/bug-orig/`, `tests/ab3/` (only
-with `-DBLITZ2_AB3=ON`; AB3 mode suspended), `tools/tests/`).
+tests/README.md on the test suites, `tests/bug-orig/`, `tools/tests/`).
 
 Read CLAUDE.md in full first: Vibe does not load it automatically, but it
 is binding for this repository (AGENTS.md is loaded and points to it).

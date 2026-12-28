@@ -308,8 +308,17 @@ typedef void *bl_addr;
 #define BL_A(x) ((bl_addr)(x))
 
 /* debug-only error check routines: placed after `error`, cut away by the
-   compiler when the debugger is off. */
+   compiler when the debugger is off.  BLITZLIB_GCOV (the coverage
+   configuration's libraries with gcov): not instrumented, an error check
+   keeps the registers of the code around it, which the counter code
+   would change. */
+#ifdef BLITZLIB_GCOV
+#define BLITZ_ERRCHK __attribute__((section(".blitzlib.errchk"), used, no_profile_instrument_function))
+#else
 #define BLITZ_ERRCHK __attribute__((section(".blitzlib.errchk"), used))
+#endif
+/* data in the error check area */
+#define BLITZ_ERRCHK_DATA __attribute__((section(".blitzlib.errchk"), used))
 /* the section of the error check routine `name` of BLITZ_ERRCHK_ASM: in a
    library linked by units (blitz_library(... UNITS), which defines
    BLITZLIB_UNITS; change compilerlib-routine-linking) a section of its
@@ -791,8 +800,12 @@ ULONG bl_basejsr_clang(const void *base, int off, struct bl_regs *r);
    undo it), so a function behind it that GCC places in the section it
    believes current gets no section directive and lands in the section
    the asm left (#1056: check functions behind BLITZ_ERRCHK_THUNK in the
-   normal code). */
-#ifndef BL_CODE_MODEL
+   normal code).  BLITZLIB_GCOV (the coverage configuration's libraries
+   with gcov): no counter code in front of the text, which would change
+   the routine's registers. */
+#if !defined(BL_CODE_MODEL) && defined(BLITZLIB_GCOV)
+#define BL_NOIPA_ __attribute__((noipa, no_profile_instrument_function))
+#elif !defined(BL_CODE_MODEL)
 #define BL_NOIPA_ __attribute__((noipa))
 #else
 #define BL_NOIPA_                       /* clang has no noipa */

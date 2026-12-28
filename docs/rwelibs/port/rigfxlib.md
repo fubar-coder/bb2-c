@@ -35,18 +35,21 @@ init (fixed, #1125, below).
 
 ## C and assembler
 
-All routines are C behind thunks that keep d1/a0/a1 (statements also
-d0) – at least what the original keeps; the original's CPUCls leaves
-a1–a3 zero (the source registers of its MOVEM blocks), the C version
-keeps them. The register arithmetic of the original is reproduced where
-it decides the result: `MULU.w #12` with the low word of the product as
-a signed index (`0(a0,d0.w)`, `ADDA.w`) for the colour functions and
-PalAdjust, `ADD.l` of the unsigned product for FillPalette and
-CopyColour, DBRA counts on words, `DIVU #40` with its overflow case in
-CPUCls (`bl_divu_w`).
-
-There is no assembler (the entry of `CPUCls`, which kept the stack
-imbalance of the original's exit, became C with the fix of #680).
+The routines are C behind thunks that keep d1/a0/a1 (statements also
+d0) – at least what the original keeps – except `CPUCls` and
+`MergeBitplanes`, assembler entries in the original's form (#1393: the
+library benchmark `bfx` measured the C versions at 2.58 and 1.37 times
+the original's cycles), which change the registers the original
+changes, as the register rule allows: `CPUCls` d0–d7 and a0–a3 (a1–a3
+zero, the source registers of its MOVEM blocks; it keeps a4–a6),
+`MergeBitplanes` d0, d1, d3 and a0–a2. `CPUCls` clears two 40-byte
+blocks per DBRA (an odd number of blocks enters at the second), the
+original one. The register arithmetic of the original is reproduced
+where it decides the result: `MULU.w #12` with the low word of the
+product as a signed index (`0(a0,d0.w)`, `ADDA.w`) for the colour
+functions and PalAdjust, `ADD.l` of the unsigned product for FillPalette
+and CopyColour, DBRA counts on words, `DIVU #40` with its overflow case
+in CPUCls.
 
 ## Calls into other libraries
 

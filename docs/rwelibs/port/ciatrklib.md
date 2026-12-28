@@ -39,6 +39,14 @@ thunk to the same C function as `PlayTracker`. Paula, the CIAs and
 VHPOSR are volatile accesses of the original's width (the long write of
 `MOVE.L n_replen(A6),4(A5)` in `mt_DoRetrig` stays a long: AUDxLEN and
 AUDxPER). DIVU/DIVS/MULU are `bl_divu_w`/`bl_divs_w`/`bl_mulu_w`.
+The loops over the four voices (`mt_NoNewAllChannels`, `mt_GetNewNote`,
+`mt_SetDMA`, `mt_PlaySamples`) step a voice pointer, a Paula register
+pointer and the DMA bit as the original's unrolled code does, and the
+tests that end most calls (`mt_UpdateFunk` without EFx, `mt_CheckEfx`
+without an effect: `mt_PerNop`) are inline in their callers (#1394:
+with a voice's registers computed from its number and those tests as
+calls, PlayTracker took 1.48 and the CIA interrupt 1.35 times the
+original's time; now 0.84 and 0.95).
 
 The data are three structs with the original's layout: the library's
 variables (`pause_status` … `modtable`, 110 bytes), the CIA part

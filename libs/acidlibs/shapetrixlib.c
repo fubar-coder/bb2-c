@@ -208,17 +208,17 @@ static void makeshape(struct bb_shape *shape)
 
 /* -------------------------------------------------------------- XFlip */
 
-/* reverse bits in a byte */
-static UBYTE flipbyte(UBYTE b)
-{
-    UBYTE r = 0;
-    int i;
+/* the bits of a nibble reversed */
+static const UBYTE rev4[16] = {
+    0x0, 0x8, 0x4, 0xc, 0x2, 0xa, 0x6, 0xe,
+    0x1, 0x9, 0x5, 0xd, 0x3, 0xb, 0x7, 0xf
+};
 
-    for (i = 0; i < 8; i++) {
-        r = (UBYTE)(r << 1) | (b & 1);
-        b >>= 1;
-    }
-    return r;
+/* reverse bits in a byte: the two nibbles from rev4, swapped (the
+   original shifts the eight bits one by one, LSR.b/ROXL.b) */
+static inline UBYTE flipbyte(UBYTE b)
+{
+    return (UBYTE)((rev4[b & 15] << 4) | rev4[b >> 4]);
 }
 
 static void blitwait(volatile UBYTE *chip)
@@ -470,6 +470,7 @@ static void BLITZ_ROUTINE dorotate_c(ULONG q BL_REG(d1))
 {
     struct bb_shape *s = (struct bb_shape *)blitz_string, *ns = &newshape;
     ULONG sps, nps;                             /* plane steps, fixed #274 */
+    ULONG cs, sn, rx0, ry0;                     /* the steps, a row's start */
     UBYTE *row;
     UWORD angle = 256 - (UWORD)(((q << 8) >> 16) & 255);
     WORD y;
@@ -485,17 +486,28 @@ static void BLITZ_ROUTINE dorotate_c(ULONG q BL_REG(d1))
     sps = s->planesize;
     nps = ns->planesize;
     angle = 256 - angle;
+    /* rotit of every destination pixel, stepped: mulsin(v, a) is v times
+       the factor mulsin(1, a) modulo 2^32 (MULU of the table value, the
+       sign by NEG, SWAP:CLR for 1.0), so rotit's sums before the shift
+       are x*cos + y*sin and y*cos - x*sin of these factors; a step in x
+       adds cos and subtracts sin, a step in y adds sin and cos.  The
+       same values as rotit per pixel (the original's form), without its
+       four multiplications */
+    cs = mulcos(1, angle);
+    sn = mulsin(1, angle);
+    rx0 = mulcos(xl, angle) + mulsin(yl, angle) + 0x8000UL;
+    ry0 = mulcos(yl, angle) - mulsin(xl, angle) + 0x8000UL;
     y = yl;
     row = ns->data;
     do {
         UBYTE *dst = row;
         WORD x = xl;
         WORD dbit = 7;
+        ULONG rx = rx0, ry = ry0;
 
         do {
-            WORD nx, ny;
+            WORD nx = (WORD)(rx >> 16), ny = (WORD)(ry >> 16);
 
-            rotit(x, y, angle, &nx, &ny);
             if ((UWORD)nx < s->width && (UWORD)ny < s->height) {
                 /* transfer pixel from src to dest */
                 UBYTE *src = s->data + (WORD)((UWORD)nx >> 3)
@@ -515,9 +527,13 @@ static void BLITZ_ROUTINE dorotate_c(ULONG q BL_REG(d1))
                 dbit = 7;
                 dst++;
             }
+            rx += cs;
+            ry -= sn;
             x++;
         } while (x <= xh);
         row += (WORD)ns->ebwidth;                 /* down a Y... */
+        rx0 += sn;
+        ry0 += cs;
         y++;
     } while (y <= yh);
     makeshape(s);
@@ -574,21 +590,30 @@ static void scale(struct bb_shape *shape, ULONG xr, ULONG yr)
         do {                                    /* xloop */
             ULONG nx = sxq + xadd;
             WORD xcount = (WORD)((nx >> 16) - (sxq >> 16)) - 1;
-            UWORD col = 0;
+            UWORD col;
 
             if (xcount < 0)
                 xcount = 0;
             {
-                UWORD i, sx = (UWORD)(sxq >> 16);
+                UWORD sx = (UWORD)(sxq >> 16);
                 UBYTE *p = srow + (WORD)(sx >> 3);
                 UWORD bit = ~sx & 7;
-                WORD best;
                 WORD rows = ycount;
 
-                for (i = 0; ; i++) {            /* clear usevals */
-                    usevals[i] = 0;
-                    if (i == numcols)
-                        break;
+                {
+                    /* clear usevals (cloop): four words per step, from
+                       usevals[0] up to numcols or at most 3 entries
+                       beyond it (never read: the choice compares only
+                       0..numcols) */
+                    UWORD *u = usevals;
+                    UWORD n = numcols >> 2;
+
+                    __asm__ volatile("1: move.l %[z],(%[u])+\n\t"
+                                     "move.l %[z],(%[u])+\n\t"
+                                     "dbf %[n],1b"
+                                     : [u] "+a"(u), [n] "+d"(n)
+                                     : [z] "d"(0UL)
+                                     : "cc", "memory");
                 }
                 do {                            /* yl */
                     UBYTE *q = p;
@@ -627,15 +652,25 @@ static void scale(struct bb_shape *shape, ULONG xr, ULONG yr)
                     } while (cols-- != 0);
                     p += (WORD)shape->ebwidth;
                 } while (rows-- != 0);
-                /* brightest */
-                best = -1;
-                for (i = 0; ; i++) {
-                    if ((WORD)usevals[i] >= best) {
-                        best = (WORD)usevals[i];
-                        col = i;
-                    }
-                    if (i == numcols)
-                        break;
+                {
+                    /* brightest (bl): the last of the highest sums
+                       (signed, at least -1; else colour 0), its entry
+                       kept as a pointer behind it, the colour taken
+                       from that at the end */
+                    const UWORD *u = usevals, *hit = usevals + 1;
+                    UWORD n = numcols;
+                    WORD best = -1;
+
+                    __asm__("1: cmp.w (%[u])+,%[best]\n\t"
+                            "bgt.s 2f\n\t"
+                            "move.w -2(%[u]),%[best]\n\t"
+                            "move.l %[u],%[hit]\n"
+                            "2: dbf %[n],1b"
+                            : [u] "+a"(u), [hit] "+r"(hit), [n] "+d"(n),
+                              [best] "+d"(best)
+                            :
+                            : "cc", "memory");
+                    col = (UWORD)(hit - usevals - 1);
                 }
             }
             {

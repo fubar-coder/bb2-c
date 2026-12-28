@@ -8,22 +8,20 @@
  *
  *     TK(id, next, num, sym, name, help)       a BASIC keyword
  *     TA(id, next, num, sym, name, asment...)  an assembler mnemonic
- *     TKLAST(id, num, sym, name, help)         the last node of blitz2's list
- *     TK3(id, next, num, sym, name, help)      a node only AmiBlitz3's list
- *     TK3LAST(id, num, sym, name, help)        has, after TKLAST
+ *     TKLAST(id, num, sym, name, help)         the last node of the list
  *
- * name and help are a C string literal or M("blitz2's", "AmiBlitz3's").
+ * name and help are a C string literal.
  * Between the entries only blanks and comments (C and C++ style).
- * tl_parse() reads every entry with its kind, blitz2's name and help (the
- * first of an M) and its line; it fails for anything else at the top
+ * tl_parse() reads every entry with its kind, its name and help and its
+ * line; it fails for anything else at the top
  * level, a wrong number of arguments, a name or help that is no string
- * literal or M of two, an empty name, a string escape other than \" \\ \'
+ * literal, an empty name, a string escape other than \" \\ \'
  * \n \t, an unterminated comment, string or entry, and an order other than
- * TK and TA entries, one TKLAST, then TK3 entries and at most one TK3LAST.
+ * TK and TA entries and one TKLAST at the end.
  *
  * tl_json() writes blitz2's keywords: the TK entries and the TKLAST one in
- * the order of the list (the TA mnemonics and AmiBlitz3's TK3 nodes are
- * not keywords of blitz2's BASIC); tl_compare() compares a committed file
+ * the order of the list (the TA mnemonics are not keywords of blitz2's
+ * BASIC); tl_compare() compares a committed file
  * with it line by line.
  */
 #ifndef TL_TOKLIST_H
@@ -31,12 +29,12 @@
 
 #include <stddef.h>
 
-enum tl_kind { TL_TK, TL_TA, TL_TKLAST, TL_TK3, TL_TK3LAST };
+enum tl_kind { TL_TK, TL_TA, TL_TKLAST };
 
 struct tl_entry {
     enum tl_kind kind;
-    char *name;                         /* blitz2's name, decoded */
-    char *help;                         /* blitz2's help ("" for a TA entry) */
+    char *name;                         /* the name, decoded */
+    char *help;                         /* the help ("" for a TA entry) */
     unsigned line;                      /* line of the macro's name */
 };
 

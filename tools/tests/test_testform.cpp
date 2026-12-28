@@ -14,7 +14,7 @@ extern "C" {
 static const char *const tokens[] = { "Free", "NPrint", "End", "Shape" };
 
 // the messages of preprocessing and checking the form, one per line
-static std::string form(const std::string &text, int ab3 = 0)
+static std::string form(const std::string &text)
 {
     tp_params p = {};
     tp_source s = {};
@@ -25,7 +25,6 @@ static std::string form(const std::string &text, int ab3 = 0)
     p.testdata = "TEST:";
     p.tokens = tokens;
     p.ntokens = sizeof tokens / sizeof tokens[0];
-    p.ab3 = ab3;
     REQUIRE(tp_process(text.data(), text.size(), &p, &s) >= 0);
     REQUIRE(tp_check_form(text.data(), text.size(), &p, &s) >= 0);
     for (size_t i = 0; i < s.errors.n; i++)
@@ -155,6 +154,11 @@ TEST_CASE("testform: nothing crosses a block", "[testform]")
     refused("!TestBatchInit\nFor i=1 To 2\n!EndTestBatchInit\n!TestCase{a}\nNext\n!EndTestCase\n",
             "x.test.bas:3: the batch init (line 1) ends inside the For of line 2\n"
             "x.test.bas:5: the Next closes a structure opened outside the case a (line 4)");
+    // Next j,i closes two loops
+    refused("!TestCase{a}\nFor i=1 To 2\nFor j=1 To 2\nNext j,i\nNext\n!EndTestCase\n",
+            "x.test.bas:5: the Next closes a structure opened outside the case a (line 1)");
+    refused("!TestCase{a}\nFor i=1 To 2\nNext j,i\n!EndTestCase\n",
+            "x.test.bas:3: the Next closes a structure opened outside the case a (line 1)");
     refused("!TestCase{a}\nWhile x\n!EndTestCase\n", "x.test.bas:3: the case a (line 1) ends inside the While of line 2");
     refused("!TestCase{a}\nSelect x\nCase 1\n!EndTestCase\n",
             "x.test.bas:4: the case a (line 1) ends inside the Select of line 2");
@@ -212,18 +216,3 @@ TEST_CASE("testform: case names", "[testform]")
           == "");
 }
 
-// AB3 mode (change ab3-test-model D9): the lines joined at "@@" are one
-// line of the form, numbered by their first line
-TEST_CASE("testform: AB3 mode, lines joined at @@", "[testform]")
-{
-    std::string decl = "Statement add{a.l, @@\n  b.l}\n  SHARED r.l\n  r=a+b\nEnd Statement\n";
-    CHECK(form(decl + ok_case, 1) == "");
-    CHECK(form(decl + ok_case, 0) == "");
-    // BB2 mode: the second line is code outside the blocks
-    CHECK(form("#c=1+ @@\n2\n" + ok_case, 1) == "");
-    CHECK(form("#c=1+ @@\n2\n" + ok_case, 0) == "x.test.bas:2: executable code outside the blocks: 2\n");
-    // the block macro on a joined line: its number is the first line's
-    CHECK(form("a=1\n!TestCase{a} ; @@\n!EndTestCase\n", 1) == "x.test.bas:1: executable code outside the blocks: a=1\n");
-    CHECK(form("!TestCase{a}\n  a=( @@\n1):!EndTestCase\n", 1)
-          == "x.test.bas:2: !EndTestCase must stand on a line of its own; only a comment may follow it\n");
-}

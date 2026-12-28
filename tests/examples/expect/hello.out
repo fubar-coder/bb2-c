@@ -1,0 +1,17 @@
+Hello! This is Blitz Basic 2.
+What is your name? Hello, Fred!
+How old are you? In ten years you will be 52.
+
+A Byte:  100
+A Word:  30000
+A Long:  2000000000
+A Quick: 3.25
+A Float: 1.414213
+100+50 in a Byte: -106
+*
+**
+***
+****
+*****
+Goodbye, Fred.
+rc=0

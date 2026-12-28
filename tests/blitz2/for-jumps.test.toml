@@ -1,0 +1,54 @@
+# for-jumps.test.bas: an extension of the port (#1440), with and without runtime
+# error checking.  The original accepts a jump from one loop into another and an
+# On Goto with targets at different For depths; the stack is wrong afterwards.
+extension = 1440
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"fwd.bas" = "basic-compile"
+"back.bas" = "basic-compile"
+"inner.bas" = "basic-compile"
+"innerback.bas" = "basic-compile"
+"proc.bas" = "basic-compile"
+"macro.bas" = "basic-compile"
+"first.bas" = "basic-compile"
+"onfwd.bas" = "basic-compile"
+"onback.bas" = "basic-compile"
+"onmixed.bas" = "basic-compile"
+"oninto.bas" = "basic-compile"
+"onsibling.bas" = "basic-compile"
+"legal.bas" = "basic-compile"
+
+[asserts]
+"data.fwd.bas" = "== \"error 3 Goto from one For loop into another\""
+"data.back.bas" = "== \"error 6 Goto from one For loop into another\""
+"data.inner.bas" = "== \"error 4 Goto from one For loop into another\""
+"data.innerback.bas" = "== \"error 7 Goto from one For loop into another\""
+"data.proc.bas" = "== \"error 4 Goto from one For loop into another\""
+"data.macro.bas" = "== \"error 6 Goto from one For loop into another\""
+"data.first.bas" = "== \"error 3 Goto from one For loop into another\""
+"data.onfwd.bas" = "== \"error 3 On..Goto to different For depths\""
+"data.onback.bas" = "== \"error 5 On..Goto to different For depths\""
+"data.onmixed.bas" = "== \"error 4 On..Goto to different For depths\""
+"data.oninto.bas" = "== \"error 2 On..Goto to different For depths\""
+"data.onsibling.bas" = "== \"error 3 Goto from one For loop into another\""
+"data.legal.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+"data.fwd.bas" = "== \"ok\""
+"data.back.bas" = "== \"ok\""
+"data.inner.bas" = "== \"ok\""
+"data.innerback.bas" = "== \"ok\""
+"data.proc.bas" = "== \"ok\""
+"data.macro.bas" = "== \"ok\""
+"data.first.bas" = "== \"ok\""
+"data.onfwd.bas" = "== \"ok\""
+"data.onback.bas" = "== \"ok\""
+"data.onmixed.bas" = "== \"ok\""
+"data.oninto.bas" = "== \"ok\""
+"data.onsibling.bas" = "== \"ok\""

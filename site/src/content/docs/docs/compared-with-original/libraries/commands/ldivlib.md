@@ -25,7 +25,7 @@ runtime error checking with "GURU! - Division by Zero". A Long or Quick
 division by a variable that holds 0 went on without a message and gave
 the largest positive number for every dividend, so -5/0 was 2147483647:
 
-```
+```basic
 a.l=7 : b.l=0
 NPrint "before"
 c.l=a/b

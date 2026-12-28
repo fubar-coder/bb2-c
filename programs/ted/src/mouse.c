@@ -142,6 +142,8 @@ void mousedown(void)
     UWORD s_btopy, s_bboty;
     LONG ev;
     BOOL inside;
+    WORD acol, arow;            /* NEW (#1380): the anchor cell on the screen */
+    BOOL keepblock;             /* NEW (#1380): the marked block is still shown */
 
     if (!getmousexy(&m))
         return;                                 /* bmi .done */
@@ -157,10 +159,14 @@ void mousedown(void)
     /* the stack frame: btop/bbot (as longs) */
     s_btopx = btopx; s_btopy = btopy;
     s_bbotx = bbotx; s_bboty = bboty;
-    if (bboty != (UWORD)-1) {
-        blokdis();                              /* survey-03 I.12: bstx lost */
-        showall();
-    }
+    /* Fixed (#1380): the original hides a marked block here (blokdis +
+       showall, ted.s:2015-2020), and a plain click shows it again at the
+       button up (bloken + showall): two full redraws, and blokdis loses an
+       F1 start mark (survey-03 I.12).  The block is hidden only once a drag
+       starts (the pointer leaves the anchor cell, in the loop) */
+    keepblock = bboty != (UWORD)-1;
+    acol = col;
+    arow = row;
     /* .skipsal */
     line = (WORD)(row + curstop);
     bloktopy = line;
@@ -185,6 +191,16 @@ loop:
         goto mouseup;
     inside = getmousexy(&m);
     mx = m.x; my = m.y; col = m.col; row = m.row;
+    if (keepblock && (!inside || mx == 0 || col != acol || row != arow)) {
+        /* Fixed (#1380): a drag starts (every way on from here moves off
+           the anchor cell or scrolls): now the old block goes, as the
+           original did at the button down, and the anchor is inverted
+           again */
+        keepblock = FALSE;
+        blokdis();
+        showall();
+        invertarea(bloktopx, arow, bloktopx, arow);
+    }
     if (inside)
         goto skip0;
     if ((UWORD)my < topskip)                    /* bcs .mup */
@@ -407,6 +423,13 @@ one:
     cursy = (UWORD)(line - curstop);
     thisitem = item;
     calcpos();
+    if (keepblock) {
+        /* Fixed (#1380): the block was never hidden and nothing scrolled:
+           as without a block, cursor2 takes back the inversion of the
+           anchor cell, which is the cursor's cell now */
+        cursor2();
+        return;
+    }
     if (bboty != (UWORD)-1) {
         bloken();
         showall();

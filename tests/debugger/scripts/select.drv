@@ -1,0 +1,149 @@
+; A Select in the debugger (select.bas, #1441): stopped at the first Case the
+; program keeps the Select's value and the registers d0 and d1, whatever EVL and
+; EXC do there; the body of the Case that matches runs.  EVL of r, s and b says
+; what has run.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "Goto over"
+log "EVL, EXC of a line and of a Gosub, STP: d0 and d1 stay"
+wgad 10
+win "Evaluate..."
+wstr 1 "n+40"
+wgad 1
+win "Blitz Debugger"
+dbgtext "42"
+wgad 9
+win "Execute..."
+wstr 1 "m=m+7"
+wgad 1
+win "Blitz Debugger"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub twice"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "m"
+wgad 1
+win "Blitz Debugger"
+dbgtext "8" ; @twin "9"
+wgad 10
+win "Evaluate..."
+wstr 1 "r"
+wgad 1
+win "Blitz Debugger"
+dbgtext "4711" ; @twin "4712"
+wgad 10
+win "Evaluate..."
+wstr 1 "s"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1066" ; @twin "1067"
+log "a Long: stopped at the first Case, x changed there"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "x+80"
+wgad 1
+win "Blitz Debugger"
+dbgtext "83"
+wgad 9
+win "Execute..."
+wstr 1 "x=77"
+wgad 1
+win "Blitz Debugger"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub twice"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+dbgtext "b=b+3"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "3" ; @twin "4"
+log "a 48.16 value"
+wgad 9
+win "Execute..."
+wstr 1 "x=3"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "w+60"
+wgad 1
+win "Blitz Debugger"
+dbgtext "61.5"
+wgad 9
+win "Execute..."
+wstr 1 "w=9"
+wgad 1
+win "Blitz Debugger"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub twice"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "23" ; @twin "24"
+log "a string"
+wgad 2
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "Str$(x+90)"
+wgad 1
+win "Blitz Debugger"
+dbgtext "93"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub twice"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "123" ; @twin "124"
+log "RUN to the end"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "623" ; @twin "624"
+wgad 10
+win "Evaluate..."
+wstr 1 "m"
+wgad 1
+win "Blitz Debugger"
+dbgtext "11" ; @twin "12"
+wgad 6
+timeout 60
+wait screen
+menu 0 9
+wait exit

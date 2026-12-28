@@ -42,7 +42,7 @@ float first, so a Quick with an integer part of 256 or more lost the low
 bits of its fraction: the Quick 30000 + 10/65536 gave 0. The original
 refused a string argument when compiling:
 
-```
+```basic
 f.f=1.25 : NPrint "float ",Frac(f)
 a$="1.5"
 NPrint "string ",Frac(a$)

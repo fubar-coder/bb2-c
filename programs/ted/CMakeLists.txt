@@ -96,13 +96,27 @@ file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
 # own directories (both have headers of the same names).
 add_library(tedobj OBJECT ${amiga_sources} ${glue_sources}
 	${FILEREQ_DIR}/filereq_core.c)
-target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR})
+target_include_directories(tedobj PRIVATE src src/core ${FILEREQ_DIR} ${PROGRUN_DIR})
+# the release version in ted's $VER: string (src/main.c; no date: the build
+# stays reproducible)
+target_compile_definitions(tedobj PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 target_include_directories(tedobj AFTER PRIVATE ${BLITZ2_SRC_DIR})
 target_compile_options(tedobj PRIVATE
 	-fomit-frame-pointer -fno-strict-aliasing
 	-Wall -Wno-pointer-sign -Wno-parentheses)
 own_warnings(tedobj)
 option(TED_BASEREL "address globals relative to a4 (-fbaserel)" ON)
+# the coverage configuration: TED's sources with gcov (shared/cov/gcovw.h;
+# change coverage-ted-libs, D1), lines and branches, written to
+# TEST:cov/ted-N.gcs when ted ends (and TED's core in blitz2-compiler,
+# which links it too, to TEST:cov/blitz2-compiler-N.gcs).  Its counters
+# and data do not fit into the a4 area, so the programs on the compiler
+# are built without -fbaserel there (BLITZ2_BASEREL, programs/blitz2)
+if(BLITZ2_COVERAGE)
+	set(TED_BASEREL OFF)
+	gcov_instrument(tedcore)
+	gcov_instrument(tedobj)
+endif()
 if(TED_BASEREL)
 	target_compile_options(tedcore PRIVATE -fbaserel)
 	target_compile_options(tedobj PRIVATE -fbaserel)
@@ -119,14 +133,17 @@ endif()
 # for refcheck data below and for debugging (strip cannot handle the
 # baserel data hunk, so it is linked twice).  Every core module is linked
 # (whole archive).
-set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/ext_bb2.c
-	${BLITZ2_SRC_DIR}/ext_bb2ed.c $<TARGET_OBJECTS:tedobj>)
+set(ted_program_sources ${BLITZ2_SRC_DIR}/progmain.c ${BLITZ2_SRC_DIR}/incmsg_ed.c
+	 $<TARGET_OBJECTS:tedobj> $<TARGET_OBJECTS:progrun>)
 blitz2_program(ted ${ted_program_sources} LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 blitz2_program(ted_sym ${ted_program_sources} SYMBOLS LIBS "$<LINK_LIBRARY:WHOLE_ARCHIVE,tedcore>")
 set_target_properties(ted_sym PROPERTIES OUTPUT_NAME ted.sym SUFFIX "")
+if(BLITZ2_COVERAGE)
+	gcov_link(ted ted)
+	gcov_link(ted_sym ted)
+endif()
 
-# checks after every link besides blitz2_program's (checklink-ks13,
-# checkcore); if one fails, ted does not count as built:
+# checks after every link besides blitz2_program's (checklink-ks13); if one fails, ted does not count as built:
 #   - every code label of ted.s exactly once as "ted.s:NNN label" in src/
 #     (refcheck labels; a changed comment rebuilds the object, so ted relinks)
 #   - the a4 area of the program (TED and the compiler) below the limit

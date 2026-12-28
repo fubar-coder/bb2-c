@@ -2,7 +2,7 @@
 title: Compiled programs
 description: Fixed bugs of Blitz Basic 2 in the program the compiler generates -
   AmigaOS functions and objects in the generated code, the end of a program,
-  library calls and the executable file.
+  library calls, the executable file, For loops and runtime error checking.
 sidebar:
   order: 4
 prev:
@@ -15,7 +15,8 @@ source compiled without a message, but the program computed a wrong
 value, crashed or hung when it ran, or the executable file was not what
 it should be: the code around an AmigaOS function or an object inside a
 calculation, the code that ends a program, the calls of libraries in an
-assignment, and the executable itself. The first sections show the ones
+assignment, the executable itself, `Pop For`, and the checks of a program
+compiled with runtime error checking. The first sections show the ones
 an ordinary program can run into, each with a short program. The other
 fixes follow in tables by topic.
 
@@ -24,7 +25,7 @@ How the compiler reads a source is on
 what it makes of an expression on
 [Expressions](/docs/compared-with-original/expressions/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by what they can change in a program.
+lists the fixed bugs of all these pages by what they can change in a program.
 
 The outputs shown were recorded in an emulator. The original is Blitz
 Basic 2 built from its published source, with the libraries of the Blitz
@@ -44,7 +45,7 @@ warned about it, and the result was simply wrong.
 
 **What happened**
 
-```
+```basic
 fh.l=Open_("NIL:",1006)
 s$="abcd"
 a.l=1000:b.l=200:c.l=30
@@ -60,7 +61,7 @@ End
 first adds the result of a separate call; the second calls `Write_` in
 the middle of the calculation. The original prints
 
-```
+```text
 1234
 wrong: not 1234
 ```
@@ -76,7 +77,7 @@ argument in register a3, such as `RawDoFmt_`.
 The compiler saves the values of the calculation before the call and
 restores them after it. The program prints
 
-```
+```text
 1234
 1234
 ```
@@ -106,7 +107,7 @@ itself was within the maximum.
 
 This program is compiled with the maximum of Shapes raised to 1100:
 
-```
+```basic
 DEFTYPE .l
 a.l=Addr Shape(1025)-Addr Shape(0)
 NPrint a
@@ -116,7 +117,7 @@ End
 An entry of the shape table has 32 bytes, so Shape 1025 lies 32800 bytes
 behind Shape 0. The original prints
 
-```
+```text
 -32736
 ```
 
@@ -126,7 +127,7 @@ When the last object of a maximum lies 32 KB or more behind the start of
 its table, the compiler computes the distance with a 32-bit number. The
 program prints
 
-```
+```text
 32800
 ```
 
@@ -159,7 +160,7 @@ object.
 
 **What happened**
 
-```
+```basic
 BitMap 0,64,32,2 : Use BitMap 0
 GetaShape 1,8,4,20,9
 BitMap 1,96,48,3 : Use BitMap 1
@@ -191,7 +192,7 @@ source was enough.
 
 **What happened**
 
-```
+```basic
 NPrint "x"
 End
 InitPage 0,0,2
@@ -199,7 +200,7 @@ InitPage 0,0,2
 
 The original prints
 
-```
+```text
 x
 ```
 
@@ -227,7 +228,7 @@ of the source. When that statement left an odd number of bytes - a
 this code at an odd address, where no 68000-family CPU can run code. The
 program then crashed at its end, with a "Software Failure" requester:
 
-```
+```basic
 NPrint "before"
 End          ; original: crashes here ("Software Failure")    port: ends normally
 Dc.b "abc"
@@ -258,10 +259,148 @@ details.
 | What was wrong | Now | Issue |
 |---|---|---|
 | Calls of AmigaOS functions with an argument in register a4 or a5 crashed or destroyed the program's variables. | The compiler saves both registers around such a call. | [#958](https://github.com/fubar-coder/bb2-c/issues/958) |
+| `Window` with a GadgetList# and a BitMap# inside a Statement or Function destroyed the access to its local variables, and the program crashed or hung at the end of the procedure. | The compiler saves the register it needs for the local variables around such a call. | [#1443](https://github.com/fubar-coder/bb2-c/issues/1443) |
 | Very large executables, with very many relocations, did not load on AmigaOS 2.0 and later. | Their relocation table is split into groups AmigaOS accepts. | [#943](https://github.com/fubar-coder/bb2-c/issues/943) |
-| Pad bytes, from `Even`, from the alignment of data and code and from `Ds`, held random values. | They are zero. | [#969](https://github.com/fubar-coder/bb2-c/issues/969) |
-| When the code of a program had an odd number of words, CREATE EXECUTABLE filled the last word of the code with 2 bytes from behind the compiler's own memory. On a plain system these bytes are 0; under a memory checker or a similar tool that fills the memory behind each allocation, the same source gave a different executable from compile to compile. The program ran the same either way. | The compiler writes this word as zero, also in AB3 mode. | [#1184](https://github.com/fubar-coder/bb2-c/issues/1184) |
 | On a 68010 processor, runtime errors and the debugger took the trap vectors from the wrong table when the system had moved it. | The moved table is used. | [#42](https://github.com/fubar-coder/bb2-c/issues/42) |
-| `TokeJsr` in a source and `ALibJsr` in a library call the routine of a library command. Without runtime error checking, such a call to a routine that has an error check went through an extra stub, a `jsr` to the routine and an `rts`: 8 bytes and one extra call each, for a check that is not part of the program. | The call goes straight to the routine. | [#1048](https://github.com/fubar-coder/bb2-c/issues/1048) |
 | An operation of two constants, such as `7 Mod 3`, is worked out while compiling. When it was the first use of a library, such as the one of `Mod`, the addresses in that library's code were left out of the list AmigaOS uses to adjust addresses when it loads the program: a later `Mod` of Long values jumped into the compiler's memory and worked only while that memory was unchanged. | The addresses are in the list. | [#1049](https://github.com/fubar-coder/bb2-c/issues/1049) |
-| With the option **Create Debug Info for Executable Files**, the compiler wrote every constant of the program and of its residents into the executable's symbols as if it were a label, with a value made from the address of the compiler's own memory. The values changed from compile to compile, and a program with a large resident, such as AmiBlitz 2's `amigalibs.res`, carried thousands of such symbols: 114 KB of a 149 KB file. | The symbols are only the labels, as in AmiBlitz3, also in AB3 mode: the executable is the same from compile to compile, and smaller when the program has constants. The program runs the same either way, because AmigaOS skips the symbols when it loads it. | [#1273](https://github.com/fubar-coder/bb2-c/issues/1273) |
+
+### For loops {#for-loops}
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| Several `Pop For` in a row all removed the innermost loop. When the loops had variables of different types, the program could crash. | Each `Pop For` removes one more loop, from the inside out ([below](#several-pop-for)). | [#1451](https://github.com/fubar-coder/bb2-c/issues/1451) |
+| Several `Pop Select` in a row all removed the value of the innermost `Select`. When the values had different sizes, the program could crash. | Each `Pop Select` leaves one more `Select`, from the inside out ([below](#several-pop-select)). | [#1453](https://github.com/fubar-coder/bb2-c/issues/1453) |
+
+#### Several Pop For in a row {#several-pop-for}
+
+A program that jumps out of two nested loops needs two `Pop For`, one for
+each loop. In the original both removed the data of the inner loop. That
+went well only when both loops keep the same amount of data on the stack:
+in the original 8 bytes for a Byte or Word variable, and 12 for any other
+type.
+
+```blitzbasic
+Gosub search
+NPrint "back"
+End
+
+.search
+For i.l=1 To 5
+  For w.w=1 To 5
+    If w=3 Then Pop For:Pop For:Return
+  Next
+Next
+Return
+```
+
+The original leaves 4 bytes too many on the stack here, and `Return`
+jumps to a wrong address. With runtime error checking the second `Pop For`
+stops the program with "Next without For". The port removes both loops
+and prints `back`.
+
+The compiler counts the `Pop For` in one block, such as an `If` with its
+`End If`. It starts again at the end of the block and behind a `Goto`, a
+`Return` or an `End`. So several `If` blocks in one loop can each have
+their own `Pop For`.
+
+A `Pop For` for which no loop is left is now the compile error "Next
+without For". The original accepted it, and the program took something
+else off the stack.
+
+```basic
+For i=1 To 5
+  If i=3 Then Pop For:Pop For:Goto out   ; port: "Next without For"
+Next
+.out
+```
+
+**What to change:** nothing in a source that has one `Pop For` for each
+loop it leaves. If the compiler reports "Next without For" at a `Pop For`,
+remove the one too many. When two ways out of the loop stand in one block
+under different labels, end each with its own `Goto` or `Return`.
+
+Issue: [Several Pop For in a row all removed the innermost loop (#1451)](https://github.com/fubar-coder/bb2-c/issues/1451).
+
+#### Several Pop Select in a row {#several-pop-select}
+
+The original keeps the value of a `Select` on the stack until its `End
+Select`: 2 bytes for a Byte or Word, 4 for any other type. A program that
+jumps out of two nested `Select`s needs two `Pop Select` there, and both
+removed the size of the inner value:
+
+```blitzbasic
+a.l=1 : b.w=2
+Gosub choose
+NPrint "back"
+End
+
+.choose
+Select a
+  Case 1
+    Select b
+      Case 2
+        Pop Select:Pop Select:Return
+    End Select
+End Select
+Return
+```
+
+The original leaves 2 bytes too many on the stack here, and `Return` jumps
+to a wrong address. With runtime error checking the second `Pop Select`
+stops the program with "End Select/Case/Default without Select". The port
+prints `back`.
+
+A `Pop Select` for which no `Select` is left is now the compile error "End
+Select without Select". The original accepted it. The compiler counts as
+for [`Pop For`](#several-pop-for): it starts again at the end of a block
+and behind a `Goto`, a `Return` or an `End`.
+
+**What to change:** nothing in a source that has one `Pop Select` for each
+`Select` it leaves. A program only for the port needs none in the part of a
+`Case`
+([Leaving a Select](/docs/language/program-flow/#leaving-a-select)).
+
+Issue: [Several Pop Select in a row all removed the innermost Select (#1453)](https://github.com/fubar-coder/bb2-c/issues/1453).
+
+### Runtime error checking {#runtime-error-checking}
+
+These fixes concern programs compiled with runtime error checking (the
+option **Runtime Error Debugger**).
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| A library whose first command stood between `RunErrsOff` and `RunErrsOn` was linked without its error checks. A command of that library in a checked section further down then crashed, for example a second `BitMap`, or with the port's libraries a division of two Longs. | The program contains the checks of every library it uses. `RunErrsOff` and `RunErrsOn` switch only whether they are called. | [#1446](https://github.com/fubar-coder/bb2-c/issues/1446) |
+| Run from the editor, an endless recursion through a Function without parameters was not stopped, and the machine crashed. | It stops with "Out of Stack Space" ([below](#function-recursion-stack)). | [#1449](https://github.com/fubar-coder/bb2-c/issues/1449) |
+
+#### Endless recursion through a Function without parameters {#function-recursion-stack}
+
+A program compiled with runtime error checking and run from the editor
+checks the stack before every `Gosub`, every `For` and every call of a
+Statement or Function. When the stack is almost used up, the program
+stops with the runtime error "Out of Stack Space". In the original, the call of a Function declared without
+parameters was the one call without this check. A recursion through such
+a Function that never ends ran below the end of the stack, overwrote
+other memory and crashed the machine:
+
+```basic
+Function.l f{}
+  Function Return f{}+1
+End Function
+
+NPrint "start"
+x.l=f{}          ; original: crashes the machine (Guru Meditation)
+                 ; port: stops with "Out of Stack Space"
+NPrint "behind"
+```
+
+The port checks the stack before the call of every Function, with or
+without parameters. A program that recurses too deep stops with the
+runtime error instead of crashing.
+
+An executable has no stack check for any call, in the original as in the
+port: this fix concerns only programs run from the editor.
+
+**What to change:** nothing in a correct program. A recursion that stops
+with this error needs a condition that ends it.
+
+Issue: [A Function without parameters was called without the stack check (#1449)](https://github.com/fubar-coder/bb2-c/issues/1449).

@@ -26,7 +26,7 @@ argument returns the number of banks as well.
 library's new table of banks instead of the number. This program sets 60
 banks and tests the result:
 
-```
+```basic
 DEFTYPE .l
 s=BankLimit(60)
 If s=60 Then NPrint "result 60" Else NPrint "result not the limit"
@@ -36,14 +36,14 @@ End
 
 **With the original**
 
-```
+```text
 result not the limit
 60
 ```
 
 **With the port**
 
-```
+```text
 result 60
 60
 ```
@@ -70,7 +70,7 @@ worked; a program that compared the result with -1 never found the
 volume. This program asks for `RAM`, which is always there, and for a
 name that is not:
 
-```
+```basic
 DEFTYPE .l
 v$="RAM"
 r=FindVolume(&v$)
@@ -82,14 +82,14 @@ End
 
 **With the original**
 
-```
+```text
 RAM: other
 missing: 0
 ```
 
 **With the port**
 
-```
+```text
 RAM: -1
 missing: 0
 ```
@@ -136,11 +136,6 @@ The memory banks:
   says ("the first available bank"); the original started at whatever
   number a register of the processor held, and could return a later bank
   or -1 ([#497](https://github.com/fubar-coder/bb2-c/issues/497)).
-* `EraseAll`, `BankLimit` and the end of the program free every bank,
-  also with more than 65536 banks; the original freed only those from
-  the highest multiple of 65536 on, and after `BankLimit 0` it went through
-  65536 bank numbers below 0, outside its tables
-  ([#495](https://github.com/fubar-coder/bb2-c/issues/495)).
 * `CopyByte`, `CopyWord`, `CopyLong` and `FillMem` with a count of 0 copy
   or fill nothing, and `FillMem` with a negative length does nothing, as
   the copies do for a negative count; the original copied or filled 2^32

@@ -12,10 +12,12 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include "ted.h"
+#include "compui/compui.h"
+#include "progrun.h"
 #include "progmain.h"
 
 /* SysBase, DOSBase (wbheader `dos`): libnix's startup */
-struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int`, also the compiler's (b2host.h) */
+struct IntuitionBase *IntuitionBase;    /* ted.s:35 `int` */
 struct GfxBase *GfxBase;                /* ted.s:33 `gr` */
 
 /* ted.s:306 myint: ln_Type 2 (NT_INTERRUPT), pri 0, no name, is_Data 0 */
@@ -34,6 +36,10 @@ UBYTE dumsleep[88] __attribute__((aligned(2)));
 #define FRAMELEN   (SLEEPLEN / 8)               /* one frame = 88 */
 #define POINTERLEN sizeof(pointer)              /* pointerf - pointer = 64 */
 #define FINISHLEN  (POINTERLEN + sizeof(dumsleep))  /* finish - pointer = 152 */
+
+/* the release for AmigaDOS's Version (change first-release, Q8; the
+   version requester keeps "2.10") */
+static const char verstr[] __attribute__((used)) = "$VER: ted " BB2C_VERSION;
 
 /* opengr/openint (ted.s:33/35, macros of myoffs) */
 static const char grname[] = "graphics.library";
@@ -293,10 +299,10 @@ static BOOL outside(void)
        pointers mark that there is a compiler, fileopen2 and realsave test
        them) */
     tokens = (struct tokennode *)b2_toklist(tedb2);
-    menitems = (UBYTE *)b2_menus;
+    menitems = (UBYTE *)compmenus;
     loadxtra = (APTR)b2_loadxtra;
     savextra = (APTR)b2_savextra;
-    menurout = (APTR)b2_menu;
+    menurout = (APTR)compmenu;
     cleanup = NULL;             /* blitz2's edstruct has none */
     colon = (UBYTE)b2_chars[0];
     quote = (UBYTE)b2_chars[1];
@@ -448,24 +454,35 @@ int prog_session(ULONG stack, char *file)
 {
     WORD rc;
 
-    /* blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
-    if (!(tedb2 = b2_create(stack)))
+    /* blitz2.s:1367 optreqprep, the first allocation of the start, then
+       blitz2.s begin up to the macro buffer; fail0-fail2: -1 */
+    if (!optreqprep())
         return -1;
+    if (!(tedb2 = b2_create())) {
+        optreqdone();
+        return -1;
+    }
     /* @1392: TED's init where blitz2.s loads blitz2:ted; failed: fail2a */
     if (!outside()) {
         b2_destroy(tedb2);
         tedb2 = NULL;
+        optreqdone();
         return returncode;
     }
     /* the version requester, the libraries, the object buffers; out of
        memory on the way: TED's alert (#369, D-040) */
+    veropenreq();
     if (b2_load(tedb2) == B2_NOMEM)
         doalert();
-    b2_ready(tedb2, TRUE);
+    pointeron();
+    verwait();
+    progrun_open(stack);
     /* jsr (a1): the main loop with the file, then TED's teardown */
     tomain(file);
+    progrun_close();
     rc = b2_destroy(tedb2);
     tedb2 = NULL;
+    optreqdone();
     /* the return code: TED's failure code when the editor fails (-1,
        #357), the compiler's otherwise - decision "The TED-alone bug-orig
        scripts under TED as master", (A) */

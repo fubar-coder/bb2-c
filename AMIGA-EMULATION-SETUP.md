@@ -9,10 +9,11 @@ tests are skipped (return value 77). How the test runs use the emulator:
 
 ## Amiberry
 
-Amiberry ≥ 8.5 in `PATH`: the crash check of the emulator sessions needs
-its exception mask (`MONITOR exception-mask`); with an older Amiberry every
-session fails, naming the reply and Amiberry 8.5
-(`tools/lib/amiga_emulation/README.md`, "The crash check"). The
+Amiberry ≥ 8.6 in `PATH`: a session that boots asks `amiberry --version`
+and fails with an older one, naming both versions (it is not skipped).
+The crash check of the sessions needs the exception mask (`MONITOR
+exception-mask`, 8.5), and up to 8.5.0 Paula went back to idle after a
+write to `AUDxDAT`, which hid #1442 (test `audiolib-diskplay-auddat`). The
 configurations of the machines below were taken from Amiberry 8.5.0.
 
 ## volamos (optional)
@@ -46,16 +47,24 @@ from Amiga Forever (next section) stores them in `amiga-emulation/`:
 (A1200, AGA, 68020/68882, 8 MB chip, 128 MB Z3 fast, `workbench-311.hdf`,
 the JIT with `comp_flushmode=hard`).
 Tests change it only by key=value differences. The JIT's flush mode is
-`hard` because Amiberry's `soft` mode keeps a translated block after
-`CacheClearU` when a checksum of its words (their sum and xor) is
-unchanged: it misses code whose words were only rearranged, so a program
-loaded at the address of a different one could run the old program's
-translated code from a block's 6th execution on. Any session that starts
-different programs in turn can meet it; the `ted_ab` combinations
-`P5`/`Pc` do (the current and the previous blitz2 at the same address:
-with `soft` the previous one ends at once with return code 260 or the
-machine reboots). `hard` drops every translated block at `CacheClearU`
-and costs `ctest --preset all` about a tenth more time. The RTG variant:
+`hard`: it drops every translated block at `CacheClearU`. `soft` keeps a
+block whose checksum is unchanged. Up to Amiberry 8.5.0 that checksum (sum
+and xor of the words) missed code whose words were only rearranged, so a
+program loaded at the address of another one could run the old program's
+translated code. 8.6.0 has a checksum that depends on the order
+(`BlitterStudio/amiberry#2868`): the pair of blitz2 builds that failed
+then (f06a8767 against 0c927a54, `ted_ab`) gives 222 of 250 runs OK with
+8.5.0 and `soft`, 250 of 250 with 8.6.0 and `soft`. `hard` stays because
+`soft` saves nothing measurable: `ctest --preset all` took 1111 s with
+`soft`, 1128 s and 1073 s with `hard` (6 slots, 16 CPUs, 2026-12-19).
+
+Now and then a freshly saved snapshot does not start when it is restored
+(`restore failed (no start)` in `snapshot.log`), with and without
+Amiberry's CPU thread (below, "How many emulators at once"). The library then saves again or boots cold, which costs 15 to 30 s
+and fails the tests that need a restore. One cause is a state that is
+already bad when it is saved
+(`docs/external-bugs/amiberry-savestate-guest-asleep.md`).
+The RTG variant:
 
 ```
 gfxcard_size=16
@@ -67,8 +76,15 @@ A test uses it with `amiga_run --rtg` or, in a corpus pass (a bug-orig
 test), with `rtg=on` (`; @pass rtg=on`, e.g. `freqlib-64-lines`: a
 uaegfx screen taller than the native modes).
 
-TED can only be tested with the AGA variant (on RTG its bitplanes would be
-in graphics card memory, where the blitter cannot reach them).
+The Workbench of both variants is on a native screen, and so is TED's
+screen; with the Workbench on the card TED opens a native screen of its own
+(#1418). A test puts the Workbench on the card with `wbmode`
+(`tests/corpus/amiga/wbmode.c`), on `workbench-311.hdf` with the options
+`gfxcard_size` and `gfxcard_type`: under SDL's offscreen driver the emulator
+offers the card's driver no resolution, and `wbmode` adds one. A session with
+the card always boots cold (`tools/lib/amiga_emulation/README.md`). The
+original TED shows no status line there (it writes into the
+bitplanes, which the card's screen does not have).
 
 ### What the tests bring along
 
@@ -76,10 +92,6 @@ Nothing is installed on the Workbench besides `S:User-Startup` and
 `ENVARC:Sys/font.prefs` (see "What the script changes"); what a
 test needs beyond Workbench 3.1, it brings itself:
 
-* AmiBlitz3 v3.14.0 (`ab3_cli_ref`, `ab3_tokenise`) opens its
-  `ab3pft.library`: fetched with the other AmiBlitz3 files
-  (`cmake/fetch-originals.cmake`, the AmiBlitz3 repository, Apache-2.0)
-  and copied to the test's `Blitz3:Libs`, which AmiBlitz3 adds to `LIBS:`.
 * The rireqlib tests with the real `req.library` 2.8 (Aminet
   `util/libs/ReqLib28.lha`, fetched to `archive/aminet/ReqLib28/`) stage
   it as `CORPUS:libs/req.library`; `inject libs=CORPUS:libs` adds that
@@ -97,9 +109,7 @@ needed. Some results depend on the system and expect 3.1 there: the
 Kickstart version the `amiga_emulation_*` tests check (40), the
 executables of `corpus_cd`'s table that use float constants (the compiler
 evaluates them with the ROM's `mathffp.library`, whose last bit differs
-between Kickstart 3.1 and 3.2: `LINE_TORUS*`), the volume name `Ram Disk`
-and the float results of `mathtrans.library` in AmiBlitz3's test programs
-(their expect files allow both).
+between Kickstart 3.1 and 3.2: `LINE_TORUS*`) and the volume name `Ram Disk`.
 
 ## Setup from Amiga Forever 11
 
@@ -218,8 +228,11 @@ means the default of 60 % of the CPUs. `AMIGA_EMULATION_MAX` in the environment 
 the file for that runner (0 = no limit).
 
 The test presets run as many ctest jobs as the machine has CPUs; the
-slots, not the jobs, bound the sessions. With 16 cores, 8 to 10 slots are
-sensible, depending on the temperature of the machine. If something is odd (a session that fails to restore, a
+slots, not the jobs, bound the sessions. Since 8.6 Amiberry runs the CPU
+of a 68020 at full speed (the a1200) on a thread of its own, so a session
+can use two cores: with 16 CPUs 6 slots are sensible, fewer than the
+default (write 6 into `max`, above), depending on the temperature of the
+machine. If something is odd (a session that fails to restore, a
 changed ROM or hardfile that is not noticed), `amiga_run
 --purge-snapshots [BUILDDIR]` clears the snapshots of a build directory;
 `tools/lib/amiga_emulation/README.md` explains the snapshot mode.
@@ -276,8 +289,9 @@ configuration is `tools/lib/amiga_emulation/a500.uae` (taken from the
 user's "A500 - Kick 1.3.uae", Amiberry 8.5.0): A500, ECS Agnus, 68000
 not cycle-exact, 24-bit addressing, `chipmem_size=2` (1 MB chip),
 `bogomem_size=4` (1 MB slow memory at $C00000), no Zorro II/III fast
-memory (Amiberry 8.5.0 crashes with 8 MB of Zorro II fast memory and the
-Zorro II RTG card of the user's configuration, `BlitterStudio/amiberry#2585`), the
+memory (Amiberry 8.5.0 crashed with 8 MB of Zorro II fast memory and the
+Zorro II RTG card of the user's configuration, `BlitterStudio/amiberry#2585`;
+8.6.0 switches the card off instead), the
 hardfile read-only. `a500-68010` is the same machine with a 68010
 (`cpu_type`/`cpu_model`, e.g. for #42).
 
@@ -367,9 +381,10 @@ Its configuration is `tools/lib/amiga_emulation/a600.uae` (taken from the
 user's "A600.uae", Amiberry 8.5.0): A600 (Gayle, IDE, PCMCIA), ECS, 68000
 with 24-bit addressing, not cycle-exact, `chipmem_size=4` (2 MB chip),
 `bogomem_size=4` (1 MB slow memory), no fast memory and no RTG card.
-Amiberry 8.5.0 crashes at the start with 8 MB of Zorro II fast memory
+Amiberry 8.5.0 crashed at the start with 8 MB of Zorro II fast memory
 together with a Zorro II RTG card, in `clear_bank()`
-(`src/expansion.cpp`; reported as `BlitterStudio/amiberry#2585`). It
+(`src/expansion.cpp`; `BlitterStudio/amiberry#2585`); 8.6.0 switches the
+card off instead. It
 boots the a1200's `workbench-311.hdf` read-only, with
 `amiga-os-310-a600.rom` (Kickstart 40.63, A500/A600/A2000) of the setup
 from Amiga Forever.

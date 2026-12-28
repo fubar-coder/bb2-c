@@ -54,8 +54,6 @@ message`.
 
 * `tests/bug-orig/CMakeLists.txt`: the test data of the bug-orig tests
   (`tests/bug-orig/AREA/NAME.spec`, in the build `testdata/NAME`);
-* `tests/ab3/CMakeLists.txt`: the AmiBlitz3 `.xtra` files of the
-  command-line tests (`tests/ab3/cli/ab3xtra.spec`).
 * Tests: `help_mktestdata`, `readme_mktestdata`: host tests, registered
   only in `build/amiga/host` (in `build/amiga` they run together as the
   single test `host`); run one with
@@ -64,5 +62,5 @@ message`.
 ## Example
 
 ```
-$ build/amiga/host/tools/mktestdata/mktestdata tests/ab3/cli/ab3xtra.spec ab3.xtra
+$ build/amiga/host/tools/mktestdata/mktestdata tests/bug-orig/compiler/compiler-incbin-leaks-readerr.bin.spec out.bin
 ```

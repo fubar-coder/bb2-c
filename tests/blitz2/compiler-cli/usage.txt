@@ -10,5 +10,5 @@ usage: blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
                      left to right; NAME: resclash, divfrac,
                      divquick, floattop, shiftfrac, shiftwrap,
                      longwrap, datafrac, quickwrap, constfrac, decwrap,
-                     decpattern
+                     decpattern, forenter, popforstay, forleave
   -h, -help          this text

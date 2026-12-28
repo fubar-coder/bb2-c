@@ -25,7 +25,7 @@ if it checks the system version and never makes that call.
 
 On Kickstart 1.3, which has no `gadtools.library`:
 
-```
+```basic
 DEFTYPE .l
 NPrint "start"
 Goto skip
@@ -42,7 +42,7 @@ The original hangs at its start and prints nothing.
 The program starts. The call of the missing library is never made, and
 the program prints
 
-```
+```text
 start
 end
 ```

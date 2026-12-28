@@ -38,5 +38,11 @@ otherwise.
 * Replacing a subitem moved the subitems behind it by a wrong amount, so
   they covered it or left a gap; they move by the change of its height
   ([#220](https://github.com/fubar-coder/bb2-c/issues/220)).
+* `SetMenu` made every item or subitem of a list as wide as the longest
+  text of the list, also an item with a keyboard shortcut, so the Amiga
+  key and the letter of the shortcut covered the end of the text ("Save
+  8SVX..." showed as "Save 8SV"). An item with a shortcut gets room for
+  them, and the menu becomes that much wider
+  ([#1382](https://github.com/fubar-coder/bb2-c/issues/1382)).
 
 ::fixed-bugs-library{part="elsewhere"}

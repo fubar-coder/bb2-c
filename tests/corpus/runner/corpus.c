@@ -41,6 +41,7 @@ void corpus_free(struct corpus_pass *p)
     free(p->ted);
     free(p->launcher);
     free(p->gate);
+    free(p->flush);
     free(p->defaultdbug);
     free(p->publish);
     free(p->run_dir);
@@ -51,6 +52,18 @@ void corpus_free(struct corpus_pass *p)
     free(p->runwrap_args);
     free(p->runargs);
     free(p->launcherargs);
+    for (i = 0; i < p->nsargs; i++) {
+        free(p->sargs_name[i]);
+        free(p->sargs[i]);
+    }
+    free(p->sargs_name);
+    free(p->sargs);
+    for (i = 0; i < p->nsinputs; i++) {
+        free(p->sinput_name[i]);
+        free(p->sinput[i]);
+    }
+    free(p->sinput_name);
+    free(p->sinput);
     free(p->machine);
     free(p->rcput);
     free(p->orig);
@@ -222,11 +235,13 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
 
         if (!strcmp(key, "work") || !strcmp(key, "report") || !strcmp(key, "ted")
             || !strcmp(key, "launcher") || !strcmp(key, "gate") || !strcmp(key, "defaultdbug")
+            || !strcmp(key, "flush")
             || !strcmp(key, "publish") || !strcmp(key, "run_dir") || !strcmp(key, "expect") || !strcmp(key, "rcput")
             || !strcmp(key, "orig") || !strcmp(key, "orig_by") || !strcmp(key, "test")
             || !strcmp(key, "expect_dir") || !strcmp(key, "record_to")) {
             char **dst = !strcmp(key, "work") ? &p->work : !strcmp(key, "report") ? &p->report
                          : !strcmp(key, "ted") ? &p->ted : !strcmp(key, "launcher") ? &p->launcher
+                         : !strcmp(key, "flush") ? &p->flush
                          : !strcmp(key, "gate") ? &p->gate : !strcmp(key, "expect") ? &p->expect
                          : !strcmp(key, "defaultdbug") ? &p->defaultdbug
                          : !strcmp(key, "rcput") ? &p->rcput : !strcmp(key, "orig") ? &p->orig
@@ -621,6 +636,30 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             p->runargs = val;
             continue;
         }
+        if (!strcmp(key, "args") || !strcmp(key, "input")) {
+            /* the arguments or the input of one source's program */
+            int in = !strcmp(key, "input");
+            const char *r = val;
+            char *name = field(&r), *arg = strchr(val, '|') ? strdup(r) : NULL;
+            char ***names = in ? &p->sinput_name : &p->sargs_name, ***vals = in ? &p->sinput : &p->sargs;
+            size_t *cnt = in ? &p->nsinputs : &p->nsargs;
+            char **n2 = NULL, **v2 = NULL;
+
+            if (name && *name && arg && *arg && (!in || inside(arg))
+                && (n2 = realloc(*names, (*cnt + 1) * sizeof *n2)) != NULL
+                && (*names = n2, v2 = realloc(*vals, (*cnt + 1) * sizeof *v2)) != NULL) {
+                *vals = v2;
+                (*names)[*cnt] = name;
+                (*vals)[(*cnt)++] = arg;
+                free(val);
+                continue;
+            }
+            free(name);
+            free(arg);
+            free(val);
+            return fail(p, err, errlen, "line %u: %s", no,
+                        in ? "input=NAME|DEST (DEST inside the volume)" : "args=NAME|ARGS");
+        }
         if (!strcmp(key, "launcherargs")) {
             if (!*val) {
                 free(val);
@@ -648,23 +687,9 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
             free(val);
             continue;
         }
-        if (!strcmp(key, "cli")) {
-            /* a command-line compile of a cell (change ab3-test-model) */
-            if (strcmp(val, "ab3") && strcmp(val, "amiblitz3")) {
-                free(val);
-                return fail(p, err, errlen, "line %u: cli=ab3 or cli=amiblitz3", no);
-            }
-            p->cli = !strcmp(val, "ab3") ? CORPUS_CLI_AB3 : CORPUS_CLI_AMIBLITZ3;
-            free(val);
-            continue;
-        }
         free(val);
         return fail(p, err, errlen, "line %u: unknown key %s", no, key);
     }
-    if (p->cli && ((!p->cell && p->run) || p->editrun || p->wrap || p->nbuilds || p->nbjobs || p->njoblines
-                   || p->overflow_check || p->debug_info))
-        return fail(p, err, errlen, "cli= needs cell=on or run=off, and no editrun=, wrap=, build=, build_job=, "
-                    "jobline=, overflow_check=on, debug_info=on");
     if (!p->work || !p->report || !p->ted || (p->run && !p->launcher))
         return fail(p, err, errlen, "work, report, ted and launcher are needed");
     if (p->hang_from_run && (!p->hang_after || !p->run))
@@ -676,10 +701,10 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     if (p->host_compile && p->run && !p->cell)
         return fail(p, err, errlen, "host_compile=on needs run=off (or cell=on)");
     /* compile only: nothing that belongs to the runs */
-    if (!p->run && (p->launcher || p->gate || p->serial || p->runwrap || p->runargs || p->launcherargs
+    if (!p->run && (p->launcher || p->gate || p->flush || p->serial || p->runwrap || p->runargs || p->launcherargs
                       || p->expect))
-        return fail(p, err, errlen, "run=off: no launcher, gate, serial, runwrap, runargs, launcherargs, "
-                    "expect");
+        return fail(p, err, errlen, "run=off: no launcher, gate, flush, serial, runwrap, runargs, "
+                    "launcherargs, expect");
     /* a cell of the BASIC test model: one configuration and one source, no
        judging of the pass's own */
     if ((p->nbuilds || p->nbjobs) && !p->cell)
@@ -687,6 +712,35 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
     /* a run from the editor: a cell's, without the settings of the shell start */
     if (p->editrun && !p->cell)
         return fail(p, err, errlen, "editrun=on needs cell=on");
+    /* args= and input=: a program that runs, a source of the pass, once */
+    if ((p->nsargs || p->nsinputs) && (!p->run || p->editrun))
+        return fail(p, err, errlen, "args= and input= need runs from the shell (not run=off, editrun=on)");
+    /* AmigaDOS 1.3's Execute reads a < in the script as the start of a
+       parameter and the job does not start at all */
+    if (p->nsinputs && amiga_emulation_machine_kickstart(p->machine) < 36)
+        return fail(p, err, errlen, "input= needs Kickstart 2.0 or later (machine=%s): the job script of "
+                    "Kickstart 1.x cannot redirect the input", p->machine);
+    for (int in = 0; in < 2; in++) {
+        char **names = in ? p->sinput_name : p->sargs_name;
+        size_t n = in ? p->nsinputs : p->nsargs;
+
+        for (i = 0; i < n; i++) {
+            int found = 0;
+
+            for (k = 0; k < i; k++)
+                if (!strcmp(names[i], names[k]))
+                    return fail(p, err, errlen, "%s=%s twice", in ? "input" : "args", names[i]);
+            for (k = 0; k < p->nsources && !found; k++) {
+                char *sn = corpus_source_name(p, k);
+
+                found = sn && !strcmp(sn, names[i]);
+                free(sn);
+            }
+            if (!found)
+                return fail(p, err, errlen, "%s=%s: no source of that name", in ? "input" : "args",
+                            names[i]);
+        }
+    }
     if (p->editrun && (p->runwrap || p->runargs || p->launcherargs))
         return fail(p, err, errlen, "editrun=on: the program runs from the editor; no %s",
                     p->runwrap ? "runwrap=" : p->runargs ? "runargs=" : "launcherargs=");
@@ -1178,28 +1232,10 @@ char *corpus_name(const char *source)
     return strndup(b, n);
 }
 
-/* the extension of the text source of cli= (".ab3", ".bb"), or "" */
-static const char *cli_ext(const char *source)
-{
-    const char *b = strrchr(source, '/') ? strrchr(source, '/') + 1 : source;
-    size_t n = strlen(b);
-
-    if (n > 4 && !strcasecmp(b + n - 4, ".ab3"))
-        return b + n - 4;
-    if (n > 3 && !strcasecmp(b + n - 3, ".bb"))
-        return b + n - 3;
-    return "";
-}
-
-/* the name of a source of p: with cli= its text driver's name without
-   .ab3 or .bb */
+/* the name of a source of p */
 static char *name_of(const struct corpus_pass *p, const char *source)
 {
-    if (p->cli && *cli_ext(source)) {
-        const char *b = strrchr(source, '/') ? strrchr(source, '/') + 1 : source;
-
-        return strndup(b, strlen(b) - strlen(cli_ext(source)));
-    }
+    (void)p;
     return corpus_name(source);
 }
 
@@ -1324,8 +1360,6 @@ char *corpus_direct(const char *blitz2, const char *ted)
         return NULL;
     if (!strcmp(b, "blitz2"))
         prog = "tedstub-c";
-    else if (!strcmp(b, "blitz2-ab3"))
-        prog = "tedstub-ab3";
     else
         return NULL;
     path = str_printf("%.*s%s", (int)(b - blitz2), blitz2, prog);
@@ -1438,13 +1472,12 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
 {
     const struct corpus_config *cf = &p->configs[c];
     char *root = str_printf("%s/%s", p->work, cf->tag), *vol = dir_of(p, c, "vol");
-    /* the command-line compile (cli=) has no job list */
-    char *direct = p->cli ? NULL : corpus_direct(cf->blitz2, p->ted);
+    char *direct = corpus_direct(cf->blitz2, p->ted);
     struct { const char *from, *to; } files[] = {
         { direct ? direct : cf->blitz2, "blitz2/blitz2" }, { direct ? NULL : p->ted, "blitz2/ted" },
         { cf->deflibs, "blitz2/deflibs" }, { cf->acidlibs, "blitz2/acidlibs" },
         { p->defaultdbug, "blitz2/defaultdbug" }, { p->launcher, "run" },
-        { p->gate, "gate" }, { p->wrap, "wrap" }, { p->runwrap, "runwrap" },
+        { p->gate, "gate" }, { p->flush, "flush" }, { p->wrap, "wrap" }, { p->runwrap, "runwrap" },
         { kick1x(p) ? p->rcput : NULL, "rcput" },
     };
     struct text jobs = { 0 };
@@ -1530,9 +1563,7 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
     if (p->debug_info)
         text_add(&jobs, "debuginfo=on\n");
     for (i = 0; i < p->nsources; i++) {
-        /* cli=: the text driver keeps its extension, no job of tedstub */
-        const char *ext = p->cli ? cli_ext(p->sources[i]) : "";
-        char *name = corpus_source_file(p, i), *to = str_printf("%s/src/%s%s", vol, name, *ext ? ext : ".bb2");
+        char *name = corpus_source_file(p, i), *to = str_printf("%s/src/%s.bb2", vol, name);
 
         if (!name || !to || copy_file(p->sources[i], to)) {
             fprintf(log, "corpus: cannot copy %s\n", p->sources[i]);
@@ -1540,8 +1571,7 @@ int corpus_stage(const struct corpus_pass *p, size_t c, FILE *log)
             free(to);
             goto out;
         }
-        if (!p->cli)
-            text_add(&jobs, "job=j%03zu|" VOLUME ":src/%s.bb2|" VOLUME ":out/%s\n", i, name, name);
+        text_add(&jobs, "job=j%03zu|" VOLUME ":src/%s.bb2|" VOLUME ":out/%s\n", i, name, name);
         free(name);
         free(to);
     }
@@ -1577,6 +1607,19 @@ out:
 /* AmigaDOS 1.3 (Kickstart 1.x, tools/lib/amiga_emulation/README.md "Machine
    a500"): the redirection right behind the command name, no $RC and no >> -
    rcput appends rc=N; no gate (corpus_parse) */
+/* the value of a per-source key (args=, input=) for source i, or NULL */
+static const char *per_source(const struct corpus_pass *p, size_t i, char **names, char **vals, size_t n)
+{
+    char *sn = corpus_source_name(p, i);
+    const char *v = NULL;
+
+    for (size_t k = 0; sn && k < n && !v; k++)
+        if (!strcmp(names[k], sn))
+            v = vals[k];
+    free(sn);
+    return v;
+}
+
 static void compile13(const struct corpus_pass *p, struct text *s)
 {
     text_add(s, "Assign blitz2: " VOLUME ":blitz2\n"
@@ -1596,14 +1639,19 @@ static void run13(const struct corpus_pass *p, struct text *s)
 
     for (i = 0; p->run && !p->editrun && i < p->nsources; i++) {
         char *n = corpus_source_file(p, i);
+        const char *args = per_source(p, i, p->sargs_name, p->sargs, p->nsargs);
 
+        if (!args)
+            args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
+                "%s"
                 "  " VOLUME ":run >" VOLUME ":out/%s.run %s%s%s%s%s" VOLUME ":out/%s%s%s\n"
                 "  " VOLUME ":rcput " VOLUME ":out/%s.run\n"
-                "EndIf\n", n, n, p->launcherargs ? p->launcherargs : "",
+                "EndIf\n", n, p->flush ? "  " VOLUME ":flush\n" : "", n,
+                p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
-                p->runargs ? " " : "", p->runargs ? p->runargs : "", n);
+                args ? " " : "", args ? args : "", n);
         free(n);
     }
 }
@@ -1630,25 +1678,6 @@ static void build_parts(const struct corpus_pass *p, struct text *s)
 /* the compile: the job list through blitz2 (and wrap=), rc=N behind its output */
 static void compile_part(const struct corpus_pass *p, struct text *s)
 {
-    if (p->cli) {
-        /* the command-line compile (cli=): Blitz3: again before every compile
-           (AmiBlitz3 removes it when it ends); the current directory the
-           source's (AmiBlitz3 writes there, the system volume is read-only) */
-        char *n = corpus_source_file(p, 0);
-
-        text_add(s, "Assign blitz2: " VOLUME ":blitz2\n"
-                "Assign Blitz3: " VOLUME ":Blitz3\n"
-                "Stack %u\n"
-                "Cd " VOLUME ":src\n"
-                "%s >" VOLUME ":out/blitz2.out -s " VOLUME ":src/%s%s -e " VOLUME ":out/%s%s\n"
-                "Echo \"rc=$RC\" >>" VOLUME ":out/blitz2.out\n"
-                "Cd SYS:\n"
-                "Assign blitz2:\n", p->stack,
-                p->cli == CORPUS_CLI_AB3 ? "blitz2:blitz2" : "Blitz3:Amiblitz3", n ? n : "",
-                p->nsources ? cli_ext(p->sources[0]) : "", n ? n : "", p->runtime_errors ? "" : " -r");
-        free(n);
-        return;
-    }
     build_parts(p, s);
     if (kick1x(p)) {
         compile13(p, s);
@@ -1684,14 +1713,20 @@ static void run_part(const struct corpus_pass *p, struct text *s)
                 "If VAL $gate EQ 0\n");
     for (i = 0; p->run && !p->editrun && i < p->nsources; i++) {
         char *n = corpus_source_file(p, i);
+        const char *args = per_source(p, i, p->sargs_name, p->sargs, p->nsargs);
+        const char *in = per_source(p, i, p->sinput_name, p->sinput, p->nsinputs);
 
+        if (!args)
+            args = p->runargs;
         text_add(s, "If EXISTS " VOLUME ":out/%s\n"
-                "  " VOLUME ":run %s%s%s%s%s" VOLUME ":out/%s%s%s >" VOLUME ":out/%s.run\n"
+                "%s"
+                "  " VOLUME ":run %s%s%s%s%s%s%s%s" VOLUME ":out/%s%s%s >" VOLUME ":out/%s.run\n"
                 "  Echo \"rc=$RC\" >>" VOLUME ":out/%s.run\n"
-                "EndIf\n", n, p->launcherargs ? p->launcherargs : "",
+                "EndIf\n", n, p->flush ? "  " VOLUME ":flush\n" : "", in ? "<" VOLUME ":" : "", in ? in : "", in ? " " : "",
+                p->launcherargs ? p->launcherargs : "",
                 p->launcherargs ? " " : "", p->runwrap ? VOLUME ":runwrap " : "",
                 p->runwrap_args ? p->runwrap_args : "", p->runwrap_args ? " " : "", n,
-                p->runargs ? " " : "", p->runargs ? p->runargs : "", n, n);
+                args ? " " : "", args ? args : "", n, n);
         free(n);
     }
     if (p->gate)
@@ -1937,8 +1972,7 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
 
         for (i = 0; i < p->nconfigs; i++)
             orig |= p->configs[i].expect == CORPUS_EXEINFO;
-        r = p->nremoves ? "remove" : p->defaultdbug ? "defaultdbug"
-                        : p->cli == CORPUS_CLI_AMIBLITZ3 ? "cli=amiblitz3" : orig ? "originals" : NULL;
+        r = p->nremoves ? "remove" : p->defaultdbug ? "defaultdbug" : orig ? "originals" : NULL;
 
         if (r) {
             snprintf(why, len, "%s", r);
@@ -2009,7 +2043,7 @@ static void host_strs_free(struct host_strs *s)
 }
 
 /* the call of step k of h: k < nbuilds the build= part k, else the compile
-   (as compile_part: the job list, or the command line of cli=ab3); with
+   (as compile_part: the job list); with
    $AMIGA_EMULATION_COVERAGE also the volume TEST: (WORK/TAG/HOST_TEST_DIR,
    its cov created; one directory for all the steps).  0 = ok, -1 = out of
    memory, -2 = TEST:cov not created */
@@ -2039,23 +2073,6 @@ static int host_call(const struct corpus_host_run *h, size_t k, struct host_strs
         s->arg[0] = str_printf(VOLUME ":%s/jobs", d);
         s->out = str_printf("%s/%s/blitz2.out", s->vol, d);
         bad = !s->program || !s->assign[0] || !s->arg[0] || !s->out;
-    } else if (p->cli) {
-        char *n = corpus_source_file(p, 0);
-
-        s->program = str_printf("%s/blitz2/blitz2", s->vol);
-        s->assign[0] = strdup("blitz2:" VOLUME ":blitz2");
-        s->assign[1] = strdup("Blitz3:" VOLUME ":Blitz3");
-        s->arg[0] = strdup("-s");
-        s->arg[1] = n ? str_printf(VOLUME ":src/%s%s", n, p->nsources ? cli_ext(p->sources[0]) : "") : NULL;
-        s->arg[2] = strdup("-e");
-        s->arg[3] = n ? str_printf(VOLUME ":out/%s", n) : NULL;
-        s->arg[4] = p->runtime_errors ? NULL : strdup("-r");
-        s->out = str_printf("%s/out/blitz2.out", s->vol);
-        free(n);
-        bad = !s->program || !s->assign[0] || !s->assign[1] || !s->arg[0] || !s->arg[1] || !s->arg[2]
-              || !s->arg[3] || (!p->runtime_errors && !s->arg[4]) || !s->out;
-        call->nargs = p->runtime_errors ? 4 : 5;
-        call->cwd = VOLUME ":src";
     } else {
         s->program = str_printf("%s/blitz2/blitz2", s->vol);
         s->assign[0] = strdup("blitz2:" VOLUME ":blitz2");
@@ -2339,21 +2356,7 @@ static void load_outcome(const struct corpus_pass *p, size_t c, size_t i, const 
         o->serial = read_file(serial, &o->seriallen);
     if (o->exe && (p->runtime_errors || p->mask_traps))
         corpus_mask_traps(o->exe, o->exelen);
-    if (p->cli) {
-        /* a command-line compile (cli=): no tedstub; the executable, else the
-           compiler's console output (its first lines) */
-        char *con = str_printf("%s/%s/vol/out/blitz2.out", p->work, p->configs[c].tag);
-        size_t cl = 0;
-        char *t = con ? (char *)read_file(con, &cl) : NULL;
-
-        if (o->exe)
-            o->result = str_printf("ok %zu", o->exelen);
-        else
-            o->result = str_printf("error %.*s", (int)(t ? strcspn(t, "\n") : 0), t ? t : "");
-        free(t);
-        free(con);
-    } else
-        o->result = result_of(log, i);
+    o->result = result_of(log, i);
     free(n);
     free(exe);
     free(run);
@@ -3009,7 +3012,7 @@ int corpus_run(struct corpus_pass *p, FILE *log)
        skipped */
     for (c = 0; c < p->nconfigs; c++) {
         const char *f[] = { p->configs[c].blitz2, p->configs[c].deflibs, p->configs[c].acidlibs,
-                            p->ted, p->launcher, p->defaultdbug, p->gate,
+                            p->ted, p->launcher, p->defaultdbug, p->gate, p->flush,
                             kick1x(p) ? p->rcput : NULL };
 
         for (i = 0; i < sizeof f / sizeof f[0]; i++)

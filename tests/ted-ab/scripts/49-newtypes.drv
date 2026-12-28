@@ -1,0 +1,50 @@
+; VIEW NEWTYPES (COMPILER menu item 5) after a compile of types.bas (two
+; types: .pt with x.w and y.w, .box with a.pt, b.pt and z.l).  The list
+; shows pt and box (gadgets 5 to 16 are its twelve lines, the log has their
+; texts); a click on the line pt shows its fields (x.w, y.w); gadget 3
+; ("TYPE:") shows the list again; the name box typed into the string gadget
+; 2 shows the fields of box (a.pt, b.pt, z.l); a click on the field a.pt shows
+; the fields of its type and the name pt in the string gadget; a click on
+; z.l (a long: no fields) and an unknown name (nosuch) only beep (not
+; asserted); FAREWELL (4) closes it.  The texts are asserted on the log of
+; teddrive ("gadgets" writes a requester's gadgets).  Nothing saved.
+; @source E types
+; @est 20
+; @nofiles
+; @expect log "\"pt                         \""
+; @expect log "\"box                        \""
+; @expect log "\"x.w                        \""
+; @expect log "\"a.pt                       \""
+; @expect log "\"z.l                        \""
+; @expect log "size 176,8 \"\" buffer \"pt\""
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 5
+wait req "FAREWELL"
+gadgets
+gad 5
+gadgets
+gad 3
+str 2 "box"
+gad 2
+gadgets
+gad 5
+gadgets
+gad 3
+str 2 "box"
+gad 2
+gad 7
+gadgets
+str 2 "nosuch"
+gad 2
+gadgets
+gad 4
+wait screen
+menu 0 9
+wait exit

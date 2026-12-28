@@ -1,6 +1,7 @@
 /*
  * amiga_emulation_cov.c - collecting the coverage files of a session
- * (amiga_emulation.h, "Coverage"; the file layout in shared/cov/covfmt.h).
+ * (amiga_emulation.h, "Coverage"; the file layout in shared/cov/covfmt.h,
+ * the gcov streams in shared/cov/gcovw.h).
  */
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE         /* flock */
@@ -140,6 +141,63 @@ out:
     return r;
 }
 
+/* a gcov stream src (NAME-N.gcs, shared/cov/gcovw.h) into dest_dir: one
+   file per run, not merged here (cmake/coverage-map.cmake merges them with
+   gcov-tool merge-stream); under its own name, or NAME-N.K.gcs (K from 1)
+   if a file of that name is there (another session of the same test).
+   0 = done, the source removed; -1 = error */
+static int collect_stream(const char *src, const char *dest_dir, const char *name, char *err,
+                          size_t errlen)
+{
+    unsigned char *p = NULL;
+    size_t n = 0, l = strlen(name) - strlen(".gcs");
+    char dest[4096];
+    int sfd, dfd = -1, r = -1;
+
+    if ((sfd = open(src, O_RDONLY)) < 0 || !(p = read_fd(sfd, &n))) {
+        snprintf(err, errlen, "cannot read %s: %s", src, strerror(errno));
+        goto out;
+    }
+    for (unsigned k = 0; dfd < 0 && k < 100000; k++) {
+        int w = k ? snprintf(dest, sizeof dest, "%s/%.*s.%u.gcs", dest_dir, (int)l, name, k)
+                  : snprintf(dest, sizeof dest, "%s/%s", dest_dir, name);
+
+        if (w >= (int)sizeof dest) {
+            snprintf(err, errlen, "path too long: %s", name);
+            goto out;
+        }
+        if ((dfd = open(dest, O_WRONLY | O_CREAT | O_EXCL, 0666)) < 0 && errno != EEXIST) {
+            snprintf(err, errlen, "cannot create %s: %s", dest, strerror(errno));
+            goto out;
+        }
+    }
+    if (dfd < 0) {
+        snprintf(err, errlen, "no free name for %s in %s", name, dest_dir);
+        goto out;
+    }
+    if (write(dfd, p, n) != (ssize_t)n) {
+        snprintf(err, errlen, "cannot write %s: %s", dest, strerror(errno));
+        goto out;
+    }
+    r = unlink(src) ? -1 : 0;
+    if (r)
+        snprintf(err, errlen, "cannot remove %s: %s", src, strerror(errno));
+out:
+    if (dfd >= 0)
+        close(dfd);
+    if (sfd >= 0)
+        close(sfd);
+    free(p);
+    return r;
+}
+
+static int has_suffix(const char *s, const char *suffix)
+{
+    size_t l = strlen(s), sl = strlen(suffix);
+
+    return l > sl && !strcmp(s + l - sl, suffix);
+}
+
 int amiga_emulation_cov_collect(const char *test_dir, const char *dest_dir, char *err,
                                 size_t errlen)
 {
@@ -155,11 +213,10 @@ int amiga_emulation_cov_collect(const char *test_dir, const char *dest_dir, char
     if (!(d = opendir(dir)))
         return 0;
     while ((de = readdir(d)) != NULL) {
-        size_t l = strlen(de->d_name), sl = strlen(".cov");
         char src[4096], dest[4096];
-        int r;
+        int stream = has_suffix(de->d_name, ".gcs"), r;
 
-        if (l <= sl || strcmp(de->d_name + l - sl, ".cov"))
+        if (!stream && !has_suffix(de->d_name, ".cov"))
             continue;
         if (!count && !failed && mkdirs_p(dest_dir)) {
             snprintf(err, errlen, "cannot create %s: %s", dest_dir, strerror(errno));
@@ -172,7 +229,11 @@ int amiga_emulation_cov_collect(const char *test_dir, const char *dest_dir, char
             failed = 1;
             continue;
         }
-        if ((r = collect_one(src, dest, err, errlen)) < 0)
+        if (stream)
+            r = collect_stream(src, dest_dir, de->d_name, err, errlen);
+        else
+            r = collect_one(src, dest, err, errlen);
+        if (r < 0)
             failed = 1;
         else if (r == 0)
             count++;

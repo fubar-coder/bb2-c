@@ -1,0 +1,37 @@
+; CREATE RESIDENT (COMPILER menu item 4).  Before anything is compiled there is
+; nothing to make a resident of: no requester.  After a compile of
+; resdef.bas (constant, macro, type): the file requester "Name of Resident
+; File to Create": CANCEL writes nothing; with the name my.res the file is
+; written (it holds the names of the macro, the type and the constant).
+; Compared: my.res between the combinations; the original's differs from the
+; port's in the two bytes of the type's field (#970: it writes what the
+; memory held).
+; @source E resdef
+; @est 20
+; @fixed-orig #970 R5-Cc
+; @expect absent my0.res
+; @expect exists my.res
+; @expect file my.res "triple"
+; @expect file my.res "rpt"
+; @expect file my.res "resc"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 4
+timeout 3
+expectfail wait freq "Name of Resident File to Create"
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq cancel
+wait screen
+menu 4 4
+wait freq "Name of Resident File to Create"
+freq ok "my.res" "TEDRUN:work"
+wait screen
+menu 0 9
+wait exit

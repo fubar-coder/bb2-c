@@ -21,7 +21,7 @@ an expression; a condition is true when its value is not 0.
 runs when the condition is true, all its statements up to the end of the
 line or up to an `Else`:
 
-```
+```basic
 If a=5 Then NPrint "five" : b=1           ; both only if a=5
 If a=5 Then NPrint "five" Else NPrint "not five"
 ```
@@ -29,7 +29,7 @@ If a=5 Then NPrint "five" Else NPrint "not five"
 Without `Then`, the part reaches to the next `EndIf` (also written `End
 If`), and an `Else` between them starts the part for a false condition:
 
-```
+```basic
 If a=5
   NPrint "five"
 Else
@@ -48,7 +48,7 @@ into the `Else` part.
 first, so the part may not run at all. The part ends with `Wend`, also
 written `End While`:
 
-```
+```basic
 While a<20
   NPrint a
   a+1
@@ -59,7 +59,7 @@ Wend
 when its condition is true, `Forever` never ends it. A `Repeat` part
 always runs at least once.
 
-```
+```basic
 Repeat
   a+1
 Until a>=20
@@ -68,7 +68,7 @@ Until a>=20
 **For** counts a variable from a start value to an end value, by 1 or by
 the value after `Step`:
 
-```
+```basic
 For i=1 To 10 : NPrint i : Next
 For i=10 To 1 Step -1 : NPrint i : Next
 For x.q=0 To 1 Step 0.25 : NPrint x : Next
@@ -84,6 +84,8 @@ i=1 To 10`). The variable can be of any number type, not a string.
 `Next i`, the compiler checks that it is the right one, and `Next j,i`
 ends two loops at once. Two nested loops over the same variable are the
 compile error "Duplicate For...Next Error".
+How a running program finds a `Next` without its loop is explained in
+[The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/).
 
 ## Select
 
@@ -92,7 +94,7 @@ its own value. The part of the first `Case` that is equal runs, up to the
 next `Case`, `Default` or `End Select`, and the program goes on after
 `End Select`. The part after `Default` runs when no `Case` was equal:
 
-```
+```basic
 Select key
   Case 1
     NPrint "one"
@@ -105,9 +107,220 @@ End Select
 
 A `Case` takes one value, which may be an expression (`Case n+1`); a list
 of values, such as `Case 1,2`, is the compile error "Garbage at End of
-Line". The values are compared in the type of the `Select` expression, and
-strings can be selected as well (`Select a$` with `Case "yes"`). Only the
-first matching `Case` runs, even if a later one has the same value.
+Line". The values are compared exactly, also when they have different types:
+with a Word in `Select`, `Case 3.5` is never equal. Strings can be selected as
+well (`Select a$` with `Case "yes"`).
+
+Only the first `Case` that is equal runs its part, even if a later one has
+the same value. A `Case` without a part does nothing, and the program goes on
+after `End Select`. It does not share the part of the next `Case`, as it would
+in C:
+
+```basic
+Select key
+  Case 1                ; with 1 nothing is printed
+  Case 2
+    NPrint "two"
+End Select
+```
+
+To use one part for several values, make it a Statement that each `Case`
+calls, or use `If key=1 OR key=2`.
+
+### Default is the last part
+
+`Default` must stand behind all the `Case`s of its `Select`. A `Case` behind
+it is the compile error "Case behind Default", a second `Default` is
+"Second Default in Select":
+
+```basic
+Select x
+  Case 1
+    NPrint "one"
+  Default
+    NPrint "default"
+  Case 2                ; "Case behind Default"
+    NPrint "two"
+End Select
+```
+
+The original Blitz Basic 2 accepted this source, but `Case 2` was not an
+ordinary `Case` there. When no `Case` in front of `Default` was equal, the
+part after `Default` ran first, and only then came the comparison with 2. So
+`Case 2` shared the part after `Default`: with 2 the program printed
+"default" and "two", with any other value without a `Case` only "default".
+The source does not show this, so the compiler refuses it.
+
+If `Case 2` was never meant to run the part after `Default`, move
+`Default` with its part to the end. If it was, there are two ways to write
+the program.
+
+**A second Select inside Default.** The shared part comes first, then a
+`Select` with the `Case`s that stood behind `Default`:
+
+```blitzbasic
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Default
+      NPrint "default"
+      Select x
+        Case 2
+          NPrint "two"
+      End Select
+  End Select
+Next
+End
+```
+
+With 1 it prints "one", with 2 "default" and "two", and with 3 only
+"default". The inner `Select` computes its value again. So this
+works as it stands only when the shared part does not change the value, and
+when computing it a second time does nothing else, as a Function that reads
+the next key would. Otherwise save the value in a variable first, and use
+that variable in both:
+
+```blitzbasic
+x=2
+v=x
+Select v
+  Case 1
+    NPrint "one"
+  Default
+    x=0
+    NPrint "default"
+    Select v
+      Case 2
+        NPrint "two"
+    End Select
+End Select
+End
+```
+
+**The shared part as a Statement.** Every `Case` that needs the part calls
+it, and so does `Default`:
+
+```blitzbasic
+Statement other{}
+  NPrint "default"
+End Statement
+
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Case 2
+      other{}
+      NPrint "two"
+    Default
+      other{}
+  End Select
+Next
+End
+```
+
+It prints the same as the first program. All `Case`s stay in one `Select`,
+and the value is computed once. A Statement has variables of its own: give it
+the values it needs as parameters, or name the variables of the main program
+with `Shared` ([Procedures](/docs/language/procedures/)).
+
+### Case and other blocks
+
+A `Case` or `Default` belongs directly into its `Select`. Inside an `If`,
+`While`, `Repeat`, `For` or `SetErr` that began behind the `Select` and has
+not ended yet, it is the compile error "Case inside another block":
+
+```basic
+Select x
+  If a
+    Case 1              ; "Case inside another block"
+      NPrint "one"
+  End If
+  Case 2
+    NPrint "two"
+End Select
+```
+
+With `a=0` the program would jump over the `If` part, and over the comparison
+in it. Put the condition into the part of the `Case` instead:
+
+```basic
+Select x
+  Case 1
+    If a Then NPrint "one"
+  Case 2
+    NPrint "two"
+End Select
+```
+
+This differs in one point: with `x=1` and `a=0` nothing runs, not even
+`Default`. When `Default` should run then, call its part there too, as a
+Statement.
+
+The line of an `If … Then` is such a block up to its end, so the next
+`Case` needs a line of its own. Blocks that end before the next `Case`
+are allowed, and so is a whole `Select` inside a block.
+
+### Code in front of the first Case
+
+Statements between `Select` and its first `Case` always run, whatever value
+is selected. `Select` has computed its value before them, so they can change
+the variable without changing which `Case` is equal:
+
+```blitzbasic
+x=1
+Select x
+  NPrint "always"
+  x=2
+  Case 1
+    NPrint "one"
+  Case 2
+    NPrint "two"
+End Select
+End
+```
+
+It prints "always" and "one". The same statements in front of the `Select` do
+the same and are easier to read, if they do not change the value.
+
+Only while this code runs does `Select` keep its value on the stack. To leave
+the `Select` from there with `Goto` or `Return`, write `Pop Select` first:
+
+```blitzbasic
+x=1 : ready=0
+Select x
+  If ready=0 Then Pop Select : Goto later
+  Case 1
+    NPrint "one"
+End Select
+later:
+NPrint "later"
+End
+```
+
+### Leaving a Select
+
+The part of a `Case` or of `Default` can be left with `Goto` or `Return`, and
+nothing else is needed:
+
+```blitzbasic
+For n=1 To 3
+  Select n
+    Case 2
+      NPrint "two"
+      Goto goon
+  End Select
+  NPrint "not two"
+goon:
+Next
+End
+```
+
+`Pop Select` is allowed there and does nothing. A program that also has to
+compile with the original Blitz Basic 2 still needs it in front of every such
+`Goto` and `Return`: the original keeps the value on the stack until `End
+Select`.
 
 ## Labels, Goto and Gosub
 
@@ -116,7 +329,7 @@ first matching `Case` runs, even if a later one has the same value.
 `Return` there goes back to the statement after the `Gosub`. The part
 between the label and its `Return` is called a subroutine:
 
-```
+```basic
 Gosub message
 Gosub message
 End
@@ -135,22 +348,79 @@ value is 1, to the second when it is 2, and so on. With a value below 1 or
 above the number of labels, the program goes on after the `On` statement
 without a jump.
 
+How a program with runtime error checking keeps track of its active
+`Gosub`s is explained in
+[The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/#why-the-lists-exist).
+
 ## Leaving a loop: Pop
 
-A `Gosub`, a `For` loop and a `Select` keep data on the stack until their
-`Return`, `Next` or `End Select`. A program that leaves one of them with
-a `Goto` first removes that data with `Pop`:
+A `Gosub` and a `For` loop keep data on the stack until their `Return` or
+`Next`. A program that leaves one of them with a `Goto` first removes that
+data with `Pop`:
 
-```
+```basic
 For i=1 To 100
   If a(i)=0 Then Pop For : Goto found
 Next
 found:
 ```
 
-`Pop Gosub`, `Pop For` and `Pop Select` are needed in this case. `Pop If`,
+Each `Pop For` removes one loop, the innermost first. To leave two
+nested loops, write it twice:
+
+```basic
+For y=0 To 9
+  For x=0 To 9
+    If map(x,y)=0 Then Pop For : Pop For : Goto empty
+  Next
+Next
+empty:
+```
+
+`Pop Gosub` is needed in the same way. `Pop Select` is needed only in
+[code in front of the first Case](#code-in-front-of-the-first-case). `Pop If`,
 `Pop While` and `Pop Repeat` are accepted as well, but do nothing: these
 statements keep nothing on the stack.
+
+`Pop For` only removes the loop's data; it does not jump. A `Goto`, a
+`Return` or an `End` has to follow in the same block. Without one, the
+program goes on inside a loop that is gone.
+
+A `Goto` into the loop around, for example to its `Next`, leaves the inner
+loop and needs a `Pop For` too:
+
+```basic
+For y=0 To 9
+  For x=0 To 9
+    If map(x,y)=0 Then Pop For : Goto nextrow
+  Next
+nextrow:
+Next
+```
+
+Without the `Pop For`, a program with runtime error checking can stop at
+the outer `Next` with "Next without For";
+[What the check finds, and what it misses](/docs/blitz2-internals/gosub-and-loop-lists/#what-the-check-finds-and-what-it-misses)
+shows why.
+
+### Jumps between loops
+
+Three rules hold for `Goto` and `On … Goto`:
+
+* A jump from one `For` loop into another is the compile error "Goto from
+  one For loop into another".
+* All labels of an `On … Goto` must lie inside the same number of `For`
+  loops. Otherwise the compiler reports "On..Goto to different For depths".
+* A jump into a loop from outside is allowed, but only works when that
+  loop is still running: when the program left it with `Goto` and without
+  `Pop For`.
+
+[Jumps between For loops](/docs/compared-with-original/language/#jumps-between-loops)
+shows how to change a source with one of the errors. `Gosub` may call a
+label in any loop. blitz2-compiler
+[warns](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings) about a jump
+into a loop, about a missing `Pop For` and about a `Pop For` without a jump
+behind it.
 
 ## Ending a program
 
@@ -165,7 +435,8 @@ The word `End` is also the first half of the endings `End If`,
 `Stop` interrupts the program in the debugger, as a breakpoint; it needs
 runtime error checking, without it the compiler reports "Debugger must
 be enabled for STOP" ([Runtime error checking and the debugger](/docs/how-blitz2-works/editor-and-compiler/#runtime-error-checking-and-the-debugger)).
-A program stopped this way is continued from the debugger. `Cont` is a
+A program stopped this way is continued from the debugger
+([The debugger](/docs/editor/debugger/)). `Cont` is a
 word the editor knows, but the compiler refuses it everywhere with "Cont
 not Currently Available".
 
@@ -190,7 +461,7 @@ number n while the rest of the program goes on; it is not run where it
 stands in the source. The most used one is 5, the vertical blank, which
 comes once per frame, 50 times a second on a PAL Amiga:
 
-```
+```basic
 SetInt 5
   ticks+1
 End SetInt
@@ -224,7 +495,7 @@ which finds the errors. A handler usually ends the program or jumps to a
 safe place; `ErrFail` inside it reports the error as usual after all, and
 `ClrErr` removes the handler:
 
-```
+```basic
 SetErr
   NPrint "Something went wrong"
   End

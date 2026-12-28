@@ -34,10 +34,6 @@ the map shapes and groups of Reflective Images' map editor.
   group. The original wrote the member at address 0, over the pointer
   to exec at address 4
   ([#901](https://github.com/fubar-coder/bb2-c/issues/901)).
-* Without memory for the group at the start of the program,
-  `ResetGroup` returns 0 and does nothing, and `AddGroupMember` and
-  `BlitGroup` do nothing. The original wrote the group at address 0
-  ([#905](https://github.com/fubar-coder/bb2-c/issues/905)).
 * A program run a second time from the editor starts with an empty
   group. In the original, `AddGroupMember` before `ResetGroup` added to
   the group of the run before, which had been freed, with that run's

@@ -1,25 +1,7 @@
 # Host tests of the compiler's pure code (programs/blitz2/src, no AmigaOS
 # call), built with the native compiler by host/CMakeLists.txt: one snitch
 # program per test file.
-#   ab3date  dos.library's day number as a date (src/ab3date.c, the
-#            escapes \\__DATE__ and \\__DATE_GER__ of blitz2-ab3; only
-#            with BLITZ2_AB3)
 set(BLITZ2_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
-
-if(BLITZ2_AB3)
-	add_library(blitz2_ab3date_host STATIC ${BLITZ2_SRC}/ab3date.c)
-	set_target_properties(blitz2_ab3date_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
-	target_compile_options(blitz2_ab3date_host PRIVATE -Wall -Wextra -pedantic)
-	own_warnings(blitz2_ab3date_host)
-	target_include_directories(blitz2_ab3date_host PUBLIC ${BLITZ2_SRC})
-
-	add_executable(test_ab3date test_ab3date.cpp)
-	target_link_libraries(test_ab3date PRIVATE blitz2_ab3date_host snitch::snitch)
-	target_compile_options(test_ab3date PRIVATE -Wall -Wextra)
-	own_warnings(test_ab3date)
-	set_target_properties(test_ab3date PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-	add_test(NAME blitz2_ab3date COMMAND test_ab3date)
-endif()
 
 #   exprtype the type decisions of an expression (src/exprtype.c, issue
 #            #1180, change expr-tree-1-typing): every decision against the
@@ -105,22 +87,6 @@ target_compile_options(test_exprtyping PRIVATE -Wall -Wextra)
 own_warnings(test_exprtyping)
 set_target_properties(test_exprtyping PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprtyping COMMAND test_exprtyping)
-
-#   div64    the 64-bit division (src/div64.c, in place of libgcc's
-#            __divdi3, __udivdi3, __moddi3, __umoddi3) against the host's
-#            native arithmetic: edge values, every bit length, random pairs.
-add_library(blitz2_div64_host STATIC ${BLITZ2_SRC}/div64.c)
-set_target_properties(blitz2_div64_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
-target_compile_options(blitz2_div64_host PRIVATE -Wall -Wextra -pedantic)
-own_warnings(blitz2_div64_host)
-target_include_directories(blitz2_div64_host PUBLIC ${BLITZ2_SRC})
-
-add_executable(test_div64 test_div64.cpp)
-target_link_libraries(test_div64 PRIVATE blitz2_div64_host snitch::snitch)
-target_compile_options(test_div64 PRIVATE -Wall -Wextra)
-own_warnings(test_div64)
-set_target_properties(test_div64 PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME blitz2_div64 COMMAND test_div64)
 
 #   libhdr   the header of a library (src/libhdr.c, change acidlibs-on-
 #            demand, design D4 and D5): the walk, the compaction without

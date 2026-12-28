@@ -1,0 +1,40 @@
+; PANIC during a run.  loop.bas writes loop.txt, opens a console window
+; (BBMARK) and waits for ever.  COMPILE AND RUN is posted (TED is busy, not
+; idle); the script waits for the program's console window (it is opened after
+; loop.txt is written: the program is running) and for the PANIC window
+; (gadget "!PANIC!") and presses it: the program's process is removed (its
+; console window stays: #24) and the editor is usable.  Then small.bas is
+; loaded and COMPILE AND RUN works and the program ends by itself (ok.txt).
+; The runtime error debugger is off (@xtra norunerr): with it on, blitz2-c
+; with the CD's libraries crashed in the session in ted_ab_originals
+; (reproducible; see the report of the change's task 1.3).
+; Compared: the requesters, loop.txt, ok.txt.
+; @source E loop
+; @file small.bas "If WriteFile(0,\"TEDRUN:work/ok.txt\")\nFileOutput 0\nNPrint \"small ok\"\nCloseFile 0\nEndIf\nEnd\n"
+; @xtra norunerr
+; @est 30
+; @expect file loop.txt "loop started"
+; @expect file ok.txt "small ok"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "BBMARK"
+wreq "!PANIC!"
+wpress 1
+wait screen
+timeout 10
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/small.bas"
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit

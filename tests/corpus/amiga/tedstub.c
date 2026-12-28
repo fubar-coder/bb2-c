@@ -7,8 +7,7 @@
  *                2.10) loads it as blitz2:ted and calls main with the
  *                name of a job list (`blitz2 JOBLIST`)
  *   tedstub-c    the direct binding: linked with the port's compiler
- *                library (b2api.h), started as `tedstub-c JOBLIST`;
- *                tedstub-ab3 the same with blitz2-ab3's AB3 modules
+ *                library (b2api.h), started as `tedstub-c JOBLIST`
  *
  * The stub compiles every job in this one compiler session, like TED
  * loading files one after the other.
@@ -71,9 +70,10 @@
  *                   menuadds, e.g. 9 = load debug module, 8 = reload libs)
  *                   with no source; a file requester gets ANSWER (none:
  *                   cancelled).
- *   run=ID|SOURCE|CONSOLE[|PANIC]  the source like a job, but with the
- *                   menu item COMPILE/RUN: blitz2 runs the program in a
- *                   process of its own (menu10, runtheprog) and waits with
+ *   run=ID|SOURCE|CONSOLE[|PANIC[|api]]  the source like a job, but with the
+ *                   menu item COMPILE/RUN: blitz2 (tedstub-c:
+ *                   shared/progrun) runs the program in a process of its own
+ *                   (menu10, runtheprog) and waits with
  *                   the stop requester "EXECUTING" open.  The editor's
  *                   console for the program (openio/closeio: pr_CIS and
  *                   pr_COS) is the file CONSOLE, its lines go into the
@@ -81,7 +81,12 @@
  *                   program started (openio), its gadget !PANIC! is hit (a
  *                   timer request comes back to the requester window's
  *                   port: the stop requester's signal, then getinput2
- *                   reports gadget 1 once).
+ *                   reports gadget 1 once).  With "api" (tedstub-c)
+ *                   PANIC is not hit then: the stub makes the calls of
+ *                   the compiler that a running program forbids (API
+ *                   lines), and the program goes on; before and after the
+ *                   run it hands over a line of direct mode without a
+ *                   program.
  *   cli=ID|COMMAND  a command line run as a shell runs it (dos
  *                   SystemTagList from Kickstart 2.0, else Execute; the
  *                   input and the output NIL:, a redirection of the line
@@ -91,16 +96,16 @@
  *   help=ID|NAME    the help text of the token NAME as TED's Help key
  *                   gets it: from the compiler's token list, or when that
  *                   has the empty text, from the compiler's b2_helptext
- *                   (tedstub-c, tedstub-ab3; tedstub: none), between the
+ *                   (tedstub-c; tedstub: none), between the
  *                   jobs (change acidlibs-on-demand)
  *   helptexts=keep  the compiler keeps the help texts of acidlibs and
  *                   deflibs in its token list (b2_keephelp, read before
  *                   the compiler loads its libraries: wherever the line
- *                   is); tedstub-c and tedstub-ab3, a test option
+ *                   is); tedstub-c, a test option
  *   progress=on|off  from here on the editor announces TED-C's progress
  *                   call (comdata+98 'TEDp', +102) or not (default off);
- *                   accepted without effect by tedstub-c and tedstub-ab3,
- *                   whose compiler always calls it
+ *                   accepted without effect by tedstub-c, whose
+ *                   compiler always calls it
  *   sizeskew=N      only tedstub-c with the size check (BLITZ2_SIZECHECK):
  *                   N bytes added to the code size the measuring pass of
  *                   "make smallest code" gives (the check's test: a
@@ -117,7 +122,8 @@
  *   JOB ID SOURCE
  *   XTRA ID own|defaults|resdefaults|none|kept
  *   XTRAERR ID MESSAGE                error outside the compile (residents)
- *   WARNING ID MESSAGE                a warning of the compile ("Warning: ...":
+ *   WARNING ID MESSAGE                a warning of the compile or of the
+ *                                     options load ("Warning: ...":
  *                                     the compile goes on)
  *   RESULT ID ok SIZE
  *   RESULT ID error LINE MESSAGE TEXT  the compiler's error, TEXT = the line
@@ -142,6 +148,11 @@
  *                                     (sleepon without pointeron)
  *   OPENIO ID                         run: the program starts (openio)
  *   PANIC ID                          run: !PANIC! hit
+ *   API ID CALL: RESULT               run with api: a call during the run
+ *                                     (edstub.h edstub_refused; b2_program
+ *                                     is allowed); the line
+ *                                     of direct mode without a program:
+ *                                     "b2_direct: no code, ERROR"
  *   CLOSEIO ID                        run: the program ended (closeio)
  *   RESULT ID error LINE MESSAGE TEXT run: the compiler's error
  *   CONSOLE ID left open              run: no closeio behind openio (the
@@ -227,9 +238,10 @@ static void error_hook(const char *m)
 {
     LOG_BEGIN;
 
-    /* a warning of the compile (blitz2 warn: "Clash in Residents: ..."
-       ...): the compile goes on, no error */
-    if (in_menu && iswarning(m)) {
+    /* a warning of the compile or of the options load (blitz2 warn:
+       "Clash in Residents: ..."), in the menu call or outside it: the
+       compile goes on, no error */
+    if (iswarning(m)) {
         sbs(&L, "WARNING\t");
         sbs(&L, cur_id);
         sbc(&L, '\t');
@@ -743,8 +755,8 @@ out:
 }
 
 /* ---------------------------------------------------------------------
- * run=: COMPILE/RUN - blitz2 runs the program in a process of its own
- * (menu10, runtheprog) and waits for its end or the PANIC gadget of the
+ * run=: COMPILE/RUN - blitz2 (tedstub-c: shared/progrun) runs the program in
+ * a process of its own (menu10, runtheprog) and waits for its end or the PANIC gadget of the
  * stop requester.  The editor's console for the program (openio/closeio)
  * is a file; PANIC is hit when a timer request started by openio comes
  * back to the requester window's port.
@@ -754,6 +766,7 @@ static BPTR con, old_cis, old_cos;
 static struct timerequest *panic_req;
 static ULONG panic_ticks;
 static int panic_sent, panic_back;     /* the request sent; back and taken */
+static int panic_api;                   /* api: the calls in place of !PANIC! */
 
 static void log_id(const char *what, const char *tail)
 {
@@ -811,8 +824,37 @@ static void closeio_hook(void)
     log_id("CLOSEIO", 0);
 }
 
+/* api: a call and what it returned */
+static void log_api(const char *call, const char *result, const char *more)
+{
+    LOG_BEGIN;
+
+    sbs(&L, "API\t");
+    sbs(&L, cur_id);
+    sbc(&L, '\t');
+    sbs(&L, call);
+    sbs(&L, ": ");
+    sbs(&L, result);
+    if (more)
+        tsv(&L, more);
+    LOG_END;
+}
+
+/* api: a line of direct mode while no program runs */
+static void direct_outside(void)
+{
+    UBYTE line[4] = "v=5";
+    const char *error;
+
+    if (edstub_direct(line, &error))
+        log_api("b2_direct", "code", 0);
+    else
+        log_api("b2_direct", "no code, ", error ? error : "no text");
+}
+
 /* the time is up (the timer request is back at the requester window's
-   port): the PANIC gadget was hit (id 1, blitz2.s stopreqga1), once */
+   port): the PANIC gadget was hit (id 1, blitz2.s stopreqga1), once; with
+   api the calls instead and no gadget */
 static UWORD getinput2_hook(void)
 {
     struct Message *m = GetMsg(edstub_req_port());
@@ -820,6 +862,14 @@ static UWORD getinput2_hook(void)
     if (!m || !panic_req || m != &panic_req->tr_node.io_Message)
         return 0;
     panic_back = 1;
+    if (panic_api) {
+        const char *call, *result;
+        UWORD n;
+
+        for (n = 0; (call = edstub_refused(n, &result)); n++)
+            log_api(call, result, 0);
+        return 0;
+    }
     log_id("PANIC", 0);
     return 1;
 }
@@ -861,7 +911,7 @@ static void log_console(void)
 
 #define MENU_COMPILE_RUN 0              /* blitz2.s menuadds: menu0 */
 
-static void run_job(char *id, char *src, char *console, char *panic)
+static void run_job(char *id, char *src, char *console, char *panic, char *api)
 {
     BPTR dir, old;
     WORD ret;
@@ -892,7 +942,12 @@ static void run_job(char *id, char *src, char *console, char *panic)
 #ifdef BLITZ2_SIZECHECK
     sizecheck.state = SIZECHECK_NONE;
 #endif
+    panic_api = edstub_streq(api, "api");
+    if (panic_api)
+        direct_outside();
     ret = call_menu(MENU_COMPILE_RUN);
+    if (panic_api)
+        direct_outside();
     edstub_openio_hook = 0;
     edstub_closeio_hook = 0;
     edstub_getinput2_hook = 0;
@@ -1224,7 +1279,7 @@ void edstub_main(const char *arg)
         } else if ((v = value(p, "run="))) {
             char *id = field(&v), *src = field(&v), *console = field(&v), *panic = field(&v);
 
-            run_job(id, src, console, panic);
+            run_job(id, src, console, panic, field(&v));
         } else if ((v = value(p, "cli="))) {
             char *id = field(&v);
 

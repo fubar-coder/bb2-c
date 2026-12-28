@@ -1,22 +1,13 @@
 /*
  * glue.h - the parts that cannot be plain C: register based calling
- * conventions (generated code, mathffp by LVO, exec entries),
- * supervisor/CPU access.  All inline assembler lives in glue*.c.
+ * conventions (generated code, mathffp by LVO), the switch of the stack.
+ * All inline assembler lives in glue*.c.
  */
 #ifndef BLITZ2_GLUE_H
 #define BLITZ2_GLUE_H
 
 #include <exec/types.h>
 #include "far.h"
-
-/* Built with -fbaserel, C code addresses its globals relative to a4.  Every
-   asm entry point that callers outside the C code reach (exec, trap)
-   loads a4 before calling C; the original a4 is restored with the frame. */
-#ifdef __baserel__
-#define GLUE_LOAD_A4 "   lea     ___a4_init,a4\n"
-#else
-#define GLUE_LOAD_A4 ""
-#endif
 
 /* ------------------------------------------------------- register frames */
 
@@ -51,35 +42,6 @@ UWORD callregs(APTR fn, struct m68kregs *r);
    -54 SPAbs, -60 SPNeg, -66 SPAdd, -72 SPSub, -78 SPMul, -84 SPDiv. */
 ULONG ffpcall(WORD lvo, ULONG arg1, ULONG arg2, UWORD *ccr);
 
-/* ------------------------------------------- entries called from outside */
-
-/* Asm entry stubs: save all registers, call the C handler with the saved
-   frame (the handler reads/modifies r->d[]/r->a[]), restore all registers
-   (with the handler's modifications) and return with `tst.l d0` flags.
-   REGSTUB(name) defines name_stub calling name_c, in a file compiled
-   without link-time optimisation (glue*.c): the handler is named by the
-   assembler only.  stopcode_stub (glue.c) is an exec tc_ExceptCode: in
-   d0 = signals, out d0.  The stack frame after the movem is a struct
-   m68kregs; the C handler may change it, the changes become the return
-   registers. */
-#define REGSTUB(name)                                   \
-__asm__(                                                \
-"   .text\n"                                            \
-"   .even\n"                                            \
-"   .globl  _" #name "_stub\n"                          \
-"_" #name "_stub:\n"                                    \
-"   movem.l d0-d7/a0-a6,-(sp)\n"                        \
-GLUE_LOAD_A4                                            \
-"   move.l  sp,-(sp)\n"                                 \
-"   jsr     _" #name "_c\n"                             \
-"   addq.l  #4,sp\n"                                    \
-"   movem.l (sp)+,d0-d7/a0-a6\n"                        \
-"   tst.l   d0\n"                                       \
-"   rts\n"                                              \
-)
-extern void stopcode_stub(void);
-void stopcode_c(struct m68kregs *r);
-
 /* ----------------------------------------------------------- stack */
 
 /* Run fn(arg) on the stack stk_Lower..stk_Upper of *s (stk_Pointer = the
@@ -91,11 +53,5 @@ void stopcode_c(struct m68kregs *r);
    startup code's stack). */
 struct StackSwapStruct;
 ULONG stackcall(ULONG (*fn)(APTR), APTR arg, struct StackSwapStruct *s);
-
-/* ------------------------------------------------------------- CPU */
-
-/* VBR via movec in supervisor mode. 68010+ only - the caller (calcvbr)
-   must check AttnFlags first, as the original did. */
-ULONG getvbr(void);
 
 #endif

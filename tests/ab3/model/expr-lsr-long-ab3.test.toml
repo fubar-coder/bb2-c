@@ -1,3 +1,0 @@
-# expr-lsr-long-ab3.test.bas: a bug of the port (#1244), not of the
-# original; AmiBlitz3 gives the same values: no deviations
-fixed = 1244

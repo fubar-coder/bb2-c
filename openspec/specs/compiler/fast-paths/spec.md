@@ -38,17 +38,6 @@ The compiler SHALL call a second entry only where no register from d2 to d5 hold
 - **WHEN** a product is evaluated while a value below it is held in d2 (deep right nesting, or the fourth parameter of a command)
 - **THEN** the compiled code calls the existing token, and the value in d2 is kept
 
-### Requirement: Mod by a constant power of two
-In blitz2 a `Mod` whose divisor is a constant `2^k` or `-2^k` (for a Quick also `2^-k`) SHALL be computed without a division, with the value of requirement "Mod takes the sign of the divisor" of `compiler/expression-types` for every dividend of every type. In AB3 mode a `Mod` of two whole operands SHALL keep AmiBlitz3's modlib and its value; a Quick `Mod` SHALL follow blitz2.
-
-#### Scenario: Signs and types
-- **WHEN** a program evaluates `r1.l=-7 Mod 4`, `r2.l=7 Mod -4`, `w.w=w1 Mod 16` with `w1.w=-1`, `x.q=q Mod 16` with `q=-0.5` and `y.q=q2 Mod 0.25` with `q2=1.3`
-- **THEN** r1 is 1, r2 is -1, w is 15, x is 15.5 and y is the floor Mod of 1.3 by 0.25 in 16.16, as with a variable divisor of the same value
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3-mode source evaluates `r.l=l Mod 4` with `l.l=-7`
-- **THEN** r is AmiBlitz3's value, computed by its modlib as before
-
 ### Requirement: Each fast path is measured
 Each fast path SHALL have a loop of its own case in the benchmark (`testing/performance-budgets`) with a budget, added in the commit that adds the fast path or before it; the commit SHALL name the measured cycles before and after and tighten the budgets of the loops it makes faster. A fast path that does not make its own case faster SHALL NOT be kept.
 
@@ -103,9 +92,9 @@ In blitz2 a `/` of a value of the Word range by a constant of the Word range oth
 - **WHEN** a program evaluates `r5.l=w/3` with `w.w=-7`
 - **THEN** r5 is -2, as with a variable divisor of the same value, and its code calls no library routine
 
-### Requirement: AB3 mode keeps the library division
-In AB3 mode a whole division by a constant SHALL keep the library division, as a whole `Mod` by a constant power of two keeps modlib.
+### Requirement: A Mod by a constant power of two needs no division
+In blitz2 a `Mod` whose divisor is a constant `2^k` or `-2^k` (for a Quick also `2^-k`) SHALL be computed without a division, with the value of requirement "Mod takes the sign of the divisor" of `compiler/expression-types` for every dividend of every type.
 
-#### Scenario: AB3 mode
-- **WHEN** a program in AB3 mode evaluates `r1.l=l/2`
-- **THEN** its code calls the library division
+#### Scenario: Signs and types
+- **WHEN** a program evaluates `r1.l=-7 Mod 4`, `r2.l=7 Mod -4`, `w.w=w1 Mod 16` with `w1.w=-1`, `x.q=q Mod 16` with `q=-0.5` and `y.q=q2 Mod 0.25` with `q2=1.3`
+- **THEN** r1 is 1, r2 is -1, w is 15, x is 15.5 and y is the floor Mod of 1.3 by 0.25 in 16.16, as with a variable divisor of the same value

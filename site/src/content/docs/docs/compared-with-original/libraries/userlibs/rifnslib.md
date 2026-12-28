@@ -28,7 +28,7 @@ the last `FNSPrint` instead of the one of `FNSPrefs`, so after a bold
 print it counted one pixel more per character. In the font built into
 the library, the five characters of `Hello` are 30 pixels wide:
 
-```
+```basic
 NPrint FNSLength(0,"Hello",0)
 ```
 

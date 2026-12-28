@@ -8,8 +8,8 @@
  * Defined in this line range but declared elsewhere (CONVENTIONS §6):
  *   atokens/atokensend -> compile.h (02), cifbras -> tokens1.h (08),
  *   asmpnts -> stmts.h (03), errstack/errcont -> errjmp/errmsg (parse.h),
- *   dos -> DOSBase (libnix), int -> IntuitionBase, maths -> MathBase
- *   (both defined in main.c, declared in blitz2.h).
+ *   dos -> DOSBase (libnix), maths -> MathBase (main.c; both declared in
+ *   blitz2.h); int (intuition.library) is not used.
  */
 #ifndef BLITZ2_MAIN_H
 #define BLITZ2_MAIN_H
@@ -17,7 +17,6 @@
 #include <exec/types.h>
 #include <exec/tasks.h>
 #include <dos/dos.h>
-#include <intuition/intuition.h>
 #include <workbench/startup.h>
 #include "structs.h"
 #include "glue.h"
@@ -31,7 +30,7 @@
 #define demo     0
 #define release  (-1)
 #define cripple  0
-#define final    (-1)          /* -1: final version (no PRINT TOKENS menu) */
+#define final    (-1)          /* -1: final version */
 /* DIFF: 210 as in the compiler of the CD (blitz2.s says 195; docs/v2.10) */
 #define blitz2version 210     /* asm: version (renamed: `version` clashes with NDK struct fields) */
 
@@ -67,9 +66,6 @@
 #define finalscheck 0xc300
 #define remline     0xc301
 #define contjmp     0xc304
-#define chkret      0xc305
-#define snxtchk     0xc306
-#define lnxtchk     0xc307
 #define stchk       0xc308
 #define arrerr      0xc309
 #define maxerr      0xc30a
@@ -129,12 +125,20 @@
 #define seterr      0xd201
 #define clrerr      0xd202
 #define errfail     0xd205
+/* the coverage configuration's library covlib (libs/covlib), embedded
+   with compilerlib in the coverage configuration only */
+#define covlib      65531
 /* the port's (#1178): compilerlib, library 64030, embedded in the
    compiler (libs/compilerlib) */
 #define mixmult     0xd600     /* floor(l*q) */
 #define qqmult      0xd601     /* floor(q*p) */
 #define qqmultns    0xd619     /* qqmult without its register save (perf-fastpaths) */
 #define lqdiv       0xd602     /* trunc(l/q) */
+/* the port's (#1439): gosublib, library 64020, embedded with compilerlib
+   (libs/gosublib) */
+#define gosubret    0xd700     /* Return, checked */
+#define gosubpop    0xd701     /* Pop Gosub, checked */
+#define nextchk     0xd702     /* the check of Next and Pop For (#1440) */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen
@@ -149,46 +153,59 @@
 #define mostres     MOSTRES    /* 8, structs.h */
 #endif
 #define userand     0x7f80
-/* the library of the float power (eval.c dopow): of the program's mode
-   (ext.h), 247-55 in BB2 mode */
-#define mathq       ext_mathq
+/* the library of the float power (eval.c dopow) */
+#define mathq       (247-55)
 
 /* ============================================ startup (wbheader / main) */
 
 /* The program's start (progmain.c: main and blitz2main replace wbheader;
    climain.c) calls b2_runonstack, then the host's session: b2_create,
-   the editor's init, b2_load, b2_ready, the editor, b2_destroy (b2api.h;
+   the editor's init, b2_load, the editor, b2_destroy (b2api.h;
    blitz2.s begin, split where it calls the editor). */
+/* the instance (b2api.h): one, static (main.c), so that the start allocates
+   what blitz2.s begin allocates and nothing more (design D1a) */
+struct b2 {
+    UBYTE stage;                        /* how far the start came */
+    BOOL exists;                        /* created, not destroyed */
+    /* the compiled program runs (b2_directbegin to b2_directend): the calls
+       that would change it, its symbols or its buffers return B2_BUSY */
+    BOOL running;
+    /* what b2_directbegin keeps for b2_directend */
+    ULONG dirtop;                       /* the top of the stack lent to direct
+                                           mode, 0: none (dirmodestack) */
+    ULONG oldlimit;                     /* stacklimit */
+    jmp_buf *olderr;                    /* errjmp */
+    ULONG proglen;                      /* b2program.length of the last compile for
+                                           running */
+};
 /* Fixed (#1267): the stack check's limit for the stack in use, the
    current task's (stackcheck.h, main.c) with the reserve of direct mode
    (direct) or the compiler's; 0 when the stack pointer is outside the
    task's bounds */
 ULONG stackfloor(BOOL direct);
 /* Fixed (#1268): the stack a direct-mode line is compiled on while a
-   program runs (stmts.c directdo_c, for stackcall): the idle part of the
+   program runs (stmts.c b2_direct, for stackcall): the idle part of the
    compiler's own stack, if it has more room than the program's; FALSE:
    the program's own (main.c) */
-BOOL dirmodestack(struct StackSwapStruct *s);
-extern struct Task *b2us;              /* wb:108 our task (Signal target) */
+BOOL dirmodestack(const struct b2 *h, struct StackSwapStruct *s);
 extern WORD b2returncode;               /* 1285 */
 
 /* ====================================================== editor interface */
 
-/* The editor's services and data: b2host.h (the host program's; the
-   original's comdata table, ted.s:6027).  comdata+88 extalloc: not
-   called by blitz2-c (doallocmem, stmts.h, #369) */
+/* What the compiler calls in the host program, in place of the original's
+   comdata table (ted.s:6027): b2host.h */
 
 /* data handed to the editor (b2api.h) */
 /* 283 first token; list ends at toktnum33.  The nodes are members of one
    object (struct tokimage, defined in main.c).  `tokens` is the first node
-   of the token list of the program's mode (ext.h): tokimg's in BB2 mode */
+   of the token list, tokimg's, through a pointer: so the macro stays a
+   declarator where a header has a field of that name (libhdr.h) */
 extern struct tokimage tokimg;
-#define tokens (*ext_toklist)
-/* 274 edstruct: b2api.h (b2_toklist, b2_menus, b2_chars), 724 menus: b2_menus */
-
-/* called BY the editor: b2_menu (main.c), b2_loadxtra / b2_savextra
-   (chunk 10), b2api.h.  Dispatch table menuadds (741) is static in
-   main.c. */
+static struct token *const tokfirst = (struct token *)&tokimg;
+#define tokens (*tokfirst)
+/* 274 edstruct: b2api.h (b2_toklist, b2_chars, b2_loadxtra, b2_savextra);
+   724 menus, 741 menuadds and 1498 menu: the host's (b2api.h has a call per
+   action) */
 
 /* ============================================= object-code templates */
 
@@ -223,125 +240,102 @@ extern UWORD objects[];
 #define dataletb2f     (&objects[44])   /* +88 */
 #define dataletw       (&objects[44])   /* +88 */
 #define dataletl       (&objects[49])   /* +98 */
-#define nextfixw       (&objects[54])   /* +108 */
-#define nextfixw2      (&objects[55])   /* +110 */
-#define nextfixl       (&objects[57])   /* +114 */
-#define nextfixl2      (&objects[59])   /* +118 */
-#define nextb          (&objects[61])   /* +122 */
-#define nextbf         (&objects[65])   /* +130 */
-#define nextw          (&objects[65])   /* +130 */
-#define nextl          (&objects[69])   /* +138 */
-#define nextwf         (&objects[69])   /* +138 */
-#define nextf          (&objects[73])   /* +146 */
-#define nextlf         (&objects[73])   /* +146 */
-#define forcompb       (&objects[80])   /* +160 */
-#define nextff         (&objects[80])   /* +160 */
-#define forcompbf      (&objects[90])   /* +180 */
-#define forcompw       (&objects[90])   /* +180 */
-#define forcompl       (&objects[100])   /* +200 */
-#define forcompwf      (&objects[100])   /* +200 */
-#define forcompf       (&objects[110])   /* +220 */
-#define forcomplf      (&objects[110])   /* +220 */
-#define forcompf2      (&objects[121])   /* +242 */
-#define forcompff      (&objects[121])   /* +242 */
-#define forcompf2f     (&objects[123])   /* +246 */
-#define swapd0         (&objects[123])   /* +246 */
-#define pushindex      (&objects[124])   /* +248 */
-#define leaamp         (&objects[125])   /* +250 */
-#define leaamp2        (&objects[127])   /* +254 */
-#define leaampl        (&objects[128])   /* +256 */
-#define stamp          (&objects[130])   /* +260 */
-#define stamp2         (&objects[131])   /* +262 */
-#define stol           (&objects[133])   /* +266 */
-#define pushd0wd       (&objects[134])   /* +268 */
-#define pushd0l        (&objects[135])   /* +270 */
-#define movenumrep     (&objects[136])   /* +272 */
-#define preplibst      (&objects[138])   /* +276 */
-#define fixlibst       (&objects[140])   /* +280 */
-#define pushdn         (&objects[142])   /* +284 */
-#define movea3a7       (&objects[143])   /* +286 */
-#define movestst2      (&objects[144])   /* +288 */
-#define movea7dn       (&objects[150])   /* +300 */
-#define movestst2f     (&objects[150])   /* +300 */
-#define movea7dnf      (&objects[153])   /* +306 */
-#define moved0a3       (&objects[153])   /* +306 */
-#define movestdn       (&objects[154])   /* +308 */
-#define movea3dn       (&objects[156])   /* +312 */
-#define putstlen       (&objects[157])   /* +314 */
-#define getstlen       (&objects[158])   /* +316 */
-#define moverts        (&objects[159])   /* +318 */
-#define fixstack       (&objects[161])   /* +322 */
-#define fixq           (&objects[163])   /* +326 */
-#define fix1           (&objects[164])   /* +328 */
-#define movedna3       (&objects[165])   /* +330 */
-#define least          (&objects[166])   /* +332 */
-#define funcst         (&objects[168])   /* +336 */
-#define addq4a2        (&objects[170])   /* +340 */
-#define savesbase      (&objects[171])   /* +342 */
-#define savesbase2     (&objects[172])   /* +344 */
-#define ressbase       (&objects[174])   /* +348 */
-#define savesbasef     (&objects[174])   /* +348 */
-#define ressbase2      (&objects[175])   /* +350 */
-#define exga4a5        (&objects[177])   /* +354 */
-#define ressbasef      (&objects[177])   /* +354 */
-#define linka4         (&objects[178])   /* +356 */
-#define unlinka4       (&objects[180])   /* +360 */
-#define a2toa7         (&objects[181])   /* +362 */
-#define a7toa2         (&objects[182])   /* +364 */
-#define gotocode       (&objects[183])   /* +366 */
-#define gosubcode      (&objects[186])   /* +372 */
-#define mwait          (&objects[189])   /* +378 */
-#define libreg         (&objects[195])   /* +390 */
-#define mwaitf         (&objects[195])   /* +390 */
-#define libbase        (&objects[196])   /* +392 */
-#define libjsr         (&objects[198])   /* +396 */
-#define regtransd      (&objects[200])   /* +400 */
-#define regtransa      (&objects[202])   /* +404 */
-#define litget         (&objects[204])   /* +408 */
-#define litget2        (&objects[207])   /* +414 */
-#define movea2dn       (&objects[208])   /* +416 */
-#define moved3a5dn     (&objects[209])   /* +418 */
-#define stvarget2      (&objects[211])   /* +422 */
-#define stvarget2f     (&objects[219])   /* +438 */
-#define addcode        (&objects[222])   /* +444 */
-#define varget2skip    (&objects[222])   /* +444 */
-#define addcodef       (&objects[224])   /* +448 */
-#define pushlen        (&objects[224])   /* +448 */
-#define leaa5d3a2      (&objects[225])   /* +450 */
-#define pusha2         (&objects[227])   /* +454 */
-#define geta2          (&objects[228])   /* +456 */
-#define pulla2         (&objects[229])   /* +458 */
-#define pulla2st       (&objects[230])   /* +460 */
-#define pulla2stf      (&objects[233])   /* +466 */
-#define pusha3         (&objects[233])   /* +466 */
-#define pusha32        (&objects[235])   /* +470 */
-#define pulla3         (&objects[237])   /* +474 */
-#define pusha3f        (&objects[237])   /* +474 */
-#define geta3          (&objects[239])   /* +478 */
-#define pulla3f        (&objects[239])   /* +478 */
-#define geta3f         (&objects[241])   /* +482 */
-#define numtoa0        (&objects[241])   /* +482 */
-#define numtoa2        (&objects[244])   /* +488 */
-#define endarray       (&objects[247])   /* +494 */
-#define preparray      (&objects[249])   /* +498 */
-#define dimbegin       (&objects[253])   /* +506 */
-#define preparrayf     (&objects[253])   /* +506 */
-#define dimb4          (&objects[256])   /* +512 */
-#define dimbeginf      (&objects[256])   /* +512 */
-#define dimaf          (&objects[258])   /* +516 */
-#define dimb4f         (&objects[258])   /* +516 */
-#define dimaff         (&objects[259])   /* +518 */
-#define dimfin         (&objects[259])   /* +518 */
-#define dimfinf        (&objects[261])   /* +522 */
-#define movea0         (&objects[261])   /* +522 */
-#define adda0a0        (&objects[262])   /* +524 */
-#define getebase       (&objects[264])   /* +528 */
-#define getebasef      (&objects[266])   /* +532 */
-#define movea5a0       (&objects[266])   /* +532 */
-#define movea0a0       (&objects[268])   /* +536 */
-#define addqa0         (&objects[270])   /* +540 */
-#define leaa0a0        (&objects[271])   /* +542 */
-#define addrega2       (&objects[273])   /* +546 */
+#define pushindex      (&objects[54])   /* +108 */
+#define leaamp         (&objects[55])   /* +110 */
+#define leaamp2        (&objects[57])   /* +114 */
+#define leaampl        (&objects[58])   /* +116 */
+#define stamp          (&objects[60])   /* +120 */
+#define stamp2         (&objects[61])   /* +122 */
+#define stol           (&objects[63])   /* +126 */
+#define pushd0wd       (&objects[64])   /* +128 */
+#define pushd0l        (&objects[65])   /* +130 */
+#define movenumrep     (&objects[66])   /* +132 */
+#define preplibst      (&objects[68])   /* +136 */
+#define fixlibst       (&objects[70])   /* +140 */
+#define pushdn         (&objects[72])   /* +144 */
+#define movea3a7       (&objects[73])   /* +146 */
+#define movestst2      (&objects[74])   /* +148 */
+#define movea7dn       (&objects[80])   /* +160 */
+#define movestst2f     (&objects[80])   /* +160 */
+#define movea7dnf      (&objects[83])   /* +166 */
+#define moved0a3       (&objects[83])   /* +166 */
+#define movestdn       (&objects[84])   /* +168 */
+#define movea3dn       (&objects[86])   /* +172 */
+#define putstlen       (&objects[87])   /* +174 */
+#define getstlen       (&objects[88])   /* +176 */
+#define moverts        (&objects[89])   /* +178 */
+#define fixstack       (&objects[91])   /* +182 */
+#define fixq           (&objects[93])   /* +186 */
+#define fix1           (&objects[94])   /* +188 */
+#define movedna3       (&objects[95])   /* +190 */
+#define least          (&objects[96])   /* +192 */
+#define funcst         (&objects[98])   /* +196 */
+#define addq4a2        (&objects[100])   /* +200 */
+#define savesbase      (&objects[101])   /* +202 */
+#define savesbase2     (&objects[102])   /* +204 */
+#define ressbase       (&objects[104])   /* +208 */
+#define savesbasef     (&objects[104])   /* +208 */
+#define ressbase2      (&objects[105])   /* +210 */
+#define exga4a5        (&objects[107])   /* +214 */
+#define ressbasef      (&objects[107])   /* +214 */
+#define linka4         (&objects[108])   /* +216 */
+#define unlinka4       (&objects[110])   /* +220 */
+#define a2toa7         (&objects[111])   /* +222 */
+#define a7toa2         (&objects[112])   /* +224 */
+#define gotocode       (&objects[113])   /* +226 */
+#define gosubcode      (&objects[116])   /* +232 */
+#define mwait          (&objects[119])   /* +238 */
+#define libreg         (&objects[125])   /* +250 */
+#define mwaitf         (&objects[125])   /* +250 */
+#define libbase        (&objects[126])   /* +252 */
+#define libjsr         (&objects[128])   /* +256 */
+#define regtransd      (&objects[130])   /* +260 */
+#define regtransa      (&objects[132])   /* +264 */
+#define litget         (&objects[134])   /* +268 */
+#define litget2        (&objects[137])   /* +274 */
+#define movea2dn       (&objects[138])   /* +276 */
+#define moved3a5dn     (&objects[139])   /* +278 */
+#define stvarget2      (&objects[141])   /* +282 */
+#define stvarget2f     (&objects[149])   /* +298 */
+#define addcode        (&objects[152])   /* +304 */
+#define varget2skip    (&objects[152])   /* +304 */
+#define addcodef       (&objects[154])   /* +308 */
+#define pushlen        (&objects[154])   /* +308 */
+#define leaa5d3a2      (&objects[155])   /* +310 */
+#define pusha2         (&objects[157])   /* +314 */
+#define geta2          (&objects[158])   /* +316 */
+#define pulla2         (&objects[159])   /* +318 */
+#define pulla2st       (&objects[160])   /* +320 */
+#define pulla2stf      (&objects[163])   /* +326 */
+#define pusha3         (&objects[163])   /* +326 */
+#define pusha32        (&objects[165])   /* +330 */
+#define pulla3         (&objects[167])   /* +334 */
+#define pusha3f        (&objects[167])   /* +334 */
+#define geta3          (&objects[169])   /* +338 */
+#define pulla3f        (&objects[169])   /* +338 */
+#define geta3f         (&objects[171])   /* +342 */
+#define numtoa0        (&objects[171])   /* +342 */
+#define numtoa2        (&objects[174])   /* +348 */
+#define endarray       (&objects[177])   /* +354 */
+#define preparray      (&objects[179])   /* +358 */
+#define dimbegin       (&objects[183])   /* +366 */
+#define preparrayf     (&objects[183])   /* +366 */
+#define dimb4          (&objects[186])   /* +372 */
+#define dimbeginf      (&objects[186])   /* +372 */
+#define dimaf          (&objects[188])   /* +376 */
+#define dimb4f         (&objects[188])   /* +376 */
+#define dimaff         (&objects[189])   /* +378 */
+#define dimfin         (&objects[189])   /* +378 */
+#define dimfinf        (&objects[191])   /* +382 */
+#define movea0         (&objects[191])   /* +382 */
+#define adda0a0        (&objects[192])   /* +384 */
+#define getebase       (&objects[194])   /* +388 */
+#define getebasef      (&objects[196])   /* +392 */
+#define movea5a0       (&objects[196])   /* +392 */
+#define movea0a0       (&objects[198])   /* +396 */
+#define addqa0         (&objects[200])   /* +400 */
+#define leaa0a0        (&objects[201])   /* +402 */
+#define addrega2       (&objects[203])   /* +406 */
 extern char tstname[];                /* 1256 "ram:test" (unused) */
 
 /* 265-272 hunk file pieces, one contiguous array as in the asm:
@@ -357,16 +351,11 @@ extern ULONG tsthead[12];
    (V36+ LoadSeg loads no group of more) */
 #define RELOC32_GROUP 65535UL
 
-/* ======================================================= requesters */
-
-extern struct Requester nomemreq;     /* 753 "Not Enough Object Memory"
-                                         gadget ids 1 +150%, 2 smallest, 3 cancel */
-extern struct Requester verreq;       /* 839 version box, gadget id 1 OK */
-
 /* ======================================================= globals */
 
-extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer,
-                                         argreq string gadget undo buffer */
+extern UBYTE b2undobuffer[128];         /* 748 long aligned; lib path buffer
+                                         (TED's string gadgets have its
+                                         undo buffer) */
 extern char libsdir[];                /* 750 "blitz2:userlibs/" */
 extern UWORD regat;                   /* 1266 register being used */
 extern UWORD typelen;                 /* 1267 NEWTYPE size being built */
@@ -388,18 +377,8 @@ extern struct editem *b2firstitem;      /* 1283 first editor line (pseudo node) 
 extern UWORD b2numlines;                /* 1284 */
 extern struct ifnode *firstif;        /* 1286 */
 
-extern BPTR dseg;                     /* 1485 debugger seglist */
-extern FAR_BSS char xpathname[384];   /* 1552 xpath + 1553 xname: one block,
-                                         loadxtra/savextra transfer both at once */
-#define xpath (xpathname)              /* 1552 exe requester path (192) */
-#define xname (xpathname + 192)        /* 1553 exe requester name (192) */
-extern char *execname;                /* 1554 exe name (from ezfreq) */
 extern WORD closeed;                  /* 1584 CloseEd */
 extern WORD nocli;                    /* 1585 NoCli */
-extern volatile BPTR tasklock;        /* 1675 cwd for the program (borrowed) */
-extern struct Task * volatile panictask; /* 1676 program process */
-extern ULONG panicbit;                /* 1677 */
-extern ULONG panicmask;               /* 1678 1<<panicbit */
 extern char b2defname[];                /* 1770 "blitz2:deflibs" */
 extern ULONG deflibs;                 /* 1772 its size (0 = absent) */
 extern char acidname[];               /* 1774 "blitz2:acidlibs" */
@@ -407,36 +386,15 @@ extern ULONG acidlibs;                /* 1776 */
 
 /* ======================================================= routines */
 
-void menu0(void);          /* 1595 compile and run (falls into menu10) */
-void menu10(void);         /* 1605 run */
-void b2menu1(void);          /* 1556 create executable */
-void menu8(void);          /* 1778 reload all libs */
-/* no asm counterpart: blitz2:defaultdbug loaded at the first compile that
-   needs it (design D11 of acidlibs-on-demand; dseg stays 0 without it) */
-void loaddbug(void);
-void menu_d(void);         /* 1518 load debug module */
-void loaddmod(const char *name); /* 1528 errjmp -> nodload on failure */
-void nodload(void);        /* 1544 (empty) */
-NORETURN void dloaderr(void); /* 1546 err("Can't LoadSeg debug module!") */
 void docloseed(UWORD c);   /* 1578 CloseEd statement (atokens) */
 void donocli(UWORD c);     /* 1581 NoCli statement (atokens) */
 void flushc(void);         /* 1587 CacheClearU if exec has it (NegSize>=636) */
-ULONG calcvbr(void);       /* 1734 vbr = (AttnFlags highest bit >= 010) ?
-                              getvbr() : 0; also returned.  Fixed (#42):
-                              the original 0 on a 68010 */
 void b2flash(void);          /* 1751 debug: COLOR00 flicker */
-void flushlibs(void);      /* 1765 AllocMem(256MB) to expunge libs */
 ULONG checklib(const char *name); /* 1784 file size via Examine, 0 if no lock */
 BOOL makelibs(void);       /* 1801 deflibs/acidlibs, then makeblitzlibs */
 BOOL makeblitzlibs(void);  /* 1816 scan libsdir into libslist (sorted);
                               asm: d0=-1/NE ok, 0/EQ error -> TRUE ok */
 void frlibslist(void);     /* 1898 free libslist */
-
-/* run program (menu10): CreateProc(procname, 0, BPTR of a static long
-   aligned fake segment {0, 0, jmp.l runtheprog}, stackfuck) - plain data in
-   main.c, no extra asm.  runtheprog (child process) calls the generated
-   code via callregs (d2=stackfuck, d7='bLtZ', a0=argreqla8, fn=pcat).
-   Globals shared with the child: stopit, panictask, tasklock (volatile). */
 
 /* =============================================== asmmac checkers (asmit) */
 

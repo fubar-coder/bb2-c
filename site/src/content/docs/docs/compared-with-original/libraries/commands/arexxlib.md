@@ -30,7 +30,7 @@ had not asked for one got the string in place of its number. In this
 program `rp` is the program's own reply port and `rx` a port at which it
 gets its own messages, so that it plays both sides:
 
-```
+```basic
 SendRexxCommand r,"cmd",$01020000    ; a command (RXCOMM) with RXFF_RESULT
 q.l=RexxEvent(rx)
 ReplyRexxMsg q,0,7,"sent"
@@ -45,14 +45,14 @@ NPrint "func ",GetRexxResult(q,2)=7
 
 **With the original**
 
-```
+```text
 comm []
 func 0
 ```
 
 **With the port**
 
-```
+```text
 comm [sent]
 func -1
 ```

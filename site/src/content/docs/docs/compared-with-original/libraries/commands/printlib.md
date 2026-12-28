@@ -27,7 +27,7 @@ a whole number, so a program printed `2.` where it should print `3`.
 The program sets the 32 bits of a Quick directly, to get these values
 exactly: 1.00002, 0.00002, 2.99998 and 32767.99998.
 
-```
+```basic
 Statement pq{x.l}
   q.q=0 : Poke.l &q,x
   NPrint "quick ",Hex$(x)," <",q,"> <",Str$(q),">"
@@ -38,7 +38,7 @@ End
 
 The original prints
 
-```
+```text
 quick 00010001 <1.> <1.>
 quick 00000001 <.> <.>
 quick 0002FFFF <2.> <2.>
@@ -47,7 +47,7 @@ quick 7FFFFFFF <32767.> <32767.>
 
 **With the port**
 
-```
+```text
 quick 00010001 <1> <1>
 quick 00000001 <0> <0>
 quick 0002FFFF <3> <3>
@@ -74,7 +74,7 @@ the format has places gave a `?` followed only by spaces.
 
 **What happened**
 
-```
+```basic
 f.f=999.96 : Format "####.#" : NPrint "a <",f,">"
 f=0.567 : Format ".##" : NPrint "b <",f,">"
 Format "###" : NPrint "c <",-7,">"
@@ -85,7 +85,7 @@ End
 
 The original prints
 
-```
+```text
 a < 000.0>
 b <.56>
 c <  7>
@@ -94,7 +94,7 @@ d <?  >
 
 **With the port**
 
-```
+```text
 a <1000.0>
 b <.57>
 c < -7>
@@ -113,6 +113,44 @@ Issues:
 * [Format did not round numbers below 1 (#236)](https://github.com/fubar-coder/bb2-c/issues/236)
 * [Format without "-" or "+" lost the sign (#237)](https://github.com/fubar-coder/bb2-c/issues/237)
 * [Format with too many digits printed "?" and only spaces (#238)](https://github.com/fubar-coder/bb2-c/issues/238)
+
+## Output after `Str$`
+
+### `PopOutput` after `Str$` lost all later output {#str-popoutput}
+
+`Str$` and `UStr$` turn a number into a string. `PopOutput` goes back to
+the output channel that was set before the last `WindowOutput`,
+`FileOutput` or `DefaultOutput`.
+
+**What happened.** In the original, every `Str$` and `UStr$` left two
+entries on the stack of output channels, the last one its own internal
+handler. A `PopOutput` after a `Str$` therefore did not go back to the
+channel the program had set but made that handler the output: everything
+printed afterwards went into the string work area and never reached the
+console, the file or the window.
+
+```basic
+NPrint "a"
+DefaultOutput
+a$=Str$(5)
+PopOutput
+NPrint "b"
+NPrint "c"
+```
+
+The original prints only `a`; the port prints `a`, `b` and `c`.
+
+**With the port.** `Str$` and `UStr$` leave the stack of output channels
+as they found it, and `PopOutput` goes back to the channel the program
+set. A program that calls `PopOutput` without a channel of its own to go
+back to (it relied on the entries `Str$` left) now stops with "No Output
+channel to pop!" when runtime error checking is on; the original lost its
+output there.
+
+**What to change.** Call `PopOutput` only after a `WindowOutput`,
+`FileOutput` or `DefaultOutput` of your own.
+
+Issue: [A PopOutput after Str$ made Str$'s handler the output (#1412)](https://github.com/fubar-coder/bb2-c/issues/1412).
 
 ## Other fixes {#other-fixes}
 

@@ -40,6 +40,11 @@
  * Fixed (#67): LoadSound and DiskPlay close the file before "Can't Find
  * VHDR" and "Error Reading File", LoadSound also before "Sound too long";
  * the original left it open (iffiolib has no finit: open until reboot).
+ * Fixed (#1442): DiskPlay does not write AUDxDAT before it starts the DMA.
+ * With the DMA off the write plays one word in Paula's manual mode; if the
+ * DMA is switched on before that word is over (a fast CPU), the channel is
+ * not idle, the interrupt of the start does not come and intwait waited
+ * for it.
  * Fixed (#69): DiskPlay of a BODY whose length is a multiple of the
  * buffer length (or 0) ends; loadbuff returned "more" at length 0.
  * Fixed (#68): DecodeSound of chip data marks the sound "cL" (+14: the
@@ -822,7 +827,7 @@ static void diskplay(const UBYTE *name, UWORD mask, WORD nvol, const UBYTE *args
         if (!(m & 1))
             continue;
         *(volatile UWORD *)AUD(ch, 8) = 0;
-        *(volatile UWORD *)AUD(ch, 10) = 0;
+        /* Fixed (#1442): no write to AUDxDAT */
         *(volatile UWORD *)AUD(ch, 6) = o.period;
         *(volatile UWORD *)AUD(ch, 8) = 64;
         if (nvol) {

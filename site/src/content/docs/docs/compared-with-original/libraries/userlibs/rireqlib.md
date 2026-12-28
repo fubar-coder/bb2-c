@@ -90,14 +90,5 @@ for several libraries together.
   requester. The original passed the window of the first run, which was
   closed when that run ended
   ([#1090](https://github.com/fubar-coder/bb2-c/issues/1090)).
-* When a program ends, the library has req.library free the directory
-  that the file requester keeps cached between calls. The original left
-  that memory allocated after every run, as much as the last directory
-  shown needed (with req.library 2.8, for example, 1560 bytes for
-  `SYS:C`). About 40 KB that req.library itself allocates for its first
-  file requester stay allocated until the system restarts; that is
-  req.library's own behaviour, with any program that uses its file
-  requester
-  ([#1092](https://github.com/fubar-coder/bb2-c/issues/1092)).
 
 ::fixed-bugs-library{part="elsewhere"}

@@ -33,11 +33,6 @@ extern UWORD intline;           /* 3795 line for interr2 */
 extern WORD  intstring;         /* 3796 0 no SetInt, >0 no string space, <0 with */
 extern UWORD intlevel;          /* 3799 */
 extern ULONG intcleanat;        /* 3800 debug: trap #2 operand to patch */
-extern ULONG ret15add;          /* 3802 trap #15 return address (after params) */
-extern UWORD ret15cc;           /* 3803 trap #15 saved SR */
-extern char restext[];          /* 4098 'Name of Resident File to Create' */
-extern char respath[192];       /* 4100 requester path buffer */
-extern char resname[192];       /* 4102 requester file buffer */
 extern char hello[4];           /* 4212 'ZAP',0 - padding bytes */
 
 /* asm data of every asm mnemonic token (fnum..tnum-1), defined at
@@ -86,9 +81,10 @@ void debugmode(void);
 void popreturn(void);                   /* Pop Gosub, ends with getchar3 */
 void popnext2(void);                    /* Pop For: uses firstfor */
 void popnext3(struct fornode *f);       /* emit stack drop of a For (donext 14211) */
-void popnext(struct fornode *f);        /* debug: snxtchk jsr (donext 14163) */
+void popnext(struct fornode *f, BOOL keep);     /* debug: the check of Next and Pop For */
 void popselect2(void);                  /* Pop Select: uses firstsel */
 void popselect(struct selnode *s);      /* drop a Select's stack (doendsel 13061) */
+void selfree(void);                     /* free the string of a Select, its address off the stack */
 
 /* ------------------------------------------------------------- misc */
 
@@ -143,8 +139,7 @@ BOOL makemacbuff(void);
 
 /* ---------------------------------------------------- menus / residents */
 
-void menu3(void);       /* only assembled if final==0 (debug token print) */
-void menu5(void);       /* Make Resident */
+/* 4034 menu3 (PRINT TOKENS) is assembled only if final==0: not translated */
 void loadres(void);     /* load all residents of resbuff (own error recovery) */
 void freeres(void);     /* reset resident lists, then freeres2 */
 void freeres2(void);    /* UnLoadSeg all resbuff entries */
@@ -158,7 +153,6 @@ void freeres2(void);    /* UnLoadSeg all resbuff entries */
    nomemerr. */
 void resconsave(struct label *l);
 void resconrestore(void);
-void runerropts(void);  /* runtime error options requester */
 
 /* loader helpers: p = cursor in the loaded hunk, returns the advanced cursor */
 UBYTE *fixtypes(UBYTE *p);
@@ -203,22 +197,7 @@ UWORD getmovem2(UWORD c, UWORD first, UWORD *mask);
 UWORD regmovems(UWORD reg);
 void dounmove(UWORD unmove);            /* emit movem.l (a7)+,unmove */
 
-/* ------------------------------------------------------ direct mode */
-
-/* glue_direct.c (asm):
-   directtrap - trap #15 handler (VBR+$bc): skips the 18 parameter bytes after
-                the trap, saves PC/SR in ret15add/ret15cc, rte to directdo.
-   directdo   - user mode: pushes a fake rtr frame [ret15cc, ret15add], saves
-                d0-d7/a0-a6, calls directdo_c(frame); if it returns non-zero
-                the frame's return PC is replaced by it (generated code);
-                then (direxit) restores ccr/regs, flushc, rtr.
-   Parameter block before ret15add: -18 code.l, -14 firstlocal.l,
-   -10 firstglobal.l, -6 result.l (0 / error text), -2 blitz mode.w */
-extern void directtrap(void);
-extern void directdo(void);
-/* C part of directdo/dircont: compile the line; returns dirpcat (enter the
-   generated code, which jumps back to ret15add) or 0 after an error (error
-   text stored at ret15add-6, asm dircont). */
-ULONG directdo_c(struct m68kregs *r);
+/* direct mode: b2_direct (b2api.h); the trap that calls it (3802, 3803, 3805
+   directtrap, 3819 directdo) is the runner's (shared/progrun/directtrap.c) */
 
 #endif

@@ -11,14 +11,13 @@
 ; prints the module's log.
 ; Correct: n is floor(3*1.5) = 4 and m is trunc(3/1.5) = 2 (the original
 ; cut the Quick to 1: 3 and 3), the division by 0 stops with "GURU! -
-; Division by Zero" (the module goes on: j is lqdiv's $7FFFFFFF, as with
-; the previous blitz2), no "Library not Available in Direct Mode", and the
-; case's division gives 4.5.
+; Division by Zero" and ends the line (#1445: j keeps its 7), no "Library
+; not Available in Direct Mode", and the case's division gives 4.5.
 !TestCase{product}
   x.q=x : k.l=k : n.l=n : m.l=m : z.q=z : j.l=j
   !CheckEq{n,4,"mixmult"}
   !CheckEq{m,2,"lqdiv"}
-  !CheckEq{j,$7FFFFFFF,"lqdiv_zero"}
+  !CheckEq{j,7,"lqdiv_zero"}
   a.q=6.75 : b.q=1.5
   c.q=a/b
   !CheckQEq{c,4.5,"division"}

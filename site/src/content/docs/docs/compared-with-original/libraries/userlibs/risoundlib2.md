@@ -67,22 +67,9 @@ list [Fixes in risoundlib](/docs/compared-with-original/libraries/userlibs/risou
   frequency the user chose in the last requester confirmed. The original
   returned the values the requester started with
   ([#934](https://github.com/fubar-coder/bb2-c/issues/934)).
-* `AHIOutputRequest` frees its requester again after each call. The
-  original made a new one for every call and never freed one
-  ([#930](https://github.com/fubar-coder/bb2-c/issues/930)).
 * Programs with the library start on Kickstart 1.x, where the AHI
   commands do nothing and `OpenAHI` returns 0. The original called
   functions of Kickstart 2.0 there and crashed at the start
   ([#1139](https://github.com/fubar-coder/bb2-c/issues/1139)).
-
-### More fixes {#more-fixes}
-
-Each point says first what the original did and then what the port
-does.
-
-* `CludgeSound` of the second sound library kept the mark by which
-  `DecodeSound` keeps such data from being freed, so the copy of the sample it makes was never freed before the
-  program ended; the mark is cleared
-  ([#925](https://github.com/fubar-coder/bb2-c/issues/925)).
 
 ::fixed-bugs-library{part="elsewhere"}

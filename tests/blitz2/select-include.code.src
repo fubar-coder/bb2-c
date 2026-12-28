@@ -1,0 +1,4 @@
+; the code in front of the first Case
+k=k+3
+k=k+4
+Case 4:t+1

@@ -4,7 +4,7 @@ foreach(t hunk biglib hunkcheck vasmlisting sha256 checklabels asmcmp mktestdata
 		bbdetok statline outmatch oracletable prevcmp previntended epcheck rpcheck bytepatch
 		blitzlib blitztokens checkdata bb22 blitzres tedfont cmdref cdtable bugorigcmp
 		teststats covmap covsel hdf corpusexpect perfbudget amiga_emulation siteexamples
-		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref)
+		testtoml testconf testpp testjudge testreg exprmatrix toklist ffpref wbicon)
 	add_executable(test_${t} test_${t}.cpp)
 	target_link_libraries(test_${t} PRIVATE lib_${t} lib_hunk snitch::snitch)
 	target_compile_options(test_${t} PRIVATE -Wall -Wextra)
@@ -231,8 +231,7 @@ set_tests_properties(amiga_emulation_join_order PROPERTIES
 	LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})
 
 # the .xtra model of shared/xtra (lib_xtra): snitch programs, one per file
-foreach(t xtra_load xtra_blitz2 xtra_bb22 xtra_ab3 xtra_ab3_update xtra_ab3_binary
-		xtra_mode)
+foreach(t xtra_load xtra_blitz2 xtra_bb22 xtra_ab3 xtra_ab3_update xtra_ab3_binary)
 	add_executable(test_${t} test_${t}.cpp)
 	target_link_libraries(test_${t} PRIVATE lib_xtra snitch::snitch)
 	target_compile_options(test_${t} PRIVATE -Wall -Wextra)
@@ -240,19 +239,12 @@ foreach(t xtra_load xtra_blitz2 xtra_bb22 xtra_ab3 xtra_ab3_update xtra_ab3_bina
 	add_test(NAME ${t} COMMAND test_${t})
 endforeach()
 
-# the command line of blitz2-ab3 (shared/ab3job, lib_ab3job)
-add_executable(test_ab3args test_ab3args.cpp)
-target_link_libraries(test_ab3args PRIVATE lib_ab3job snitch::snitch)
-target_compile_options(test_ab3args PRIVATE -Wall -Wextra)
-set_target_properties(test_ab3args PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME ab3args COMMAND test_ab3args)
-
-# the tokeniser of shared/tokenizer (lib_tokenizer)
-add_executable(test_tokenizer test_tokenizer.cpp)
-target_link_libraries(test_tokenizer PRIVATE lib_tokenizer snitch::snitch)
-target_compile_options(test_tokenizer PRIVATE -Wall -Wextra)
-set_target_properties(test_tokenizer PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
-add_test(NAME tokenizer COMMAND test_tokenizer)
+# the command line of blitz2-compiler (shared/cmdline, lib_cmdline)
+add_executable(test_cmdline test_cmdline.cpp)
+target_link_libraries(test_cmdline PRIVATE lib_cmdline snitch::snitch)
+target_compile_options(test_cmdline PRIVATE -Wall -Wextra)
+set_target_properties(test_cmdline PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME cmdline COMMAND test_cmdline)
 
 # the codec of the Blitz test library's result file (shared/basictest,
 # lib_basictest)

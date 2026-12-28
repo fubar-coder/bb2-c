@@ -1,14 +1,12 @@
 /*
- * data.h - chunk 10 (blitz2.s 14656-16015 + options2.src.new, typereq,
- * options.src, calcreq): the `mydata` globals, the built-in type nodes,
- * the Type-Info browser (menu6), the .xtra load/save callbacks, the
- * Options requester (menu4), Calculator (menu7) and CLI argument
- * requester (menu9).  See notes/survey-10.md.
+ * data.h - chunk 10 (blitz2.s 14656-16015): the `mydata` globals, the
+ * built-in type nodes and the options as data.  The calls of b2api.h for
+ * the types, the options, .xtra files and the calculator's expression are
+ * in data.c too.  See notes/survey-10.md.
  *
  * Not here although defined in this line range:
  *   convtable, operators, opeq..opge  -> eval.h (chunk 06)
  *   modetable                         -> compile.h (chunk 02)
- *   int (IntuitionBase)               -> blitz2.h / chunk 01
  *   asmmac checker routines           -> main.h (chunk 01)
  */
 #ifndef BLITZ2_DATA_H
@@ -16,10 +14,11 @@
 
 #include <exec/types.h>
 #include <dos/dos.h>
-#include <intuition/intuition.h>
 #include "structs.h"
 #include "offlist.h"
 #include "glue.h"
+#include "b2api.h"
+#include "far.h"
 
 #ifndef vcodelen
 #define vcodelen 256            /* blitz2.s:221 (chunk 01 equate) */
@@ -29,24 +28,21 @@
  * mydata (14658-15016)   dc = WORD, dc.l = ULONG / pointer
  * =================================================================== */
 
-extern ULONG vbr;                       /* 14660 saved VBR (68010+) */
 #define numclibs 3                      /* 14662 */
 extern WORD  cfetchmode;                /* 14664 1 = fetching a constant (uselib intercepted) */
 extern UWORD constlibs[numclibs];       /* 14667 64935,64735,64835 libs allowed in const eval */
-extern ULONG stackfuck;                 /* 14675 stack size (wbheader d2) */
 /* 14676-14678: last resident node of each list; initialised to the
    address of the list head variable (node trick: next at offset 0) */
 extern struct label *lastrescon;        /* = (struct label *)&firstlabel */
 extern struct macro *lastresmac;        /* = (struct macro *)&firstmacro */
 extern struct type  *lastrestype;       /* = (struct type *)&firsttype (= &stringtype) */
 extern WORD  rescnt;                    /* 14679 # residents */
-extern struct resentry *resat;          /* 14681 top visible resident in optreq (=resbuff) */
 extern WORD  linedone;                  /* 14682 */
 extern ULONG dirpcat;                   /* 14683 direct mode pc */
 extern WORD  diropt;                    /* 14684 */
 extern ULONG dira4, dira5, dira6;       /* 14685 direct mode saved regs */
 extern ULONG dirstack;                  /* 14688 */
-/* 14689 comdata, the editor's table: the editor's services (b2host.h) */
+/* 14689 comdata, the editor's table: the host's calls (b2host.h) */
 
 /* --- built-in type nodes (14833-14860) ---------------------------
  * alltypes -> bytetype -> wordtype -> longtype -> quicktype -> floattype
@@ -119,6 +115,8 @@ extern WORD  oldqflag;                  /* 14937 */
 extern ULONG lastconloc;                /* 14939 */
 extern WORD  lastconop;                 /* 14940 */
 extern struct fornode *firstfor;        /* 14941 */
+extern struct ongo *firstongo;          /* #1440, no asm counterpart */
+extern struct latemsg *firstlate;
 extern WORD  pushflag;                  /* 14942 */
 extern WORD  sbgot;                     /* 14943 string got 2 */
 extern WORD  usertype;                  /* 14944 */
@@ -128,7 +126,7 @@ extern WORD  stackuse;                  /* 14949 stack used gathering lib params
 extern WORD  numreps;                   /* 14950 repeats in a repeatable param list */
 extern UBYTE *locloc;                   /* 14952 saved source pointer (storeloc) */
 extern WORD  locchar;                   /* 14953 */
-extern ULONG stbuff[10];                /* 14954 string varoffs (AB3 mode: ten) */
+extern ULONG stbuff[8];                 /* 14954 string varoffs */
 extern WORD  commode;                   /* 14955 in comma mode */
 extern ULONG lastoffset;                /* 14956 last offset in calcvar */
 extern WORD  linenumat;                 /* 14957 =-1 line being processed */
@@ -189,100 +187,27 @@ extern FAR_BSS UBYTE namebuff[264] __attribute__((aligned(4)));
 extern UBYTE optstuff[64];              /* 15016 temp opt make buffer */
 
 /* ===================================================================
- * Type information requester (15018-15288, typereq)
+ * .xtra save/load and the options (15290-15733, options*.src)
  * =================================================================== */
 
-/* The list state (asm typeat, maxtypes, f1-f3) and the list routines
-   (makebody, countlist, showlist, showlist2, showlist3, typeshow,
-   reflist, allofem) are local to data.c: struct typelist. */
-void zerotypes(void);                   /* 15018 blank the 12 list lines */
-void menu6(void);                       /* 15165 menu: View Type Information */
-void typename(const char *name);        /* 15281 copy name into TYPE: string (<=31) */
+/* The compiler's options (b2api.h struct b2options): what the code
+ * generator reads and .xtra files hold.  Test: b2opts.smallest & B2OPT_ON
+ * (asm: btst #7,optreqga15+13, the options' gadgets hold them there). */
+extern FAR_BSS struct b2options b2opts;
+void optsdefault(void);                 /* the options of the start (b2_create) */
 
-extern struct Requester typereq;        /* typereq */
+/* The buffer sizes (options.src labels, there the LongInt fields of the
+   StringInfos) */
+#define maxpc      (b2opts.bufsize[B2BUF_OBJECT])
+#define maxlib     (b2opts.bufsize[B2BUF_LIBS])
+#define maxdata1   (b2opts.bufsize[B2BUF_SYSTEM])
+#define maxdata2   (b2opts.bufsize[B2BUF_DATA])
+#define macrolen   (b2opts.bufsize[B2BUF_MACRO])
+#define stringwork (b2opts.bufsize[B2BUF_STRING])
 
-/* ===================================================================
- * .xtra save/load and the Options requester (15290-15733, options*.src)
- * =================================================================== */
-
-/* The option values live in the gadgets (as in the asm):
- *   optreqga9  SELECTED: create icons for executables
- *   optreqga10 SELECTED: runtime error debugger (click -> runerropts)
- *   optreqga11..14 (unlinked, hidden): debugger, long arrays, expand
- *              macros, quoted macros - flags still saved
- *   optreqga15 SELECTED: make smallest code
- *   optreqga16 SELECTED: create debug info for executables
- *   optreq2ga1 auto run, ga2 interrupt checking, ga3 assembler checking,
- *   ga4 overflow checking, ga5 the warnings button (its setting is
- *   warnopt, below), ga6..7 hidden old layout (ga6 old interrupt, ga7 old
- *   overflow).
- * Test: optreqga15.Flags & GFLG_SELECTED  (asm: btst #7,optreqga15+13). */
-extern struct Requester optreq, optreq2;
-extern struct Gadget optreqga1, optreqga2, optreqga3, optreqga4, optreqga5,
-    optreqga6, optreqga7, optreqga8, optreqga9, optreqga10, optreqga11,
-    optreqga12, optreqga13, optreqga14, optreqga15, optreqga16,
-    optreqga17, optreqga18, optreqga19, optreqga20, optreqga21,
-    optreqga22, optreqga23, optreqga24, optreqga25, optreqga26,
-    optreqga27, optreqga28;
-extern struct Gadget optreq2ga1, optreq2ga2, optreq2ga3, optreq2ga4,
-    optreq2ga5, optreq2ga6, optreq2ga7, optreq2ga8, optreq2ga9;
-
-/* The warnings setting of the second options requester (change
- * compiler-warnings, design D5): the word at .xtra +24, where the hidden
- * optreq2ga5's Flags were saved.  Read by bits: bit 7 (WARNOPT_ON) clear -
- * off; bit 7 and bit 8 (WARNOPT_ERRORS) - errors; else on.  $0080, the
- * word in every old .xtra, is on.  Kept as loaded until the user changes
- * it (then one of the three values), so an untouched .xtra is saved
- * byte-identical. */
-#define WARNOPT_OFF    0x0000
-#define WARNOPT_ON     0x0080
-#define WARNOPT_ERRORS 0x0180
-extern UWORD warnopt;
-/* runerropts: the button's text for warnopt (before the requester opens) */
-void warnopt_text(void);
-/* runerropts: the button was hit: off -> on -> errors -> off */
-void warnopt_step(void);
-
-/* Buffer sizes = LongInt of the integer gadgets optreqga1..6 (options.src
-   labels maxpc..stringwork are the StringInfo LongInt fields). */
-extern struct StringInfo optreqsg1, optreqsg2, optreqsg3, optreqsg4,
-    optreqsg5, optreqsg6, optreqsg7, optreqsg8, optreqsgz, optreqsgy;
-#define maxpc      (optreqsg1.LongInt)  /* Object Buffer, 16384 */
-#define maxlib     (optreqsg2.LongInt)  /* Libs Buffer, 32768 */
-#define maxdata1   (optreqsg3.LongInt)  /* System Buffer, 4096 */
-#define maxdata2   (optreqsg4.LongInt)  /* Data Buffer, 4096 */
-#define macrolen   (optreqsg5.LongInt)  /* Macro Buffer, 8192 */
-#define stringwork (optreqsg6.LongInt)  /* String Buffer, 10240 */
-
-extern FAR_BSS struct resentry resbuff[MOSTRES]; /* options.src: 8 residents */
-
-BOOL optreqprep(void);                  /* options.src: chip copy of arrow images (FALSE: no chip memory, #8) */
-void optreqdone(void);                  /* options.src: free it */
-
-extern UBYTE vers;                      /* 15343 .xtra version (asm word, used as byte) */
+#define resbuff (b2opts.residents)      /* options.src: 8 residents */
 
 /* 15345/15412 loadxtra, savextra: b2_loadxtra and b2_savextra
-   (b2api.h), called by the editor */
-void b2menu4(void);                       /* 15456 menu: compiler options */
-void menu4c(void);                      /* 15483 (menu4 fallthrough) */
-/* 15592 gadget 17 ok / 18 -> menu0 / 19 -> menu1; allchg/reschg: menu4c's
-   change flags (asm globals) */
-void optsdone(UWORD gadget, WORD allchg, WORD reschg);
-void menu4canc(void);                   /* 15612 restore snapshot */
-void newres(void);                      /* 15627 */
-void makeres(void);                     /* 15637 */
-void makemax(WORD maxat);               /* 15662 */
-/* 15713 which = index among libs with a max; writes name+'s' to label (not
-   NUL terminated) and the max (makelong) to num */
-void maxit(WORD which, UBYTE *label, UBYTE *num);
-
-/* ===================================================================
- * Calculator / CLI argument (15735-16015, calcreq)
- * =================================================================== */
-
-extern struct Requester calcreq, argreq;
-void menu7(void);                       /* 15739 menu: calculator */
-extern UBYTE argreqla8[128];             /* 15966 CLI argument (saved in .xtra) */
-void menu9(void);                       /* 15979 menu: CLI argument */
+   (b2api.h), called by the editor; 15592 optsdone: b2_setoptions */
 
 #endif

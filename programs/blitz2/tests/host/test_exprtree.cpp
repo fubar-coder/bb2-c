@@ -17,13 +17,14 @@
 // emission, the counted nodes' limit (the 65th is exprtree_overflow), the
 // bound of the arena (EXPRTREE_NODES is never reached), the further
 // blocks beyond the static one (and "Out of Memory" without them), the
-// reset, and
+// reset, that a new node and a new action are cleared, and
 // that the walk's stack does not grow along a chain of one precedence
 // (100 000 operators).
 #include <csetjmp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <snitch/snitch.hpp>
 extern "C" {
@@ -346,6 +347,25 @@ TEST_CASE("exprtree: the arena is empty after an expression and after a reset", 
     CHECK(exprtree_live() == 0);
     CHECK(exprtree_pending() == 0);
     CHECK(exprtree_top() == nullptr);
+}
+
+TEST_CASE("exprtree: a new node and a new action are cleared", "[exprtree]")
+{
+    exprtree_reset();
+    unsigned char *dirty = static_cast<unsigned char *>(exprtree_alloc(512));
+    for (unsigned i = 0; i < 512; i++)
+        dirty[i] = 0xa5;
+    exprtree_reset();
+    unsigned char *n = reinterpret_cast<unsigned char *>(exprtree_new(EXN_LEAF));
+    unsigned char *a = reinterpret_cast<unsigned char *>(exprtree_act(nullptr));
+
+    REQUIRE(n == dirty);
+    exprnode zn {};
+    zn.kind = EXN_LEAF;
+    CHECK(std::memcmp(n, &zn, sizeof zn) == 0);
+    expract za {};
+    CHECK(std::memcmp(a, &za, sizeof za) == 0);
+    exprtree_reset();
 }
 
 TEST_CASE("exprtree: 64 counted nodes, the 65th is the overflow", "[exprtree]")

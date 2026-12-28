@@ -2,8 +2,11 @@
 title: Extensions
 description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   the rule that keeps old sources unchanged, the four functions it compiles
-  faster, the animations LoadShape loads, and the forms the original refused
-  that fixes of bugs compile.
+  faster, the animations LoadShape loads, windows in the Workbench's
+  colours, the original's products, the editor's keys across lines and
+  mouse wheel, the clean end of a program by !PANIC!, the debugger module,
+  the frames of a program with runtime error checking, and the forms the
+  original refused that fixes of bugs compile.
 sidebar:
   order: 8
 prev:
@@ -11,6 +14,11 @@ prev:
   label: Libraries
 aliases:
   - /docs/compared-with-original/new-errors/refused-forms/
+  - /docs/compared-with-original/editor/
+  - /docs/compared-with-original/fixed-bugs/editor/
+anchorMoves:
+  latin1-in-strings: language
+  latin1-outside-string: language
 ---
 
 Before this page you should know how the compiler options work
@@ -20,15 +28,33 @@ The compiler of the BB2 C port follows one rule for everything it adds:
 an extension may only give a meaning to a source that the original
 refuses. A source that compiles with Blitz Basic 2 compiles to a program
 that does the same with the port, extensions or not. The port's
-executable differs on purpose in two places, both for speed: a few
+executable differs on purpose, in some places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
 and a branch with the size `.b` in inline assembler is a short branch
 ([Short branches in inline assembler](#short-branches-in-inline-assembler)).
+The code of `For` loops and of `Select` is the port's own as well: it is
+faster, and a `Select` can be left without `Pop Select`
+([Leaving a Select without Pop Select](#leaving-a-select)).
+Another difference is the frames of a program with runtime error checking,
+which are not for speed, and the rule that assembler restores a4
+([RunErrsOff and RunErrsOn switch only the checks](#runerrsoff-and-runerrson-switch-only-the-checks)).
 
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
 animations that the original stopped with a runtime error
 ([Animations of every interleave in LoadShape](#animations-of-every-interleave-in-loadshape)).
+One addition of the libraries changes how existing programs look: a
+window with the pens `-1,-1` takes the Workbench's colours on every
+Kickstart
+([Windows in the Workbench's colours](#windows-in-the-workbenchs-colours)).
+Two new functions give the original's long and quick products that do
+not fit, for programs that depend on them
+([The original's products](#the-originals-products)).
+The editor splits and joins lines with Return, Del and Backspace and
+scrolls with the mouse wheel ([The editor](#the-editor)). The debugger
+module, the window that shows a program stopped with runtime error
+checking, is the port's own, with a few additions to the original's
+([The debugger module](#the-debugger-module)).
 A few fixes of bugs, finally, compile sources that the original refused
 ([Forms the original refused](#forms-the-original-refused)).
 
@@ -42,7 +68,7 @@ not know it and reports "Constant Not Found".
 Its use is code that should exist only in a program compiled for
 debugging. Put it between `CNIF` and `CEND`:
 
-```
+```basic
 CNIF #__debug
   NPrint "only with runtime error checking"
 CEND
@@ -65,8 +91,7 @@ Some details:
   both ways can put its `Stop` between `CNIF #__debug` and `CEND`.
 
 The name and the values are those of AmiBlitz3, so a source that uses
-`#__debug` means the same with both. AB3 mode, which is suspended, knows
-it as well ([AB3 mode](/docs/ab3-mode/)).
+`#__debug` means the same with both.
 
 ## Faster Int, Frac, Len and Asc
 
@@ -95,10 +120,6 @@ Everything else is compiled with the call, as before:
   (`Len(Left$(a$,2))`), of a literal, of an array element or of a field
   of a NewType.
 
-In AB3 mode `Frac`, `Len` and `Asc` stay library calls too,
-because AmiBlitz3's libraries are different; `Int` is inline there as
-well.
-
 ## Short branches in inline assembler
 
 The inline assembler of Blitz Basic 2 makes every branch (`BRA`, `BSR`,
@@ -120,7 +141,7 @@ target further away is the error "Illegal Displacement" at the line of
 the branch, and so is the next instruction as target: the 68000 cannot
 encode a short branch there.
 
-```
+```basic
 MOVEQ #1,d0
 l1:
 BNE.s l2
@@ -140,9 +161,6 @@ and is 2 bytes shorter; if its target is too far away for a short branch,
 the port reports "Illegal Displacement". Use `.w`, or no size, for a
 word branch. Of the sources on the Blitz Basic 2 CD, one library source
 uses `Bcc.b`; all its branches are in range.
-
-In [AB3 mode](/docs/ab3-mode/) the branches stay word
-branches whatever their size, as in AmiBlitz3.
 
 ## Animations of every interleave in LoadShape
 
@@ -165,8 +183,232 @@ loads as before.
 
 The command reference describes `LoadShape` with its limits
 ([shapeslib](/docs/libraries/commands/shapeslib/#loadshape)).
-In [AB3 mode](/docs/ab3-mode/) a program uses
-AmiBlitz3's libraries, and with them AmiBlitz3's `LoadShape`.
+
+## Windows in the Workbench's colours
+
+The last two arguments of `Window` are the window's pens: the colours
+of its title bar and of its menus. The pens that look right differ
+between the Kickstarts, because the Workbench of Kickstart 1.3 has
+other colours than that of 2.0 and later: `1,2`, the pens of most
+Blitz Basic 2 programs, give the Workbench's look from Kickstart 2.0
+on, but a black title bar and black menus with white texts on 1.3.
+
+With the pens `-1,-1` the port gives a window the Workbench's look on
+every Kickstart:
+
+* Kickstart 3.0 and later: the pens of the screen's title bar, and the
+  menus in the Workbench's new look (as `1,2` on the Workbench).
+* Kickstart 1.3 and 2.x: the screen's own pens, which Intuition takes
+  for -1: blue on white on 1.3, light texts on a black menu on 2.x, as
+  the Workbench's own menus there.
+
+`WindowTags` does the same when its tags give no pens. The menu items
+of a program that never uses `MenuColour` get, at `SetMenu`, the
+window's detail pen where their colour 1 would be the colour of the
+menu itself and could not be seen. A program with the pens `1,2`, and
+a program that uses `MenuColour`, looks as before.
+
+The original passes -1 to Intuition on every Kickstart: from 2.0 on a
+black menu bar, and with the default item colour 1 black texts on black.
+The examples of the release open their windows with `-1,-1`. The command
+reference describes the pens with `Window`
+([windowslib](/docs/libraries/commands/windowslib/#window)) and
+`MenuColour`
+([menuslib](/docs/libraries/commands/menuslib/#menucolour)).
+
+## The original's products {#the-originals-products}
+
+The original multiplied longs and quicks wrongly when the product did not
+fit: it added part of the lost high bits back into the result. The port
+fixed that
+([lmullib](/docs/compared-with-original/libraries/commands/lmullib/#old-products)),
+which changes the numbers of a program that lets a product overflow on
+purpose, such as its own random number generator `seed=seed*69069+1`.
+The library `bb2mullib`, new in the port, gives such a program the
+original's products back: `LMulBB2(a,b)` for longs and `QMulBB2(a,b)`
+for quicks run the original's multiplication routines unchanged and take
+about as long as the original's `*`. `seed=LMulBB2(seed,69069)+1` gives
+the original's sequence; the `*` operator keeps the port's products.
+
+The command reference describes both
+([bb2mullib](/docs/libraries/commands/bb2mullib/)).
+
+## The editor {#the-editor}
+
+The port's editor is TED 1.1, the editor of Blitz Basic 2, and behaves
+like it, with two additions: three keys work across lines, and the mouse
+wheel scrolls the text. Both are described with the other keys of the
+editor in [Typing and moving around](/docs/editor/editing/). It also
+draws a short move of the scroll bar faster than the original, and its
+!PANIC! lets a program with runtime error checking end cleanly.
+
+### Return, Del and Backspace at the ends of a line {#return-del-backspace}
+
+The original editor works on one line at a time, as its manual describes,
+and the port makes three keys work across lines as in most other editors.
+
+**In the original**
+
+* Return opens a new, empty line below the cursor line wherever the
+  cursor is; the text behind the cursor stays where it is. Only
+  Shift + Return splits the line, and the cursor stays on the upper line.
+* Del behind the last character of a line, or in an empty line, does
+  nothing visible; the lines below never move up.
+* Backspace at the start of a line does nothing.
+
+Lines are joined only with JOIN (Amiga-J).
+
+**With the port**
+
+* Return splits the line at the cursor and puts the cursor at the start
+  of the new line; at the start of a line the whole line moves down. At
+  the end of a line it opens a new, empty line, as before.
+  Shift + Return splits as in the original, the cursor staying on the
+  upper line.
+* Del behind the last character of a line, or in an empty line, joins
+  the next line to it.
+* Backspace at the start of a line joins the line to the end of the line
+  above.
+
+Del and Backspace join as JOIN does and refuse in the same way: with a
+beep when the two lines would be longer than 128 characters together,
+and nothing happens on the last or the first line. The editor has no undo, and a held Del or
+Backspace goes on joining one line after the other.
+
+Issue: [Return breaks the line at the cursor; Del and Backspace join lines (#1377)](https://github.com/fubar-coder/bb2-c/issues/1377).
+
+### The mouse wheel {#mouse-wheel}
+
+The original editor ignores the wheel of a wheel mouse. In the port, each
+notch scrolls the text by three lines, as long as there is text beyond the screen; the
+cursor keeps its place on the screen. Notches that arrive while the
+editor is still busy are taken together: the text scrolls once by all of
+them, so it stops when the wheel stops. The wheel works with a mouse
+driver that reports it as NewMouse drivers do, and in an emulator such
+as Amiberry with the wheel of the PC's mouse.
+
+Issue: [Home/End/PgUp/PgDn and the mouse wheel (#1378)](https://github.com/fubar-coder/bb2-c/issues/1378).
+
+### Short moves of the scroll bar {#short-scroll-moves}
+
+The original editor draws the whole page of text again whenever the top
+line of the screen changes: for every step of the vertical scroll bar's
+knob, and when GOTO, a search or TOP and BOTTOM move the text. In the
+port, when the text moves by fewer rows than the screen holds, the
+editor scrolls it and draws only the rows that come in, so the text
+follows the knob faster. A jump of a whole screen or more draws the page
+again. What the screen shows afterwards is the same as in the original.
+
+Issue: [The vertical scrollbar redraws the whole text for a move of a few rows (#1386)](https://github.com/fubar-coder/bb2-c/issues/1386).
+
+### !PANIC! lets a program with runtime error checking end itself {#panic-polite-end}
+
+While a program runs from the editor, a requester shows "EXECUTING" with
+a !PANIC! button, the way out of a program that does not end.
+
+**In the original**, !PANIC! removes the program at once. Nothing the
+program opened is closed: its screens and windows stay, its files stay
+locked and its memory stays allocated.
+
+**With the port**, when the program was compiled with runtime error
+checking, !PANIC! first asks it to end. The program stops at its next
+statement and ends as after Esc in the debugger's window: its screens,
+windows and files are closed and its memory is freed, and the editor
+goes on as after a normal end. This usually takes a fraction of a
+second; while the editor waits, the requester shows "QUITTING!" instead
+of "EXECUTING". It works also while the program is stopped in the
+debugger.
+
+* A program that does not reach its next statement, because it waits in
+  one statement that does not return (`WaitEvent` without an event, a
+  long `VWait`), is removed without cleanup after about two seconds, as
+  the original removes it.
+  A program that has already begun to end is left to finish.
+* A second click on !PANIC! while the editor waits removes the program
+  at once.
+* A program compiled without runtime error checking is removed at once,
+  as in the original.
+* With the debugger module of the Blitz Basic 2 CD instead of the port's
+  own, a program stopped in the debugger does not notice the request and
+  is removed after the wait.
+
+Issue: [!PANIC! removes a running program without letting it close its files, screens and windows (#1437)](https://github.com/fubar-coder/bb2-c/issues/1437).
+
+## The debugger module {#the-debugger-module}
+
+The debugger module, the window "Blitz Debugger" that shows a program
+run from the editor when it stops, is the port's own. The module of
+Blitz Basic 2.1 is not available as a source that may be shipped, so the
+port has a module written in C after the original's behaviour, with the
+original's gadgets. It adds OVR, which steps over a procedure, a
+subroutine or a loop, and a help in its title bar. The page
+[The debugger](/docs/editor/debugger/) describes the module, and its
+section
+[Differences from the original](/docs/editor/debugger/#differences-from-the-original)
+lists what a user of the original notices.
+
+## RunErrsOff and RunErrsOn switch only the checks
+
+`RunErrsOff` and `RunErrsOn` turn the runtime checks off and on for the
+lines between them
+([Directives](/docs/language/directives/)). In the original, they also
+changed what a `Gosub` leaves on the stack, so a `Gosub` on one side and
+its `Return` on the other did not fit together: a checked `Gosub` with an
+unchecked `Return` or `Pop Gosub` left two bytes on the stack, and an
+unchecked `Gosub` with a checked `Return` or `Pop Gosub` was the runtime
+error "Return without Gosub".
+
+With the port, the directives switch only the checks. A `Gosub` and its
+`Return` or `Pop Gosub` can lie on different sides of them, and the
+program runs as it would without the directives:
+
+```basic
+Goto start
+RunErrsOff
+.hello
+NPrint "in the subroutine"
+Return                   ; unchecked
+RunErrsOn
+.start
+Gosub hello              ; checked
+NPrint "back"
+```
+
+The same holds for the other statements that belong together. In the
+original, these also went wrong when a directive stood between them:
+
+* a `Read` of `Data` from the other side got wrong values, or stopped with
+  "Data type mismatch";
+* a `For` and its `Next` or `Pop For`, and a `Select` and its `Case` or
+  `End Select`, left two bytes on the stack or stopped with "Next without
+  For" or "End Select/Case/Default without Select";
+* after `BLITZ` or `AMIGA` between the directives, a checked command
+  further down stopped with "Command only available in BLITZ mode!" or
+  "... AMIGA mode!", although the program was in that mode;
+* a `Function` or `Statement` that began after `RunErrsOff` and ended after
+  `RunErrsOn` crashed the compiler.
+
+With the port, all of them work as they do without the directives. A
+library whose first command stands between the directives also keeps its
+checks for its commands in the checked lines further down
+([Runtime error checking](/docs/compared-with-original/compiled-programs/#runtime-error-checking)).
+
+A program compiled with runtime error checking also has a frame on a4 in
+the main program and in every procedure, with
+[the lists of the active `Gosub`s and the open `For` loops](/docs/blitz2-internals/gosub-and-loop-lists/),
+which a program compiled without it does not have. Assembler that changes a4 must restore it before the next Basic statement
+([Assembler and runtime error checking](/docs/language/inline-assembler/#assembler-and-runtime-error-checking)).
+The executables compiled with runtime error checking differ from the
+original's for this; a program compiled without it has no such frame.
+
+## Leaving a Select without Pop Select {#leaving-a-select}
+
+In the port the part of a `Case` or of `Default` can be left with `Goto` or
+`Return` alone. The original keeps the value of the `Select` on the stack
+until `End Select`, so there the program needs a `Pop Select` first; without
+it a `Return` jumps to a wrong address. A source with the `Pop Select`
+compiles with both. Only code between `Select` and its first `Case` still
+needs it ([Leaving a Select](/docs/language/program-flow/#leaving-a-select)).
 
 ## Forms the original refused {#forms-the-original-refused}
 
@@ -187,7 +429,7 @@ reported, counted in the program as it is shown here.
 made a constant with a fraction a Float, and a Float has no `AND`, `OR`,
 `EOR` or `NOT`:
 
-```
+```basic
 vw.w=1000 : rw.w=0
 rw=vw OR 1.5 : NPrint rw
 End
@@ -218,7 +460,7 @@ a way that lost its value. A constant with a point became a Float, which
 keeps only about seven digits, and a whole constant beyond the Long range
 wrapped round or was refused:
 
-```
+```basic
 q.q=2
 r.l=q*-100000.3
 q2.q=0.5
@@ -262,7 +504,7 @@ without a message, unless a step of the reading overflowed; then the
 compile stopped with "Numeric Over Flow". That happens for every number
 from 5368709120 to 10000000000, and for some larger ones:
 
-```
+```basic
 q3.q=10000000000 : NPrint q3
 r4.l=47244640255 : NPrint r4
 NPrint 10000000000
@@ -293,7 +535,7 @@ Issues: [A whole-number literal from 2^32 wraps silently (#1248)](https://github
 tape has finished, and its help shows it without an argument. The
 original refused that form:
 
-```
+```basic
 LoadTape 0,"tape"
 PlayBack 0
 PlayWait
@@ -348,7 +590,7 @@ constant and puts the number into the line as text
 stood behind a macro call and a blank, the original took its number for
 the rest of the line, and a macro call behind it was not expanded:
 
-```
+```basic
 Macro p
 Abs(Abs(
 End Macro
@@ -375,13 +617,13 @@ Issue: [A `~constant~` after a macro call and blanks is taken as the rest of the
 ## Warnings
 
 The compiler of the port can warn about a source without refusing it. A
-warning never changes the program that is compiled. There are ten. Two
+warning never changes the program that is compiled. Two
 residents that define the same constant with different values give the
 warning "Clash in Residents", where the original said nothing; the value
 of the first resident is used, by the original and by the port. This is
-the only warning the editor shows. The other nine concern the type of
-an expression, and the compiler prints them only when you compile from
-the Shell
+the only warning the editor shows. The others concern the type of an
+expression, or a jump into or out of a `For` loop, and the compiler prints
+them only when you compile from the Shell
 ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)).
 
 The setting **WARNINGS** in the compiler options turns warnings off,

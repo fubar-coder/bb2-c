@@ -631,9 +631,10 @@ static const struct {
     const char *name;
     int lo, hi;
 } drv_commands[] = {
-    { "timeout", 1, 1 }, { "key", 1, 2 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
+    { "timeout", 1, 1 }, { "key", 1, 2 }, { "keys", 2, 3 }, { "type", 1, 1 }, { "menu", 2, 3 }, { "gad", 1, 1 },
     { "toggle", 1, 1 }, { "str", 2, 2 }, { "freq", 1, 3 }, { "dump", 1, 1 }, { "mem", 1, 1 }, { "log", 0, 99 },
-    { "cli", 1, 1 },
+    { "cli", 1, 1 }, { "click", 2, 2 }, { "drag", 4, 4 }, { "smudge", 2, 2 },
+    { "vprop", 2, 2 }, { "post", 3, 4 }, { "gadgets", 0, 0 }, { "wreq", 1, 20 }, { "wgad", 1, 1 }, { "wpress", 1, 1 }, { "win", 1, 1 }, { "wnew", 1, 1 },
 }, drv_waits[] = {
     { "screen", 0, 0 }, { "req", 1, 20 }, { "freq", 1, 1 }, { "gone", 0, 0 }, { "idle", 0, 0 },
     { "exit", 0, 0 },
@@ -737,8 +738,25 @@ int tedab_lint(const char *text, FILE *out)
                          "(use the full name or give PATH)\n", no);
             errors++;
         }
+        if (!strcmp(cmd, "post") && nargs && strcmp(args[0], "menu")) {
+            fprintf(out, "line %u: post menu M I [S]\n", no);
+            errors++;
+        }
+        if (!strcmp(cmd, "post") && nargs > 1) {
+            for (k = 1; k < (size_t)nargs; k++)
+                if (!is_number(args[k], 10)) {
+                    fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
+                    errors++;
+                }
+        }
+        if ((!strcmp(cmd, "wgad") || !strcmp(cmd, "wpress")) && nargs && !is_number(args[0], 10)) {
+            fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[0]);
+            errors++;
+        }
         if (!strcmp(cmd, "key") || !strcmp(cmd, "menu") || !strcmp(cmd, "gad")
-            || !strcmp(cmd, "toggle") || !strcmp(cmd, "timeout") || !strcmp(cmd, "str")) {
+            || !strcmp(cmd, "toggle") || !strcmp(cmd, "timeout") || !strcmp(cmd, "str")
+            || !strcmp(cmd, "click") || !strcmp(cmd, "drag") || !strcmp(cmd, "smudge")
+            || !strcmp(cmd, "vprop")) {
             int m = !strcmp(cmd, "str") ? (nargs ? 1 : 0) : nargs, base = !strcmp(cmd, "key") ? 16 : 10;
 
             for (k = 0; k < (size_t)m; k++)
@@ -746,6 +764,18 @@ int tedab_lint(const char *text, FILE *out)
                     fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
                     errors++;
                 }
+        }
+        if (!strcmp(cmd, "keys")) {
+            /* CODE and QUAL hex, N decimal (1 to 12, teddrive) */
+            for (k = 0; k < (size_t)nargs; k++)
+                if (!is_number(args[k], k == 1 ? 10 : 16)) {
+                    fprintf(out, "line %u: %s: bad number '%s'\n", no, cmd, args[k]);
+                    errors++;
+                }
+            if (nargs >= 2 && is_number(args[1], 10) && (atoi(args[1]) < 1 || atoi(args[1]) > 12)) {
+                fprintf(out, "line %u: keys: N is 1 to 12\n", no);
+                errors++;
+            }
         }
     }
     return errors;
@@ -1767,6 +1797,20 @@ out:
     return diff;
 }
 
+/* is the n bytes of needle in the hl bytes of hay?  (a text with a NUL, as
+   "\x00" in the directive, is no C string: strstr would stop at it) */
+static int has_bytes(const uint8_t *hay, size_t hl, const uint8_t *needle, size_t n)
+{
+    size_t i;
+
+    if (!n)
+        return 1;
+    for (i = 0; i + n <= hl; i++)
+        if (hay[i] == needle[0] && !memcmp(hay + i, needle, n))
+            return 1;
+    return 0;
+}
+
 /* the expectations of one run; the wanted contents from the sources */
 int tedab_check_expects(const struct tedab_test *t, const char *rundir,
                         const struct tedab_sources *src, struct text *out)
@@ -1789,7 +1833,7 @@ int tedab_check_expects(const struct tedab_test *t, const char *rundir,
                       : str_printf("%s/out/%s", rundir, k);
             size_t len;
             char *text = p ? (char *)read_file(p, &len) : NULL;
-            int has = text && strstr(text, (const char *)e->data) != NULL;
+            int has = text && has_bytes((const uint8_t *)text, len, e->data, e->len);
 
             free(p);
             int named = !strcmp(k, "screen") || !strcmp(k, "file");

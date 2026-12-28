@@ -86,8 +86,7 @@ The compiler of Blitz Basic 2 does not allocate this memory itself: it
 gets it from the editor.
 The port's editor still offers it this service, so the original compiler
 runs under it as before: when the memory runs out, the editor shows its
-alert and ends the compile at once, without the compiler's cleanup
-([Running blitz2](/docs/compared-with-original/running-blitz2/#out-of-memory-during-a-compile)).
+alert and ends the compile at once, without the compiler's cleanup.
 
 ## Running a program from the editor
 
@@ -96,10 +95,16 @@ own, called "Blitz ][ Program Proc". The program runs directly in the
 compiler's memory, at the place where it was compiled: no file is
 written. Its text output goes to a window the editor opens for it.
 
-While it runs, a requester shows `EXECUTING` with a `!PANIC!` button.
-PANIC removes the program at once, without letting it clean up: memory it
-allocated and windows it opened stay. It is meant for a program that
-hangs, not as the normal way to end one.
+While it runs, a requester shows `EXECUTING` with a `!PANIC!` button,
+meant for a program that hangs, not as the normal way to end one. With
+runtime error checking (below), PANIC asks the program to end: it stops
+at its next statement and ends as with `End`, closing its screens,
+windows and files and freeing its memory; the requester shows `QUITTING!`
+meanwhile. A program that does not get to its next statement within
+about two seconds, a second click on PANIC, or a program without runtime
+error checking is removed at once, without letting it clean up: memory
+it allocated and windows it opened stay
+([!PANIC! in the extensions](/docs/compared-with-original/extensions/#panic-polite-end)).
 
 ## Runtime error checking and the debugger
 
@@ -113,14 +118,16 @@ How the error is shown depends on how the program runs:
 
 * **Run from the editor**, the program is connected to the debugger
   module `blitz2:defaultdbug`, a program of its own that runs beside
-  yours and reports its errors. blitz2 loads it at the first COMPILE AND
-  RUN with runtime error checking and keeps it from then on; CREATE
-  EXECUTABLE does not load it. Without the file, the program runs
+  yours, reports its errors and lets you step through it
+  ([The debugger](/docs/editor/debugger/)). blitz2 loads it at the first
+  COMPILE AND RUN with runtime error checking and keeps it from then on;
+  CREATE EXECUTABLE does not load it. Without the file, the program runs
   without a debugger, and the next such compile looks for the file
   again. LOAD DEBUG MODULE replaces the module with another one. The
-  build of the BB2 C port does not make a debugger module;
+  build of the BB2 C port makes the module, but not in the blitz2
+  directory;
   [The debugger module](/docs/introduction/emulator/#the-debugger-module)
-  shows how to compile one with the port.
+  shows where to copy it.
 * **As an executable**, the program gets a small error handler instead:
   it shows the error text in a requester and ends the program. Such an
   executable does not need the debugger module.
@@ -146,7 +153,7 @@ of the text. After you click OK, the compiler goes on. Since the
 residents are loaded with the options, this warning appears when you
 load the source or close the options requester, not during the compile.
 
-The other warnings concern the type of an expression: `divfrac`,
+Most of the other warnings concern the type of an expression: `divfrac`,
 `divquick`, `floattop`, `shiftfrac` and `shiftwrap` mark a place where
 the destination changes the calculation, `longwrap` a Float that wraps
 around in a Long, `quickwrap` a whole constant that loses bits in a
@@ -156,8 +163,11 @@ bit operand, `decwrap` a decimal whole number or calculation beyond
 the Long range that keeps only its low 32 bits, and `decpattern` a
 decimal constant that a comparison reads as a bit pattern
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
-The editor does not show them; the compiler prints them only when you
-compile from the Shell, with blitz2-compiler
+Three concern the ways into and out of a `For` loop: `forenter`,
+`popforstay` and `forleave` ([below](#loop-warnings)).
+
+The editor does not show the warnings about types and loops; the compiler
+prints them only when you compile from the Shell, with blitz2-compiler
 ([Warnings on the console](#warnings-on-the-console)).
 
 The setting **WARNINGS** chooses what happens with warnings. It is in the
@@ -169,7 +179,7 @@ button steps through three states:
 |---|---|
 | OFF | No warnings are shown. |
 | ON | Warnings are shown, and the compile goes on. This is the default. |
-| ERRORS | Every warning is an error and is shown as one. A clash of residents then drops the residents, as a clash of NewTypes or macros does, so a source that needs them does not compile. A type warning stops the compile at its line, in the editor too. |
+| ERRORS | Every warning is an error and is shown as one. A clash of residents then drops the residents, as a clash of NewTypes or macros does, so a source that needs them does not compile. A warning about a type or a loop stops the compile at its line, in the editor too. |
 
 Like the other options, the setting is stored in the source's `.xtra`
 file, in a word that Blitz Basic 2 writes but never uses. The original
@@ -178,6 +188,81 @@ original means ON, and the file of a source whose setting you leave
 alone stays exactly the same.
 From the Shell, blitz2-compiler changes the setting with options of
 its own ([Warnings on the console](#warnings-on-the-console)).
+
+### The warnings about For loops {#loop-warnings}
+
+A `For` loop can keep data on the stack while it runs: its end value and
+its step when they are not constant, and the address of a variable that is
+an array element or a field behind a pointer. With runtime error checking
+every loop keeps something. A program that leaves the loop with a `Goto`
+removes this data with `Pop For`
+([Leaving a loop](/docs/language/program-flow/#leaving-a-loop-pop)).
+
+**`forleave`: "Goto out of a For loop without Pop For".** The data of the loop
+stays on the stack:
+
+```basic
+For i=1 To n
+  If a(i)=0 Then Goto found        ; forleave
+Next
+found:
+```
+
+*What to change:* write `Pop For` in front of the `Goto`, one for each loop
+it leaves: `Pop For : Goto found`. A loop that keeps nothing on the stack,
+such as `For i=1 To 10` without runtime error checking, gives no warning.
+Nor does it need one there, but with a `Pop For` the source is right with
+every option. Code that jumps back into the loop needs its data, so leave the
+`Pop For` out there.
+
+**`popforstay`: "Pop For without leaving the loop".** The block with the
+`Pop For` ends, and no `Goto`, `Return` or `End` follows in it. The program
+goes on in the loop although its data is gone:
+
+```basic
+For i=1 To n
+  If a(i)=0
+    Pop For                        ; popforstay
+    NPrint "found"
+  End If
+Next
+```
+
+*What to change:* end the block with the jump:
+
+```basic
+For i=1 To n
+  If a(i)=0
+    Pop For
+    NPrint "found"
+    Goto done
+  End If
+Next
+done:
+```
+
+The compiler looks only for a jump that stands in the block itself. When
+the block ends with an `If` that jumps in both of its branches, it warns
+although nothing is wrong. Put the `Pop For` into the two branches then.
+
+**`forenter`: "Jump into a For loop".** A `Goto` from outside jumps between a
+`For` and its `Next`:
+
+```basic
+Goto inside                        ; forenter
+For i=1 To n
+inside:
+  NPrint i
+Next
+```
+
+The loop was not started, so its `Next` finds no end value. *What to change:*
+jump to the `For` itself, or make the part a subroutine and call it with
+`Gosub`. Nothing has to change when the program came out of this loop with
+`Goto`, without `Pop For`, and goes back into it.
+
+A jump from one loop into another is an error, not a warning
+([Jumps between loops](/docs/language/program-flow/#jumps-between-loops)).
 
 ## Creating an executable
 
@@ -196,7 +281,7 @@ blitz2-compiler compiles a source from the Shell, without the editor and
 without a window. It writes the same executable that CREATE EXECUTABLE
 writes for the source in the editor:
 
-```
+```text
 1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
 1> RAM:hello
 ```
@@ -217,7 +302,7 @@ other start of blitz2 opens the editor.
 
 ### The options
 
-```
+```text
 blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]
 ```
 
@@ -240,7 +325,7 @@ A compile error is printed with the file name, the line and the
 compiler's message, and no executable is written. For a source
 `broken.bb` with a syntax error in its second line:
 
-```
+```text
 1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
 broken.bb:2: Syntax Error
 ```
@@ -251,7 +336,7 @@ front, if one is set), and its own line. If
 `broken.bb` has `INCLUDE "parts.bb2"` and the third line of `parts.bb2`
 has the syntax error, the message is:
 
-```
+```text
 parts.bb2:3: Syntax Error
 ```
 
@@ -277,7 +362,7 @@ of the warning
 are `w.w=200` and `x.q=w/9`, a division of two whole numbers under a
 Quick destination:
 
-```
+```text
 1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog
 prog.bb:2: warning: Whole division keeps its fraction [divfrac]
 ```
@@ -301,8 +386,8 @@ A list is made of items separated by commas, applied from left to right:
 name with a minus in front, such as `-resclash`, removes it. Several
 `-w` or `-werr` options are applied one after the other. The names are
 `resclash`, `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
-`longwrap`, `datafrac`, `quickwrap`, `constfrac`, `decwrap` and
-`decpattern`. For
+`longwrap`, `datafrac`, `quickwrap`, `constfrac`, `decwrap`,
+`decpattern`, `forenter`, `popforstay` and `forleave`. For
 example:
 
 | Options | Effect |
@@ -315,7 +400,7 @@ example:
 A warning that is an error is printed like an error, and nothing is
 compiled; the return code is 10:
 
-```
+```text
 1> blitz2:blitz2-compiler -s prog.bb -e RAM:prog -werr divfrac
 prog.bb:2: Whole division keeps its fraction
 ```

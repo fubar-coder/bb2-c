@@ -1625,6 +1625,16 @@ static void BLITZ_ROUTINE _duplicatepalette_c(struct bb_palette *s BL_REG(a2))
 }
 BLITZ_ALIAS(_duplicatepalette, _duplicatepalette_c);
 
+/* mulu_lo - MULU.w f,x as the original (MULU d3,d1): the low word of x
+   times f.  The time of MULU grows with the 1 bits of its source operand,
+   so the fraction is the source, as there, not the colour component (its
+   value repeated in every byte: many 1 bits) */
+static inline ULONG mulu_lo(ULONG x, UWORD f)
+{
+    __asm__("mulu.w %1,%0" : "+d"(x) : "d"(f) : "cc");
+    return x;
+}
+
 /**
  * @brief MixPalette Palette#,Palette#,DestPalette#,fraction - mix two
  * palettes into the destination.
@@ -1637,9 +1647,11 @@ BLITZ_ALIAS(_duplicatepalette, _duplicatepalette_c);
  * @param p1 a0: the first palette.
  * @param p2 a2: the second palette.
  */
-static void BLITZ_ROUTINE _mixpalette_c(LONG f BL_REG(d3), struct bb_palette *p1 BL_REG(a0),
-                                        struct bb_palette *p2 BL_REG(a2))
+static BLITZ_ENTRYPOINT void BLITZ_ROUTINE _mixpalette_c(LONG f BL_REG(d3),
+                                                         struct bb_palette *p1 BL_REG(a0),
+                                                         struct bb_palette *p2 BL_REG(a2))
 {
+    BLITZ_EP_KEEP_A6();
     struct bb_palette *d = (struct bb_palette *)blitz_string;
     UWORD k = (UWORD)(p1->numcols * 3) - 1;
     const ULONG *a = (const ULONG *)(p1->pdata + 2);
@@ -1651,12 +1663,13 @@ static void BLITZ_ROUTINE _mixpalette_c(LONG f BL_REG(d3), struct bb_palette *p1
     f1 = (UWORD)f;
     f2 = 32768 - f1;
     do {
-        ULONG v = (ULONG)(UWORD)*a++ * f1 + (ULONG)(UWORD)*b++ * f2;
+        ULONG v = mulu_lo(*a++, f1) + mulu_lo(*b++, f2);
 
         *c++ = v + v;
     } while (k-- != 0);
+    BLITZ_EP_KEEP_A6_END();
 }
-BLITZ_ALIAS(_mixpalette, _mixpalette_c);
+BLITZ_ALIAS_EP(_mixpalette, _mixpalette_c);
 
 /* ------------------------------------------- error checks (debugger only) */
 

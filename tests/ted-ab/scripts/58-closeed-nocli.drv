@@ -1,0 +1,41 @@
+; The statements CloseEd and NoCli.  closed.bas starts with CloseEd: the
+; editor's screen is closed while the program runs and opened again at its
+; end (closed.txt); the editor is usable.  nocli.bas (loaded next) starts
+; with NoCli and waits for ever; it opens a console window of its own
+; (BBMARK, after nocli.txt is written) but no "Blitz 2 CLI Window" (the script
+; looks for it for 5 seconds), PANIC ends it.  The runtime error debugger is
+; off (@xtra norunerr): with it on, the original shows its debug window
+; ("Blitz 2 DBUG") and the script does not get to the editor after PANIC.
+; Compared: the requesters, the files.
+; @source E closed
+; @file nocli.bas "NoCli\nIf WriteFile(0,\"TEDRUN:work/nocli.txt\")\nFileOutput 0\nNPrint \"nocli ran\"\nCloseFile 0\nEndIf\nIf WriteFile(1,\"CON:0/0/200/30/BBMARK\")\nEndIf\nRepeat\nWait_ $80000000\nForever\n"
+; @xtra norunerr
+; @est 30
+; @expect file closed.txt "closed ran"
+; @expect file nocli.txt "nocli ran"
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 30
+wait screen
+timeout 10
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/nocli.bas"
+wait screen
+timeout 60
+post menu 4 0  ; @ignore compilewindow
+wnew "BBMARK"
+timeout 5
+expectfail wnew "Blitz 2 CLI Window"
+timeout 10
+wreq "!PANIC!"
+wpress 1
+wait screen
+menu 0 9
+wait exit

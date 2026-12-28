@@ -44,9 +44,8 @@ guarding code written later.
   side only; the m68k libnix has no `_chk` functions).
 - Rule in `CLAUDE.md` and `docs/development.md`: new code with a
   buffer+length pair is annotated.
-- Two tests that pass bad arguments on purpose
-  (`tools/tests/test_tokenizer.cpp:230`,
-  `tools/tests/test_xtra_ab3_binary.cpp:118`) are reworked so that the
+- A test that passes bad arguments on purpose
+  (`tools/tests/test_xtra_ab3_binary.cpp:118`) is reworked so that the
   build stays free of warnings, without a blanket pragma if avoidable.
 - Tests of the new checks: a ctest that compiles a snippet with a wrongly
   sized call and expects the diagnostic.
@@ -72,7 +71,7 @@ None.
   of `shared/` and `tools/lib/`, with matching definitions where the
   array-parameter form is used.
 - `host/CMakeLists.txt` (`HOST_SANITIZE` branch), a new ctest for the
-  compile-fail snippet, the two tests named above, `tokens1.c`,
+  compile-fail snippet, the test named above, `tokens1.c`,
   `statline.c`.
 - `CLAUDE.md`, `docs/development.md`.
 - Results: generated code stays byte-identical (`prev_results`); the

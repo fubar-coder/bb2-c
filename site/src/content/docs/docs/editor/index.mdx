@@ -1,8 +1,8 @@
 ---
 title: The editor
 description: TED, the editor of Blitz Basic 2 - its screen, typing and moving,
-  blocks, search and replace, the files it writes, its options, and all its keys
-  and menus.
+  blocks, search and replace, the files it writes, its options, the debugger,
+  and all its keys and menus.
 sidebar:
   order: 2
 prev:
@@ -23,7 +23,8 @@ It is the whole user interface of blitz2: you write the program in it,
 compile and run it from its COMPILER menu, and come back to it when the
 program ends. This chapter describes the editor itself: how to type and
 move around, how to work with blocks of text, how to search and replace,
-which files it writes, and how to set it up. The COMPILER menu is
+which files it writes, how to set it up, and the debugger that shows a
+program run from the editor when it stops. The COMPILER menu is
 described in
 [The editor and the compiler](/docs/how-blitz2-works/editor-and-compiler/).
 
@@ -40,8 +41,10 @@ text as it is, and the HELP key only beeps.
 ## The screen
 
 The editor opens a screen of its own, as wide and as high as the
-Workbench screen and in the same display mode, with four colours. From
-top to bottom it shows:
+Workbench screen and in the same display mode, with four colours. When
+the Workbench is on a graphics card, the editor opens its screen in a
+native Amiga mode instead, so the monitor has to show the Amiga's own
+picture. From top to bottom the screen shows:
 
 * **The title bar** of the screen, with the name of the file you are
   editing. The HELP key shows its help text here, and the file
@@ -80,13 +83,15 @@ version before that as a `.bak` file
   <LinkCard title="Finding and replacing" href="/docs/editor/search/" description="The Find/Replace requester, searching forwards and backwards, and replacing in one line or in the whole source." />
   <LinkCard title="Files" href="/docs/editor/files/" description="Loading and saving, the files SAVE writes, the file requester, printing and the PROJECT menu." />
   <LinkCard title="Options" href="/docs/editor/options/" description="The DEFAULTS requester: font, tokenising, icons, scroll margins, tab stop and colours, and the file that keeps them." />
+  <LinkCard title="The debugger" href="/docs/editor/debugger/" description="The window of a program run from the editor when it stops: stepping, tracing, the history, EVL and EXC." />
   <LinkCard title="Keys and menus at a glance" href="/docs/editor/keys-and-menus/" description="Every menu item and every key of the editor in tables, for looking things up." />
 </CardGrid>
 
 The editor behaves like the original TED 1.1, except for the original's
-bugs, which the port fixes. Those fixes are listed on the page
-[Editor](/docs/compared-with-original/editor/)
-of the fixed bugs.
+bugs, which the port fixes, and two additions: Return, Del and Backspace
+split and join lines, and the mouse wheel scrolls the text
+([The editor](/docs/compared-with-original/extensions/#the-editor) on
+Extensions).
 
 *Parts of this chapter are based on the Blitz Basic 2 manual by Acid
 Software, chapter 1, "Using Ted the Blitz2 Editor".*

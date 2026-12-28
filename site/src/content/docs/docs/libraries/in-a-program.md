@@ -181,7 +181,7 @@ Because the library's start routine runs before the program, it does
 not matter where `WBStartup` stands in the source; the first line is
 the usual place.
 
-```
+```basic
 WBStartup                     ; the program can be started from the Workbench
 NPrint "Started with ",NumPars," arguments"
 ```
@@ -276,20 +276,6 @@ the program runs on; only a call of that library then crashes. A program
 that can do without an optional library checks for it itself before it
 uses its functions
 ([A missing AmigaOS library hung the program at its start](/docs/compared-with-original/libraries/amigaos/#missing-os-library)).
-
-## In AB3 mode
-
-AB3 mode is suspended and not part of the release
-([AB3 mode](/docs/ab3-mode/)). In AB3 mode blitz2-ab3 loads AmiBlitz3's
-four library files and its
-userlibs instead of `acidlibs` and `deflibs`, and a userlib replaces a
-loaded library with the same number
-([Libraries, tokens and includes](/docs/ab3-compared/libraries-and-includes/)).
-Everything on this page from the token on works the same way: the
-libraries are copied whole on their first use, with the libraries they
-name, and their start and end routines run in the same order of library
-numbers. Which libraries exist, and what their routines do, are
-AmiBlitz3's.
 
 ## Going further
 

@@ -41,10 +41,6 @@ the popup menus of Reflective Images.
   longer lost; the original threw away the waiting messages of all menu
   levels when it closed one, and the menu stayed open until the next
   click ([#469](https://github.com/fubar-coder/bb2-c/issues/469)).
-* When there is no memory for a menu level, `PopUpWindow` closes the menu
-  and returns; the original went on with the level's data at address 0,
-  wrote over the start of memory and could crash
-  ([#467](https://github.com/fubar-coder/bb2-c/issues/467)).
 * `PopUpInit` keeps the message port the library already has; the
   original made a new one at each call and lost the old one with its
   signal, and once the program's signals were used up, the next

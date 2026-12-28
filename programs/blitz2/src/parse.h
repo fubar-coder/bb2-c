@@ -70,9 +70,11 @@ extern UWORD ciflineat;     /* 7145 line of last CNIF/CSIF */
 
 /* blitz2.s:7641 err (= comperror) - never returns.
    dirmode: errmsg=msg, longjmp (asm .quiet: d0=msg, no pointeron/report).
-   else: pointeron; unless ezerr: cfetchmode -> libat=oldlibat, constmode ->
-   asmerr2(), locals -> droplocals(), anyerrs=-1, menuret=linenumat,
-   endstop(); then the editor error callback (comdata+12, a0=msg);
+   else: the end of the pass for the host (B2PHASE_END: endstop, pointeron);
+   unless ezerr: cfetchmode -> libat=oldlibat, constmode ->
+   asmerr2(), locals -> droplocals(), anyerrs=-1, menuret=linenumat;
+   then the error event (b2host.h host_message; comdata+12,
+   a0=msg);
    errmsg=msg; longjmp(*errjmp, 1).
    errjmp/errmsg replace the asm errstack/errcont pair (see CONVENTIONS §6).
    errjmp==NULL: cannot happen in the asm (errcont always set by
@@ -89,7 +91,7 @@ extern const char *errmsg;
    compile error nomemtext, err's exit and cleanup without the error
    requester; nomemnote: a failure outside an error frame (the object
    buffers, the libraries).  Both make the status pending; nomemstatus,
-   where blitz2 returns to the editor (b2_menu, b2_loadxtra, b2_load),
+   where blitz2 returns to the editor (b2_compile, b2_loadxtra, b2_load ...),
    returns it (B2_NOMEM, b2api.h) and clears it - the host shows it (TED
    its out of memory alert, the headless editor the error nomemtext). */
 extern const char nomemtext[];
@@ -100,10 +102,11 @@ B2STATUS nomemstatus(void);
 
 /* Warnings (change compiler-warnings, design D1/D2; spec
    compiler/warnings).  Every warning has a number, bit n of a warning
-   set, and a name: W_ID of shared/ab3job/warnlist.h, the list the job
-   has too (ab3job.h AB3JOB_W_*, the same numbers: ab3main.c checks
-   them).  W_RESCLASH: a constant of the residents with two values;
-   W_DIVFRAC .. W_DECPATTERN: the type warnings (typewarn, below). */
+   set, and a name: W_ID of shared/cmdline/warnlist.h, the list the job
+   has too (cmdline.h CMDLINE_W_*, the same numbers).  W_RESCLASH: a
+   constant of the residents with two values; W_DIVFRAC .. W_DECPATTERN:
+   the type warnings, W_FORENTER .. W_FORLEAVE: those of the jumps out of
+   and into For loops (#1440), all of them with a line (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -112,22 +115,22 @@ enum {
     W_COUNT
 };
 #define W_ALL      ((1UL << W_COUNT) - 1)
-#define W_TYPEFIRST W_DIVFRAC           /* the type warnings: */
-#define W_TYPELAST  W_DECPATTERN        /* W_TYPEFIRST .. W_TYPELAST */
+#define W_TYPEFIRST W_DIVFRAC           /* the warnings with a line: */
+#define W_TYPELAST  W_FORLEAVE          /* W_TYPEFIRST .. W_TYPELAST */
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
 
 /* The enabled warnings and the warnings that are errors now: the
-   editor's setting (warnopt, data.h), changed by ext_warnsets (the
+   editor's setting (b2opts.warnings, b2api.h), changed by host_warnsets (the
    command line); a disabled warning is never an error. */
 void warnsets(ULONG *enabled, ULONG *errors);
 
 /* Warning w with the text msg (detail or NULL: more for the console).
    Silent in direct mode and when w is disabled; an error if w is one
-   (err(msg): does not return); else shown - on the console of a command
-   line run (ext_warning), otherwise the editor's requester with
-   "Warning: msg" - and returns. */
+   (as err(msg): does not return); else reported without a line
+   (host_message: a command line run prints it, the editor shows
+   "Warning: msg" in its requester), and returns. */
 void warn(UWORD w, const char *msg, const char *detail);
 
 /* A type warning (W_TYPEFIRST .. W_TYPELAST; spec compiler/warnings, the
@@ -146,10 +149,15 @@ void warn(UWORD w, const char *msg, const char *detail);
    compared as a bit pattern (decpattern, p5typewarn).  Call it once per place, also in the later passes of a compile
    (smallest code, more memory): only the first pass reports.  Silent in
    direct mode and when the warning is disabled; a warning that is an
-   error is err(text) (does not return).  Otherwise on the console of a
-   command line run (ext_warning) every place, at once; the editor shows
-   no type warning (no requesters; a non-blocking display is open, TODO.md). */
+   error is err(text) (does not return).  Otherwise reported with its line
+   (host_message): on the console of a command line run every place, at
+   once; the editor shows no type warning (incmsg_ed.c).
+   The warnings of the For loops go the same way (tokens2.c forfound). */
 void typewarn(UWORD w);
+
+/* typewarn at the end of a pass for a line further up (#1440), line of
+   host_place. */
+void latewarn(UWORD w, WORD line);
 
 /* the type warnings of a compile (compile.c): typewarnstart at the start
    of the compile, typewarnpass at the start of every pass (only the
@@ -162,6 +170,9 @@ void typewarnpass(void);
    (typewarnasmstart, which returns the state typewarnasmend restores) */
 UBYTE typewarnasmstart(void);
 void typewarnasmend(UBYTE on);
+/* no warnings while an expression is read a second time, until
+   typewarnasmend with the state returned (selcase) */
+UBYTE typewarnhold(void);
 extern WORD ezerr;          /* 7636 !=0: simple error, skip compile cleanup */
 
 /* blitz2.s:7360/7361 asmerr2/asmerr - NOT errors: linenumat = asm line of
@@ -275,6 +286,11 @@ NORETURN void badforerr(void);     /* "Bad Type for For...Next" */
 NORETURN void noforerr(void);      /* "Next without For" */
 NORETURN void bigforerr(void);     /* "For...Next Block to Long" */
 NORETURN void nonexterr(void);     /* "For Without Next" */
+NORETURN void forjumperr(void);    /* "Goto from one For loop into another" */
+NORETURN void ongodeptherr(void);  /* "On..Goto to different For depths" */
+NORETURN void casedeferr(void);    /* "Case behind Default" */
+NORETURN void defdeferr(void);     /* "Second Default in Select" */
+NORETURN void caseblockerr(void);  /* "Case inside another block" */
 NORETURN void noconerr(void);      /* "Can't Convert Types" */
 NORETURN void baddaterr(void);     /* "Bad Data" */
 NORETURN void nociferr(void);      /* "CEND without CNIF/CSIF..." */
@@ -362,8 +378,8 @@ void freelabels(void);              /* 7878 labels after lastrescon + refs */
    them, Q14 of 2026-11-29); setconstpattern records it at its definition
    (handleconst), constpatclear forgets all (freelabels, freeres).
    Without memory to record it a constant counts as decimal.  A constant of
-   a resident, of the AB3 extension and of the debugger is a pattern
-   (fetchconst, round tree Q16: their notation is not stored). */
+   a resident and of the debugger is a pattern (fetchconst, round tree
+   Q16: their notation is not stored). */
 BOOL constpattern(const struct label *l);
 /* No asm counterpart (the warning quickwrap; Q16 of 2026-11-29): the label
    is a constant of a resident (the labels from firstlabel to lastrescon) */
@@ -404,7 +420,7 @@ UWORD calcstatic2(struct var *list, ULONG *tab);
 void datastart(ULONG tab, UWORD n);
 /* blitz2.s:6800 savefile - write the executable (hunks, relocs, symbols,
    icon).  Own error context: an error inside just returns. */
-void savefile(void);
+void savefile(char *execname);
 /* blitz2.s:6790 mywrite - Write, on short write Close(fh) + execerr */
 void mywrite(BPTR fh, APTR buf, LONG len);
 /* blitz2.s:6997 addoff - reloc entry for the current pc (pc-pcat) */

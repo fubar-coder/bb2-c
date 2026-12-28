@@ -52,9 +52,15 @@ enum hostcall {
     HC_BLOKPRNT2, HC_BLOKMENUS, HC_SCROLLUP, HC_SCRUPALL, HC_SCROLLDOWN,
     HC_SCRDOWNALL, HC_CLS, HC_SCROLLRITE, HC_SCROLLLEFT, HC_REFRESH,
     HC_SHOWHPROP, HC_SHOWVPROP, HC_SETDEFS, HC_DOCLEAN, HC_LOADXTRA,
-    HC_SAVEXTRA, HC_OUTMEM, HC_HELPTEXT, HC_COUNT
+    HC_SAVEXTRA, HC_OUTMEM, HC_HELPTEXT, HC_ERASEROW,
+    HC_SCRUPN, HC_SCRDOWNN, HC_SHOWBOTITEMS, HC_SHOWTOPITEMS, HC_COUNT
 };
 extern int host_calls[HC_COUNT];
+/* wheelqueued (hooks.h): the queued notches the next call gives, then 0 */
+extern WORD host_wheelqueued;
+/* n of the last showbotitems/showtopitems (rows drawn) and of the last
+   scrupn/scrdownn (rows scrolled) */
+extern UWORD host_rowsdrawn, host_rowsscrolled;
 extern int host_trace;                  /* print every hook call */
 extern jmp_buf *host_outmem;            /* outmem target */
 extern int host_hazards;                /* ORIG_HAZARD count */

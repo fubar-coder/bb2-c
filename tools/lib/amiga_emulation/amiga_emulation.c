@@ -174,6 +174,7 @@ struct amiga_emulation {
     char *home_dir;             /* AMIBERRY_HOME_DIR (amiberry_home) */
     char *socket_path;
     int own_work_dir;
+    int check_version;          /* the Amiberry in PATH: its version is checked */
     int joined;
     int exited;                 /* waitpid has reaped the process */
     int slot;                   /* the locked slot file, -1: none; the caller
@@ -1118,8 +1119,9 @@ static void set_use(struct amiga_emulation *e, enum amiga_emulation_snapshot_use
    waiter and the media are in the key already), e.g. a change of the
    moment of the save or of what the slot's directories hold then.
    3: Amiberry runs with AMIBERRY_HOME_DIR (amiberry_home), not with the
-   user's ~/Amiberry: the states saved before are not restored. */
-#define SNAP_FORMAT         3
+   user's ~/Amiberry: the states saved before are not restored.
+   4: the boot that saves checks Amiberry's version. */
+#define SNAP_FORMAT         4
 
 /* TEST:run.script of every session in snapshot mode (AmigaDOS 1.3 syntax:
    it also runs under Kickstart 1.3); the state is saved in the waiter */
@@ -2107,6 +2109,20 @@ static int snap_date_from_host(const struct amiga_emulation_params *p)
     return m && m->template_text == a500_uae;
 }
 
+/* a graphics card (gfxcard_size=): its state is not in a snapshot - after a
+   restore uaegfx.card is missing, or the first program that ends takes a
+   line F exception in the ROM of the UAE - so such a session boots cold */
+static int has_card(const struct amiga_emulation_params *p)
+{
+    size_t i;
+    int card = 0;
+
+    for (i = 0; i < p->nchanges; i++)
+        if (!strcmp(p->changes[i].key, "gfxcard_size"))
+            card = p->changes[i].value && strcmp(p->changes[i].value, "0");
+    return card;
+}
+
 struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_params *p,
                                               char *err, size_t errlen)
 {
@@ -2222,9 +2238,10 @@ struct amiga_emulation *amiga_emulation_start(const struct amiga_emulation_param
     e->crash_grace = p->crash_grace ? p->crash_grace : AMIGA_EMULATION_CRASH_GRACE;
     e->end_on_alert = p->end_on_alert != 0;
     e->amiberry = p->amiberry ? p->amiberry : "amiberry";
+    e->check_version = !p->amiberry;
     e->visible = p->visible || env_on("AMIGA_EMULATION_VISIBLE");
     e->log_on = p->log || env_on("AMIGA_EMULATION_LOG");
-    if (!p->cold && snapshot_wanted() && slot_index >= 0) {
+    if (!p->cold && !has_card(p) && snapshot_wanted() && slot_index >= 0) {
         char *scfg = NULL;
 
         e->date_from_host = snap_date_from_host(p);
@@ -3175,13 +3192,71 @@ static void close_fds(int keep)
             close((int)fd);
 }
 
+int amiga_emulation_version_check(const char *prog, char *why, size_t len)
+{
+    char line[160];
+    unsigned major, minor;
+    size_t n = 0;
+    int fds[2], st = -1;
+    pid_t pid;
+
+    line[0] = 0;
+    if (pipe(fds)) {
+        snprintf(why, len, "pipe: %s", strerror(errno));
+        return -1;
+    }
+    pid = fork();
+    if (pid == 0) {
+        int null = open("/dev/null", O_RDWR);
+
+        dup2(null, 0);
+        dup2(fds[1], 1);
+        dup2(null, 2);
+        close(fds[0]);
+        if (fds[1] > 2)
+            close(fds[1]);
+        execlp(prog, prog, "--version", (char *)NULL);
+        _exit(127);
+    }
+    close(fds[1]);
+    while (pid > 0) {
+        char buf[256];
+        ssize_t got = read(fds[0], buf, sizeof buf);
+
+        if (got < 0 && errno == EINTR)
+            continue;
+        if (got <= 0)
+            break;
+        for (ssize_t i = 0; i < got && n + 1 < sizeof line; i++)
+            line[n++] = buf[i];
+        line[n] = 0;
+    }
+    close(fds[0]);
+    while (pid > 0 && waitpid(pid, &st, 0) < 0 && errno == EINTR)
+        ;
+    line[strcspn(line, "\r\n")] = 0;
+    if (pid < 0 || !WIFEXITED(st) || WEXITSTATUS(st)
+        || sscanf(line, "Amiberry %u.%u", &major, &minor) != 2) {
+        snprintf(why, len, "Amiberry's version is unreadable (%s --version: \"%s\"); the tests need "
+                 "Amiberry " AMIGA_EMULATION_AMIBERRY_MIN " or later", prog, line);
+        return -1;
+    }
+    if (major < AMIGA_EMULATION_AMIBERRY_MIN_MAJOR
+        || (major == AMIGA_EMULATION_AMIBERRY_MIN_MAJOR && minor < AMIGA_EMULATION_AMIBERRY_MIN_MINOR)) {
+        snprintf(why, len, "%s is too old; the tests need Amiberry " AMIGA_EMULATION_AMIBERRY_MIN
+                 " or later", line);
+        return -1;
+    }
+    return 0;
+}
+
 /* the supervisor's process: starts Amiberry and drives the session to its
    end, whenever the caller joins it */
 [[noreturn]] static void supervisor(struct amiga_emulation *e, const char *statefile)
 {
     struct sigaction sa;
     sigset_t none;
-    char err[256];
+    char err[400];
 
 #ifdef __linux__
     /* it dies with the caller (Amiberry dies with it, see child) */
@@ -3205,7 +3280,13 @@ static void close_fds(int keep)
     sigaction(SIGCHLD, &sa, NULL);
     sigemptyset(&none);
     sigprocmask(SIG_SETMASK, &none, NULL);
-    if (launch(e, statefile, err, sizeof err)) {
+    if (e->check_version && !statefile && amiga_emulation_version_check(e->amiberry, err, sizeof err)) {
+        fprintf(stderr, "amiga_emulation: %s\n", err);
+        snap_log(e, "%s", err);
+        if (e->slot_dir)
+            snap_finish(e);
+        e->status = AMIGA_EMULATION_FAILED;
+    } else if (launch(e, statefile, err, sizeof err)) {
         snap_log(e, "cannot start Amiberry: %s", err);
         if (e->slot_dir)
             snap_finish(e);

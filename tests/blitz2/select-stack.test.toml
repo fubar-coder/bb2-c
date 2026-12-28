@@ -1,0 +1,148 @@
+# select-stack.test.bas: an extension of the port (#1441), with and without
+# runtime error checking.  The original keeps the value of a Select on the stack until
+# End Select, 2 or 4 bytes and 2 more with runtime error checking.
+extension = 1441
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210,runtime-errors=off"]
+"check.number_bodies.byte_case" = "== fail"
+"check.number_bodies.byte_case.actual" = "== -2"
+"check.number_bodies.byte_nested" = "== fail"
+"check.number_bodies.byte_nested.actual" = "== -4"
+"check.number_bodies.byte_default" = "== fail"
+"check.number_bodies.byte_default.actual" = "== -4"
+"check.number_bodies.word_case" = "== fail"
+"check.number_bodies.word_case.actual" = "== -2"
+"check.number_bodies.word_nested" = "== fail"
+"check.number_bodies.word_nested.actual" = "== -4"
+"check.number_bodies.word_default" = "== fail"
+"check.number_bodies.word_default.actual" = "== -4"
+"check.number_bodies.long_case" = "== fail"
+"check.number_bodies.long_case.actual" = "== -4"
+"check.number_bodies.long_nested" = "== fail"
+"check.number_bodies.long_nested.actual" = "== -8"
+"check.number_bodies.long_default" = "== fail"
+"check.number_bodies.long_default.actual" = "== -8"
+"check.number_bodies.quick_case" = "== fail"
+"check.number_bodies.quick_case.actual" = "== -4"
+"check.number_bodies.quick_nested" = "== fail"
+"check.number_bodies.quick_nested.actual" = "== -8"
+"check.number_bodies.quick_default" = "== fail"
+"check.number_bodies.quick_default.actual" = "== -8"
+"check.number_bodies.float_case" = "== fail"
+"check.number_bodies.float_case.actual" = "== -4"
+"check.number_bodies.float_nested" = "== fail"
+"check.number_bodies.float_nested.actual" = "== -8"
+"check.number_bodies.float_default" = "== fail"
+"check.number_bodies.float_default.actual" = "== -8"
+"check.number_bodies.wide_case" = "== fail"
+"check.number_bodies.wide_case.actual" = "== -4"
+"check.number_bodies.wide_nested" = "== fail"
+"check.number_bodies.wide_nested.actual" = "== -8"
+"check.number_bodies.wide_default" = "== fail"
+"check.number_bodies.wide_default.actual" = "== -8"
+"check.string_bodies.case" = "== fail"
+"check.string_bodies.case.actual" = "== -4"
+"check.string_bodies.nested" = "== fail"
+"check.string_bodies.nested.actual" = "== -8"
+"check.string_bodies.behind_nested" = "== fail"
+"check.string_bodies.behind_nested.actual" = "== -4"
+"check.goto_types.stack" = "== fail"
+"check.goto_types.stack.actual" = "== -20"
+"check.before_first.case" = "== fail"
+"check.before_first.case.actual" = "== -4"
+"check.before_first.default" = "== fail"
+"check.before_first.default.actual" = "== -2"
+"check.for_and_select.stack" = "== fail"
+"check.for_and_select.stack.actual" = "== -4"
+
+[deviations."compiler=orig210,runtime-errors=on"]
+"check.number_bodies.byte_case" = "== fail"
+"check.number_bodies.byte_case.actual" = "== -4"
+"check.number_bodies.byte_nested" = "== fail"
+"check.number_bodies.byte_nested.actual" = "== -8"
+"check.number_bodies.byte_default" = "== fail"
+"check.number_bodies.byte_default.actual" = "== -8"
+"check.number_bodies.word_case" = "== fail"
+"check.number_bodies.word_case.actual" = "== -4"
+"check.number_bodies.word_nested" = "== fail"
+"check.number_bodies.word_nested.actual" = "== -8"
+"check.number_bodies.word_default" = "== fail"
+"check.number_bodies.word_default.actual" = "== -8"
+"check.number_bodies.long_case" = "== fail"
+"check.number_bodies.long_case.actual" = "== -6"
+"check.number_bodies.long_nested" = "== fail"
+"check.number_bodies.long_nested.actual" = "== -12"
+"check.number_bodies.long_default" = "== fail"
+"check.number_bodies.long_default.actual" = "== -12"
+"check.number_bodies.quick_case" = "== fail"
+"check.number_bodies.quick_case.actual" = "== -6"
+"check.number_bodies.quick_nested" = "== fail"
+"check.number_bodies.quick_nested.actual" = "== -12"
+"check.number_bodies.quick_default" = "== fail"
+"check.number_bodies.quick_default.actual" = "== -12"
+"check.number_bodies.float_case" = "== fail"
+"check.number_bodies.float_case.actual" = "== -6"
+"check.number_bodies.float_nested" = "== fail"
+"check.number_bodies.float_nested.actual" = "== -12"
+"check.number_bodies.float_default" = "== fail"
+"check.number_bodies.float_default.actual" = "== -12"
+"check.number_bodies.wide_case" = "== fail"
+"check.number_bodies.wide_case.actual" = "== -6"
+"check.number_bodies.wide_nested" = "== fail"
+"check.number_bodies.wide_nested.actual" = "== -12"
+"check.number_bodies.wide_default" = "== fail"
+"check.number_bodies.wide_default.actual" = "== -12"
+"check.string_bodies.case" = "== fail"
+"check.string_bodies.case.actual" = "== -6"
+"check.string_bodies.nested" = "== fail"
+"check.string_bodies.nested.actual" = "== -12"
+"check.string_bodies.behind_nested" = "== fail"
+"check.string_bodies.behind_nested.actual" = "== -6"
+"check.goto_types.stack" = "== fail"
+"check.goto_types.stack.actual" = "== -32"
+"check.before_first.case" = "== fail"
+"check.before_first.case.actual" = "== -6"
+"check.before_first.default" = "== fail"
+"check.before_first.default.actual" = "== -4"
+
+[deviations."compiler=orig210,runtime-errors=on,case=for_and_select"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=goto_loop"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=return_number"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=return_string"]
+requester = "contains \"Return without Gosub\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=pop_goes_on"]
+requester = "contains \"End Select/Case/Default without Select\""
+"end.case" = "not exists"
+
+[ends."compiler=orig210,runtime-errors=off,case=goto_loop"]
+reason = "the value of every Select left by Goto stays on the stack of the original, so Next reads another loop and the stack grows without end"
+abnormal = ["any"]
+
+[ends."compiler=orig210,runtime-errors=off,case=return_number"]
+reason = "the value of the Select stays below the return address in the original, so Return jumps to it"
+abnormal = ["any"]
+
+[ends."compiler=orig210,runtime-errors=off,case=return_string"]
+reason = "the value of the Select stays below the return address in the original, so Return jumps to it"
+abnormal = ["any"]
+
+[ends."compiler=orig210,runtime-errors=off,case=pop_goes_on"]
+reason = "End Select removes the value of the original a second time and frees an address it does not own"
+abnormal = ["any"]

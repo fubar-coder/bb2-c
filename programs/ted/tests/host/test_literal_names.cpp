@@ -75,6 +75,7 @@ void appendlib(char mark)
             tokens = node;
         last = node;
     }
+    findtoke_forget();      // the list changed (in TED only by the compiler, edit.c)
 }
 
 void droplib()
@@ -86,6 +87,7 @@ void droplib()
     *p = nullptr;
     for (auto *node : litlist)
         std::free(node);
+    findtoke_forget();
 }
 
 } // namespace
@@ -137,6 +139,45 @@ TEST_CASE("findtoke: the list's entry wins, a list without them gives the built-
     setup(false);
 }
 
+TEST_CASE("findtoke keeps the nodes until the list is forgotten or replaced", "[literal][findtoke]")
+{
+    setup(true);
+    REQUIRE(tokens != nullptr);
+    const char *builtin = findtoke(0x9081);
+    CHECK(builtin[0] == '\x81');
+    CHECK(builtin[1] == 0);
+    // a name without a node is not kept: the list's new entry wins at once
+    struct tokennode *last = tokens;
+    while (last->next)
+        last = last->next;
+    auto *node = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+    node->num = 0x1081;
+    node->name[0] = '\x81';
+    node->name[1] = '?';
+    last->next = node;
+    CHECK(findtoke(0x9081) == node->name);
+    // the list changed in place without findtoke_forget: the kept node
+    last->next = nullptr;
+    CHECK(findtoke(0x9081) == node->name);
+    // forgotten: the built-in name again
+    findtoke_forget();
+    CHECK(findtoke(0x9081) == builtin);
+    last->next = node;
+    findtoke_forget();
+    CHECK(findtoke(0x9081) == node->name);
+    // another list (tokens set): forgotten without findtoke_forget
+    struct tokennode *list = tokens;
+    tokens = node;
+    last->next = nullptr;
+    CHECK(findtoke(0x9081) == node->name);
+    CHECK(findtoke(0x9082) != node->name);
+    tokens = list;
+    CHECK(findtoke(0x9081) == builtin);
+    findtoke_forget();
+    std::free(node);
+    setup(false);
+}
+
 TEST_CASE("detok and detoka5 give the character", "[literal][detok]")
 {
     for (int withlist = 0; withlist < 2; withlist++) {
@@ -166,4 +207,84 @@ TEST_CASE("detok and detoka5 give the character", "[literal][detok]")
             droplib();
     }
     setup(false);
+}
+
+namespace {
+
+// a list of the tokens toks behind a sentinel; the sentinel's `next` can
+// be cut afterwards, so that the walk finds nothing (a name still given
+// then comes from the table)
+struct fakelist {
+    struct tokennode *sentinel;
+    struct tokennode *node[8];
+    int count;
+    struct tokennode *saved;
+
+    explicit fakelist(std::initializer_list<UWORD> toks) : count(0), saved(tokens)
+    {
+        sentinel = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+        sentinel->num = 0x7000;
+        tokens = sentinel;
+        struct tokennode *last = sentinel;
+
+        for (UWORD t : toks) {
+            auto *nd = static_cast<struct tokennode *>(std::calloc(1, sizeof(struct tokennode) + 4));
+
+            nd->num = t;
+            nd->name[0] = static_cast<char>('a' + count);
+            last->next = nd;
+            last = nd;
+            node[count++] = nd;
+        }
+        findtoke_forget();
+    }
+    ~fakelist()
+    {
+        tokens = saved;
+        findtoke_forget();
+        for (int i = 0; i < count; i++)
+            std::free(node[i]);
+        std::free(sentinel);
+    }
+};
+
+} // namespace
+
+TEST_CASE("findtoke keeps tokens that share a set", "[findtoke]")
+{
+    // 0x0001 0x0020 0x0043 0x0062 share one set ((t ^ t >> 5) & 31 = 1)
+    // and fill it; 0x0200 and 0x0004 sit in other sets.
+    fakelist l{0x0200, 0x0004, 0x0001, 0x0020, 0x0043, 0x0062};
+
+    for (int i = 0; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    l.sentinel->next = nullptr;                 // the walk finds nothing now
+    for (int i = 0; i < l.count; i++) {
+        CAPTURE(i);
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    }
+    // forgotten: the lookup walks again
+    findtoke_forget();
+    for (int i = 0; i < l.count; i++) {
+        CAPTURE(i);
+        CHECK(findtoke(l.node[i]->num) != l.node[i]->name);
+    }
+}
+
+TEST_CASE("findtoke: a fifth token of a set drops the oldest", "[findtoke]")
+{
+    UWORD fifth = 0;
+
+    for (UWORD t = 0x0200; t < 0x0400 && !fifth; t++)
+        if (((t ^ (t >> 5)) & 31) == 1)
+            fifth = t;
+    REQUIRE(fifth != 0);
+    fakelist l{0x0001, 0x0020, 0x0043, 0x0062, fifth};
+
+    for (int i = 0; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    l.sentinel->next = nullptr;
+    for (int i = 1; i < l.count; i++)
+        CHECK(findtoke(l.node[i]->num) == l.node[i]->name);
+    CHECK(findtoke(0x0001) != l.node[0]->name);  // the oldest was walked again
 }

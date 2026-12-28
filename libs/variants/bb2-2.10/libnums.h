@@ -195,5 +195,11 @@
    library files (docs/libs/variants.md, "Reserved numbers"); the RWE
    variants include this header and keep it */
 #define LIB_testlib                 81
+/* bb2mullib (#1036, not in libnums.bb): QMulBB2 and LMulBB2, the products
+   of the original lmullib.  115 is free in every variant, in the CD's
+   number lists, in AmiBlitz 2.42's and AmiBlitz3's lists and in every
+   library file under archive/ and of AmiBlitz3 (docs/libs/variants.md,
+   "Reserved numbers"); the RWE variants include this header and keep it */
+#define LIB_bb2mullib              115
 
 #endif

@@ -30,9 +30,7 @@ pages next to the one you write.
   and commit hashes do not belong in page texts. Where a developer
   needs the source, link the file on GitHub with its full URL.
 * **The name:** the site calls the project "BB2 C port", the original
-  "Blitz Basic 2" and the AmiBlitz3 support "AB3 mode". AB3 mode is
-  suspended: it is not built and not part of the release; pages name it
-  only as suspended.
+  "Blitz Basic 2".
 * **Facts only:** take them from the repository's code, tests and
   `docs/`, and check every claim there. Write the current state, with no
   history notes ("formerly", "was changed", "now").
@@ -136,6 +134,8 @@ Every change is built and looked at before you commit it:
   #975.
 * Git: one topic per commit (one chapter, or one site-wide change),
   stage only its files. Trailer
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. No push.
+  `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the model
+  you actually run on (as the attribution lines of your session name it),
+  and the `Claude-Session` line if the session gives one. No push.
 * Report back: pages written or changed, commits, the screenshots you
   checked (full paths), facts you could not verify, open points.

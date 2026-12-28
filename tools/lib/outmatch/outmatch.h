@@ -1,6 +1,6 @@
 /*
  * outmatch.h - the output of a test run against an expect file, line by
- * line (the emulator tests of blitz2-ab3, tests/ab3).
+ * line.
  *
  * The expect file is a list of lines; each one stands for output lines:
  *   TEXT        one line equal to TEXT

@@ -30,7 +30,7 @@ system was reset. This program loads a picture of 320 x 200 pixels with
 than 16000 bytes of memory are missing after `DataTypeClose`. A first
 round loads the system's classes, so that they do not count:
 
-```
+```basic
 DEFTYPE .l
 If DataTypeOpen("CORPUS:p.ilbm")
   o=DataTypeCreate
@@ -51,7 +51,7 @@ End
 
 **With the original**
 
-```
+```text
 first -1
 second -1
 lost -1
@@ -59,7 +59,7 @@ lost -1
 
 **With the port**
 
-```
+```text
 first -1
 second 0
 lost 0
@@ -150,9 +150,5 @@ object, `DataTypeBitmap` reads the size and depth of a picture, and
   object that is not a picture it copied colours from an address left
   by the command before
   ([#607](https://github.com/fubar-coder/bb2-c/issues/607)).
-* Without datatypes.library, a program that uses the library still
-  closes dos.library, intuition.library and graphics.library at its end;
-  the original left them open, once more with every run
-  ([#602](https://github.com/fubar-coder/bb2-c/issues/602)).
 
 ::fixed-bugs-library{part="elsewhere"}

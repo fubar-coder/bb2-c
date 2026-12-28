@@ -157,14 +157,13 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/check-fixed-orig.cmake)
 bug_orig_fixed_orig_check(${CMAKE_CURRENT_SOURCE_DIR})
 
 # not compared with the prev build (cmake/prev.cmake): the executable depends on the memory
-# layout of the compiler (the same list as the ab3 equivalence, tests/ab3/CMakeLists.txt):
+# layout of the compiler:
 #   compiler-maxs-libjsr  the unresolved JSRs inside linked library code (#335) put addresses
 #                         of the compiler's memory into the executable
-#   compiler-optreqprep-allocmem, compiler-wb-info-progfile, compiler-wbexit-returncode
+#   compiler-wb-info-progfile, compiler-wbexit-returncode
 #                         the compiler gives up before the job, there is no result (no RESULT
 #                         line) to compare
-set(prev_not_compared compiler-maxs-libjsr compiler-optreqprep-allocmem
-	compiler-wb-info-progfile compiler-wbexit-returncode)
+set(prev_not_compared compiler-maxs-libjsr compiler-wb-info-progfile compiler-wbexit-returncode)
 # bug_orig_test(BAS NAME [WANT RC]): tokenise, pass file, ctest NAME.
 # WANT: the test passes if corpusrun returns RC (the self test).
 set(bug_orig_sources)
@@ -793,6 +792,23 @@ inject_padsize(inject_padsize_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-padsize.
 set_tests_properties(inject_padsize_broken PROPERTIES PASS_REGULAR_EXPRESSION
 	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+15:[ \n]+\"rc=0\",[ \n]+output[ \n]+line[ \n]+15:[ \n]+\"inject:[ \n]+guard:[ \n]+written[ \n]+behind")
 
+# inject's track with blocks that another task frees (inject-track.cmake),
+# and the check itself: an expect file that still has the block the other task
+# freed left must fail
+function(inject_track name expect)
+	set(work ${CMAKE_CURRENT_BINARY_DIR}/${name})
+	add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${AMIGA_RUN}
+		-DRESULTS=${RESULTS} -DINJECT=${INJECT} -DMEMFREEOTHER=$<TARGET_FILE:memfreeother>
+		-DEXPECT=${expect} -DWORK=${work}
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.cmake)
+	set_tests_properties(${name} PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
+		TIMEOUT 240)
+endfunction()
+inject_track(inject_track ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.expect)
+inject_track(inject_track_broken ${CMAKE_CURRENT_SOURCE_DIR}/inject-track.broken.expect)
+set_tests_properties(inject_track_broken PROPERTIES PASS_REGULAR_EXPRESSION
+	"FAIL:[ \n]+results[ \n]+match:[ \n]+[^ \n]+[ \n]+expect[ \n]+line[ \n]+4:[ \n]+\"inject:[ \n]+track:[ \n]+1[ \n]+allocations")
+
 # inject's patch removal (inject-race.cmake): a helper process is held inside
 # a patch when the patches are removed; the removal waits for it.  The twin
 # with racehold=nowait (removal without waiting) must fail the check.
@@ -835,35 +851,7 @@ add_test(NAME inject_alert_stray_broken COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${A
 set_tests_properties(inject_alert_stray inject_alert_stray_broken PROPERTIES
 	LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT 240)
 
-# the data sources of the expression matrix's tests of refused cells
-# (compiler/compiler-expr-*.test/, regression/compiler-expr-refused-*.test/),
-# tokenised with the token list of the BASIC test model for the equivalence
-# of blitz2-ab3 (tests/ab3), named ID.test/NAME.bas as in the prev comparison
-file(GLOB exprmatrix_data RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
-	${CMAKE_CURRENT_SOURCE_DIR}/compiler/compiler-expr-*.test/*.bas
-	${CMAKE_CURRENT_SOURCE_DIR}/regression/compiler-expr-refused-*.test/*.bas)
-set(exprmatrix_data_sources "")
-set(exprmatrix_data_files "")
-foreach(d IN LISTS exprmatrix_data)
-	get_filename_component(name ${d} NAME)
-	get_filename_component(tdir ${d} DIRECTORY)
-	get_filename_component(tdir ${tdir} NAME)
-	string(REGEX REPLACE "\\.bas$" ".bb2" out "${CMAKE_CURRENT_BINARY_DIR}/exprmatrix-data/${d}")
-	get_filename_component(odir ${out} DIRECTORY)
-	add_custom_command(OUTPUT ${out}
-		COMMAND ${CMAKE_COMMAND} -E make_directory ${odir}
-		COMMAND ${TEDSRC} tok ${BASIC_TEST_TOKENS} ${CMAKE_CURRENT_SOURCE_DIR}/${d} ${out}
-		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${d} ${BASIC_TEST_TOKENS} basic_test_tokens ${TEDSRC} host_tools
-		COMMENT "Tokenising the data source ${d}"
-		VERBATIM)
-	list(APPEND exprmatrix_data_files ${out})
-	list(APPEND exprmatrix_data_sources "${out}|${tdir}/${name}")
-endforeach()
-add_custom_target(bug_orig_sources ALL DEPENDS ${bug_orig_sources} ${testdata_files} ${exprmatrix_data_files})
-# for the equivalence of blitz2-ab3 (tests/ab3)
-set_property(GLOBAL PROPERTY BUG_ORIG_SOURCES ${bug_orig_sources})
-set_property(GLOBAL PROPERTY EXPRMATRIX_DATA_SOURCES ${exprmatrix_data_sources})
-set_property(GLOBAL PROPERTY BUG_ORIG_USERLIB ${USERLIB})
+add_custom_target(bug_orig_sources ALL DEPENDS ${bug_orig_sources} ${testdata_files})
 if(bug_orig_deps)
 	list(REMOVE_DUPLICATES bug_orig_deps)
 	add_dependencies(bug_orig_sources ${bug_orig_deps})
@@ -971,6 +959,11 @@ function(bug_orig_ted_test scripts id name)
 		# the reference build of ted.s (not ALL)
 		set_tests_properties(${rec_name} PROPERTIES LABELS originals SKIP_RETURN_CODE 77
 			TIMEOUT ${rec_limit} FIXTURES_REQUIRED originals_refbuild)
+		# on its own: next to other sessions it ended in another step than
+		# the recorded one at its time limit (the observation is a timeout)
+		if(id STREQUAL "ted-wb-info-progfile")
+			set_tests_properties(${rec_name} PROPERTIES RUN_SERIAL TRUE)
+		endif()
 	endif()
 	# one session (Cc; the reference R5 only for the recording), maybe
 	# repeated once (gates failed), maybe waiting for a slot

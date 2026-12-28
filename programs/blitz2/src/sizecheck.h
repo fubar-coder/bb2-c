@@ -8,28 +8,21 @@
  * The pass after alloxadj (smallpass 1 and on) must end with exactly the
  * sizes alloxadj gave the object buffers from the pass before it (word
  * rounded, as makeallox takes them; the 1,024 bytes of !makeexec in both).
- * The one exception: a 48.16 Select's constant Case evaluated under
- * nomemleft in the measured pass (selq48case, p5caseconst refuses then)
- * gets the longer general comparison, so that pass measures more code
- * than the next writes: then the code size may be larger than the next
- * pass's, the other three sizes must be equal.  The test program reads
- * the result after a compile (tests/corpus/amiga/tedstub.c).
+ * The test program reads the result after a compile
+ * (tests/corpus/amiga/tedstub.c).
  */
 #ifndef SIZECHECK_H
 #define SIZECHECK_H
 
 #define SIZECHECK_NONE 0                /* no pass after alloxadj ended */
 #define SIZECHECK_OK 1                  /* the sizes equal */
-#define SIZECHECK_SELECT 2              /* the exception */
-#define SIZECHECK_BAD 3                 /* a mismatch */
+#define SIZECHECK_BAD 2                 /* a mismatch */
 
 struct sizecheck {
     unsigned long want[4];              /* code, libs, data1, data2: alloxadj's */
     unsigned long got[4];               /* at the end of the next pass */
     unsigned long skew;                 /* added to the code size alloxadj gives
                                            (the test of the check) */
-    unsigned short select;              /* the exception's Cases of the measured pass */
-    unsigned short pass;                /* the same in the pass running */
     short state;                        /* SIZECHECK_* of the last compile */
 };
 

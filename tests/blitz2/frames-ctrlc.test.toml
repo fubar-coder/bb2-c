@@ -1,0 +1,13 @@
+# frames-ctrlc.test.bas: the port's libraries with the port's compiler and
+# with the original's (no frame), on Kickstart 1.3, 2.04 and 3.1
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+machine = ["a500", "a500-204", "a1200"]
+
+[asserts]
+rc = "== 20"
+output = "contains \"***Break\""
+"end.case" = "not exists"
+"check.ctrl_c.not_stopped" = "== not-run"

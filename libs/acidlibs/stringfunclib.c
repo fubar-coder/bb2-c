@@ -53,9 +53,9 @@
  * Registers: the original changes d0-d7, a0, a1, a3 depending on the
  * routine; the entries are the C functions (BLITZ_ALIAS) and keep what
  * the register rule needs; UCase$, Hex$, Bin$, Instr, Right$, UnRight$,
- * Mid$, Cvi, Cvl and Cvq are BLITZ_ENTRYPOINT (they save nothing;
- * they may change a2 as well, as the original does, and no library
- * calls them).
+ * Mid$, StripLead$, Cvi, Cvl and Cvq are BLITZ_ENTRYPOINT (they save
+ * nothing; they may change a2 as well, as the original does, and no
+ * library calls them).
  * CaseSense keeps all registers.  The CCR is no
  * result.
  *
@@ -646,32 +646,36 @@ BLITZ_ALIAS_EP(ucasestring, ucasestring_c);
  * characters Ascii.
  *
  * Strips the leading characters d1.b; the rest is moved to the start
- * (movestring); all stripped: d0 = 0, a3 = d0$.
+ * (movestring; here movecut, a3 is below the rest); all stripped: d0 = 0,
+ * a3 = d0$.
  *
  * @param s    d0: the string
  * @param ch   d1.w: the character to strip (low byte)
  * @param lens a2: the length stack (the string's length)
  * @return d0: the length of the result; a3 = its end
  */
-static ULONG BLITZ_ROUTINE striplead_c(UBYTE *s BL_REG(d0), UWORD ch BL_REG(d1),
-                                       const ULONG *lens BL_REG(a2))
+static BLITZ_ENTRYPOINT ULONG BLITZ_ROUTINE striplead_c(UBYTE *s BL_REG(d0), UWORD ch BL_REG(d1),
+                                                        const ULONG *lens BL_REG(a2))
 {
     const ULONG *sp = lens;
-    const UBYTE *src = s;
+    const UBYTE *src = s, *end;
     LONG n;
 
     blitz_string = s;                           /* to..... */
     n = BL_POPL(sp);                            /* length */
-    for (;;) {
-        if (--n < 0)                            /* SUBQ.l #1,d1:BMI 'done */
-            return 0;
-        if (*src++ != (UBYTE)ch)                /* CMP.b (a0)+,d2:BEQ 'loop */
-            break;
-    }
-    src--;
-    return movestr(&src, n + 1);
+    if (n <= 0)                                 /* SUBQ.l #1,d1:BMI 'done */
+        return 0;
+    end = s + n;
+    do {
+        UBYTE c = *src++;                       /* CMP.b (a0)+,d2:BEQ 'loop */
+
+        __asm__("" : "+a"(src));                /* (a0)+, no index copy */
+        if (c != (UBYTE)ch)
+            return movecut(src - 1, end - src + 1);
+    } while (src != end);
+    return 0;                                   /* all stripped */
 }
-BLITZ_ALIAS(striplead, striplead_c);
+BLITZ_ALIAS_EP(striplead, striplead_c);
 
 /* Right$(d0$,d1) - perform right$(d0,d1).
    Fixed (#285): the offset Len-d1 is a long; the original's LEA

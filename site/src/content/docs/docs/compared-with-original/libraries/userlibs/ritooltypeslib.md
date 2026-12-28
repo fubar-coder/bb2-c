@@ -27,7 +27,7 @@ exist, and dropped the icon all the same. The program could not tell
 that the icon was lost. This program loads the icon of `SYS:Prefs`,
 writes it where no directory is and then drops it:
 
-```
+```basic
 If GetIconObject("SYS:Prefs")
   NPrint "icon"
   NPrint PutIconObject("RAM:bug-orig-no-such-dir/test")
@@ -40,7 +40,7 @@ End
 
 **With the original**
 
-```
+```text
 icon
 -1
 0
@@ -48,7 +48,7 @@ icon
 
 **With the port**
 
-```
+```text
 icon
 0
 -1
@@ -78,7 +78,7 @@ began with `tooltype$`: `SetToolValue "FL","x"` replaced `FLAG` by
 `FL=x` when `FLAG` came before `FL`. This program makes the two tool
 types `FLAG` and `FL=1` and sets `FL`:
 
-```
+```basic
 If GetIconObject("SYS:Prefs")
   ClearToolTypes
   r=NewToolType("FLAG","")
@@ -94,7 +94,7 @@ End
 
 **With the original**
 
-```
+```text
 -1
 FL=x
 FL=1
@@ -102,7 +102,7 @@ FL=1
 
 **With the port**
 
-```
+```text
 -1
 FLAG
 FL=x
@@ -141,9 +141,6 @@ the icon commands of Reflective Images; the fixes of
   for it. The original had room for 100 entries, and an icon with more
   tool types, or a 100th `NewToolType`, wrote behind the list
   ([#855](https://github.com/fubar-coder/bb2-c/issues/855)).
-* `PutIconObject` frees the memory of the icon it has written, as
-  `FreeIconObject` does; the original kept it until the next reboot
-  ([#850](https://github.com/fubar-coder/bb2-c/issues/850)).
 * `FindToolType tooltype$` with one argument never finds a switched-off
   `(tooltype$)`; the original also found it, and returned 1, after an
   earlier `FindToolType` with `bracket_check` had ended before its

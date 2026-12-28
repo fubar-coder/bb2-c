@@ -214,8 +214,6 @@ asmderez's value after yloop (BUG(orig) #672), riwbspritelib's
 - **popupwinlib.c**
   - :470 `result` (dopop, d0): an IDCMP event class or a sub-level
     result, then the return value.
-- **blitzbomberslibtwo.c**
-  - :73 `img` (a0): the table entry address, then the image pointer.
 - **rimapshapeslib.c**
   - :323 `xbase` (blitgroup_c, d2): y on entry, then x.
 - **rimapeditorlib.c**

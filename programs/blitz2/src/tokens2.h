@@ -98,6 +98,27 @@ void freefwdfields(void);
 
 void dofor(UWORD c);        /* 14228 For var=a To b [Step c] */
 void donext(UWORD c);       /* 14130 Next [var[,var...]] */
+/* no asm counterpart (#1440): bytes the values of the loop f have on the
+   stack, and the address of its entry in the list of open loops, below them,
+   into a2 */
+UWORD forsize(const struct fornode *f);
+BOOL forentry(const struct fornode *f, UWORD d);
+/* no asm counterpart (#1451): the loop the next Pop For removes (NULL:
+   none left), and the end of a block, of its branch or of the code in it
+   that can be reached, where the count of Pop For goes back to that of the
+   block's start; stays: the program goes on there (popforstay) */
+struct fornode *forpopped(void);
+struct selnode *selpopped(void);    /* the same for Pop Select (#1453) */
+void forblockend(BOOL stays);
+/* no asm counterpart (#1440): the jumps out of and into For loops: the
+   number of the last For, the label l defined here, a Goto or On..Goto
+   further up to the label defined here (ref->jump), the messages about
+   lines further up at the end of a pass, and the lists freed */
+extern UWORD fornumber;
+void forlabel(struct label *l);
+void forforward(const struct labref *ref);
+void forlate(void);
+void freejumps(void);
 /* blitz2.s:13988 freefors - free the whole firstfor list */
 void freefors(void);
 extern UWORD forlineat;     /* 14225 line of the last For (errchx) */
@@ -125,13 +146,10 @@ extern UWORD ongotocode[];          /* 30 bytes */
 extern UWORD ongosubcode[];         /* 30 bytes */
 #define gc2skip      (&ongosubcode[13])
 #define ongosubcodef (&ongosubcode[15])
-extern UWORD ongcode[];             /* 34 bytes, debug Gosub */
-#define goset        (&ongcode[12]) /* move #'gS',-(a7), also pokel'd alone */
-#define gc3skip      (&ongcode[15])
-#define ongcodef     (&ongcode[17])
-extern UWORD forset[];      /* 14221 move #'fO',-(a7) */
+extern UWORD ongcode[];             /* 38 bytes, debug Gosub */
+#define gc3skip      (&ongcode[17])
+#define ongcodef     (&ongcode[19])
 extern UWORD thebra[];      /* 14223 bra.w * */
-extern UWORD thebgt[];      /* 14336 bgt.w * */
 extern UWORD add1a2[];      /* 14508 addq #1,a2 */
 extern UWORD setles[];      /* 14654 move #0,d4 (only the opcode word used) */
 

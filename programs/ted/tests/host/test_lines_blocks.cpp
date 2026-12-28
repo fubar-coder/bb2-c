@@ -1,6 +1,7 @@
 // test_lines_blocks - block coordinate rules of chunk 02 (survey-02 H,
 // derived from ted.s 1153-1974) as table tests: blokadj through
-// insertline/return, deleteline, join, split, and blokcopy's block move.
+// insertline/return, deleteline, join, split (also as the line break of
+// Return, #1377), and blokcopy's block move.
 // No token list: tokenise = 0, chmap rows written by the test.
 #include <string_view>
 #include <snitch/snitch.hpp>
@@ -69,11 +70,22 @@ const blkcase ins[] = {
     { 6, 0, 1, 3, 2, 5,   1, 3, 2, 5 },         // behind: nothing
     { 1, 0, 1, 3, 2, (UWORD)-1,  1, 3, 2, (UWORD)-1 },  // no block
 };
-// return: blokadj(cur + 1)
+// return behind the text ("lineN", length 5): blokadj(cur + 1)
 const blkcase ret[] = {
-    { 2, 0, 1, 3, 2, 5,   1, 4, 2, 6 },
-    { 4, 0, 1, 3, 2, 5,   1, 3, 2, 6 },
-    { 5, 0, 1, 3, 2, 5,   1, 3, 2, 5 },
+    { 2, 5, 1, 3, 2, 5,   1, 4, 2, 6 },
+    { 4, 5, 1, 3, 2, 5,   1, 3, 2, 6 },
+    { 5, 5, 1, 3, 2, 5,   1, 3, 2, 5 },
+};
+// return with text from the cursor on breaks the line (#1377, an
+// extension): split's rules
+const blkcase brk[] = {
+    { 2, 0, 1, 3, 2, 5,   1, 4, 2, 6 },         // before
+    { 4, 0, 1, 3, 2, 5,   1, 3, 2, 6 },         // inside
+    { 5, 0, 1, 3, 2, 5,   1, 3, 2, 6 },         // bottom line, col <= bbotx:
+                                                // the end moves down too
+    { 5, 3, 1, 3, 2, 5,   1, 3, 2, 5 },         // bottom line, col > bbotx
+    { 3, 0, 1, 3, 2, 5,   1, 4, 2, 6 },         // top line, col <= btopx
+    { 3, 2, 1, 3, 2, 5,   1, 3, 2, 6 },         // top line, col > btopx
 };
 // deleteline
 const blkcase del[] = {
@@ -119,6 +131,7 @@ TEST_CASE("block coordinates: insertline, return, deleteline, join, split", "[li
     env();
     run("insertline", insertline, ins, 10);
     run("return", return_, ret, 10);
+    run("return (line break)", return_, brk, 10);
     run("deleteline", deleteline, del, 10);
     run("join", join, jn, 10);
     run("split", split, sp, 10);

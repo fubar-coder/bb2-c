@@ -20,10 +20,10 @@ set(EMULATION_QUEUE_WAIT 7200 CACHE STRING
 # the same configuration.  To remove them by hand: amiga_run
 # --purge-snapshots BUILDDIR.  Call it at the end of the project's
 # top-level CMakeLists.txt, after all add_test: every test that runs
-# Amiberry gets the owner: the labels emulator, originals and oracle (the
-# comparisons with the originals and with AmiBlitz3 run the emulator
-# under another label; the variable does no harm in the tests of the
-# label originals that run none).  Without it a session restores the
+# Amiberry gets the owner: the labels emulator and originals (the
+# comparisons with the originals run the emulator under another label;
+# the variable does no harm in the tests of the label originals that run
+# none).  Without it a session restores the
 # snapshot of the owner "none", which every build directory and worktree
 # shares.  cmake/emulation-owner-test.cmake checks it.
 # the rules, one place for the functions below: the owner's entry of a test
@@ -31,7 +31,7 @@ set(EMULATION_QUEUE_WAIT 7200 CACHE STRING
 # directory BIN ("" for a test that gets none)
 function(_emulation_owner_entry var labels owner)
 	set(e "")
-	foreach(l emulator originals oracle)
+	foreach(l emulator originals)
 		if(l IN_LIST labels)
 			set(e AMIGA_EMULATION_OWNER=${owner})
 		endif()
@@ -40,7 +40,7 @@ function(_emulation_owner_entry var labels owner)
 endfunction()
 function(_emulation_coverage_entry var name labels bin)
 	set(e "")
-	if("emulator" IN_LIST labels AND NOT name STREQUAL "host_emulator")
+	if("emulator" IN_LIST labels AND NOT name MATCHES "^host_emulator(_snapshot)?$")
 		set(e AMIGA_EMULATION_COVERAGE=${bin}/coverage/${name})
 	endif()
 	set(${var} "${e}" PARENT_SCOPE)
@@ -65,7 +65,8 @@ function(emulation_snapshot_owner owner)
 endfunction()
 
 # The coverage configuration (BLITZ2_COVERAGE, preset amiga-cov): every
-# emulator test but host_emulator (the emulation library's own tests) gets
+# emulator test but host_emulator and host_emulator_snapshot (the emulation
+# library's own tests) gets
 # AMIGA_EMULATION_COVERAGE, the directory its sessions' coverage files go
 # to (tools/lib/amiga_emulation/amiga_emulation.h, "Coverage"):
 # coverage/NAME in the test's binary directory, where ctest runs it.  Call

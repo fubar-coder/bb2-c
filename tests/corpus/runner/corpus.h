@@ -73,8 +73,7 @@
  *                     compile result (tedstub's RESULT line: ok and the
  *                     size, or the error with line and message), and with
  *                     exe the same executable - also for a source the
- *                     reference does not compile (blitz2-ab3 against
- *                     blitz2, tests/ab3)
+ *                     reference does not compile
  *   mask_traps=on    the trap #1 / #4 parameter blocks of the executables are zeroed before they
  *                     are compared, as with runtime_errors=on (a compile whose options turn
  *                     runtime error checking on without the pass saying so)
@@ -86,6 +85,10 @@
  *   gate=PATH        optional: run through the launcher first (reqclosetest);
  *                     if it does not return 0, the programs are not run and
  *                     the pass fails (they would block on their requesters)
+ *   flush=PATH        optional: run before every program, before the launcher
+ *                     is loaded (tests/corpus/amiga/flushlibs.c: the unused
+ *                     libraries removed from memory; the benchmark); staged
+ *                     as CORPUS:flush, not with run=off
  *   defaultdbug=PATH  optional: blitz2:defaultdbug (the debugger module
  *                     of COMPILE/RUN; never part of an executable, so
  *                     the passes of the preset all name none)
@@ -193,6 +196,16 @@
  *                     CORPUS:out/NAME), e.g. inject without free signals
  *   runargs=ARGS      arguments for every program (CORPUS:out/NAME ARGS,
  *                     a CLI start with arguments)
+ *   args=NAME|ARGS    the arguments of the program of source NAME, instead
+ *                     of runargs= (at most one per source; NAME a source of
+ *                     the pass, else an error); not with run=off
+ *   input=NAME|DEST   the program of source NAME reads its input from
+ *                     CORPUS:DEST (the launcher is started with
+ *                     <CORPUS:DEST, the program inherits it; DEST inside the
+ *                     volume, e.g. a file= of the pass); at most one per
+ *                     source, not with run=off, not on Kickstart 1.x (the
+ *                     Execute of 1.3 takes a < in the job script for a
+ *                     parameter, and the job does not start)
  *   launcherargs=ARGS options of the launcher (CORPUS:run ARGS ...): reqtrap
  *                     -harden, tests/README.md "The handlers of reqtrap"
  *   jobline=LINE      a line appended to tedstub's job list (behind the
@@ -301,22 +314,6 @@
  *                     hang check arms on NAME.con, which tedstub opens
  *                     when the program starts.  Not with runwrap=,
  *                     runargs=, launcherargs= (the shell start)
- *   cli=ab3|amiblitz3
- *                     with cell=on, or with run=off (the comparison of
- *                     the cell with the prev build); not with editrun=, wrap=, build=,
- *                     build_job=, jobline=): the source is a text driver
- *                     (NAME.ab3, or NAME.bb for blitz2-ab3's BB2 mode; change
- *                     ab3-test-model), staged as CORPUS:src/NAME.ab3 (.bb),
- *                     and compiled from the command line instead of
- *                     tedstub's job list, after `Assign Blitz3:
- *                     CORPUS:Blitz3` (the tree the pass stages with its
- *                     file= and dir= lines): ab3 runs the configuration's
- *                     compiler, blitz2-ab3 (blitz2:blitz2), amiblitz3
- *                     AmiBlitz3's (Blitz3:Amiblitz3), each as COMPILER
- *                     >CORPUS:out/blitz2.out -s CORPUS:src/NAME.EXT -e
- *                     CORPUS:out/NAME, with -r when runtime_errors=off;
- *                     rc=N behind the output.  The program runs as any
- *                     cell's
  *   build=DIR|BLITZ2|DEFLIBS|ACIDLIBS|on|off[|on|off[|on|off]]
  *                     with cell=on: a compile part of the cell's own (the
  *                     data of a test that another build configuration
@@ -374,8 +371,6 @@
 #define CORPUS_FLOPPY_CHANGES (2 * CORPUS_FLOPPIES + 2)
 
 enum corpus_expect { CORPUS_REF, CORPUS_EXE, CORPUS_EXEINFO, CORPUS_OUTPUT };
-/* cli=: the command-line compile of a cell */
-enum corpus_cli { CORPUS_CLI_NONE, CORPUS_CLI_AB3, CORPUS_CLI_AMIBLITZ3 };
 enum corpus_record { CORPUS_RECORD_NONE, CORPUS_RECORD_CHECK, CORPUS_RECORD_WRITE };
 enum { CORPUS_LAYOUT_STACK = 16384 };     /* layout=stack: bytes more of Stack */
 enum { CORPUS_RUN_STACK = 40000 };        /* Stack of the test programs */
@@ -399,9 +394,13 @@ struct corpus_unjudged {
 };
 
 struct corpus_pass {
-    char *work, *report, *ted, *launcher, *gate, *defaultdbug;
+    char *work, *report, *ted, *launcher, *gate, *flush, *defaultdbug;
     char *publish, *run_dir;            /* publish=, run_dir= (rundir.h) */
     char *expect, *wrap, *wrap_args, *runwrap, *runwrap_args, *runargs, *launcherargs;
+    char **sargs_name, **sargs;         /* args=NAME|ARGS */
+    size_t nsargs;
+    char **sinput_name, **sinput;       /* input=NAME|DEST */
+    size_t nsinputs;
     char *machine, *rcput;
     char *orig, *orig_by;               /* orig=, orig_by= (bug-orig tests) */
     char *test;                         /* test=: the ctest name (PREV_INTENDED entries) */
@@ -428,7 +427,6 @@ struct corpus_pass {
     int must_compile;                   /* must_compile=on (run=off): a source that does not compile fails */
     int cell;                           /* cell=on: a cell of the BASIC test model (caserun.h) */
     int editrun;                        /* editrun=on (cell=on): the program runs from the editor */
-    int cli;                            /* cli= (cell=on): enum corpus_cli */
     int host_compile;                   /* host_compile=on: the compiles may run under volamos */
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
     unsigned run_stack;                 /* Stack of the programs (stack= sets it too) */
@@ -617,7 +615,7 @@ char *corpus_script_run(const struct corpus_pass *p);
  * @brief The direct form of a port compiler (design D10 of the change
  *        compiler-static-library): the test program that runs a job list
  *        itself, next to the compiler in its directory - tedstub-c beside
- *        blitz2, tedstub-ab3 beside blitz2-ab3.
+ *        blitz2.
  *
  * The form is chosen by what the compiler's directory holds: with the
  * program, it is staged as blitz2:blitz2 and started with the job list,
@@ -676,7 +674,7 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
    of caserun.h): 1 = yes, the first reason in why ("machine=a600", "uae",
    "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=..."
    (also menu=, cli= and help=),
-   "remove", "defaultdbug", "cli=amiblitz3", "originals" (a configuration
+   "remove", "defaultdbug", "originals" (a configuration
    compared with the original, exeinfo, or a recorded original, orig=),
    "2 sources", "a source of N bytes, over the host's M": more than
    CORPUS_HOST_MAX_BYTES); 0 = the host may compile it.  The keys of a run (launcher,

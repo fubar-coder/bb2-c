@@ -4,10 +4,13 @@
 ; The built-in font (slot 0, 16 pixels wide, 8 rows), a text
 ; of 32 characters, into a 320 x 256 x 3 bitmap with the whole bitmap as
 ; the clip zone; the value is the cycles per call (32 characters).
+; Behind them FNSShadowPrint of the same text, FNSWidth, and FNSPrint under
+; FNSClip 48,103,256,106 (the text crosses both x edges; the rows 103 to 105
+; of its 8 are inside, 103 to 106 in the original: #1128).
 ; rifnslib calls RIAmosFuncLib (FNSLoad, FNSUnload).
 ; @rwe rifnslib riamosfunclib
 DEFTYPE .l
-Dim t(4)
+Dim t(7)
 c=0
 t$="Score 0123456789 Lives 3 Level 7"
 BitMap 0,320,256,3
@@ -38,12 +41,32 @@ For i=1 To 2000
 c=FNSLength(0,t$)
 Next
 Gosub tod : t(3)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 200
+FNSShadowPrint 0,8,100,t$
+Next
+Gosub tod : t(4)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=FNSWidth(0)
+Next
+Gosub tod : t(5)=tt-t0
+FNSClip 48,103,256,106
+Gosub tod : t0=tt
+For i=1 To 200
+FNSPrint 0,8,100,t$
+Next
+Gosub tod : t(6)=tt-t0
+FNSClipOutput
 VWait 2
 AMIGA
 NPrint "empty ",t(0)," 20000 1"
 NPrint "emptylong ",t(1)," 150000 1"
 NPrint "fnsprint ",t(2)," 200 1"
 NPrint "fnslength ",t(3)," 2000 1"
+NPrint "shadowprint ",t(4)," 200 1"
+NPrint "fnswidth ",t(5)," 2000 1"
+NPrint "fnsclipped ",t(6)," 200 1"
 End
 tod:
 th=Peek.b($bfd700)&255

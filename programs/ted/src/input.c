@@ -30,6 +30,10 @@ const struct jtentry jumptable[] = {
     { 28, 1, cursup },
     { 29, 1, cursdown },
     { 13, 1, return_ },
+    { 127, 1, joindown },               /* NEW (#1377): Del behind the text */
+    { 8, 1, joinup },                   /* NEW (#1377): Backspace at column 0 */
+    { (UBYTE)EV_WHEELUP, 1, wheelup },  /* NEW (#1378): the mouse wheel */
+    { (UBYTE)EV_WHEELDOWN, 1, wheeldown },
     { 255, 1, NULL, gadget },
     { 254, 0, NULL, menu },
     { 253, 1, mousedown },
@@ -160,20 +164,22 @@ void showhprop(void)
 /* ted.s:5337 refresh */
 void refresh(void)
 {
-    /* redraw entire screen using cursoff */
-    UBYTE *src;
+    /* redraw entire screen using cursoff.  The asm prints each cell with
+       print3 (printa0/print4); NEW: the cells of a row are drawn in runs
+       (cellglyphs = print3at's glyph and colour, drawcells, screen.h) */
+    UBYTE glyph[CHMAP_RUN], colors[CHMAP_RUN];
+    UWORD x, n;
 
     storepos();
     scloc = 0;
     chloc = 0;
     cursy = 0;
     DBF(edrows - 1, {                   /* .loop */
-        cursx = 0;
-        src = chmap + (WORD)chloc + cursoff;
-        DBF(edcols - 1, {               /* .loop2 */
-            print3at(src++);            /* NEW: print3at (literal.h) */
-            cursx++;
-        });
+        for (x = 0; x < edcols; x += n) {   /* .loop2 */
+            n = (UWORD)(edcols - x < CHMAP_RUN ? edcols - x : CHMAP_RUN);
+            cellglyphs(chmap + (WORD)chloc + cursoff + x, n, glyph, colors);
+            drawcells(x, glyph, colors, n);
+        }
         godown();
     });
     color = normcol;
@@ -318,8 +324,14 @@ cis30skip:
 charnot30:
     if ((UWORD)event != 8)
         goto charnot8;
-    if ((col | (UWORD)cursoff) == 0)
+    if ((col | (UWORD)cursoff) == 0) {
+        /* NEW (#1377): at column 0 of a line with a previous one, leave
+           with 8: joinup joins the line to the previous one (the
+           original did nothing) */
+        if (thisitem->lastitem)
+            goto glinedone;
         goto getline2;
+    }
     cursleft();                         /* a0-a2 saved: they do not depend
                                            on cursx/cursoff */
     col = cursx;
@@ -347,6 +359,11 @@ charnot9:
 charhi:
     if ((UWORD)event != 127)
         goto charnot127;
+    /* NEW (#1377): Del with only spaces from the cursor on, in a line
+       with a next one: leave with 127, joindown joins the next line (the
+       original shifted the spaces) */
+    if (thisitem->nextitem && gl_restblank())
+        goto glinedone;
     /* falls through into char127 */
     /* ted.s:5665 char127 */
 char127:
@@ -424,6 +441,33 @@ struct Window *pickwindow(void)
     if (req_window)
         return req_window;
     return mywindow;
+}
+
+/* NEW (#1378): hooks.h.  The messages at the head of the main window's
+   port that are notches of the wheel (and their key-up codes) are taken
+   and replied; the first other message stops it */
+WORD wheelqueued(void)
+{
+    struct MsgPort *port = mywindow->UserPort;
+    struct IntuiMessage *msg;
+    WORD net = 0;
+    LONG event;
+
+    for (;;) {
+        Forbid();
+        msg = (struct IntuiMessage *)port->mp_MsgList.lh_Head;
+        if (!msg->ExecMessage.mn_Node.ln_Succ   /* empty */
+            || msg->Class != IDCMP_RAWKEY || msg->IDCMPWindow != mywindow
+            || !(event = wheelevent((UWORD)(msg->Code & ~IECODE_UP_PREFIX)))) {
+            Permit();
+            return net;
+        }
+        msg = (struct IntuiMessage *)GetMsg(port);
+        Permit();
+        if (!(msg->Code & IECODE_UP_PREFIX))
+            net = (WORD)(net + (event == EV_WHEELDOWN ? 1 : -1));
+        ReplyMsg(&msg->ExecMessage);
+    }
 }
 
 /* ted.s:5833 getinput2 */
@@ -513,6 +557,15 @@ yesgad2:
         if (code & IECODE_UP_PREFIX)
             goto again;                 /* key up! */
         qualifier = msg->Qualifier;
+        /* NEW (#1378): a notch of the mouse wheel (NewMouse raw key; the
+           original ignored it: RawKeyConvert gives nothing), in the main
+           window only */
+        event = wheelevent(code);
+        if (event) {
+            if (req_window)
+                goto again;
+            goto done;
+        }
         c = rawed_convert(code, qualifier);     /* bsr rawed+32+4 */
         event = (UBYTE)c;               /* moveq #0,d7 / move.b d0,d7 */
         if (event == 0)

@@ -94,7 +94,7 @@ lists, one sentence each with a link to its issue. Every fix is marked
 with its level, which says what it can change in a program that ran
 correctly with the original. The table on
 [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by these levels.
+lists the fixed bugs of all these pages by these levels.
 
 The outputs shown were recorded in an emulator: the original is the
 program compiled with the libraries of the Blitz Basic 2 CD, the port the
@@ -405,4 +405,3 @@ The fixes concern:
 * [animations, "Can't Open Anim File" (#398)](https://github.com/fubar-coder/bb2-c/issues/398)
 * [music modules, "Error Accessing Module File" (#957)](https://github.com/fubar-coder/bb2-c/issues/957)
 * [IFF pictures (#192)](https://github.com/fubar-coder/bb2-c/issues/192) and [saving IFF files, "Can't open File" (#185)](https://github.com/fubar-coder/bb2-c/issues/185)
-* [Workbench arguments without memory at the start of a program (#305)](https://github.com/fubar-coder/bb2-c/issues/305)

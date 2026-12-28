@@ -1,3 +1,0 @@
-; the include of ab3xtra_tok.bas, tokenised by blitz2-ab3 with AB3 mode's list;
-; #__include (1 inside an include) exists in AB3 mode only
-NPrint "hello ", #__include

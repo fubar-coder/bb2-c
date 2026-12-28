@@ -8,6 +8,10 @@
 // * The leftover-syntax check, before the build: a shortcode of Hugo, the
 //   former generator (`{{<`, `{{%`), outside a code block in a page (src/content/docs/) or a
 //   data file (data/) fails the build, naming the file and the line.
+// * The code-language check, before the build: a code block without a
+//   language in a page or a data file fails the build, naming the file and
+//   the line, so that no Blitz Basic example is left without highlighting
+//   unnoticed (`text` for output and other plain text).
 // * The check of the overview of fixed bugs, after the build
 //   (src/lib/fix-overview.mjs; first, so that a row's broken anchor is
 //   named by its row, not as a broken link): its data against the pages of
@@ -28,7 +32,7 @@
 import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { segments, lineOf } from "../lib/markdown.mjs";
+import { segments, lineOf, unlabelledBlocks } from "../lib/markdown.mjs";
 import { checkLinks } from "../lib/links.mjs";
 import { checkFixOverview } from "../lib/fix-overview.mjs";
 import { writeRedirects, checkUrls } from "../lib/redirects.mjs";
@@ -41,9 +45,9 @@ function walk(dir) {
   });
 }
 
-/** The places of Hugo's shortcode syntax outside code blocks: ["FILE:LINE: text"] */
-export function hugoSyntax(site) {
-  const files = [
+/** The pages and the data files of the site, as paths relative to it */
+function sources(site) {
+  return [
     ...walk(join(site, "src", "content", "docs"))
       .filter((f) => /\.mdx?$/.test(f))
       .map((f) => `src/content/docs/${f}`),
@@ -51,8 +55,12 @@ export function hugoSyntax(site) {
       .filter((f) => /\.(ya?ml|json)$/.test(f))
       .map((f) => `data/${f}`),
   ];
+}
+
+/** The places of Hugo's shortcode syntax outside code blocks: ["FILE:LINE: text"] */
+export function hugoSyntax(site) {
   const found = [];
-  for (const file of files) {
+  for (const file of sources(site)) {
     const src = readFileSync(join(site, file), "utf8");
     let off = 0;
     for (const s of segments(src)) {
@@ -63,6 +71,15 @@ export function hugoSyntax(site) {
     }
   }
   return found;
+}
+
+/** The code blocks without a language: ["FILE:LINE: message"] */
+export function missingLanguage(site) {
+  return sources(site).flatMap((file) =>
+    unlabelledBlocks(readFileSync(join(site, file), "utf8")).map(
+      (line) => `${file}:${line}: the code block names no language (basic, sh, ...; text for plain text)`,
+    ),
+  );
 }
 
 /** Removes the output and throws with the messages (the first limit of them shown) */
@@ -110,6 +127,8 @@ export function siteChecks() {
             "astro:build:start"({ logger }) {
               const found = hugoSyntax(site);
               if (found.length) fail(outDir, "Hugo's shortcode syntax outside a code block", found, logger);
+              const unlabelled = missingLanguage(site);
+              if (unlabelled.length) fail(outDir, "code blocks without a language", unlabelled, logger);
             },
             "astro:build:done"({ dir, logger }) {
               const dist = fileURLToPath(dir);

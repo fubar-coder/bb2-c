@@ -13,7 +13,8 @@
 ULONG reqstruct[4];                     /* ted.s:3509 */
 /* ted.s:3565 reqwindow: left/top/width/height set by openreq; pens 1,2;
    IDCMP GADGETDOWN|GADGETUP|CLOSEWINDOW|RAWKEY; WINDOWDRAG|WINDOWCLOSE|
-   ACTIVATE; min/max -1; CUSTOMSCREEN */
+   ACTIVATE; min/max -1; CUSTOMSCREEN.  Deviation (#1390): below intuition
+   V36 openreq sets the pens 0,1 (the Workbench 1.3 look) */
 struct NewWindow reqwindow = {
     0, 0, 0, 0, 1, 2,
     32 + 64 + 0x200 + 0x400,
@@ -285,6 +286,10 @@ BOOL openreqtry(struct Requester *rq)
     }
     /* .skip */
     req_screen = myscreen;
+    if (((struct Library *)IntuitionBase)->lib_Version < 36) {
+        reqwindow.DetailPen = 0;                /* #1390 */
+        reqwindow.BlockPen = 1;
+    }
     win = OpenWindow(&reqwindow);
     if (!win)
         return FALSE;
@@ -445,29 +450,33 @@ done:
 
 /* -------------------------------------------------- line output */
 
-/* the drawing half of `print` for the core: printa0 with print4 (the
-   chmap write of print2 is done by chmap_showa2item) */
-static void drawchar(UBYTE c)
-{
-    printa0(c, print4);
-}
-
 /* ted.s:4050 showall */
 void showall(void)
 {
-    chmap_showall(drawchar);
+    chmap_showall(drawcells);
 }
 
 /* ted.s:4073 showtopitem */
 void showtopitem(void)
 {
-    chmap_showtopitem(drawchar);
+    chmap_showtopitem(drawcells);
 }
 
 /* ted.s:4088 showbotitem */
 void showbotitem(void)
 {
-    chmap_showbotitem(drawchar);
+    chmap_showbotitem(drawcells);
+}
+
+/* NEW (#1378): hooks.h */
+void showbotitems(UWORD n)
+{
+    chmap_showrows((UWORD)(edrows - n), n, drawcells);
+}
+
+void showtopitems(UWORD n)
+{
+    chmap_showrows(0, n, drawcells);
 }
 
 /* ted.s:4102 showthisitem */
@@ -477,10 +486,11 @@ void showthisitem(void)
 }
 
 /* ted.s:4104 showa2item: chmap part in the core (chmap_showa2item, with
-   endofline/normprint/normprint2/tokprint), drawing via printa0/print4 */
+   endofline/normprint/normprint2/tokprint), drawing via drawcells
+   (printa0/print4 for a run of cells, screen.c) */
 void showa2item(struct item *item)
 {
-    chmap_showa2item(item, drawchar);
+    chmap_showa2item(item, drawcells);
 }
 
 /* ted.s:3899 blokprnt2 */

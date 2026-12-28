@@ -604,7 +604,10 @@ int covsel_read_tests(struct covsel *s, const char *json, int host, char *err, s
         }
         strcpy(mapname, "host/");
         strcat(mapname, name);
-        r = add_ctest(s, mapname, emulator ? "host_emulator" : "host", labels, source_of(t), err, errsz);
+        /* the runners: CMakeLists.txt (the snapshot test runs on its own) */
+        r = add_ctest(s, mapname, !emulator ? "host" :
+                      !strcmp(name, "amiga_emulation_snapshot") ? "host_emulator_snapshot" :
+                      "host_emulator", labels, source_of(t), err, errsz);
         free(mapname);
     }
     json_free(doc);
@@ -1108,7 +1111,7 @@ int covsel_run(struct covsel *s, FILE *log)
             s->commit ? s->commit : "?");
         select_all(s);
     } else {
-        /* the runners of other tests (host, host_emulator) count by the
+        /* the runners of other tests (host, host_emulator ...) count by the
            tests they run */
         char *runs_others = calloc(s->tests.n + 1, 1);
 

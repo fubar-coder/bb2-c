@@ -12,7 +12,5 @@ void cmd_detok(CLI::App &app, int &status);     /* cmd_detok.cpp */
 void cmd_comment(CLI::App &app, int &status);   /* cmd_comment.cpp */
 void cmd_bb22(CLI::App &app, int &status);      /* cmd_bb22.cpp */
 void cmd_bb22_info(CLI::App &app, int &status);
-void cmd_ab3(CLI::App &app, int &status);       /* cmd_ab3.cpp */
-void cmd_ab3_cmp(CLI::App &app, int &status);
 
 #endif

@@ -576,32 +576,78 @@ UBYTE *detok(const UBYTE *src, UBYTE *dst, const UBYTE *end)
 }
 
 /* ted.s:3472 findtoke.  NEW (literal characters): a word $9080-$90FF
-   that the token list does not name (no list, AB3 mode, a library set
-   without literallib) gets its one-character name from the built-in table
-   (litname); the list's entry wins when it has one. */
-const char *findtoke(UWORD tok)
+   that the token list does not name (no list, a library set without
+   literallib) gets its one-character name from the built-in table
+   (litname); the list's entry wins when it has one.  The walk of the
+   list (findtoke_walk) finds the node of the token or none */
+static const struct tokennode *findtoke_walk(UWORD tok)
 {
     const struct tokennode *node = tokens;
 
-    tok &= 0x7FFF;                              /* bclr #15,d0 */
     /* Fixed (#359) survey-05 I.10: with tokens == 0 (standalone TED) the
        original walks a "node" at address 0: compares the word at 4,
        follows the long at 0 and may return the "name" at address 6.  No
        token list: every token is unknown. */
-    if (!node)
-        goto notoke;
-    for (;;) {
-        /* .loop */
-        if (node->num == tok)
-            return node->name;                  /* .got: addq #6,a3 */
-        if (!node->next)
-            goto notoke;                        /* .notoke */
-        node = node->next;
+    for (; node; node = node->next)
+        if (node->num == tok)                   /* .loop */
+            return node;                        /* .got: addq #6,a3 */
+    return NULL;                                /* .notoke */
+}
+
+/* NEW: the nodes findtoke found, by token.  The list has about 2000 nodes
+   and a token of a source is found after a few hundred steps of the walk;
+   a full redraw names the same tokens again and again (showall, the
+   scrolls).  32 sets of 4 entries of 4 bytes (a pointer to the node,
+   which holds the number and the name): the set is chosen by the token,
+   the newest entry of a set comes first and the oldest falls out, so
+   tokens that share a set are kept (a direct-mapped table lost them on
+   dense code).  Set function: (tok ^ tok >> 5) & 31.  Measured on the
+   distinct tokens of 16 examples and 606 tokenised .bb2 files of the CD
+   (a page is 28 lines, every start line): tokens beyond 4 in a set,
+   whole file / page; >> 5: examples 0 / 0, CD 306 (42 files) / 15 of
+   68348 pages; >> 8: examples 3 / 0, CD 329 (53 files) / 6 pages; >> 6:
+   examples 5 / 0, CD 302 / 14 pages; & 31 alone: examples 88 / 220 pages.
+   A token that has no node (literal character, unknown) is not kept.
+   The list changes only when the compiler runs (RELOAD ALL LIBS; edit.c
+   calls findtoke_forget after each compiler menu) and when `tokens` is
+   set. */
+#define TOKSETS 32
+#define TOKWAYS 4
+static const struct tokennode *tokcache[TOKSETS][TOKWAYS];
+static const struct tokennode *tokcachelist;
+
+void findtoke_forget(void)
+{
+    UWORD i, j;
+
+    for (i = 0; i < TOKSETS; i++)
+        for (j = 0; j < TOKWAYS; j++)
+            tokcache[i][j] = NULL;
+    tokcachelist = tokens;
+}
+
+const char *findtoke(UWORD tok)
+{
+    UWORD j, w;
+    const struct tokennode *node;
+
+    tok &= 0x7FFF;                              /* bclr #15,d0 */
+    if (tokcachelist != tokens)
+        findtoke_forget();
+    j = (UWORD)((tok ^ (tok >> 5)) & (TOKSETS - 1));
+    for (w = 0; w < TOKWAYS; w++)
+        if (tokcache[j][w] && tokcache[j][w]->num == tok)
+            return tokcache[j][w]->name;
+    node = findtoke_walk(tok);
+    if (!node) {
+        if (TED_ISLITWORD(tok))
+            return litname(tok);
+        return tokeerr;
     }
-notoke:
-    if (TED_ISLITWORD(tok))
-        return litname(tok);
-    return tokeerr;
+    for (w = TOKWAYS - 1; w > 0; w--)
+        tokcache[j][w] = tokcache[j][w - 1];
+    tokcache[j][0] = node;
+    return node->name;
 }
 
 /* ted.s:3759 detoka5.  Fixed (#355) survey-04 I.8: the original has no
@@ -1036,39 +1082,87 @@ void orderem(struct quad *r)
 /* ------------------------------------------------ line output (chmap) */
 
 /* register state of showa2item and its helpers (asm a2/a3/d2/d3); lives
-   on chmap_showa2item's stack, the helpers get a pointer to it */
+   on chmap_showa2item's stack, the helpers get a pointer to it.  NEW:
+   the helpers are inlined and the state holds what they read for every
+   character (the globals, the literal map of the row), so that the
+   compiler keeps it in registers: a full redraw stores and draws a few
+   thousand characters */
 struct showa2 {
     const UBYTE *src;           /* a2: source (chars) */
     UBYTE *row;                 /* a3: chmap row */
     UWORD col;                  /* d2: chmap column */
     UWORD scrcol;               /* d3: screen column */
-    void (*draw)(UBYTE);
+    chmap_draw draw;
     BOOL full;                  /* NEW (#1011): the row is full (chcols) */
+    UWORD pen;                  /* `color`, written back at the end */
+    UWORD chcols, edcols, normpen;
+    WORD cursoff;
+    /* NEW: the literal map bytes of the row: lmap[i] for row[i], i < lnum
+       (litmap_span); the cells outside through litmap_put */
+    UBYTE *lmap;
+    ULONG lnum;
+    /* NEW: the run of printed characters not drawn yet (chmap_draw):
+       screen columns runx .. runx + runn - 1 in glyph/pens */
+    UWORD runx, runn;
+    UBYTE *glyph, *pens;
 };
+
+#define SA_INLINE static inline __attribute__((always_inline))
+
+/* NEW: the literal map byte of row[i] = cc (litmap_put) */
+SA_INLINE void sa_lit(struct showa2 *sa, LONG i, UBYTE cc)
+{
+    if (i >= 0 && (ULONG)i < sa->lnum)
+        sa->lmap[i] = cc;
+    else
+        litmap_put(sa->row + i, cc);
+}
+
+/* NEW: draw the run of sa (fileio.h, chmap_draw) */
+static void sa_flush(struct showa2 *sa)
+{
+    sa->draw(sa->runx, sa->glyph, sa->pens, sa->runn);
+    sa->runn = 0;
+}
+
+/* NEW: the character c in the colour `color` printed at screen column
+   scrcol (the drawing half of print: printa0 with print4), collected in
+   the run */
+SA_INLINE void sa_draw(struct showa2 *sa, UBYTE c)
+{
+    if (!sa->draw)
+        return;
+    if (sa->runn == CHMAP_RUN)
+        sa_flush(sa);
+    if (!sa->runn)
+        sa->runx = sa->scrcol;
+    sa->glyph[sa->runn] = c;
+    sa->pens[sa->runn++] = (UBYTE)sa->pen;
+}
 
 /* the chmap part of print (ted.s line 5132 -> print2 5167): c (bit 7
    if color != normcol) to chmap + chloc + cursoff + cursx (word adds),
-   then draw (printa0/print4 on the Amiga) */
-static void sa_print(struct showa2 *sa, UBYTE c)
+   then draw (printa0/print4 on the Amiga); cursx = scrcol (the asm's
+   cursx is put back at the end of showa2item, the port does not set it) */
+SA_INLINE void sa_print(struct showa2 *sa, UBYTE c)
 {
     UBYTE cell = c;
+    LONG i = (LONG)sa->cursoff + (WORD)sa->scrcol;
 
-    if (color != normcol)
+    if (sa->pen != sa->normpen)
         cell |= 128;
-    chmap[(WORD)chloc + cursoff + (WORD)cursx] = cell;
-    litmap_put(&chmap[(WORD)chloc + cursoff + (WORD)cursx], 0);   /* NEW: no literal */
-    if (sa->draw)
-        sa->draw(c);
+    sa->row[i] = cell;
+    sa_lit(sa, i, 0);                           /* NEW: no literal */
+    sa_draw(sa, c);
 }
 
 /* normprint2 (ted.s line 4143, below in chmap_showa2item's family) */
-static void sa_normprint2(struct showa2 *sa, UBYTE c)
+SA_INLINE void sa_normprint2(struct showa2 *sa, UBYTE c)
 {
-    if (sa->col < (UWORD)cursoff)               /* bcs .skip (unsigned) */
+    if (sa->col < (UWORD)sa->cursoff)           /* bcs .skip (unsigned) */
         return;
-    if (sa->scrcol >= edcols)
+    if (sa->scrcol >= sa->edcols)
         return;
-    cursx = sa->scrcol;
     sa_print(sa, c);
     sa->scrcol++;
 }
@@ -1077,45 +1171,43 @@ static void sa_normprint2(struct showa2 *sa, UBYTE c)
    column - a line wider than the row (chcols) ran on into the next row
    and from the last row behind the character map; a character from
    column chcols on is neither stored nor drawn, and the row is full. */
-static void sa_normprint(struct showa2 *sa, UBYTE c)
+SA_INLINE void sa_normprint(struct showa2 *sa, UBYTE c)
 {
-    if (sa->col >= chcols) {                    /* fixed #1011 */
+    if (sa->col >= sa->chcols) {                /* fixed #1011 */
         sa->full = TRUE;
         return;
     }
     sa->row[(WORD)sa->col] = c;
-    litmap_put(&sa->row[(WORD)sa->col], 0);     /* NEW: no literal */
+    sa_lit(sa, (WORD)sa->col, 0);               /* NEW: no literal */
     sa_normprint2(sa, c);                       /* falls through */
 }
 
 /* NEW (literal characters): normprint for the literal character cc - the
    cell holds TED_LITGLYPH, the literal map cc, and cc is drawn (the glyph
    of its code, spec editor/screen-font) in the colour of the text */
-static void sa_litprint(struct showa2 *sa, UBYTE cc)
+SA_INLINE void sa_litprint(struct showa2 *sa, UBYTE cc)
 {
-    UBYTE *cell;
+    LONG i;
 
-    if (sa->col >= chcols) {                    /* as normprint (#1011) */
+    if (sa->col >= sa->chcols) {                /* as normprint (#1011) */
         sa->full = TRUE;
         return;
     }
     sa->row[(WORD)sa->col] = TED_LITGLYPH;
-    litmap_put(&sa->row[(WORD)sa->col], cc);
-    if (sa->col < (UWORD)cursoff || sa->scrcol >= edcols)
+    sa_lit(sa, (WORD)sa->col, cc);
+    if (sa->col < (UWORD)sa->cursoff || sa->scrcol >= sa->edcols)
         return;                                 /* as normprint2 */
-    cursx = sa->scrcol;
-    cell = &chmap[(WORD)chloc + cursoff + (WORD)cursx];   /* as print2 */
-    *cell = TED_LITGLYPH;
-    litmap_put(cell, cc);
-    if (sa->draw)
-        sa->draw(cc);
+    i = (LONG)sa->cursoff + (WORD)sa->scrcol;   /* as print2 */
+    sa->row[i] = TED_LITGLYPH;
+    sa_lit(sa, i, cc);
+    sa_draw(sa, cc);
     sa->scrcol++;
 }
 
 /* tokprint (ted.s line 4152); the asm destroys a5 (exg trick).  Fixed
    (#1011): a keyword name ends at column chcols, as normprint's
    characters do. */
-static void sa_tokprint(struct showa2 *sa, UBYTE c)
+SA_INLINE void sa_tokprint(struct showa2 *sa, UBYTE c)
 {
     const char *name;
 
@@ -1130,34 +1222,33 @@ static void sa_tokprint(struct showa2 *sa, UBYTE c)
         return;
     }
     name = findtoke((UWORD)((c << 8) | *sa->src++));
-    color = tokcol;                             /* .doit */
+    sa->pen = tokcol;                           /* .doit */
     for (;;) {                                  /* .doit2 */
         UBYTE ch = (UBYTE)*name++;
 
         if (!ch)
             break;
-        if (sa->col >= chcols) {                /* fixed #1011 */
+        if (sa->col >= sa->chcols) {            /* fixed #1011 */
             sa->full = TRUE;
             break;
         }
-        sa->row[(WORD)sa->col] = ch;
-        sa->row[(WORD)sa->col] |= 0x80;         /* bset.b #7 */
-        litmap_put(&sa->row[(WORD)sa->col], 0); /* NEW: no literal */
+        sa->row[(WORD)sa->col] = (UBYTE)(ch | 0x80);    /* bset.b #7 */
+        sa_lit(sa, (WORD)sa->col, 0);           /* NEW: no literal */
         sa_normprint2(sa, ch);
         sa->col++;
     }
     /* .pdone */
-    color = normcol;
+    sa->pen = sa->normpen;
     sa->col--;
 }
 
 /* ted.s:4104 (showa2item, core part).  Labels of the asm routine family:
    ted.s:4124 endofline, ted.s:4142 normprint, ted.s:4143 normprint2,
    ted.s:4152 tokprint (helpers sa_* above). */
-void chmap_showa2item(struct item *line, void (*draw)(UBYTE c))
+void chmap_showa2item(struct item *line, chmap_draw draw)
 {
-    UWORD savex = cursx;                        /* move cursx,-(a7) */
     struct showa2 state, *sa = &state;
+    UBYTE glyph[CHMAP_RUN], pens[CHMAP_RUN];
     UBYTE c;
 
     sa->src = line->chars;
@@ -1166,6 +1257,15 @@ void chmap_showa2item(struct item *line, void (*draw)(UBYTE c))
     sa->col = 0;
     sa->draw = draw;
     sa->full = FALSE;
+    sa->pen = color;
+    sa->chcols = chcols;
+    sa->edcols = edcols;
+    sa->normpen = normcol;
+    sa->cursoff = cursoff;
+    sa->lmap = litmap_span(sa->row, &sa->lnum);
+    sa->runn = 0;
+    sa->glyph = glyph;
+    sa->pens = pens;
     c = *sa->src++;
     if (c) {
         if (c == label)
@@ -1188,19 +1288,20 @@ skip:
         UWORD y = (UWORD)(curstop + cursy);
 
         if (y >= btopy && y <= bboty) {
-            while (sa->scrcol < edcols) {       /* .done3 */
-                cursx = sa->scrcol;
+            while (sa->scrcol < sa->edcols) {   /* .done3 */
                 sa_print(sa, 32);
                 sa->scrcol++;
             }
         }
     }
     /* .done2 */
-    cursx = savex;
+    if (sa->runn)
+        sa_flush(sa);                           /* NEW: the rest of the run */
+    color = sa->pen;
 }
 
 /* ted.s:4050 (showall, core part) */
-void chmap_showall(void (*draw)(UBYTE c))
+void chmap_showall(chmap_draw draw)
 {
     struct item *item, *next;
     UWORD row, n;
@@ -1227,7 +1328,7 @@ void chmap_showall(void (*draw)(UBYTE c))
 }
 
 /* ted.s:4073 (showtopitem, core part) */
-void chmap_showtopitem(void (*draw)(UBYTE c))
+void chmap_showtopitem(chmap_draw draw)
 {
     struct item *item = thisitem;
     UWORD row;
@@ -1248,7 +1349,7 @@ skip2:
 }
 
 /* ted.s:4088 (showbotitem, core part) */
-void chmap_showbotitem(void (*draw)(UBYTE c))
+void chmap_showbotitem(chmap_draw draw)
 {
     struct item *item = thisitem;
 
@@ -1263,6 +1364,37 @@ void chmap_showbotitem(void (*draw)(UBYTE c))
         item = item->nextitem;
         godown();
     }
+    restorepos();
+}
+
+void chmap_showrows(UWORD first, UWORD n, chmap_draw draw)
+{
+    struct item *item = thisitem;
+    UWORD row = cursy;
+
+    storepos();
+    while (row > first) {
+        if (!item->lastitem)
+            goto done;
+        item = item->lastitem;
+        row--;
+    }
+    while (row < first) {
+        if (!item->nextitem)
+            goto done;
+        item = item->nextitem;
+        row++;
+    }
+    cursy = first;
+    calcpos();
+    for (;;) {
+        chmap_showa2item(item, draw);
+        if (!--n || !item->nextitem)
+            break;
+        item = item->nextitem;
+        godown();
+    }
+done:
     restorepos();
 }
 

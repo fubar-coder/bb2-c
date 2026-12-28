@@ -3,14 +3,16 @@ title: Your first program
 description: Type a Blitz Basic program in the editor, run it, save it, make an
   executable of it, and compile a text file from the Shell.
 sidebar:
-  order: 3
+  order: 4
 next:
   link: /docs/editor/
   label: The editor
 ---
 
-Before this page you should have blitz2 running in the emulator, with its
-editor on the screen
+Before this page you should have blitz2 running, with its editor on the
+screen: from the release disks
+([Download and install](/docs/introduction/download/)), or from your own
+build in the emulator
 ([Running it in an emulator](/docs/introduction/emulator/)).
 
 This page writes a small program in the editor, runs it, saves it and
@@ -20,9 +22,8 @@ without the editor.
 ## Typing a program
 
 The editor works like most text editors: type, move the cursor with the
-cursor keys, delete with Backspace and Del. **Return** opens a new line
-below the cursor line; it does not split the line at the cursor. When you
-leave a line, the editor turns its keywords and commands into tokens and
+cursor keys, delete with Backspace and Del. **Return** splits the line at
+the cursor, and Backspace and Del join lines. When you leave a line, the editor turns its keywords and commands into tokens and
 shows them in another colour
 ([Tokenised sources](/docs/how-blitz2-works/tokens/)
 explains why). All keys, blocks, search and the other menus of the
@@ -31,7 +32,7 @@ editor are described in the chapter
 
 Type this program:
 
-```
+```basic
 a$="Hello"
 NPrint Left$(a$,2)
 NPrint "from the BB2 C port"
@@ -79,15 +80,16 @@ index out of range. What happens then depends on the debugger module
 ([The debugger module](/docs/introduction/emulator/#the-debugger-module)):
 
 * **With the debugger module**, the program stops and the debugger shows
-  the error:
+  the error and the line that caused it, here for another program:
 
   ![The debugger reports an error](debugger.png)
 
 * **Without it**, the program simply ends at the error, without a message.
 
 Change the option in **COMPILER OPTIONS**, the switch **Runtime Error
-Debugger**, or build the debugger module as described on the previous
-page.
+Debugger**, or copy the debugger module into the blitz2 directory as
+described on the previous page. What the debugger can do besides
+showing the error is on the page [The debugger](/docs/editor/debugger/).
 
 ## Saving and loading
 
@@ -119,12 +121,15 @@ The whole COMPILER menu is described in
 
 ## Compiling from the Shell
 
-blitz2-compiler compiles a source without the editor. The source can be a
-text file, written with any editor on your host, in a directory the
+blitz2-compiler compiles a source without the editor. It is in the
+`blitz2` directory of a build; the release has it on its Extras disk, and
+an installation copies it into the `Blitz2:` drawer
+([The compiler for the Shell](/docs/introduction/download/#the-compiler-for-the-shell)).
+The source can be a text file, written with any editor on your host, in a directory the
 emulator shows as a drive. With a file `hello.bb` that holds the lines
 `a$="Hello"`, `NPrint Left$(a$,2)` and `End`:
 
-```
+```text
 1> blitz2:blitz2-compiler -s hello.bb -e RAM:hello
 1> RAM:hello
 He
@@ -133,7 +138,7 @@ He
 The text is tokenised when it is loaded, as the editor would do it. A
 compile error is printed with the file name and the line:
 
-```
+```text
 1> blitz2:blitz2-compiler -s broken.bb -e RAM:broken
 broken.bb:2: Syntax Error
 ```
@@ -168,7 +173,9 @@ Blitz Basic 2.1", which the
 keeps.
 
 Three things differ for the port. The manual's installation from floppy
-disks is replaced by the build and the drive of this chapter. The port
+disks is replaced by the release's disks and install scripts
+([Download and install](/docs/introduction/download/)), or by your own
+build. The port
 fixes many bugs of the original, and a few sources that the original
 compiled are refused; both are described in
 [Differences from the original](/docs/compared-with-original/).

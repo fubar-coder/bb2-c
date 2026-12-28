@@ -8,12 +8,11 @@ labels select within them.
 | `native` | the host tests of the native profile (for IDEs: `build/native`) | native compiler |
 | `host` | tools with broken inputs, host tests, declaration comparisons (against committed data), token lists (seconds); not the tests of the website (label `site`) | native compiler |
 | `site` | the tests of the website (label `site`): its build, the checks with broken inputs, links, the fix overview; run it for a change to `site/` or to what the site reads (`cmake/site-*.cmake`, `tests/site-examples/`, `tools/siteexamples/`) | native compiler, Node.js |
-| `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`, `corpus_cd_ab3`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` and `corpus_cd_ab3` |
-| `all` | `host` and `emulator`, the acceptance run, without the tests of the website (run `site` for a change to it): it starts no session of an original; without the CD it skips only `corpus_cd` (and `corpus_cd_ab3`, configured only with `-DBLITZ2_AB3=ON`) | Amiberry, native compiler; the CD for the skipped ones |
-| `oracle` | only with `-DBLITZ2_AB3=ON` (AB3 mode is suspended; without it the preset selects no test): AmiBlitz3 v3.14.0's own compiler against our expectations of `tests/ab3` (label `oracle`, not in `emulator`/`all`): the cells `compiler = "amiblitz3"` of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`), and `ab3_cli_ref_1` … `ab3_cli_ref_N` with their broken-input tests for the command line cases | Amiberry; the fetched AmiBlitz3 files |
+| `emulator` | the C libraries against the committed expected data of the library tests (`libs_emulator`), corpus against the committed expect files, TED A/B (`ted_ab`: TED-C under blitz2-c), the port regression tests, the Blitz examples of the website (`site_examples_run`, `site_examples_compile`, ...; "Site examples"), the example programs of the release (`examples_a1200`, `examples_a500`; "Examples"), the fixed bug-orig tests (`; @fixed-orig #N`), the compilation of the CD's sources (`corpus_cd`) | Amiberry (`AMIGA-EMULATION-SETUP.md`); the CD only for `corpus_cd` |
+| `all` | `host` and `emulator`, the acceptance run, without the tests of the website (run `site` for a change to it): it starts no session of an original; without the CD it skips only `corpus_cd` | Amiberry, native compiler; the CD for the skipped ones |
 | `bug-orig` | original bugs not fixed yet (label `bug-orig`) and known port defects (label `bug-port`): they fail on purpose; a fixed test leaves this preset. A test of the BASIC test model is judged against its declared deviations, a test of the old form against the recorded observation of the original (`ID.orig`); no session of the original | Amiberry; the CD for the TED tests, for `port` and for the few tests that mount `BB2:` |
-| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference`, the memory measurement on the 1 MB A500 (`memory_a500_run`, `memory_a500`, `memory_a500_broken`: "The memory test") | Amiberry; the CD (and the reference build for the RWE tests) |
-| `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test) | as `all` |
+| `originals` | everything that compares with the original (label `originals`, in no other preset): the compare tests of the recorded originals (`bug_orig_record_ID`: the original's observation of every bug-orig test, open or fixed, against its `tests/bug-orig/*/ID.orig`; they write nothing, the target `bug-orig-record` records), the corpus runs of the original compiler with the original and with the C libraries (configurations `ref` and `orig-clib`) and of the port with the CD's libraries (`corpus_originals`, `corpus_runerr_originals`, ...; "Corpus"), `libs_emulator_originals` (the library tests' scenarios with the original libraries against the same expected data), the recording and update targets are not tests (`libs-capture`, `libs-update`: "Libraries"), `ted_ab_originals` ("TED A/B"), the RWE reference build (`rwe_refbuild`, `rwe_refbuild_NAME`, `rwe_refbuild_selftest`), `asmcmp_*`, `rwe_residents_cd`, `rwe_lesfont_cd`, `tokens_cd`, and the committed data against a fresh run of the original: `declarations_GROUP_data`, `blitz2_cd_reference` (the CD result table), `ted_oracle_reference` (the oracle data of the TED tests), `ted_checkdata_reference`; the memory measurement on the 1 MB A500, which takes a source and DEFAULTDBUG from the CD (`memory_a500_run`, `memory_a500`, `memory_a500_broken`: "The memory test") | Amiberry; the CD (and the reference build for the RWE tests) |
+| `coverage` | `all` and the original bugs with the coverage compilers (`coverage/` per test), without the site tests | as `all` |
 
 Setting up the emulator (ROMs, hardfiles, slot limit):
 `AMIGA-EMULATION-SETUP.md`. The tool the emulator tests use, its sessions,
@@ -41,18 +40,8 @@ the corpus (`NAME.orig.out` / `NAME.fixed-N.out`, [Corpus](#corpus)) and
 the site examples (`expect/GROUP/NAME.out`, [Site examples](#site-examples))).
 The table form of the model: one row per case, a note row with `#NNN` per
 deviation (the CD's compile table `tests/data/blitz2-cd.tsv`, the TED
-oracle; later `ab3_examples`). The run-output cases of `tests/ab3` are
-tests of the BASIC test model in `tests/ab3/model/` ([Tests of AB3
-mode](#tests-of-ab3-mode)). Not yet moved, each for a technical reason:
-the command line cases of `tests/ab3` (`ab3_cli`: AmiBlitz3's own test
-programs, fetched and not rewritten; the compiler's input files, an
-include or resident found by its name next to the main source; the
-source forms a driver cannot have; compile errors judged on the
-compiler's console output and the warning cases that need other
-arguments (`-w`, `-werr`) or `SAME`; other arguments, `Blitz3:` trees,
-fixed dates, `SAME`, `HUNKS`; the warnings of a compile without other
-arguments and its return code are tests of the model: the queries
-`compile.warnings` and `compile.rc`); TED A/B (the editor driven by scripts, the runs
+oracle). Not yet moved, each for a technical reason:
+TED A/B (the editor driven by scripts, the runs
 compared with each other at test time).
 Outside the model: host tests, perf budgets, the comparisons of build
 results and data, the tools' self tests and the `lsclear` checker of
@@ -418,8 +407,8 @@ at most 15 characters, is unique among the elements of `jobline`, and is
 none of the runner's names (`j000` the driver's job, `b` and three
 digits a data source's job, `r001` the run from the editor in a cell
 with `editor-run = "on"`) nor `log`, `inject`, `warnings` or `rc` (they
-would be the queries `compile.log`, `compile.inject`, `compile.warnings`
-and `compile.rc`); otherwise the
+would be the queries `compile.log`, `compile.inject` and `compile.warnings`;
+`rc` is reserved as well); otherwise the
 configuration is refused naming file, line and ID. The names are those
 of the queries `compile.log.NAME` and `compile.NAME`
 ([Assertions](#assertions)).
@@ -435,12 +424,11 @@ escapes) is refused with file and line.
 
 | Key | Value | |
 |---|---|---|
-| `compiler` | `port`, `orig195`, `orig210`, `ab3`, `amiblitz3` | blitz2-c (default), blitz2 1.95 (the build of `blitz2.s`), the CD's blitz2 2.10, blitz2-ab3 from the command line, AmiBlitz3 v3.14.0's compiler from the command line (the side `oracle`; both only with `-DBLITZ2_AB3=ON`, [Tests of AB3 mode](#tests-of-ab3-mode)) |
-| `source-mode` | `ab3`, `bb2` | the mode of the source of a cell of `ab3` or `amiblitz3`: `ab3` (what such a cell reads without the key) the driver `ID.ab3`, `@@` joining lines; `bb2` the driver `ID.bb`, blitz2-ab3's BB2 mode; refused with another compiler, `bb2` with `amiblitz3`, and a side whose cells read the source in both modes |
+| `compiler` | `port`, `orig195`, `orig210` | blitz2-c (default), blitz2 1.95 (the build of `blitz2.s`), the CD's blitz2 2.10 |
 | `libs` | `cd`, `clib` | the CD's libraries, the C libraries (default) |
 | `machine` | string | the emulated machine (default `a1200`) |
 | `runtime-errors` | `off`, `on` | runtime error checking (default `off`) |
-| `overflow-check` | `off`, `on` | the compiler option "overflow checking" (default `off`): blitz2 checks a conversion that may overflow (to a narrower type, and `Int` of a 48.16 value) only when it and runtime error checking are on; `on` is set in the compiler's start options (tedstub `overflow=on`) and refused in a cell of `ab3` or `amiblitz3` (the command line has no switch for it) |
+| `overflow-check` | `off`, `on` | the compiler option "overflow checking" (default `off`): blitz2 checks a conversion that may overflow (to a narrower type, and `Int` of a 48.16 value) only when it and runtime error checking are on; `on` is set in the compiler's start options (tedstub `overflow=on`) |
 | `rwe` | list | the RWE user libraries the program needs |
 | `timeout`, `hang-after` | integer | time limit of a session, silence that ends it as a hang (seconds) |
 | `crash-grace` | integer | the seconds the machine runs on after the first crash before the crash check ends the session (at least 1, default 2: the requester's line is still seen) |
@@ -552,6 +540,21 @@ The first: `blitz2/directmode-lines`, which the original passes too;
 compile (Chr$, inline code, and VWait, a routine with a Blitz mode
 variant), which blitz2 reads from the program's copy of the library
 (change `acidlibs-on-demand`); the original passes it too.
+A program can raise `trap #15` itself, as debuglib does (the 18-byte
+block behind the trap, the line in its own data), without the module and
+without runtime error checking: `blitz2/directmode-panic` hits !PANIC!
+while such a line is compiled (a macro that expands to itself) and while
+one runs, and compiles and runs another program after each; the original
+passes it too.  !PANIC! with the debugger: `debugger_panic`
+("The debugger").
+`blitz2/directmode-api` (the port only) checks that the compiler refuses
+the calls that would change a running program, and direct mode without
+one: with `run=ID|SOURCE|CONSOLE|TICKS|api` tedstub-c makes those calls
+(`b2api.h`, `B2_BUSY`; "compile and run" is `b2_compile`, "run"
+`b2_directbegin`, "reload the libraries" `b2_reloadlibs`) and
+`b2_program`, which is allowed, TICKS after the program started, in the
+task that waits for it, and hands over a line of direct mode before and
+after the run; the log has an `API` line per call with its result.
 
 **Test-local data.** A test may bring its own files: the directory
 `ID.test/` beside `ID.test.bas` (change `basic-test-local-data`). Its
@@ -632,7 +635,7 @@ query      = "rc" | "requester" | "compile" | "compile.log" | "compile.inject"
            | "check." NAMESPACE "." NAME [ ".expected" | ".actual" ]
            | "data." FILE | "run." NAMESPACE "." NAME [ ".rc" | ".output" ]
            | "compile.log." JOB | "compile." JOB
-           | "compile.warnings" [ "." K ] | "compile.rc"
+           | "compile.warnings" [ "." K ]
 K          = digits, from 1, no leading zero
 predicate  = CMP value | ["not "] "contains" string | "matches" string
            | ["not "] "exists" | "count" CMP integer
@@ -660,9 +663,8 @@ name that is no job of the test is refused naming file, line and query.
 | `compile.inject` | inject's report of the compiler: the lines of the compiler's output that start with `inject:`, of a cell whose compiler runs through inject (a `wrap` of `@INJECT@`); of any other cell not captured (`compile.log` keeps the lines) | as `inject` |
 | `compile.log.JOB` | the block of the job `JOB` in tedstub's log (below), with the size of `RESULT ID ok SIZE` removed as in `compile.log`; in the block of a data source its job ID is written as its file and its staged source as `@DATA:FILE@`; a job that logged nothing: not captured | as `compile.log` |
 | `compile.JOB` | the compile result of the `jobline` job `JOB` (`job=` or `resident=`): `ok`, `error LINE MESSAGE` (the line of the compiled source; for a job of `@DRIVER@` the driver's line), another result of its `RESULT` line, or `none`; no default. Refused for `j000` (the query is `compile`), for a data source (`data.FILE`) and for a `run=`, `menu=` or `cli=` step and `r001` (their outcome is in their block, `compile.log.JOB`) | as `compile` |
-| `compile.warnings` | the warnings of the driver's compile, one line per warning in the order the compiler gave them (below); the empty text if it gave none; not captured if the compile did not end. No default. Refused in a cell of `compiler = "amiblitz3"` (its warnings have another form and other names) | `==`/`!=` string, `contains`, `not contains`, `matches`, `exists`, `count CMP integer` (the number of entries) |
+| `compile.warnings` | the warnings of the driver's compile, one line per warning in the order the compiler gave them (below); the empty text if it gave none; not captured if the compile did not end. No default. | `==`/`!=` string, `contains`, `not contains`, `matches`, `exists`, `count CMP integer` (the number of entries) |
 | `compile.warnings.K` | the K-th entry of `compile.warnings` (K from 1) without its newline; beyond the list not captured | as `compile.warnings` but `count` |
-| `compile.rc` | the return code of a compile from the command line (`compiler = "ab3"` or `"amiblitz3"`: the `rc=` line behind the compiler's output); not captured if the compile did not end. No default. Refused in a cell of the editor path (`port`, `orig195`, `orig210`), whose return code is that of the whole job list | `CMP integer`, `exists` |
 | `session` | how the session ended: `done` the job's end, `timeout` the time limit or the hang check, `halt` the emulated CPU halted, `crash` the crash check (an untrapped exception or a dead-end alert, "Running them"; judged like `timeout` for every other query) | `==`/`!=` with `done`, `timeout`, `halt`, `crash` |
 | `crash.vector`, `crash.alert`, `crash.address` | the session's first crash (the crash check, also of a session that ended `done` in its grace): the exception's vector (5 a division by zero, 3 an address error), the alert's code (`$81000005`), the fault address of a bus or address error; a value the crash does not have (an alert has no vector, an exception no alert code, only a bus or address error an address) and a session without a crash: not captured | `CMP integer` (the code and the address as `$` values, 32 bits), `exists` |
 | `crash.task` | the name of the crash's task (`ln_Name`, e.g. `Initial CLI` for the job's shell; the command's name is not part of it); not captured where it could not be read | `==`/`!=` string, `contains`, `matches`, `exists` |
@@ -686,14 +688,14 @@ log), `compile.log.JOB` the block of one job in it, so that a test that
 judges several jobs (`compiler-racing-stripe-wide`: j000 and j001) has
 one assertion per block. tedstub's log is cut into steps: a line
 `KEYWORD<TAB>ID...` (`JOB`, `XTRA`, `XTRAERR`, `WARNING` (a warning of
-the compile, the editor's requester `Warning: ...`; the compile goes
+the compile or of the options load, the editor's requester `Warning: ...`; the compile goes
 on), `RESULT`, `MENU`, `POINTER`, `OPENIO`, `PANIC`, `CLOSEIO`, `CONSOLE`, `OUTPUT`,
-`REQUESTERS`, `PROGRESS`, `STRIPE`, `GUARD`) belongs to the job `ID`; a
+`REQUESTERS`, `PROGRESS`, `STRIPE`, `GUARD`, `CLI`, `HELP`, `API`) belongs to the job `ID`; a
 requester line without an ID to the job of the next ID line, but before
 a `JOB` line to that of the previous one (a job begins with its `JOB`
 line, a menu item's requesters come before its `MENU` line); `BATCH`
-lines and the version requester's lines before `BATCH start` belong to
-no job. The block of a job is its lines in log order up to its last line
+lines and the version requester's lines before `BATCH start` (only the
+original compilers have them) belong to no job. The block of a job is its lines in log order up to its last line
 that carries its ID; a job that runs again in a later session (after an
 abort) adds its lines to its block. The block of a data source comes from the log of
 the session that compiled it (its compile part's own, where it has one).
@@ -708,22 +710,16 @@ one per line, each `PLACE NAME TEXT` with blanks between the fields and a
 newline at its end: `PLACE` the line of the test source the warning
 names, `driver:N` for a line N of the driver outside it (as `error
 driver:N` of `compile`), for a warning in another file the place as the
-compiler prints it (`CORPUS:ID.test/inc.ab3:3`; the session's volume
-`CELLk:` of the cell is written as `CORPUS:`) and `-` without a place;
-`NAME` the warning's name (`shared/ab3job/warnlist.h`) or `-` where the
-compiler names none; `TEXT` the message. In the editor path (blitz2
-through tedstub, BB2 mode: `port`, `orig195`, `orig210`) the entries are
+compiler prints it (`CORPUS:ID.test/inc.bb2:3`) and `-` without a place;
+`NAME` the warning's name (`shared/cmdline/warnlist.h`) or `-` where the
+compiler names none; `TEXT` the message. The entries are
 the `WARNING` lines of the block of `j000` (`port`: `tedstub-c`,
 "The prev build"): `Warning: TEXT`
 (`Clash in Residents: #NAME`) as the entry `- - TEXT` (the editor shows
 no type warning; the runner still reads the old forms `Warning: line N:
-TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. On the
-command line (`compiler = "ab3"`, AB3 and BB2 mode) they are the lines
-`SOURCE: warning: MESSAGE [NAME]` and `SOURCE:LINE: warning: MESSAGE
-[NAME]` of the console, `SOURCE` the driver giving the line of the test
-source (`-` for a driver without a line). A line the runner cannot read
-and a name that is none of `warnlist.h` make the queries of the warnings
-and `compile.rc` of the cell cannot-be-judged (ERROR), naming the line.
+TEXT [NAME]` and `Warning: NAME: K more`); the original compilers give none, so their list is empty. A line the
+runner cannot read and a name that is none of `warnlist.h` make the
+queries of the warnings of the cell cannot-be-judged (ERROR), naming the line.
 A case that asserts them runs on its own (an observation of the whole
 program). The warnings are judged apart from the rest of the compiler's
 output: a missing, an added, a changed and a reordered entry each fail.
@@ -732,19 +728,14 @@ entry by `compile.warnings.K` and the number by `count`, so that "these
 and no more" is one line each:
 
 ```toml
-# an example, not a file of the tree: warn-datafrac.test.toml
-compiler = "ab3"
-
+# tests/blitz2/warn-resclash.test.toml
 [asserts]
-"compile.warnings.1" = "== \"14 datafrac Fraction of a Data.b value discarded\""
+"compile.warnings.1" = "== \"- - Clash in Residents: #c\""
 "compile.warnings" = "count == 1"
-"compile.rc" = "== 5"
 ```
 
 There is no default assertion of the warnings, so existing tests do not fail on a
-warning they do not name; "none" is `count == 0` or `== ""`. A test of
-`tests/ab3/model/` that has the cell `amiblitz3` too excludes it
-(`exclude = ["compiler=amiblitz3"]`) or selects `compiler=ab3`. The warnings
+warning they do not name; "none" is `count == 0` or `== ""`. The warnings
 of a data source or a `jobline` job stay in their block
 (`compile.log.JOB`).
 
@@ -1255,9 +1246,9 @@ ctest --preset site       # the tests of the website (label site)
 ctest --preset emulator   # in Amiberry (label emulator)
 ctest --preset all        # both
 ctest --preset bug-orig   # original bugs not fixed yet, known port bugs: fail on purpose
-ctest --preset oracle     # AmiBlitz3's own compiler checks the expectations of tests/ab3 (only with -DBLITZ2_AB3=ON)
 ctest --preset originals  # compare with the originals (writes no file)
 ctest --preset perf       # the benchmark of the libraries: cycles per command against budgets
+ctest --preset release    # the release packages (build the target release-packages first)
 ```
 
 **Repeating a test** (`ctest --repeat until-fail:N -R NAME`, for a flaky
@@ -1267,39 +1258,6 @@ run, for example `rwe_refbuild` (the reference build of the RWE sources;
 run, which has built the fixture, add `-FA '.*'` (`--fixture-exclude-any`:
 fixtures are not added automatically): only the named tests are repeated.
 The fixture must then be in place from the earlier run.
-
-The preset `oracle` (label `oracle`; only with `-DBLITZ2_AB3=ON`, which
-configures `tests/ab3`) holds the tests that run the original
-tool to validate our expectations, in both forms of `tests/ab3`: the
-`amiblitz3` cells of the tests of `tests/ab3/model/` (`ab3_ID__CASE_oracle`,
-one emulator session per case test on the first attempt; AmiBlitz3's
-differences are their declared deviations), and `ab3_cli_ref_1` …
-`ab3_cli_ref_N`, which compile the command line cases of `tests/ab3`
-marked REF with AmiBlitz3 v3.14.0's own compiler and compare the program
-output with the same expect files; `ab3_cli_ref_broken` and
-`ab3_cli_ref_broken_date` check it with a wrong expect file. Amiberry runs
-without the JIT there: the compiler crashes in its exit path under the
-JIT when the host is loaded (#976); now and then a session of AmiBlitz3
-still hangs silently until its time limit. The model runner stages and
-retries an AmiBlitz3 cell once if the session times out before the test
-program starts.
-
-The cases of `ab3_cli` and `ab3_cli_ref` run in blocks, one emulator
-session and one test each: `ab3_cli_1` … `ab3_cli_N`, `ab3_cli_ref_1` …
-`ab3_cli_ref_N` (`tests/ab3/CMakeLists.txt`, `ab3_cli_blocks`). A block
-holds at most `AB3_CLI_BLOCK` cases (cache variable; default 70, in a
-build with `BLITZ2_COVERAGE`, preset `amiga-cov`, 20: the coverage
-compilers need about 5 s per case and a session ends after
-`AB3_CLI_TIMEOUT`, 600 s); the cases are spread evenly over the blocks
-in their order of the list. The two cases of a `SAME` pair (their
-executables must be byte-identical) stay in one block, which may grow
-past the size for them; each block checks the `SAME` pairs and `HUNKS`
-layouts of its own cases. A new case can move cases into the next block
-and change the number of blocks; select the tests by `-R '^ab3_cli'`.
-The compiler never changes, so the result changes only with the cases and
-expectations: run `ctest --preset oracle` before merging a change of
-`tests/ab3` (cases, `cli/`, expect files, `cli.cmake`); `testinfo select`
-selects the tests then. `host`, `emulator` and `all` leave them out.
 
 The preset `perf` (label `perf`) holds the benchmark of the libraries
 (`perf`, "The benchmark" below): it measures, it does not compare
@@ -1318,7 +1276,8 @@ intended differences of fixed original bugs are listed in
 same for an RWE userlib, `rwe_declarations_NAME`, with
 `libs/userlibs/rwe/NAME.declarations-intended.txt`) and the
 instruction comparison (`asmcmp_*`: the routines of runerrlib, debuglib,
-dhandlerlib, memacclib that remained in assembler against the originals of the CD,
+dhandlerlib, memacclib that remained in assembler, and bb2mullib's copies of
+lmullib's longmult and quickmult (#1036), against the originals of the CD,
 with `objdump` of the toolchain; `refcheck asm`,
 [`tools/refcheck`](../tools/refcheck/README.md); only routines still
 equal to the original are listed, a fix that changes one removes it
@@ -1349,7 +1308,7 @@ makes it from a compiler and its libraries the way blitz2 builds it for
 the editor) must equal `tests/data/ted-tokens.txt` with the CD's compiler and
 libraries (`tokens_cd`, skipped without the CD), and with the ones built here
 it must equal it plus the 127 entries of `tests/data/literallib-tokens.txt`
-(`tokens_port`); `tokens_broken` checks that a missing library is noticed.
+and the 2 of `tests/data/bb2mullib-tokens.txt` (`tokens_port`); `tokens_broken` checks that a missing library is noticed.
 `rwe_residents_check_broken`: the comparison of two residents
 (`tools/blitzres/check.cmake`) notices other contents. The libraries'
 shadow headers of the NDK (`cmake/ndk-calls.cmake`,
@@ -1404,6 +1363,11 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   `Testing/Temporary/CTestCostData.txt`. The tests of the emulation library
   that wait for real time (`amiga_emulation_supervisor`, 40 s) have the
   label `emulator` and run in `host_emulator`, not in the preset `host`.
+  Two tests run with nothing beside them (`RUN_SERIAL`), because under the
+  load of a full run they missed a time limit: `host_emulator_snapshot`
+  (`amiga_emulation_snapshot`, the 15 s in which a session must start from
+  its snapshot; about 30 s) and `bug_orig_record_ted_wb_info_progfile`
+  (about 25 s).
   Each test uses up to `CORPUS_PARALLEL` emulators (default 3 under
   Linux, otherwise 1), as far as there are free slots (a runner that
   holds a slot does not wait for more, it runs its sessions one after
@@ -1469,7 +1433,7 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   Not yet through the wrapper: the tests whose script uses `WORK` as the
   parent of a layout of its own (`corpus_record_target`,
   `bug_orig_record_target`, `*_min_free`, the `want.cmake` tests), the
-  `inject_*` tests, `tests/ab3`, `tests/bug-port` and the host test
+  `inject_*` tests, `tests/bug-port` and the host test
   programs that take a directory (`runner_runwork`, `runner_rundir`).
 * **Slots:** over everything (all runners, build directories and
   worktrees of the machine) at most `AMIGA_EMULATION_MAX` Amiberry
@@ -1530,7 +1494,7 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   model or the emulator gives (a machine other than the default, `uae`,
   `rtg`, floppies, mounts, the serial port, a compiler through inject, a
   run from the editor, a `jobline` with `run=`, `remove`, `defaultdbug`,
-  AmiBlitz3's compiler, original material, more than one source, a source
+  original material, more than one source, a source
   of more than 16384 bytes, where the emulator is faster:
   `corpus_host_refusal`, `CORPUS_HOST_MAX_BYTES`); its output names the
   reason. A volamos call still running after 20 s (`CORPUS_HOST_LIMIT`,
@@ -1582,8 +1546,15 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
 ### Libraries
 
 The test program `libs/tests/libs_tests` (snitch, m68k) runs the test
-programs of the libraries: `libtest` (`ldivlib`, `lmullib`), the six
+programs of the libraries: `libtest` (`ldivlib`, `lmullib`; `compilerlib`
+and `bb2mullib`, which have no original, in the C set only), the six
 `systest*` programs and one program per RWE userlib (`libs/tests/rwe/`).
+`libtest bb2mullib` (#1036) names its routines `$CA00` and `$CA01` like
+lmullib's quickmult and longmult, whose original code they are, so its
+blocks (`KEY [fixed #1036]`) must equal the `[orig]` blocks of
+`libtest_lmullib`: `libtest_bb2mullib_orig` checks it
+(`libs/tests/blocks-same.cmake`; with ldivlib's blocks
+`libtest_bb2mullib_orig_broken` fails).
 A program loads **one** library set like the compiler does and writes
 every observation (a result, a register, a buffer) as a case; the cases
 are compared with the expected data in `libs/tests/expected/NAME.txt`
@@ -1885,8 +1856,8 @@ dump, the first differing observation, `lost` inside a block),
 `libs_dump_*`, `libs_capture_format` (the case writer; block mode gives
 the lines and hashes of the text path), `libs_qutofl` (floatquicklib's qutofl: its
 direct conversion against a model of the original's way through mathffp
-for all 2^32 Quick values, that model against the original's recorded
-`quicktofloat` cases; about 10 s on all cores), `libs_capture_target` (the
+for the chosen Quick values that take every branch of both (D-059), that
+model against the original's recorded `quicktofloat` cases; under a second), `libs_capture_target` (the
 record and update targets with a fake emulator run; on another machine
 a name not in the list, `LIBS_UPDATE_NEW` without a filter, not a number
 or for a record), `libs_update_new_wrong` (`--new 0`), `fix_scope_*` (the
@@ -2033,40 +2004,6 @@ tokenised by the build like TED does (`tedsrc tok`) into the test data
 (`@TESTDATA@`) and staged as `CORPUS:src/literal-include.inc` by the
 test's `files`.
 
-### Tests of AB3 mode
-
-AB3 mode is suspended until it is taken up again: `tests/ab3`, the
-programs `blitz2-ab3` and `tedstub-ab3` and the other tests that need
-them (`corpus_cd_ab3`, `corpus_cd_ab3_prev`, `basictest_macros_tokens_ab3`,
-the host test `blitz2_ab3date`, the case c of `corpusrun_bundle`) are
-configured only with `-DBLITZ2_AB3=ON`; what this section describes runs
-only then, without a guarantee that it builds. The BB2-mode cases of
-`tests/ab3` have their tests without it: the type warnings and the
-`*_bb2` errors in `tests/blitz2/compiler-cli` (`blitz2-compiler`), the
-model's BB2-mode tests in `tests/blitz2` (`ptr-word-assign`,
-`string-backslash`, `dcb-backslash`, `proc-name-fast`). The host tests
-of AmiBlitz3's file formats (`xtra_ab3`, `ab3args`, `tokenizer`, `bbsrc
-ab3`, testreg's cells) stay registered.
-
-The run-output cases of blitz2-ab3's AB3 mode are tests of the BASIC test
-model in `tests/ab3/model/` (change `ab3-test-model`; registered by
-`tests/ab3/CMakeLists.txt` with the prefix `ab3_`, the expression matrix's
-in `exprmatrix/`). The directory's `tests.toml` gives every test two cells:
-`compiler = "ab3"` (blitz2-ab3 of the build from the command line, `-s
-DRIVER -e EXE`, the side port, label `emulator`; its cells of default
-settings share the bundles) and `compiler = "amiblitz3"` (AmiBlitz3
-v3.14.0's compiler, the side `oracle`, one session per case test), both
-with `runtime-errors = "on"`: the command line without `-r`, as
-`ab3_cli`; a test that needs `-r` sets `runtime-errors = "off"` (or an
-axis of both values). The runner stages the `Blitz3:` tree of `cli.cmake`
-(the BigLibs, `all.res`, the test library in `UserLibs/`) in the cell's
-volume and assigns it again before every AmiBlitz3 compile; AmiBlitz3
-runs without its debugger (no `Defaultdbug`), so a test with a cell of
-`amiblitz3` has no `!ExpectError` (refused): a runtime error is observed
-by the query `requester`, AmiBlitz3's "not checked" is its deviation.
-`compile` of such a cell is `ok` if the executable exists, else
-`error LINE MESSAGE` from the compiler's error line.
-
 **Representative subsets of long tests.** Some long emulator test groups
 run a representative subset, not everything, by the guideline that tests
 cover the code paths and not every combination (a coarse spread of the normal
@@ -2079,9 +2016,7 @@ the configuration; tests `test_subset_*`):
 
 | group | subset | full set |
 |---|---|---|
-| `ab3_bb2_equivalence`, `ab3_bb2_equivalence_runerr`: the sources compiled by blitz2 and blitz2-ab3 and compared (only with `-DBLITZ2_AB3=ON`) | `tests/ab3/equivalence-subset.txt`: 247 of 808 sources (a cover of the functions both compilers enter, of the library tokens the sources use, and the special cases: every family of the bug-orig and expression matrix drivers, the refused cells, which are compile errors) | `-DAB3_EQUIVALENCE_FULL=ON` |
 | `ted_ab`, `ted_ab_originals`: the scripts `29-cmp-t02..t13`, one script with another program each | `tests/ted-ab/subset-skip.txt` names the 8 left out (pass key `skip=`, like `filter=`; an exact name in `TED_AB_FILTER` runs it all the same); 4 stay: `t03_str`, `t06_flow`, `t07_pre`, `t11_math` | `-DTED_AB_FULL=ON` |
-| `corpus_cd_ab3`, `corpus_cd_ab3_prev`: the CD's sources compiled by blitz2-ab3 (`corpus_cd` and `corpus_cd_prev`, blitz2, stay complete) (only with `-DBLITZ2_AB3=ON`) | `tests/corpus/cd-ab3-subset.txt`: 70 of 724 sources (pass key `only=`: the table to compare with is cut to them; a cover of the functions, two compiled sources per directory of the CD, the 11 kinds of error, the rows with a note) | `-DCORPUS_CD_AB3_FULL=ON` |
 
 A list is chosen with the coverage build (`amiga-cov`, [Coverage](#coverage)):
 every source of the full set compiled alone (`AMIGA_EMULATION_COVERAGE`,
@@ -2090,61 +2025,6 @@ and a greedy cover; the lists' headers give the numbers. After a change of a
 compiler the subsets stay valid as long as the compilers enter the same
 functions: run the full set to check them, and once in a while redo the
 choice.
-
-**Warnings and the return code.** The warnings blitz2-ab3 prints for a
-compile, and the return code with them (5 after a warning), are judged
-with the queries `compile.warnings`, `compile.warnings.K` and
-`compile.rc` ([Assertions](#assertions)): a test of `tests/ab3/model/`
-(`warn-datafrac`: the line of the test source, the name, the text, `count`
-and `rc == 5`, the values of the run as checks) with
-`exclude = ["compiler=amiblitz3"]`, as AmiBlitz3's warnings have another
-form. The cases that need `-w` or `-werr` (`datafrac_off`,
-`datafrac_werr`), `-r` with `SAME` (`datafrac_r`) or the compile errors
-stay in `ab3_cli`: the model has no run setting for the warning sets.
-
-**AmiBlitz3's differences.** Where AmiBlitz3 gives another value, the test
-declares it in `[deviations."compiler=amiblitz3"]` with the key `variant`:
-the name (in backticks in the first column) of the row of
-`docs/ab3/variant.md` that records the difference. Such a deviation needs
-no `fixed-orig` and gives no label `bug-orig`; a deviation of the
-`amiblitz3` cells without `variant`, `variant` elsewhere and a name that
-is no row are refused when the build registers the tests. A case
-AmiBlitz3 does not compile is a test of its own (`compile = "contains
-..."` with `"end.case"`, `"end.run"` and `rc` `not exists`), so the other
-cases still run there. A case that was never asked of AmiBlitz3 (BB2
-mode) excludes its cell (`exclude = ["compiler=amiblitz3"]`).
-
-**Writing an AB3 test.**
-* Group the cases by the compiler state: `OPTIMIZE`, `SYNTAX` and the
-  header hold for the whole driver, so a file holds the cases of one
-  state (`proc-opt4.test.bas`); a case whose names are its subject (a
-  label, a macro or a procedure named `FAST`), a case that asserts the
-  output, one with a header and one AmiBlitz3 does not compile get a file
-  of their own. The plain cases without a state of their own stand in
-  `plain.test.bas`. The case name is the old `ab3_cli` case name.
-* Values are checks (`!CheckEq`, `!CheckStrEq` of a `Str$` built line,
-  `!CheckQEq`, `!CheckFltNear`); a case whose subject is printing (the
-  escapes of strings, `Print`'s form of a Quick or Float) keeps its
-  `NPrint` lines and asserts `output` verbatim. A check argument holds
-  no comma (`Chr$(44)`), and no character literal of a byte from `$80`
-  (AmiBlitz3: "Syntax error!"): assign it first.
-* Procedures and macros of a shared file carry the prefix of their case
-  where two clash; a value a procedure computed goes out through a
-  shared variable, `SHARED` in upper case (mixed case is "Garbage at End
-  of Line" in AB3 mode on both compilers); a `FAST` Statement passes a
-  Long, never a string (both refuse strings there), and no check stands
-  between two of its calls (a check overwrites its locals on the stack).
-  `SHARED` of the main program stands in the batch init.
-* `@@` joins lines: testpp joins a check macro continued with `@@` and
-  writes it on one line; a case whose subject is `@@` keeps it in its own
-  statements (AmiBlitz3 joins in `NPrint`'s list, not in the braces of a
-  call).
-* The header: the leading comment block with a `; KEY = VALUE` line
-  (`; XTRA` … `; /XTRA`) is written first in the driver, where both
-  compilers read it.
-* Data behind `.label` stands behind the case that reads it: AmiBlitz3's
-  `Restore` of a label above it reads nothing. A statement behind a label
-  on the same line starts with a token (`.zgo Let a=1`).
 
 ### Corpus
 
@@ -2306,10 +2186,7 @@ are the original's executable, reference data: another executable of a
 source that compiles is reported, `executable differs (informational)`,
 and does not fail; host tests `cdrun_compare` for the comparison and
 `cdtable` for the table update: a different result, error line or message
-fails, another executable alone does not). `corpus_cd_ab3` (blitz2-ab3) and
-`corpus_cd_ab3_prev` compile 70 representative sources of the 724
-(`tests/corpus/cd-ab3-subset.txt`, "Representative subsets of long tests"
-in "Tests of AB3 mode"); `corpus_cd` and `corpus_cd_prev` stay complete. The
+fails, another executable alone does not). The
 table is generated by the original blitz2 2.10:
 
 ```
@@ -2424,19 +2301,7 @@ key as `left-out.txt`, `measured.tsv` and the classify tables; a
   (`tests/bug-orig/regression/compiler-expr-refused-OP`), one bug-orig
   test per issue set for the cells a fix refuses
   (`compiler-expr-N-refused`, the original's compile `== ok` its
-  deviation);
-* the AmiBlitz3 tests of the agreement and fixed sources and of the
-  rework's cells with another value (`compiler-expr-1235-*`, row
-  `tsr_matrix`), each without
-  runtime error checking (`tests/ab3/model/exprmatrix/ID.test.bas`,
-  ctest `ab3_ID__cells` and the oracle's `ab3_ID__cells_oracle`): the
-  case `cells` of the corpus test without the cells AmiBlitz3 refuses
-  (and the `If` cells on a folded Float constant, where AmiBlitz3's d1
-  depends on the line before), `runtime-errors = "off"` (`-r`); its
-  checks have the values of blitz2-ab3 in AB3 mode (the port's compiler
-  with AmiBlitz3's libraries), AmiBlitz3's measured values are the
-  deviations of its cells where they differ, with their `variant` row of
-  `docs/ab3/variant.md`.
+  deviation).
 
 **Bundles.** The case tests of the side port of the agreement, baseline,
 fixed and open sources share emulator sessions in the bundles of their
@@ -2543,6 +2408,45 @@ fail with the first line that differs), `site_examples_compile_broken` (a
 source that does not compile must fail a compile pass), `corpus_runner`
 (the key `must_compile`).
 
+### Examples
+
+The example programs of the release (`examples/`, change `first-release`,
+design D12) are text sources; the build tokenises them as TED saves them
+(`tedsrc tok`, `build/amiga/examples/NAME.bb2`). `tests/examples/` runs
+them in two corpus passes (label `emulator`, no CD needed), each a
+session that compiles every example with blitz2-c and the C libraries
+(CREATE EXECUTABLE with runtime error checking on, the editor's default)
+and runs it through `reqtrap`: `examples_a1200` on the default machine
+and `examples_a500` on a 68000 A500 with Kickstart 1.3, OCS and 512 KB
+chip plus 512 KB slow memory. Both judge the output with its `rc=N` line
+against the same files `tests/examples/expect/NAME.out` (`expect_dir=`;
+with a prev build the configuration prev must write the same
+executables). A requester (a runtime error) or a crash fails the pass. The
+A500 pass leaves out `hello`: its input comes from a file, and the job
+script of Kickstart 1.x cannot redirect the input (`input=` is refused
+there: the `Execute` of 1.3 takes a `<` for a parameter, and the job
+does not start).
+
+The programs get their input and arguments from the pass keys `input=`
+and `args=` (`tests/corpus/runner/corpus.h`): `hello` reads its answers
+from `data/hello.in` (each line as long as `Edit$` and `Edit` read: from
+a file AmigaDOS `Read` does not stop at the end of a line), `mydir` lists
+the staged `data/mydir`, `textview` shows `data/text.txt` and saves it to
+`RAM:`, `wavegen` prints what its loop finder found for every waveform
+and saves the guitar sound as 8SVX; the interactive examples get the
+number of seconds after which they end by themselves (`EXAMPLE_ARGS` in
+`tests/examples/CMakeLists.txt`). The last source, `showfile.bas` (a
+test helper, not shipped), prints the two files: the text line by line,
+the 8SVX file chunk by chunk with its VHDR (one-shot and repeat lengths)
+and the sum of the BODY bytes.
+
+The expected files are written by
+`cmake --build --preset amiga --target examples-expect-update` (the A1200
+pass, from the port; review with `git diff tests/examples/expect`), never
+by a test. Check with deliberately broken input: `examples_broken` runs
+`strings` against an expected file with one line changed and must fail
+naming that line.
+
 ### TED A/B
 
 `tests/ted-ab/`: the scripts `tests/ted-ab/scripts/*.drv` played with
@@ -2577,7 +2481,7 @@ teddrive logs it at `wait freq`, once the requester is idle (`files TITLE
 
 Selection: `-DTED_AB_FILTER=02-*,29-cmp-*` (the eight `29-cmp-*` scripts of
 `tests/ted-ab/subset-skip.txt` stay out, "Representative subsets of long
-tests" in "Tests of AB3 mode": name one exactly, or `-DTED_AB_FULL=ON`),
+tests" above: name one exactly, or `-DTED_AB_FULL=ON`),
 sessions at the same time
 `-DTED_AB_PARALLEL=N` (default 5, as far as emulator slots are free);
 reports in `build/<preset>/tests/ted-ab/ted_ab.txt` and
@@ -2604,6 +2508,21 @@ teddrive's log, not 0 fails): `36-help-libfile` copies `blitz2:` into the
 run's `work/`, assigns `blitz2:` there and renames `acidlibs` in that
 copy (the combination's own directory stays as it is for the scripts
 after it; the session script assigns `blitz2:` again for every run).
+While TED is busy (a compile, a running program) it is not idle and the
+commands that wait for idle cannot be used: `post menu M I [S]` sends the
+menu pick and returns when the message is replied, `wreq "LABEL"...` waits
+until the newest requester has gadgets with these labels (the STOP window of
+a compile, " STOP! ", has no title; the PANIC window of a run, "!PANIC!") and
+makes it the named window, `wgad ID` presses a gadget of it (`wpress ID`
+sends the click again while nobody takes it), and `wnew "TITLE"` waits for a
+window of the program itself that was not open at the `post` (a program that
+PANIC removed leaves its windows open, and the next run of the session would
+find them): a window the program opens once it has done its work, `BBMARK` in
+`src/loop.bas`, tells that the program is running. `gadgets` writes the
+gadgets of the target requester to the log (id, flags, label, string
+buffer), which is how a script reads what a dialog shows now (`@expect log
+"..."`); `@expect file NAME "TEXT"` compares bytes, so TEXT may hold `\x00`
+(the `.xtra` words).
 `ted_ab_lint` checks the scripts without the emulator; a script with
 `@expect corpus` or `@xtra norunerr` in a pass without a corpus run
 (`corpus_out=-`) is a problem (`ted_ab_lint_corpus_dash`, with its twin
@@ -2651,6 +2570,134 @@ dump saved
 menu 0 9
 wait exit
 ```
+
+### The debugger
+
+`tests/debugger/` (label `emulator`; change `debugger-c-port`, design
+D8): the debugger module `blitz2:defaultdbug` (`programs/defaultdbug/`)
+with the port's TED on the A1200 machine. `session.cmake` stages
+`Blitz2:` (the port's `blitz2`, `ted`, `acidlibs`, `deflibs` and the built
+`defaultdbug`) and the tokenised program (`tests/debugger/NAME.bas`,
+`tedsrc tok`), starts `teddrive` with `Blitz2:blitz2 TEST:NAME.bb2` and
+plays `scripts/NAME.drv`; the test passes when teddrive's result is `OK`.
+TED brings the Workbench screen to the front while a program runs, so the
+module's window opens there: the scripts address it by its title with
+teddrive's `win`, `wgad`, `wstr`, `wkey`, `wclose`, `wsize`, `wmouse` and
+`wtitle`, and read what it shows with `dbgtext` (the window's text model,
+`programs/defaultdbug/src/dbgmodel.h`, in `Window->UserData`; with a text,
+teddrive waits until a row holds it). COMPILE AND RUN is sent with
+`expectfail menu 4 0`: TED's requester EXECUTING is not idle while the
+program runs.
+
+* `debugger_flow`: the line after a `Stop` with its context, `<<` and
+  `>>` with "AT END OF BUFFER" at both ends, STP into a subroutine and to
+  the second statement of a line, EVL, EXC and "Can't Create in Direct
+  Mode", SKP, OVR over a `Return` and a `For` loop, a taller window, the
+  help in the title, RUN into the runtime error, the close gadget;
+* `debugger_trace`: BRK on an endless loop, TRC, BRK, Esc;
+* `debugger_end`: "End of Program", the close gadget, and the same
+  program run again (the editor keeps the module loaded and `dhandlerlib`
+  starts it anew: it must not keep the state of the run before);
+* `debugger_include`: a `Stop` in an included file: the `Include` line
+  with "(in an included file)".
+* `debugger_nested` (call frames, #1439; `nested.bas`): a `Gosub` that
+  calls a `Gosub` and a procedure with a local variable and a `Gosub`:
+  STP through the calls and the `Return`s (a `Return` continues behind its
+  `Gosub`, the line after it is the current one), EVL of `a` after OVR over
+  a `Gosub`, STP into the procedure, EVL of its local and its parameter, EXC
+  of `y=y+1` inside the `Gosub` of the procedure and EVL of the changed
+  local, OVR over the procedure's `Statement Return` and over a procedure
+  call, RUN to a `Stop` with EVL of the results (a wrong value in the
+  program's flow shows there), RUN to the end and the editor back. At the
+  first stop EVL of a Function, EXC of a `Gosub` and of a Statement, and in
+  the `Gosub` of the procedure EXC of the same procedure (#1444): each runs in one go,
+  the program stays stopped where it was and goes on rightly.
+* `debugger_linerr` (#1445; `linerr.bas`): the program is stopped in a
+  subroutine; EXC of lines with a runtime error in the line itself, in a
+  subroutine, two `Gosub`s deep and in a Statement: the error is shown, the
+  called code does not go on (EVL of its counter), the program stays stopped
+  where it was, EVL finds the main program's names only, and the `Return`
+  of the stopped subroutine goes on behind its `Gosub`.
+* `debugger_linefor` (#1440; `linefor.bas`): the program is stopped in a loop;
+  EXC of a `Gosub` and of a Statement that fail inside two For loops: the
+  error is shown, and after RUN the program's own loop makes its passes to
+  the end;
+* `debugger_loops` (#1440; `loops.bas`): a runtime error in the end value of a
+  `For` inside another loop, EXC that puts the index right, RUN: the `For`
+  runs again and both loops make their passes; OVR over a loop without a pass
+  and over a constant one, STP into a loop, OVR on its `Next` (the next pass),
+  SKP on the body and on `Next`, SKP on a `For` ("Next without For" at its
+  `Next`). EVL of a counter says what has run;
+* `debugger_select` (#1441; `select.bas`): the program is stopped between
+  two statements with known values in d0 and d1, then at the first Case of a
+  Select of a Long, of a 48.16 value and of a string; there EVL, EXC that
+  changes the variable of the Select, and EXC of a `Gosub` with a Select of
+  its own. After STP the registers have their values and the body of the
+  Case that matches runs. A later Case is no stop: the failed comparison
+  branches behind its trap;
+* `debugger_selskip` (#1441; `selskip.bas`): SKP over the first statement
+  behind a Select (its value is still compared), over the first Case of a
+  string (its body runs, the string is freed) and over a Select with the code
+  in front of its first Case. EVL says what has run, and that the stack
+  pointer at the end is the one at the start;
+* `debugger_panic`: !PANIC! removes a program that runs, twice, then another
+  program (`panic2.bas`) is compiled over it and run again without a compile:
+  nothing of the first debugger may be left (#1431; without the fix the
+  machine freezes). It tests the removal, not the polite end (#1437):
+  `panic.bas` waits in `VWait 500`, so it does not take the request to end
+  and is removed after the wait. No session clicks !PANIC! twice on a
+  program that can take the request: the second click can remove it in the
+  middle of its cleanup, and the machine can then stand still (accepted);
+* !PANIC! with the debugger first asks the program to end (#1437, an
+  extension of the port; like the other sessions of this directory they
+  carry no marker): `debugger_politerun` (a program with a screen, a
+  window and a file opened for writing in a `VWait` loop, `politerun.bas`:
+  after !PANIC! its window is gone and `cli "Delete RAM:polite.tmp"`
+  works; twice, COMPILE AND RUN and RUN; then `panic2.bas`),
+  `debugger_politestop` (the same program stopped by BRK),
+  `debugger_panicwait` (`panicwait.bas` in `VWait 500`: the window shows
+  "QUITTING!" in place of "EXECUTING", teddrive's `wshows`; the editor is
+  not back within 1 s, then back with the program's window left; then
+  `panic2.bas` twice), `debugger_panictwice` (the same program, !PANIC!
+  twice: back within 1 s), `debugger_panicnodbg` (the same program as
+  `panicnodbg.bb2` with an options file that turns runtime error checking
+  off, `tests/blitz2/compiler-cli/ok.xtra.spec`: removed at once, twice),
+  `debugger_politecd` (label `originals`, skipped without the CD: the CD's
+  module, a running program ends politely, one stopped at `Stop` in that
+  module, `cdstop.bas`, is removed after the wait). The twins of
+  `debugger_panicnodbg` and `debugger_politecd` change a `win` line
+  ("no window with this title").
+
+Each has a twin `NAME_broken`: the lines of the script with `; @twin
+"TEXT"` get TEXT as their text and a time limit of 5 s, so their
+`dbgtext` must fail ("no row with this text") soon. On a failure teddrive's rescue presses the window's close
+gadget first, which ends the program. `DEBUGGER_TIMEOUT` (default 300)
+limits a session.
+
+On Kickstart 1.3 (the a500 machine) `teddrive` does not run: `ks13.cmake`
+stages `Blitz2:` and the program as `session.cmake` does and plays steps
+of `memdrv` (`tests/memory/memdrv.c`, [Release checks](#release-checks))
+instead, `DEBUGGER_KS13_TIMEOUT` (default 500) per session:
+
+* `debugger_trace_ks13`: TRC on the endless loop of `trace.bas`: the
+  window grows once from the gadget row and stays inside its screen
+  while the program is traced (`memdrv`'s step `onscreen`, ten seconds;
+  #1387: Kickstart 1.3 carries out `SizeWindow` later, and the module
+  asked for the missing height again at every traced line, until the
+  window reached far past the bottom of the screen), shows the traced
+  line, and its close gadget ends the program;
+* its twin `debugger_trace_ks13_broken`: the lowest bottom edge allowed is
+  30 pixels, so `onscreen` must fail ("the window is outside its screen");
+* `debugger_polite_ks13`: !PANIC! of `politerun.bas` (#1437; `memdrv`'s
+  `press "" !PANIC!`, the window "EXECUTING" has no title): the program
+  ends politely, so a script can delete its file (`Delete` of an open
+  file returns 5, "object in use") and writes `RAM:polite.ok`, which
+  `memdrv`'s step `file` waits for;
+* its twin `debugger_polite_ks13_broken`: `memdrv` waits for another file
+  ("no such file").
+
+The release checks cover the module on Kickstart 1.3 too
+(`release_start_a500`: `memdrv`'s step `dbgtext` at the runtime error).
 
 ### The launcher tests
 
@@ -2740,7 +2787,7 @@ cycle values do not depend on the host's load or on what else runs
 ("Speed" below), so the tests need no `RUN_SERIAL`.
 
 * **The programs:** `tests/perf/bench/*.bas`, one per area (`bmath`,
-  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`), tokenised by
+  `bstr`, `bgfx`, `binput`, `bmisc`, `bdisp`, `bmod`, `bproc`, `brec`, `bbblit`, `bstc`, `banim`, `bfns`, `bchunky`, `bmapshapes`, `bsnow`, `bzone`, `bcmp`, `bcompilerlib`, `bq48`, `bexpr`, `bfx`, `bbomb`, `bcopfx`, `btrk`, `blist`, `bpoly`, `bfor`, `bselect`), tokenised by
   `tedsrc tok` like the corpus. In Blitz mode each runs one
   `For i=1 To N ... Next` loop per command (`N` = 2000 for most) and times
   it with a 32-bit counter of the two CIA-B timers: timer A counts the E
@@ -2761,13 +2808,13 @@ cycle values do not depend on the host's load or on what else runs
   a larger value would print as a negative number, which `results perf`
   refuses. Back in Amiga mode it prints one line per loop,
   `TEST T N PER` (`T` units, `PER` calls per iteration or `frame`). Its
-  first loop, `empty`, costs 126 to 130 cycles per iteration; that is
+  first loop, `empty`, costs 60 to 61 cycles per iteration; that is
   subtracted, so a value includes the call and argument code the compiler
   generates, and for blits the wait for the blitter. `emptylong` (the
   empty loop again, 150000 iterations) must come out at 0. `bmod.vblmod`
   is the empty loop while PlayModule plays: its value is the cycles per
   PAL frame (142102 cycles) the interrupt takes. In `bmod` the `empty` loop is
-  the very loop the module plays under (the subroutine `lp`, 147350
+  the very loop the module plays under (the subroutine `lp`, 309280
   iterations, run after a `VWait` while it plays), so the value does not move
   with the code layout of the libraries. The settle pattern (#1257): after `BLITZ` the OS's
   vertical-blank handling runs a start-up transient (every frame costs 70 to
@@ -2775,13 +2822,13 @@ cycle values do not depend on the host's load or on what else runs
   between snapshots), which inflated the baseline when `empty` was the first
   loop and moved the value by 5 to 12 %. `bmod` therefore waits 300 frames
   (`VWait 300`) after the timer set-up, measures `empty` last (after the final
-  `StopModule`, with no module playing: a playing module slows the loop by
-  0.23 %) and prints it first, and has the guard line `settle` (a loop right
+  `StopModule`, with no module playing: the audio DMA of a playing module slows the
+  loop) and prints it first, and has the guard line `settle` (a loop right
   after the wait, printed per frame: 0 while the transient is over, 70 to 300
   if it still runs; budget 5): a longer transient fails the test instead of
-  shifting the level. The count 147350 is the middle of a plateau of the
-  counts that give the same number of interrupts in the window (147150 to
-  147550; at 150000 a loop sits on a step of 30 to 80 cycles). The values
+  shifting the level. The count 309280 is the middle of a plateau of the
+  counts that give the same number of interrupts in the window (309080 to
+  309480; at 308880 a loop sits on a step of 30 cycles). The values
   of fresh snapshots now spread by less than 2.5 (tolerance 8). The other
   programs still have `empty` first.
   `bproc` has the string procedure loops (a Statement and a Function with a
@@ -2806,6 +2853,13 @@ cycle values do not depend on the host's load or on what else runs
   libraries and the library's reference. Such a program is not in
   `perf.pass`; its targets come from its own pass (`perf_bbblit.pass`,
   tag `orig`) after the reference build (`ctest -R rwe_refbuild`).
+  `bmulbb2` measures `LMulBB2` and `QMulBB2` (bb2mullib, #1036) with the
+  inputs of `bmath.lmul` and `bmath.qmul`. Its header line `; @port-only`
+  marks a program that calls commands only the port has: it is tokenised
+  with the token list of this build's compiler and libraries and is not in
+  `perf.pass` (`perf-original` could not compile it); the targets of its
+  loops are the original's equivalent loops, here the operator `*` of
+  `bmath.lmul` and `bmath.qmul`, as `budgets.txt` says.
   `bstc` measures the S404 decruncher of `ristcdecrunchlib` (shared with
   `ristonecrackerlib`) on real data: one `STCDecrunch` of ancient's
   `test_C1.pack410` (152089 bytes of text) per loop, and the call on a
@@ -2824,6 +2878,10 @@ cycle values do not depend on the host's load or on what else runs
   `bfns` measures `FNSPrint` and `FNSLength` of `rifnslib` (a score or
   a message printed per frame): the built-in font, a text of 32
   characters, a 320 x 256 x 3 bitmap; the value is the cycles per call.
+  Behind them `shadowprint` (`FNSShadowPrint` of the same text),
+  `fnswidth` (`FNSWidth`) and `fnsclipped` (`FNSPrint` under `FNSClip
+  48,103,256,106`: the text crosses both x edges and most of its rows are
+  outside).
   `bchunky` measures `richunkylib`: `RaycastSky`, a ray caster's call per
   screen column, with the heights 1, 10, 100 and 200, and `ChunkyToPlanar`
   of a 320 x 256 chunky bitmap into a 320 x 256 x 8 bitmap (4 calls per
@@ -2845,7 +2903,43 @@ cycle values do not depend on the host's load or on what else runs
   per-frame test of a point against the zone table): table 0 with 12
   rectangles and 4 circles in its first 16 of 256 zones, a point in none
   of them, in a rectangle and in a circle, and `ZoneTest` of the 16 zones
-  and of one zone; the A500's 68000 runs the library's 68000 mode.
+  and of one zone; the A500's 68000 runs the library's 68000 mode. Behind
+  them the joystick reads of the same library: `JFire`, `JVert` and
+  `JHoriz` of port 1 and `AllFire`.
+  `binput` measures the joystick, keyboard and mouse reads (`Joyx` to
+  `Joyr`, `RawStatus`, `Inkey$`, `MouseX` to `MouseXSpeed`) and the sound
+  calls (`Sound`, `Volume`, `LoopSound`); behind them `Gameb`,
+  `MouseYSpeed` and `BlitzKey`.
+  `bdisp` measures displaylib on a CopList shown in Blitz mode
+  (`DisplayBitMap`, `DisplaySprite`, `DisplayPalette`); behind them, on two
+  CopLists that are only written in memory (an ECS list with smooth
+  scrolling and a per line custom area of 8 longs, and one with 20 custom
+  instructions): `dispscroll` (`DisplayScroll` of two Quick arrays, a move
+  triple per line), `disprainbow` (`DisplayRainbow` from a palette of 256
+  colours, a move per line), `disprgb` (`DisplayRGB` of one line),
+  `customcolors` (`CustomColors` of 8 colours) and `dispcontrols`
+  (`DisplayControls`).
+  `bmisc` measures shape sizes, `Handle`, the palette commands, `VPos`,
+  `NTSC` and `InFront`; behind them `red` (`Red` of the slice), `agapalrgb`
+  (`AGAPalRGB`), `cyclepalette` (`CyclePalette` of a cycle of 7 colours that
+  steps on every call), `mixpalette`, `duplicatepalette`, `dofade` (one
+  `FadeIn` under `ASyncFade On` and its 16 `DoFade` steps, the value per
+  step), `xflip`, `scale` (`CopyShape` and `Scale` of a 16 x 16 shape by
+  2), `rotate` (`CopyShape` and `Rotate` by an eighth turn), `infrontf`,
+  `getasprite` and `qangle`. `AGARGB` has no loop: it is Amiga mode only
+  and calls `LoadRGB32` (graphics.library V39). Palette 3 gets the end mark
+  of its cycle table by a `Poke` before `SetCycle`: the original's
+  `InitPalette` writes none (#229), and its `CyclePalette` runs behind the
+  table without it (the session ends with a FreeMem alert).
+  `bstr` measures the string functions, `Read`, the lists of linklistlib
+  and `Sort`; behind them, with their set-up after the older loops (the
+  AllocMem-bound lines keep the allocation history they had): `Replace$`,
+  `LCase$`, `StripLead$`, `LSet$`, `Centre$`, `Mkl$`, `Cvl`, `Peeks$`,
+  `Str$` of a Quick (`strq`) and of a Float under `Format` (`strfmt`),
+  `Sort` of a Word array (`sortw`) and of a string array (`sorts`, sorted
+  after the first call, as `sort201`), `PrevItem` (a walk back over the 50
+  items), `LastItem`, `AddLast` with `KillItem`, `PushItem` with `PopItem`
+  and `SortList`.
   `bcmp` measures no library but the code blitz2 writes for comparisons
   with a default-typed (Quick) variable (a Long against a Quick in both
   orders, `If n/2=Int(n/2)`, a constant on the right, a `While`
@@ -2922,7 +3016,7 @@ cycle values do not depend on the host's load or on what else runs
   `ChangeTrackerVBlank` removes ciatrklib's CIA interrupt, whose CIA timer
   is the benchmark's), and `ciaint`, ciatrklib's CIA interrupt itself
   (`StartTracker` before `ChangeTrackerVBlank`) per frame, as bmod's
-  `vblmod`: the empty loop `lp` (150200 iterations) runs while the interrupt
+  `vblmod`: the empty loop `lp` (315270 iterations) runs while the interrupt
   plays the module. It has the settle pattern of `bmod` (`VWait 300`, the
   guard line `settle`, `empty` last, after `StopTracker`); the interrupt is
   installed from the start of the program, so `settle` measures the idle
@@ -2945,6 +3039,38 @@ cycle values do not depend on the host's load or on what else runs
   (`tests/perf/data/bmod_fx.mod.spec`: a note in every voice of every
   row, the effects 0 to 4 and A, and a row with F, D and B), `playmed` is
   `PlayMed` per call.
+  `blist` measures `rilinkedlistlib` and `riamosfunclib` (header `; @rwe
+  rilinkedlistlib riamosfunclib`): a list of 50 copies of a NEWTYPE of two
+  Longs, `NextListItem` from the first node (per call), `GetListItem`,
+  `AddListItem` with `DelListItem` (`addlistitem`; the original's
+  `DelListItem` frees a wrong address, #729, so its target is that of the
+  defect), `CopyLong` of 1000 longs, `FillMem` of 4000 bytes and `Min` and
+  `Max` (`minmax`, per call). Its targets come from its own pass after the
+  reference build.
+  `bpoly` measures `polylib`, the polygon fill of a 3D game's frame:
+  `BitMapPoly` of a triangle of 210 lines and of a quadrangle of 180 lines
+  on a 320 x 256 x 3 bitmap, `RenderPoly` of the triangle after
+  `RenderToBitmap`, and `ChunkyPoly` of a triangle in a 64 x 48 copper
+  chunky area (`CustomChunky` of a CopList that is not shown: the a500
+  builds the area in memory, its display needs AGA).
+  `bfor` measures the forms of the For loop itself (change
+  `compiler-for-loops`): each type of counter with the end value and the
+  step as constants and as variables, upwards and downwards, an array
+  element and a local as the counter, and inside a `While` the start and the
+  end of a loop alone and `Pop For`. A loop has an empty body and its value
+  is the cycles per pass; the line `empty` is 0, since the empty For loop
+  the other programs subtract is what this one measures (only the reading of
+  the timer is taken off). A Byte loop has at most 240 passes: eight in a
+  row. The header line `; @checked` makes a second program `bforchk` of the
+  same source, compiled with runtime error checking (its test
+  `perf_bforchk`, not in `perf.pass`). No targets.
+  `bselect` measures the forms of Select (change `compiler-select-case`):
+  each type of value (also a 48.16 value and a string) with five constant
+  and five variable Cases, where the first one, the last one or none
+  matches, and a Select with only a Default, with a statement in front of
+  the first Case, with Cases of other types and left by `Pop Select`. The
+  bodies are empty, the value is the cycles of one Select. With
+  `; @checked` it has a second program `bselectchk`. No targets.
 * **The run:** `tests/perf/perf.cmake` (through `cmake/with-workdir.cmake`)
   runs the configuration `clib`, this build's `blitz2` with its C
   libraries, of the pass `build/<preset>/tests/perf/perf_NAME.pass` (the
@@ -2952,7 +3078,12 @@ cycle values do not depend on the host's load or on what else runs
   (68000, Kickstart 1.3, ECS) with cycle-exact CPU, memory and blitter
   (`cpu_cycle_exact`, `cpu_memory_cycle_exact`, `blitter_cycle_exact`,
   `cycle_exact`, `cpu_speed=real`) in warp mode (`warp=true`), runtime
-  error checking off. Then `results perf --budgets` (`tools/lib/perfbudget`)
+  error checking off (on for a program with `; @checked`: `bforchk`,
+  `bselectchk`). Before each program the session runs `flushlibs`
+  (`flush=` of the pass: exec removes the libraries nobody has open): the
+  programs that allocate in their loop measure the free list too, and the
+  libraries the compiler leaves loaded at its exit (#1429) cost `bproc`
+  10 to 13 % per call. Then `results perf --budgets` (`tools/lib/perfbudget`)
   computes the cycles per call, prints the table and judges it; with
   `-DPROGRAM=NAME` `perf.cmake` keeps the lines `NAME.*` of `budgets.txt`
   (a program without a line fails). `perf.pass` (all programs in one
@@ -3069,8 +3200,7 @@ are linked from the checkout.
 The port's compiler runs a job list in one of two forms, chosen by what
 its directory holds (`corpusrun`, `corpus_direct` in
 `tests/corpus/runner/corpus.h`; design D10 of the change
-`compiler-static-library`): with `tedstub-c` next to `blitz2` (or
-`tedstub-ab3` next to `blitz2-ab3`, with `-DBLITZ2_AB3=ON`) that test program - the compiler
+`compiler-static-library`): with `tedstub-c` next to `blitz2` that test program - the compiler
 library with tedstub's job logic on the direct binding of
 `shared/edstub` - is staged as `blitz2:blitz2` and started with the job
 list, and no `blitz2:ted` is staged (the direct form); without it, as
@@ -3086,7 +3216,7 @@ The comparisons of one source with the prev build (`PREFIX_ID_prev`,
 a usable volamos both configurations compile on the host instead of in
 two emulator sessions, or both in the emulator ("Running them",
 "Compiles on the host"). The batches (`compiler_prev`, `corpus_cd_prev*`,
-`ab3_bb2_equivalence*`, the corpus passes, `ab3_cli_prev_*`) compile in
+the corpus passes) compile in
 the emulator.
 
 What is compared (without a prev build `prev_results` is skipped, not
@@ -3129,20 +3259,18 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
   test's own check). The compile-only passes have `exe:clib` as the corpus
   and use no emulator time for running. Every one works in a run directory
   of its own (`corpusrun pass` and `corpusrun cd`: `work=/run-XXXXXX`;
-  `ab3_cli*` and `corpus_cd_prev_check` through `cmake/with-workdir.cmake`):
+  `corpus_cd_prev_check` through `cmake/with-workdir.cmake`):
   two runs at the same time do not share files, a run that passes leaves
   nothing, a failed one stays and is named:
-  * `corpus_cd_prev`, `corpus_cd_ab3_prev` (with `-DBLITZ2_AB3=ON`): the 724 sources of the CD
-    (`corpus_cd`, `corpus_cd_ab3`) compiled with the previous commit's
-    `blitz2` / `blitz2-ab3` and the CD's libraries; their table is
-    compared row by row with the one `corpus_cd` / `corpus_cd_ab3` wrote
-    (`corpus_cd_ab3_prev` for the 70 sources of its subset: pass key `only=`,
-    a `PREV_INTENDED` entry for another source is not stale there;
-    `corpusrun cd`, pass key `current=`; `cdcmp_prev` in `tests/corpus/runner/cdcmp.h`): result,
+  * `corpus_cd_prev`: the 724 sources of the CD
+    (`corpus_cd`) compiled with the previous commit's
+    `blitz2` and the CD's libraries; their table is
+    compared row by row with the one `corpus_cd` wrote
+    (`corpusrun cd`, pass key `current=`; `cdcmp_prev` in `tests/corpus/runner/cdcmp.h`): result,
     line, message, size and the hash of the executable with the trap
     blocks zeroed, unlike the comparison with the original, where the
     executable is information only. They run after the test they compare
-    with (fixtures `corpus_cd_table`, `corpus_cd_ab3_table`) and need the
+    with (fixture `corpus_cd_table`) and need the
     CD and Amiberry. `corpus_cd_prev_check` (CD and Amiberry, no prev
     build) is their test with broken input: tables made from one source
     (the same, a changed hash, a listed difference, a stale entry, a row in
@@ -3167,9 +3295,8 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     the comparison as with runtime error checking. Not compared, with the
     reason in the CMake file:
     `compiler-maxs-libjsr` (#335: addresses of the compiler's memory in the
-    executable) and three tests where the compiler gives up before the job
-    (no result: `compiler-optreqprep-allocmem`, `compiler-wb-info-progfile`,
-    `compiler-wbexit-returncode`); the tests with `@rwe` userlibs are left out (their variants' libraries).
+    executable) and two tests where the compiler gives up before the job
+    (no result: `compiler-wb-info-progfile`, `compiler-wbexit-returncode`); the tests with `@rwe` userlibs are left out (their variants' libraries).
     `compiler_selftest_*_prev` (no prev build needed) are their tests with
     broken input: a source whose include differs between `clib` and `prev` fails
     and names the source and the line to quote; the same one passes; a
@@ -3216,23 +3343,6 @@ passed; "without" means `BLITZ2_PREV` unset or `OFF` - a leftover
     `blitz2_selftest_model_local_data_prev`, and with `hangstub` and the
     driver's compiles named `_differs_prev`: fails naming the data
     sources).
-  * `ab3_cli_prev_N` (with `-DBLITZ2_AB3=ON`): the cases of the block `ab3_cli_N` compiled by the
-    previous commit's `blitz2-ab3` (`tests/ab3/cli-prev.cmake`, `cli.cmake`
-    with `COMPILE_ONLY`; two emulator sessions at the same time): the
-    executables (`results exe-same`: the trap blocks zeroed, as in the
-    corpus) and the console output of every case must be the same. The
-    tests with broken input are `ab3_cli_prev_same`, `_differs` (prev's
-    `blitz2-ab3` is another program), `_intended`, `_stale`, `_second` (the
-    case of the second source is compiled in both sessions) and `_unreadable`
-    (a case whose source cannot be read fails)
-    (`cli-prev-test.cmake`, no prev build needed); `ab3_prev_entries_ok` and
-    `_unknown` check the configure-time test of an `ab3_cli_prev:CASE` entry
-    (`check-prev-cases.cmake`).
-  * `ab3_ID_prev`: the driver of all cases of a test of `tests/ab3/model/`
-    compiled by the current and the previous commit's `blitz2-ab3`, once
-    per value of `runtime-errors` among its `ab3` cells (the compiles `ID`
-    and `ID-runerrs`; a test with `source-mode = "bb2"` staged as `ID.bb`);
-    AmiBlitz3's cells are not compared (it never changes).
 
 A fix changes results on purpose: its commit names them (CLAUDE.md), the
 differences that report must be exactly those, and `-DPREV_INTENDED`
@@ -3247,13 +3357,12 @@ must really exist (a stale entry fails), an unlisted difference fails, and
 | `corpus_runerr:NAME`, `corpus_req:NAME`, `corpus_serial:NAME`, `corpus_serial_runerr:NAME` | the same for the other corpus passes |
 | `ted_ab:CASE` | the `ted_ab` case `CASE`: the pair `Cc-Pc` may differ, it must |
 | `ted_ab:CASE:Cc-Pc` | the pair, named |
-| `corpus_cd_prev:PATH`, `corpus_cd_ab3_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` / `corpus_cd_ab3` in any field (`corpus_cd_ab3_prev` with `-DBLITZ2_AB3=ON`) |
+| `corpus_cd_prev:PATH` | the CD source `PATH` (below `ultimate-blitz-basic-2.1`, as in `tests/data/blitz2-cd.tsv`): its row may differ from the one of `corpus_cd` in any field |
 | `compiler_prev:ID`, `bug_orig_ID_prev:ID`, `regression_ID_prev:ID`, `blitz2_ID_prev:ID` | the compiler test source `ID` in that compile-only pass (`compiler_prev` for the tests without special needs, else the test's own pass `NAME_prev`): the executable or the compile result of `prev` may differ from `clib`'s |
 | `blitz2_ID_prev:ID`, `blitz2_ID_prev:ID-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) for a test of the BASIC test model | its driver of all cases compiled without, with runtime error checking: the executable or the compile result of `prev` may differ from `clib`'s; with `overflow-check = "on"` the compile `ID-overflow` or `ID-runerrs-overflow` |
 | `blitz2_ID_prev:ID/FILE`, `blitz2_ID_prev:ID/FILE-runerrs` (and `bug_orig_`, `regression_`, `corpus_exprmatrix_`) | a data source `ID.test/FILE` of the test compiled without, with runtime error checking: the same |
+| `examples_a1200:NAME`, `examples_a500:NAME` | the example `NAME` (tests/examples) in that pass |
 | `site_examples_run:NAME`, `site_examples_compile:NAME`, `site_examples_run_rwe_1999:NAME` ... | the site example `NAME` in that pass (the ctest name of the pass, `_` for `-` in the group) |
-| `ab3_cli_prev:CASE` | the case `CASE` of `ab3_cli` (any block; a name that is no case is refused when CMake configures; with `-DBLITZ2_AB3=ON`) |
-| `ab3_ID_prev:ID`, `ab3_ID_prev:ID-runerrs` | the driver of the test `ID` of `tests/ab3/model/` compiled by blitz2-ab3 without, with runtime error checking: the same (with `-DBLITZ2_AB3=ON`) |
 
 The part before the first colon is the ctest name of the test, so an
 entry says which comparison it is for: the same source is listed once per
@@ -3355,11 +3464,7 @@ measured, the job's result is `RESULT ID failed sizecheck: code W/G libs
 W/G data1 W/G data2 W/G` (W measured, G at the end; word-rounded) and its
 executable is deleted, so every test that compiles through `tedstub-c`
 fails on it (behind a run from the editor the line follows the run's
-lines). The one exception, accepted silently: a 48.16 Select's constant
-Case evaluated under `nomemleft` in the measuring pass gets the longer
-general comparison (`selq48case`), so that pass may measure more code than
-the next writes; the other three sizes must still be equal. The test with
-broken input, registered only with the option: `blitz2_sizecheck_skew`
+lines). The test with broken input, registered only with the option: `blitz2_sizecheck_skew`
 (`tests/blitz2/sizecheck/`, tedstub-c's job list key `sizeskew=2` adds 2
 bytes to the measured code size: the case fails naming the check's
 result).
@@ -3479,7 +3584,12 @@ lock that a file owns after OpenFromLock counted and not done
 e.g. the AN_SemCorrupt that exec raises for one ReleaseSemaphore too
 many and would otherwise show later, at a random moment; a dead-end
 alert stops the process, the session ends by its time limit),
-recorded allocations and FreeMem of another size than allocated;
+recorded allocations and FreeMem of another size than allocated (a block
+that another task frees, e.g. `input.device` the window data of a
+requester, leaves the record, and the report names how many: `inject:
+track: N allocations freed by another task`; self test `inject_track`; the
+table is accessed under
+Forbid);
 with `doslist` whether the DOS list can be locked for writing after the
 program (a read lock left behind is reported and released, so the
 session goes on: `ridoslib-doslist-locked-at-end`);
@@ -3540,6 +3650,11 @@ inside) and files left in use; with
 `timeout=SEC` it waits at most SEC seconds for the reply and says
 whether a tool that did not answer ended or still runs (self test
 `wbrun_timeout` with `wbtool`, a tool that answers late or never;
+`wbmode` (`tests/corpus/amiga/wbmode.c`, `runwrap=@WBMODE@|WIDTH HEIGHT DEPTH ID`)
+puts the Workbench into another mode before it starts the program, with
+`uae = ["gfxcard_size=16", "gfxcard_type=ZorroIII"]` also one of the
+graphics card; the test needs `isolate = "on"`
+(`environlib-workbench-rtg`).
 `wbrunt` is `wbrun` with a default of 5 s, `runwrap=@WBRUNT@` starts the
 program of a test like that: `regression/wbstartuplib-without-wbstartup`
 and `-end`, a program without WBStartup. The Kickstart 3.1 ROM stops such
@@ -3557,8 +3672,11 @@ a memory checker would (a Blitz program
 needs the command WBStartup, as from the real Workbench; what it
 prints is lost), `userlib.c` is a library for
 `blitz2:userlibs` (function `BugOrigUserLib`, token in
-`userlib.tokens`). tedstub also runs menu items
-(`menu=ID|ITEM|ANSWER`) and logs the busy pointer after them;
+`userlib.tokens`), `a4d0lib.c` one with calls that take a parameter in a4
+(`@A4D0LIB@`, only in the BASIC test model). tedstub also runs menu items
+(`menu=ID|ITEM|ANSWER`; ITEM is the number in the original's COMPILER
+menu, which tedstub-c maps to the calls of `b2api.h`, `edstub_menu` in
+`shared/edstub/direct.c`) and logs the busy pointer after them;
 `run=ID|SOURCE|CONSOLE|PANIC` runs a source with COMPILE/RUN as from
 the editor (the program in a process of its own created by blitz2, the stop requester
 open; its console is the file CONSOLE, the output goes into the log),
@@ -3612,7 +3730,7 @@ canned replies, among them `N` with a byte count and `S`, an XOFF that
 holds the program's writes), `rtg=on` (the RTG variant of the emulator,
 `amiga_emulation_rtg`: the uaegfx board and the Workbench hardfile with
 its monitor, for a screen taller than the native modes), with `@USERLIB@`,
-`@INJECT@`, `@WBRUN@`, `@CD_BLITZ2@`, `@TESTDATA@`, `@ANCIENT@` (the files of
+`@INJECT@`, `@WBRUN@`, `@WBMODE@`, `@CD_BLITZ2@`, `@TESTDATA@`, `@ANCIENT@` (the files of
 ancient that `cmake/fetch-originals.cmake` fetches: real S404 data); `; @configs port` restricts the
 configurations judged; `; @rwe NAME...` for the RWE userlibs, below) and `ID.expect` (the correct behaviour; a line
 beginning with `[` is a section header, so the program's output must
@@ -4322,6 +4440,8 @@ Tests (label `emulator`, `reqtraptest`: a helper process with an unreplied
 message in its port calls `Lock`): `reqtrap_stray` and `reqclose_stray` (one
 `REQUESTER:` line, answered 1, then the helper is stopped inside `Lock`; all
 with `-harden`),
+`flushlibs` (an unused library is gone from memory behind it) and
+`flushlibs_broken` (behind another command it is still there),
 `reqtrap_stray_broken` (`reqtrapdirect`: reqtrap built with `-DCW_DIRECT`,
 the old handlers, the caller writes, at most 2 levels deep: the line comes
 twice and the count of the one not recorded, what the check for one line
@@ -4535,7 +4655,7 @@ the order, `bug_orig_order_broken`, `bug_orig_order_model_late` and
 out of order, one without a `COST`).
 
 **Order of the long tests of the all suite:** the longest tests
-(`ted_ab`, the ab3 equivalence passes, `libs_emulator`, the corpus
+(`ted_ab`, `libs_emulator`, the corpus
 passes, ...) get a `COST` (rounded seconds, `cmake/test-cost.cmake`), so
 that a cold run, without `CTestCostData.txt`, starts them first and does
 not end with one of them alone.
@@ -4550,7 +4670,11 @@ the test. Label `bug-port` (with `emulator`): `host`, `emulator` and
 (`ctest --preset bug-orig -L bug-port`: only these; with no open
 defect the label has no test, and ctest reports "No tests were found"
 with success). `tests/bug-port/` (`bug_port_lsclear(... BUG ...)` sets
-the label). #963 (fixed) has no program to check any more: ted has no
+the label). #1418 (fixed): `ted_workbench_rtg` and `ted_workbench_large`
+(`ted-workbench/run.cmake`) play a TED script (start, type, scroll, file
+requester, a run with `CloseEd`, quit) with the Workbench on the graphics
+card and with a native one larger than its display; `wbmode`
+(`tests/corpus/amiga/wbmode.c`) sets the mode. #963 (fixed) has no program to check any more: ted has no
 stored tail, its entry stubs clear the bss and `hunkcheck start` checks
 their bytes. `lsclear`
 (`amiga/lsclear.c`, no libc) dirties all free memory with `$AA` on the
@@ -4564,41 +4688,211 @@ on Kickstart 1.3 only the first is FAIL, with counted bytes; all PASS
 on Kickstart 3.2), `lsclear_selftest_wrong_*` (wrong expectations must
 fail), `lsclear_ted_a1200` (control: `ted` passes on Kickstart 3.2).
 
-A defect of AB3 mode that the program's run shows is a test of
-`tests/ab3/model/` with `labels = ["bug-port"]` (both cells; [Tests of
-AB3 mode](#tests-of-ab3-mode)); a defect of the compile step (an error
-message, a warning, the console) is a one-case `ab3_cli` session of its
-own (label `bug-port`), its expectation checked by a one-case
-`ab3_cli_ref` session (label `oracle`) against AmiBlitz3's compiler; the
-fix moves the case into the lists of the `ab3_cli`/`ab3_cli_ref` blocks
-and removes both sessions (#1068, the size suffix `.s`: now the case
-`asm_short_s` of `tests/ab3/model/plain.test.bas`).
+## Release checks
 
+`tests/release/` (change `first-release`, spec `testing/release-checks`):
+the checks of the release packages that the target `release-packages`
+writes to `build/amiga/release/` (`cmake/release.cmake`, `docs/release.md`).
+They need the packages, so they carry the label `release` and run only in
+the preset `release`; `host`, `emulator`, `all` and `coverage` leave
+them out:
+
+```
+cmake --build --preset amiga --target release-packages
+ctest --preset release
+```
+
+Without the packages each test fails with a message that names the
+target `release-packages`.
+
+Host tests (the programs in `tests/release/host/`, built by the host side,
+run with the paths of the m68k build in the environment):
+
+* `release_packages` reads both ADFs with `tools/lib/hdf` (the logic of
+  `hdftool check`, `list`, `cat`: a raw `DOS\0` image of 1760 blocks with
+  the volume `BB2C` or `BB2C-Extras`, a clean file system) and the LHA with
+  the toolchain's `lha` (`t`, then unpacked into the test's work
+  directory), and compares every file with the staged one
+  (`build/amiga/release/stage/`); `blitz2`, `ted`, `blitz2-compiler`,
+  `acidlibs` and `deflibs` with `build/amiga/blitz2/`, the icons with
+  their sources in `archive/sources/` (`blitz2.info` unchanged; the icons
+  `tools/wbicon` makes, read with its library: type, default tool, tool
+  types and the images: those of the pixel grids in
+  `cmake/release/icons/` for `ReadMe.info`, `Examples.info` and
+  `Disk.info`, whose label must be the image of `blitz2.info`; that of
+  the original ReadMe icon for `Install.info` and `Install-Shell.info`), the licence files on
+  both disks with the repository's, the drawer `Examples` with the
+  examples of the build (`build/amiga/examples/NAME.bb2`, each with a
+  project icon, default tool `blitz2:blitz2`, the image of
+  `archive/sources/ted-1.1/src.info`; nothing else in the drawer). The
+  archive's `Blitz2/` must be the
+  work disk without `Disk.info` plus `blitz2-compiler` and `Extras/` (the
+  three RWE sets); no ADF may
+  hold `Extras`, an RWE file, `tedstub-c`, the online help
+  or a file `Installer`. A missing, extra or different file fails the test
+  with its name.
+* The broken twins run the same comparison on a damaged copy and must fail
+  naming the file: `release_packages_broken_adf` (one byte of the first
+  data block of `deflibs` changed on the work disk),
+  `release_packages_broken_extras` (an Extras disk without
+  `blitz2-compiler`), `release_packages_broken_lha` (the archive without
+  `Blitz2/ted`), `release_packages_broken_icon` (the original ReadMe icon,
+  default tool `blitz2:blitz2`, on the work disk),
+  `release_packages_broken_drawer` (the drawer icon `Examples.info`
+  without its selected image), `release_packages_broken_example` (another example as
+  `Examples/hello.bb2`).
+* `release_readme` checks the `ReadMe` as the target configured it: lines
+  of at most 76 characters of printable ASCII (`More` on 1.3), no
+  `@NAME@` of the template left, and what the spec asks it to name;
+  `release_readme_broken` checks a text with a long line and a left
+  `@VERSION@`.
+
+The checks of the target's own steps (`cmake/release/pack.cmake`), each a
+run of that script:
+
+* `release_no_fetched_inputs`: no input of the staging lies under a
+  directory that `cmake/fetch-originals.cmake` fills;
+  `release_stage_fetched_broken` names a file of the CD as an input and
+  must fail naming it.
+* `release_floppy_full_broken`: `blitz2-compiler` added to the work disk
+  must fail with the disk and the blocks missing, and leave no ADF;
+  `release_no_lha_broken`: an `lha` that does not exist must fail naming
+  its path.
+
+Emulator tests (labels `release` and `emulator`,
+`tests/release/emulator.cmake`; the work disk in `DF0:` and the Extras
+disk in `DF1:` as read-only copies, so nothing is written to a floppy,
+which the test checks by their SHA-256; `Blitz2:` assigned to `BB2C:`).
+The driver is `memdrv` of the memory test (`tests/memory/memdrv.c`): it
+runs on Kickstart 1.3, which `teddrive` (`tests/ted-ab`) does not; for
+these tests it has the steps `type`, `window`, `gadget`, `press`,
+`windows`, `dbgtext` (a row of the debugger window's text model, as
+teddrive's `dbgtext`), `onscreen` (a window stays inside its screen for
+some seconds; `debugger_trace_ks13`), `wclose` (the close gadget of a window), `icon` (an icon as `icon.library` reads it), `wbrun` (the
+default tool of an icon started as Workbench starts a project: the tool
+loaded, a process, a `WBStartup` message with the tool, the project and an
+optional argument; the icon of a tool started as Workbench starts a tool,
+the message with the tool alone) and `wbdone` (the end of that tool).
+
+* `release_start_a500`, `release_start_a1200`: blitz2 started from the
+  work disk, the version requester answered, a three-line program typed
+  (it writes `BB2C release` to `TEST:out.txt`; a program run from the
+  editor prints into TED's CLI window, which the test cannot read), saved
+  to `TEST:`, COMPILE AND RUN; a program with a runtime error typed and
+  run with runtime error checking on (the default): the window `Blitz
+  Debugger` of `defaultdbug`, loaded from the work disk, must open and
+  show the line `a(i)=1`, and its close gadget ends the program (the first
+  program's "End of Program" too); QUIT. Then
+  `BB2C-Extras:blitz2-compiler` compiles `hello.bb2` (`hello.bas`,
+  tokenised in the build) into `TEST:` and the program must print `BB2C
+  release`. Time limits (design D10 of `first-release`): the start to the
+  idle editor 145 s, each COMPILE AND RUN 200 s, the session
+  `RELEASE_TIMEOUT` (400 s). The measured times are in
+  `build/amiga/tests/release/NAME.txt`.
+* `release_start_broken` (a work disk without `acidlibs`) must fail;
+  `release_start_nodebugger_broken` (without `defaultdbug`) must fail with
+  no debugger window: the program ends silently at its error, which is
+  the limitation the module removes.
+* `release_install_a500`, `release_install_a1200`: `icon.library` must
+  read every icon of both disks with its type and default tool
+  (`ReadMe.info` `SYS:Utilities/More`, `Disk.info` `SYS:System/DiskCopy`,
+  `Install.info` `SYS:Utilities/Installer` with the tool type `APPNAME`,
+  `Install-Shell.info` `C:IconX`, `blitz2.info` a tool), and the default
+  tools must be on the machine's Workbench (the Installer only on the
+  A1200). `S:` assigned to `TEST:s` with a copy of the startup files,
+  `Install-Shell` runs twice from `BB2C:` into `TEST:Blitz2`: in a CLI
+  (`execute Install-Shell TEST:Blitz2`, started with `Run`; `memdrv`
+  waits for the file its wrapper writes at the end), then, the assign
+  removed, from its icon as Workbench starts it (IconX, `TEST:Blitz2` the
+  argument of a second icon). The drawer must hold the work disk's files
+  without the installation files (`Disk.info`, `DrawerIcon`, `Install`,
+  `Install-Shell` and their icons) and with `blitz2-compiler` (copied from
+  `BB2C-Extras:`); `TEST:Blitz2.info` must be a drawer icon (copied from
+  `DrawerIcon`), and `Blitz2:` must be assigned to it after each run; on the A1200
+  `S:User-Startup` must hold exactly one `Assign Blitz2:` line and
+  `Version` of the copied `blitz2` must read `2.10-c2`; on 1.3
+  `S:Startup-Sequence` stays as it was and no `S:User-Startup` is written,
+  and `Version exec.library 36`, the test `Install-Shell` makes, must take
+  its 1.3 branch (the line it prints goes to the console: AmigaDOS 1.3
+  cannot redirect the output of a script's commands).
+  `release_install_broken`: an `Install-Shell` without its `Search` must
+  fail (no line added); `release_install_icon_broken`: the original ReadMe
+  icon on the work disk must fail (its default tool is `blitz2:blitz2`).
+* `release_installer_a1200`: `Install` started from its icon as Workbench
+  starts it (the Installer of Workbench 3.1, `SYS:Utilities/Installer`);
+  `memdrv` presses Proceed in the Installer's first window (the user level
+  Novice: the Installer's own destination, `TEST:`). The Installer makes
+  the drawer `TEST:Blitz2` with its icon, copies the files and
+  `blitz2-compiler` and assigns `Blitz2:`; its `startup` step writes the
+  boot volume's `S:User-Startup` (also with `S:` assigned elsewhere),
+  which the read-only Workbench hardfile refuses: `memdrv` cancels that
+  request and closes the Installer's last window. The drawer must hold
+  the files as for `release_install_*`, `TEST:Blitz2.info` must be a
+  drawer icon and `Blitz2:` must be assigned to `TEST:Blitz2`. The
+  `startup` entry is not checked (`first-release`,
+  `reports/installer.md`). `release_installer_broken`: an `Install`
+  without its `makeassign` must fail (no assign).
+* `release_autoassign_a500`, `release_autoassign_a1200`
+  (`tests/release/autoassign.cmake`; #1376, an extension of the port):
+  the work disk alone in `DF0:`, no `Blitz2:` at the start (checked).
+  blitz2 is started from a CLI (`Run >NIL: BB2C:blitz2`), on the A1200
+  also through the path (`Path BB2C: ADD`, `Run >NIL: blitz2` in
+  `TEST:`), and from its icon as Workbench starts a tool (`memdrv`'s
+  `wbrun`); each time the editor must reach its version requester and
+  its idle main window, and the assign list after QUIT must name
+  `Blitz2` with `BB2C:` (then the assign is removed). `Blitz2:` assigned
+  to the empty `TEST:empty`: `BB2C:blitz2` must print only `blitz2:
+  cannot load Blitz2:ted` and leave the assign as it was. On the A500
+  `blitz2` found through the path (1.3 knows no directory for it) must
+  print that line and the hint `blitz2: Assign Blitz2: to the drawer of
+  blitz2` and make no assign. The session's limit is
+  `RELEASE_AUTOASSIGN_TIMEOUT` (600 s). `release_autoassign_broken` (on
+  the A500, `Blitz2:` assigned to `TEST:empty` before the starts) must
+  fail: no assign to `BB2C:`, no hint.
+
+The packages built in a fresh clone without fetched material must have
+the same contents as the checkout's; that is a step of `docs/release.md`,
+not a test.
 
 ## The memory test
 
-`tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`
-and the CD's original BB2 2.10, each started from the CLI on the `a500`
-machine with 512 KB chip and 512 KB slow memory (Kickstart 1.3, booted
-cold), load the committed source `memsrc.bas` (tokenised in the build) and
-CREATE EXECUTABLE it; the driver `memdrv` (`memdrv.c`, linked with
-libnix13) samples the free memory. Three tests, label `originals`:
+`tests/memory/` (spec `testing/memory-measurement`): the port's `blitz2`,
+started from the CLI on the `a500` machine with 512 KB chip and 512 KB
+slow memory (Kickstart 1.3, booted cold), loads a source and CREATE
+EXECUTABLEs it; the driver `memdrv` (`memdrv.c`, linked with libnix13)
+samples the free memory. Two sources: the committed `memsrc.bas`
+(tokenised in the build) and the CD's
+`BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2` (21,564 bytes).
+`ZOMBIES.BB2.XTRA` names `df0:ZOMBIES`
+as the executable path, which raises a "No disk present" requester; the
+session gets a copy of it that `bytepatch` makes with `RAM:` there (it
+checks the bytes it replaces; the CD file stays). `Blitz2:` holds the
+port's files, the CD's `DEFAULTDBUG` and an empty `userlibs` drawer.
+Three tests, label `originals`:
 
-* `memory_a500_run` (the fixture of the other two) runs both sessions and
-  writes the samples to `build/amiga/tests/memory/` (`memory-port.log`,
-  `memory-orig.log`, the table `memory.txt`): after boot, after the start
-  (`started`), with the source loaded (`loaded`), after CREATE EXECUTABLE
-  (`compiled`; its `lowtotal` is the lowest point of the compile), each
-  with chip, fast, the largest blocks and the lowest total since the
-  previous sample. It fails when a session writes no samples or the
-  original does not reach every one.
-* `memory_a500` judges the criterion: the port has at least as much free
-  memory (chip and fast together) as the original with the source loaded
-  and after CREATE EXECUTABLE, and its compile finishes; a miss names the
-  point and the difference in KB.
+* `memory_a500_run` (the fixture of the other two) runs the two sessions
+  and writes the samples to `build/amiga/tests/memory/`
+  (`memory-SOURCE.log`, SOURCE `memsrc` or `zombies`, and the table
+  `memory.txt`): after boot, after the start (`started`), with the source
+  loaded (`loaded`), after CREATE EXECUTABLE (`compiled`; its `lowtotal` is
+  the lowest point of the compile; logged, not judged: it varies with the
+  sampling), each with chip, fast, the largest blocks
+  and the lowest total since the previous sample. It fails when a session
+  writes no samples.
+* `memory_a500` judges the port against its reference values in
+  `tests/memory/budgets.txt`: for each source the total free memory (chip
+  and fast together) with the source loaded and after CREATE EXECUTABLE
+  is at most the tolerance (256 bytes) below the reference value, and the
+  compile finishes; a miss names the source, the point, the reference
+  value and the difference in KB and bytes. A total more than the
+  tolerance above its reference value is reported, not judged. The
+  reference values are the port's measured totals of the build that
+  budgets.txt names; a change that frees memory raises them in the same
+  commit, a change that costs more than the tolerance lowers them, a
+  decision named in the commit message. The original BB2 is not measured.
 * `memory_a500_broken`, the check with broken input: the same judgement
-  with the port's figures lowered by 1 MB must report the shortfall at
-  both points.
+  with the port's figures lowered by 1 MB must report the shortfall at both
+  points of both sources.
 
 Without the CD or the emulator the run is skipped, and so are the other
 two (no samples).
@@ -4831,20 +5125,74 @@ and its results stay as they are. The instrumented compilers need about
 instead of 32 KB (`COMPILERSTACK`, `programs/blitz2/src/main.c`): they
 take or refuse an expression where the normal build's do. The test
 preset `coverage` runs every test, `all` and `bug-orig` together, in that
-build: the tests of reproduced
+build, but not the website's tests (label `site`: they run no blitz2, TED
+or library code; the site examples, `site_examples_*`, which compile and
+run Blitz programs, have no such label and run): the tests of reproduced
 original bugs fail on purpose there as in `ctest --preset bug-orig`,
-all others pass.
+all others pass, but for those that the instrumented libraries break
+(below).
 
 * **host tests:** a build with `-DHOST_COVERAGE=ON` (gcov, `-O0`) of the
   program code they compile (`programs/*/src/`, `shared/`: the TED core,
-  the `.xtra` model, the tokenizer, ...; gcc's
+  the `.xtra` model, ...; gcc's
   `-fprofile-filter-files`); the tools, the test sources and the TED
   tools are not instrumented. Each host test `X` leaves its `.gcda` files
   below `build/<preset>/host/coverage/X/` and is recorded as test
   `host/X`.
+* **TED and the Blitz libraries in the emulator** (change
+  `coverage-ted-libs`): built with gcov (lines and branches;
+  `shared/cov/gcovw.h`). TED's sources (`programs/ted/src/`,
+  its core also in `blitz2-compiler`, which links it) write their data
+  when the program ends, a test program of `libs_tests` the data of the
+  libraries it loaded, and a compiled program the data of its libraries:
+  the coverage configuration's compiler links its library `covlib`
+  (`libs/covlib`, system library 65531, embedded with compilerlib) into
+  every program, and its finit writes the data. Each run writes one
+  stream file `TEST:cov/NAME-N.gcs` (`ted`, `blitz2-compiler`, `libs`);
+  the sessions' join moves them to `coverage/<test>/` as they are, and
+  `coverage-map` merges the runs of a test with the toolchain's
+  `gcov-tool merge-stream` and reads them with its `gcov`, as for a host
+  test. Not measured: `debuglib.c` (its inline assembler), the libraries
+  with `__entrypoint` routines, for now (#1414 tracks measuring them; `BLITZ_ENTRYPOINT`: they save no
+  register, and the counter code would take a6; 2dlib, audiolib,
+  bblitlib, blitlib, blitzcoplib, collslib, displaylib, linklistlib,
+  palettelib, qblitlib, stencillib, stringfunclib, vallib, bb_blitlib,
+  ricopperfxlib; a change of their sources selects all tests), the
+  assembler
+  routines of the libraries (their text has no counters), the error
+  checks (they keep the registers of the code around them), a program
+  run in the compiler's memory (TED's Compile & Run, direct mode), which
+  is in no segment list, and a program whose process has a message
+  waiting at its end (a Workbench start without `WBStartup`: a DOS call
+  would take the message). For the counters the coverage configuration
+  builds the programs on the compiler without `-fbaserel` (TED's data
+  would not fit into the a4 area), and a library routine whose register
+  contract gcc's code keeps only by chance can lose a register there
+  (the register checks of `libs_emulator` show it, #1413). The larger
+  libraries would make some tests fail in this configuration only; they do
+  not fail the preset (the reasons are in the design of the change
+  `coverage-ted-libs`):
+  * `libs_emulator` keeps all its cases, so that the coverage of the
+    libraries stays: its 37 register-check cases in 14 programs (a
+    library routine that loses d0/d1 or the Z flag through the counter
+    code, issue #1413, a latent port defect to be fixed after the release)
+    are listed in `libs/tests/coverage-tolerated.txt` and not judged there
+    (only their value in the list: any other value is a finding).
+  * the preset `coverage` leaves out by name (`CMakePresets.json`):
+    `examples_a500` (out of memory on the 1 MB A500: the instrumented
+    libraries are three times as large), the 10 `debugger_*` tests (TED's
+    Compile & Run asks "INCREASE 150%": the object buffer of the default
+    settings is too small for them), and two bug-orig tests that depend on
+    the size or layout of a program or library
+    (`bug_orig_compiler_exe_pad_word__pad_word`,
+    `bug_orig_freqlib_file_name_unbounded__long_name`). Run by name in
+    `build/amiga-cov` they fail as before.
+  Two builds of one library differ there (each holds the paths of its own objects),
+  so `userlib_literallib_same`, `variant_selftest_same` and
+  `variant_rwe_1999_ahi` are not registered.
 * **compilers in the emulator:** the coverage configuration builds the
   programs on the compiler instrumented (`blitz2-compiler`, `ted`, the
-  test program `tedstub-c`; `blitz2-ab3` with `BLITZ2_AB3`); each
+  test program `tedstub-c`); each
   emulator test leaves the coverage files of the programs it ran as
   `coverage/<test>/<program>.cov` in the build directory, its compiles
   under volamos included ("Compiles on the host"; a compile that falls
@@ -4859,7 +5207,7 @@ Before a run clear `build/amiga-cov/host/coverage/` (gcov adds to data
 that is there). A rebuild of the host side after the run makes gcov refuse
 the data of the rebuilt objects (a stamp mismatch, and `coverage-map`
 fails): run the host tests again (`ctest --preset coverage -R
-'^(host|host_emulator)$'`). After the run
+'^(host|host_emulator|host_emulator_snapshot)$'`). After the run
 
 ```
 cmake --build build/amiga-cov --target coverage-map
@@ -4892,7 +5240,7 @@ over all of it. The results, in `build/<preset>/coverage/`:
   <test> in <file>` for the files both the host tests and the compilers
   measure (the compilers give no branches); it is a diagnostic only
   (`--ignore-errors inconsistent` silences it). A file whose function
-  lines are not known (`glue_direct.c`) is not in the report.
+  lines are not known (`directtrap.c`) is not in the report.
 * `commit`: the commit the run was made from.
 
 The inputs handed to `testinfo map` stay in `build/<preset>/coverage/map-inputs/`.
@@ -4916,8 +5264,9 @@ test is selected and writes `build/amiga/coverage/selected.txt`. The
 rules for what a change of a file selects are in
 `tools/testinfo/rules.txt`, the first matching pattern counts:
 
-* a changed line of a measured source (`programs/blitz2/src/*.c`): the
-  tests that executed the function around it; a line outside every
+* a changed line of a measured source (`programs/blitz2/src/*.c`, and
+  TED's and the libraries' below): the tests that executed the function
+  around it; a line outside every
   function, or a source without line ranges, the tests of all its
   functions;
 * a header of the compilers: each source whose object depends on it
@@ -4942,10 +5291,19 @@ rules for what a change of a file selects are in
   (`testinfo`): the host tests; every other tool makes or
   checks results of the build (`blitzlib`, `hunkcheck`,
   `xtra`, `bbsrc`, ...): all tests;
-* `libs/`: the emulator tests and the checks of the libraries;
+* a source of TED (`programs/ted/src/`) or of a Blitz library
+  (`libs/*/`, measured with gcov): the tests that executed the function
+  around the changed line, as for the compilers; for a library also the
+  tests whose result holds the library whole (the comparisons with the
+  prev build, the checks of the libraries' declarations, token lists and
+  comparisons) and the host tests; a header of either: the sources that
+  include it, by their rules;
+* the rest of `libs/` (`debuglib.c`, which is not measured, the test
+  programs of `libs/tests`, the linker script, the variants): the
+  emulator tests and the checks of the libraries;
 * documentation: no test;
-* the build (CMake files, presets), TED, shared code, the test data, and
-  every file no rule knows: all tests.
+* the build (CMake files, presets), TED's fonts and tools, shared code,
+  the test data, and every file no rule knows: all tests.
 
 Tests without a tracefile that names an executed function are always
 selected: new ones, those that run no measured program, and those whose
@@ -4962,7 +5320,7 @@ stay the acceptance of every program change.
 ### Compiler functions no test reaches
 
 The coverage run of commit `e2db70e` (all 495 tests): of the 1132
-functions of `blitz2` and `blitz2-ab3` (their sources in
+functions of `blitz2` and `blitz2-ab3` at that commit (their sources in
 `programs/blitz2/src/` and the shared code they link), 888 are entered by
 an emulator test, 53 only by host tests (the shared code of the `.xtra`
 files and the tokenizer), and 191

@@ -483,7 +483,11 @@ static void test_environlib(void)
            compares the result as a long (CMP.l #36,d0); the C build returns
            a zero-extended long */
         DO1(E("environlib", i), if (i == 6) R.d[0] = 0);
-        if (fn[i].word && i != 6)
+        if (i == 3 && !strcmp(loaded.what, "C"))
+            /* the display ID, a long, instead of the word ViewPort.Modes
+               (#1419): the pair [orig] / [fixed #1419] */
+            OBS("d0.w", R.d[0]);
+        else if (fn[i].word && i != 6)
             OBS("d0.w", R.d[0] & 0xffff);
         else
             OBS("d0", R.d[0]);

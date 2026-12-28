@@ -8,12 +8,7 @@ result file") at build time, without the emulator. For every source it
   calls, the blocks paired in source order with the case at fault named,
   no conditional compilation or loop crossing a block, only a comment
   after a block macro, no executable code outside the blocks, the case
-  names against the token lists of `--tokens`), in the source mode of its
-  cells (AB3 for a cell of `compiler = "ab3"` or `"amiblitz3"` without
-  `source-mode = "bb2"`, with `@@` joining lines; BB2 for the others;
-  both if its cells have both, but one per side: a side whose cells
-  read it in both modes is refused, as the runner reads a side's source
-  in one);
+  names against the token lists of `--tokens`);
 - resolves its run configuration (`tools/lib/testconf`: the `tests.toml`
   files up to `root = true` and its own `ID.test.toml`, the matrix and its
   cells) and checks the check queries and case selectors of its
@@ -21,28 +16,20 @@ result file") at build time, without the emulator. For every source it
 - checks the test's own files (change `basic-test-local-data`): every
   file of the directory `ID.test/` beside the source is declared in the
   table `data` of `ID.test.toml`, and every declared one is there;
-- refuses an `!ExpectError` in a test with a cell of `amiblitz3`, which
-  runs without its debugger, and a `variant` of a deviation of AmiBlitz3
-  that names no row of the table of `--variants` (a name in backticks in
-  the first cell of a table row of `docs/ab3/variant.md`);
 - registers one ctest test per case and side: `PREFIX_ID__CASE` for the
   cells without original material, `PREFIX_ID__CASE_originals` for those
-  with it (the compilers `orig195` and `orig210`, or the CD's libraries),
-  `PREFIX_ID__CASE_oracle` for the cells of AmiBlitz3's compiler
-  (`amiblitz3`, change `ab3-test-model`); a side without cells is not
-  registered, a name given twice is an error.
+  with it (the compilers `orig195` and `orig210`, or the CD's libraries);
+  a side without cells is not registered, a name given twice is an error.
 
 The include file (for the directory property `TEST_INCLUDE_FILES`, as
 `gtest_discover_tests` does it) holds per test an `add_test()` running
-`COMMAND... --source SOURCE --case CASE --side port|originals|oracle` and a
+`COMMAND... --source SOURCE --case CASE --side port|originals` and a
 `set_tests_properties()`: the labels (`originals` for the side with
-original material, `oracle` for the side oracle, else `bug-orig` and
-`emulator` for a case with a declared deviation of an open bug (not when
-every deviation is a difference of AmiBlitz3, declared with its
-`variant`), `emulator` for the others, then the
+original material, else `bug-orig` and `emulator` for a case with a
+declared deviation of an open bug, `emulator` for the others, then the
 configuration's `labels`, then `flaky` on both sides of a test with
 the key `flaky`), `TIMEOUT` (the sum of the cells' `timeout`,
-else `--timeout-default`, plus `--timeout-extra`, with a second session limit for each oracle cell), `SKIP_RETURN_CODE 77`,
+else `--timeout-default`, plus `--timeout-extra`), `SKIP_RETURN_CODE 77`,
 `COST` and `FIXTURES_REQUIRED` from `cost` and `fixtures` (a test of the
 label `bug-orig` without `cost`: the sum of its cells' session limits,
 the time it can take, as it fails on purpose and ctest never learns its
@@ -141,10 +128,6 @@ OPTIONS:
           --test-env FILE     a ctest script that defines basic_test_environment(NAME LABELS),
                               the environment of a test (cmake/basic-test-model.cmake):
                               included by the include file, called for each test
-          --variants FILE     the table of AmiBlitz3's differences (docs/ab3/variant.md): the
-                              variant of a deviation of AmiBlitz3 must name a row of it (a name
-                              in backticks in the first column); without it every variant is
-                              refused
           --no-bundle         no bundle tests: every case test runs alone (without it, the case
                               tests that may share an emulator session with other sources are
                               put into bundle tests PREFIXbundle_N of 16 at most, each served

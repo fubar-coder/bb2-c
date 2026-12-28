@@ -34,7 +34,10 @@ struct node {
 
 /* ------------------------------------------------------------------ labels */
 
-/* reference to a label not yet defined (12 bytes, makealab2 ~10352) */
+/* reference to a label not yet defined (12 bytes, makealab2 ~10352).
+   DIFF (#1440): the long jump behind the original's 12 bytes; a label
+   defined inside a For loop has one of these in refs until the end of the
+   pass, for the jumps back to it (its jump alone is used) */
 struct labref {
     struct labref *next;    /* 0 */
     ULONG addr;             /* 4  address of the long to patch (pc+2 of the
@@ -42,9 +45,31 @@ struct labref {
                                   reference: real address = addr-1, patched
                                   with the label's data2 value */
     WORD procnum;           /* 8  proc context of the reference */
-    WORD line;              /* 10 linenumat of the reference */
+    WORD line;              /* 10 linenumat of the reference (host_place) */
+    ULONG jump;             /* 12 0: no jump; odd: a Goto, its place among
+                                  the For loops (forplace); else the struct
+                                  ongo of its On..Goto */
 };
-SIZE(labref, 12);
+SIZE(labref, 16);
+
+/* an On..Goto until the end of the pass (firstongo; #1440, no asm
+   counterpart): its targets must lie at one For depth */
+struct ongo {
+    struct ongo *next;      /* 0 */
+    ULONG place;            /* 4  its place among the For loops (forplace) */
+    WORD depth;             /* 8  the For depth of its targets, -1: unknown */
+    UWORD given;            /* 10 its last warning, 0: none (one for all its targets) */
+};
+SIZE(ongo, 12);
+
+/* a message about a line further up, given at the end of the pass
+   (firstlate; #1440, no asm counterpart), in the order of the lines */
+struct latemsg {
+    struct latemsg *next;   /* 0 */
+    WORD line;              /* 4  linenumat of the place (host_place) */
+    UWORD what;             /* 6  a warning (W_...) or JUMP_... */
+};
+SIZE(latemsg, 8);
 
 /* program label / #constant (firstlabel, d7=19).  Labels and constants share
    this list: refs==1 marks a constant whose value is in `pc`. */
@@ -52,7 +77,8 @@ SIZE(labref, 12);
 struct label {
     struct label *next;     /* 0 */
     struct labref *refs;    /* 4  pending reference list; ==1: #constant;
-                                  bit0 set: used as constant (illegal label) */
+                                  bit0 set: used as constant (illegal label);
+                                  defined: 0 or its place (struct labref) */
     ULONG pc;               /* 8  address (0 = not yet defined) / const value */
     ULONG data;             /* 12 data2 at definition (for Restore) */
     WORD procnum;           /* 16 proc context; before definition: line of
@@ -234,28 +260,51 @@ struct addrnode {
 };
 SIZE(addrnode, 8);
 
-/* Select (firstsel, 14 bytes) */
+/* Select (firstsel; blitz2.s: 14 bytes) */
 struct selnode {
     struct selnode *next;   /* 0 */
     struct addrnode *bras;  /* 4  pending end-of-case bra list */
     ULONG bnepc;            /* 8  address of pending bne disp word (0 = none) */
     UWORD type;             /* 12 */
+    UWORD state;            /* 14 SEL_... (#1441) */
+    ULONG pc;               /* 16 pc behind the Select (#1441) */
+    UWORD popped;           /* 20 0, or 1 + the block depth of its Pop Select (#1453) */
 };
-SIZE(selnode, 14);
+SIZE(selnode, 22);
+/* selnode.state: where the value is.  A number stays in d0 (T_SELWIDE:
+   d0/d1), pushed while code in front of the first Case runs; the address
+   of a string is on the stack until a body begins. */
+#define SEL_VALUE   0       /* behind the Select: a number in d0 */
+#define SEL_PUSHED  1       /* code in front of the first Case: a number on the stack */
+#define SEL_BODY    2       /* a Case was there: nothing on the stack in its body */
+#define SEL_DEFAULT 3       /* its Default was there: the same */
 
-/* For (firstfor, d7=17) */
-#define NAMEOFF_FOR 17
+/* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
+   are (flags) and the values that are part of its instructions */
+#define NAMEOFF_FOR 33
 struct fornode {
     struct fornode *next;   /* 0 */
     ULONG toppc;            /* 4  pc of the compare code (loop top) */
-    ULONG brapc;            /* 8  pc after bgt.w */
+    ULONG brapc;            /* 8  pc after the branch out of the loop */
     UWORD vartype;          /* 12 */
-    UWORD unk14;            /* 14 ? */
-    UBYTE len;              /* 16 node size */
-    char name[];            /* 17 */
+    UBYTE flags;            /* 14 FORF_... */
+    UBYTE pad15;            /* 15 */
+    ULONG end;              /* 16 the end value (not FORF_END) */
+    ULONG step;             /* 20 the step (not FORF_STEP) */
+    WORD offset;            /* 24 the counter's offset (not FORF_ADDR) */
+    UWORD popped;           /* 26 0, or 1 + the block depth of its Pop For (forpopped) */
+    WORD popline;           /* 28 the line of that Pop For */
+    UWORD number;           /* 30 1 for the first For of the source, 2, ... */
+    UBYTE len;              /* 32 node size */
+    char name[];            /* 33 */
 };
 OFFS(fornode, toppc, 4); OFFS(fornode, brapc, 8); OFFS(fornode, vartype, 12);
-OFFS(fornode, len, 16); OFFS(fornode, name, 17);
+OFFS(fornode, len, 32); OFFS(fornode, name, 33);
+/* fornode.flags: on the stack while the loop runs, in the order pushed */
+#define FORF_ADDR   1       /* the counter's address, a long */
+#define FORF_END    2       /* the end value: a word (Byte, Word) or a long */
+#define FORF_STEP   4       /* the step, the same */
+#define FORF_LOCAL  8       /* the counter is addressed at a4, not a5 */
 
 /* ---------------------------------------------------- object code relocs */
 
@@ -344,7 +393,7 @@ struct token {
 };
 OFFS(token, num, 4); OFFS(token, name, 6);
 
-/* edstruct (blitz2.s 274): b2api.h (b2_toklist, b2_menus, b2_chars) */
+/* edstruct (blitz2.s 274): b2api.h (b2_toklist, b2_chars) */
 
 /* -------------------------------------------------------------- libraries */
 
@@ -402,7 +451,7 @@ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
    its image as in the file (code, relocations), for the others their
    tokejsr table (libent.h, design D15) and their entry table (design
    D14), if they have one.  A library of a BigLib
-   image in memory (linklibgroup: compilerlib, AB3 mode's four files) has
+   image in memory (linklibgroup: compilerlib) has
    its record in the 32 bytes of hunk header in front of its structure,
    ending with the hunk header's last long, which it keeps (linklibgroup
    reads it at every loadlibs); a userlib (loadalib) has it at the start
@@ -441,7 +490,6 @@ SIZE(librec, 32);
 #define LIBG_USER    1          /* a userlib, a file of its own */
 #define LIBG_ACID    2          /* acidlibs */
 #define LIBG_DEF     3          /* deflibs */
-#define LIBG_AB3     4          /* + 0..3: AB3 mode's four files */
 
 /* max-info block: negative offsets from E = (UBYTE*)lib + lib->maxinfo */
 #define LIBMAX_E(lib)       ((UBYTE *)(lib) + (lib)->maxinfo)
@@ -450,15 +498,6 @@ SIZE(librec, 32);
 #define LIBMAX_VAROFF(lib)  (*(WORD  *)(LIBMAX_E(lib) - 6))   /* a5 offset of max array */
 #define LIBMAX_COUNT(lib)   (*(WORD  *)(LIBMAX_E(lib) - 4))   /* maximum */
 #define LIBMAX_SHIFT(lib)   (*(WORD  *)(LIBMAX_E(lib) - 2))   /* log2 item size, 0 = no max */
-
-/* --------------------------------------------------------------- residents */
-
-#define MOSTRES 8           /* asm: mostres */
-struct resentry {           /* resbuff entry, 68 bytes */
-    char name[64];          /* 0 */
-    BPTR seg;               /* 64 LoadSeg'ed resident */
-};
-SIZE(resentry, 68);
 
 /* --------------------------------------------------------- expression eval */
 

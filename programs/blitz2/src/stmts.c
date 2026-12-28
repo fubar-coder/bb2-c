@@ -3,7 +3,7 @@
  * (RunErrsOn/Off, UsePath, Exchange, Pop, Repeat, ALibJsr/BLibJsr/TokeJsr/
  * SysJsr, VWait, Blitz/Amiga/QAmiga, SetInt/ClrInt, SetErr/ClrErr/ErrFail,
  * PutReg/SetReg), direct mode (C part of the trap #15 handler, see
- * glue_direct.c), object buffer allocation (allox), make / load residents,
+ * shared/progrun/directtrap.c), object buffer allocation (allox), make / load residents,
  * the asm token table and the assembler effective address parser.
  * See notes/survey-03.md.
  */
@@ -71,20 +71,11 @@ WORD  intstring;        /* flag 0 = no setint, >0 = setint, no st space,
 UWORD intlevel;
 ULONG intcleanat;
 
-/* blitz2.s:3802 / 3803 (used by glue_direct.c) */
-ULONG ret15add;
-UWORD ret15cc;
-
 /* blitz2.s:4071 divisors */
 static const ULONG divisors[10] = {
     1, 10, 100, 1000, 10000, 100000,
     1000000, 10000000, 100000000, 1000000000
 };
-
-/* blitz2.s:4098-4103 */
-char restext[] = "Name of Resident File to Create";
-char respath[192];
-char resname[192];
 
 /* blitz2.s:4212 hello - padding bytes for the resident file */
 char hello[4] = "ZAP";
@@ -93,20 +84,8 @@ char hello[4] = "ZAP";
    owned here) */
 FAR_BSS struct asment *asmpnts[tnum - fnum];
 
-/* popreturn's local templates (blitz2.s 3414-3422).  .rfix..rfixf is copied
-   (10 bytes: Devpac assembled the beq without optimisation as beq.w), the
-   jsr comes from tokejsr (6 bytes), then .rfix2.  Verified against the
-   shipped binary. */
-static UWORD rfix[] = {
-    0x0C6F, 0x6753, 0x0004,            /* +0   .rfix cmp #"gS",4(a7) */
-    0x6700, 0x0008,                    /* +6   beq .rfix2 */
-    0x4EB9, 0x0000, 0x0000,            /* +10  .rfixf jsr 0 */
-    0x5C4F,                            /* +16  .rfix2 addq #6,a7 */
-    0x584F,                            /* +18  .sfix addq #4,a7 */
-};
-#define rfixf (&rfix[5])
-#define rfix2 (&rfix[8])
-#define sfix  (&rfix[9])
+/* popreturn's template (blitz2.s:3422) */
+static UWORD sfix[] = { 0x584F };      /* .sfix addq #4,a7 */
 
 /* asm `tst.b debugga` (see compile.h: written as 0xff00 / 0) */
 #define DEBUGGA (debugga != 0)
@@ -119,7 +98,7 @@ void dorunerrson(UWORD c)
     (void)c;
     /* sne debugga: high byte only */
     debugga = (debugga & 0x00ff) |
-              ((optreqga10.Flags & GFLG_SELECTED) ? 0xff00 : 0);
+              ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
 }
 
 /* blitz2.s:3300 dorunerrsoff */
@@ -231,89 +210,99 @@ void dowbstartup(UWORD c)
     tokejsr(wbstart);
 }
 
-/* blitz2.s:3403 popreturn - Pop Gosub */
+/* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
+   checking the entry leaves the list of Gosubs, checked by gosublib's
+   gosubpop, behind RunErrsOff inline (the asm compares "gS" here and
+   calls retchk for the error) */
 void popreturn(void)
 {
-    if (DEBUGGA) {
-        pokecode(rfix, rfixf);
-        tokejsr(chkret);
-        pokewd(*rfix2);
+    if (chklayout) {
+        if (DEBUGGA)
+            tokejsr(gosubpop);
+        else {
+            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
+            pokewd(0xfffc);
+            pokewd(0x508f);             /* addq.l #8,sp */
+        }
     } else
         pokewd(*sfix);
     getchar3();
 }
 
-/* blitz2.s:3446 popnext */
-void popnext(struct fornode *f)
+/* blitz2.s:3446 popnext.  DIFF (#1440): the check is gosublib's nextchk,
+   which compares the loop's entry (a2) with the newest one of the list; the
+   asm calls runerrlib's snxtchk, which looks for the word "fO".  keep: a2
+   stays as it is (Next loads it anyway) */
+void popnext(struct fornode *f, BOOL keep)
 {
-    UWORD chk;
-
-    if (DEBUGGA) {
-        chk = snxtchk;
-        if (f->vartype >= 3)
-            chk++;
-        tokejsr(chk);
-    }
+    if (!DEBUGGA)
+        return;
+    if (keep)
+        pokewd(*pusha2);
+    if (!forentry(f, keep ? 4 : 0))
+        pokewd(0x244f);         /* movea.l a7,a2 */
+    tokejsr(nextchk);
+    if (keep)
+        pokewd(*pulla2);
 }
 
-/* blitz2.s:3430 popnext3 - fix stack of a For */
+/* blitz2.s:3430 popnext3 - fix stack of a For.  DIFF (#1440): what the loop
+   has on the stack (forsize), and with runtime error checking its entry
+   leaves the list */
 void popnext3(struct fornode *f)
 {
-    if (DEBUGGA) {
-        if (f->vartype < 3)
-            pokel(L_(nextfixw2));
-        else
-            pokel(L_(nextfixl2));
-        return;
-    }
-    if (f->vartype < 3)
-        pokewd(*nextfixw);
-    else
-        pokel(L_(nextfixl));
+    UWORD n = forsize(f);
+
+    if (n > 8)
+        pokel(0x4fef0000UL | n);        /* lea n(a7),a7 */
+    else if (n)
+        pokewd(0x504f | (UWORD)((n & 7) << 9));     /* addq.w #n,a7 */
+    if (chklayout)
+        pokel(0x295ffff8UL);            /* move.l (a7)+,-8(a4) */
 }
 
-/* blitz2.s:3424 popnext2 - Pop For */
+/* blitz2.s:3424 popnext2 - Pop For.  Fixed (#1451): of the innermost loop
+   no Pop For of this block has removed yet, "Next without For" when there
+   is none left.  The asm takes the innermost one for each of several Pop
+   For in a row: a7 is wrong afterwards when the loops differ in size. */
 void popnext2(void)
 {
-    struct fornode *f = firstfor;
+    struct fornode *f = forpopped();
 
     if (!f)
         noforerr();
     getchar3();
-    popnext(f);
+    popnext(f, TRUE);
     popnext3(f);        /* falls through into popnext3 */
 }
 
-/* blitz2.s:3465 popselect - fix stack on select */
-void popselect(struct selnode *s)
+/* no asm counterpart; replaces blitz2.s:3489 popselect .string - the
+   address of a Select's string off the stack, the string freed */
+void selfree(void)
 {
-    UWORD seltype = s->type, drop;
-
-    if (seltype == T_SELWIDE) {
-        selwidedrop();          /* a 48.16 Select (#1216) */
-        return;
-    }
-    if (DEBUGGA)
-        tokejsr(seltype < 3 ? casechkw : casechkw + 1); /* make sure next
-                                                    thing on stack is a select */
-    if (seltype < 3)
-        drop = 2;
-    else if (seltype < 7)
-        drop = 4;
-    else {
-        pokecode(endselstr, DEBUGGA ? endselstrf2 : endselstrf);
-        tokejsr(globfree);      /* $c003 global freemem */
-        return;
-    }
-    if (DEBUGGA)
-        drop += 2;              /* for the "sE" */
-    pokewd((UWORD)(drop << 9) | *endsel);
+    pokecode(endselstr, endselstrf);
+    tokejsr(globfree);              /* $c003 global freemem */
 }
 
-/* blitz2.s:3460 popselect2 - Pop Select */
+/* blitz2.s:3465 popselect - fix stack on select: what the Select s has on
+   the stack (its state) off it.  DIFF (#1441): in a body it has nothing */
+void popselect(struct selnode *s)
+{
+    if (s->type == T_STRING) {
+        if (s->state < SEL_BODY)
+            selfree();
+    } else if (s->state == SEL_PUSHED)
+        pokewd(s->type == T_SELWIDE ? 0x504f : 0x584f);     /* addq #8,a7, addq #4,a7 */
+}
+
+/* blitz2.s:3460 popselect2 - Pop Select.  Fixed (#1453): of the innermost
+   Select no Pop Select of this block has removed yet, "End Select without
+   Select" when there is none left.  The asm takes the innermost one for
+   each of several Pop Select in a row: a7 is wrong afterwards when the
+   values differ in size. */
 void popselect2(void)
 {
-    struct selnode *s = firstsel;
+    struct selnode *s = selpopped();
 
     if (!s)
         eselerr();
@@ -473,7 +462,7 @@ void dovwait(UWORD c)
 /* blitz2.s:3626 debugmode */
 void debugmode(void)
 {
-    if (debugga & 0xff00)               /* move.b debugga(pc),d1 */
+    if (chklayout)                      /* DIFF (#1438): not debugga */
         tokejsr(0xd500);
 }
 
@@ -483,7 +472,8 @@ void doblitz(UWORD c)
     (void)c;
     blitzmode |= 0x8100;        /* bset #0 / bset #7 of the high byte */
     tokejsr(goblitz);
-    if (DEBUGGA) {
+    if (chklayout) {            /* DIFF (#1438): the mode the checks look at
+                                   is kept behind RunErrsOff too */
         pokewd(*cgoblitz);
         pokewd(0xffff);
         pokewd((UWORD)getbbase());
@@ -496,7 +486,7 @@ void toamode(UWORD tok)
 {
     blitzmode = (blitzmode | 0x0100) & ~0x8000;
     tokejsr(tok);
-    if (DEBUGGA) {
+    if (chklayout) {            /* DIFF (#1438): as doblitz */
         pokewd(*cgoamiga);
         pokewd((UWORD)getbbase());
     }
@@ -541,6 +531,7 @@ void doendseterr(UWORD c)
     (void)c;
     if (!inerr)
         errerr3();
+    forblockend(TRUE);
     inerr = 0;
     if (!nomemleft)
         L_(errjmp_) = pc;
@@ -557,12 +548,32 @@ void doerrfail(UWORD c)
 /* blitz2.s:3703 doseterr */
 void doseterr(UWORD c)
 {
+    ULONG savea4 = 0, savehead = 0, savefor = 0;
+
     (void)c;
     if (procmode)
         errerr1();
     if (inerr)
         errerr2();
     inerr = ~inerr;
+    /* DIFF (#1439, #1440): with runtime error checking SetErr keeps a4 and
+       the heads of the lists of Gosubs and of open For loops in three longs
+       in front of the handler, which starts by loading them: an error can
+       come from a procedure, a deeper Gosub or a loop */
+    if (chklayout) {
+        pokewd(0x23cc);                 /* move.l a4,saved */
+        savea4 = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+        pokel(0x23ecfffcUL);            /* move.l -4(a4),saved+4 */
+        savehead = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+        pokel(0x23ecfff8UL);            /* move.l -8(a4),saved+8 */
+        savefor = pc;
+        addoff();
+        pokel(0);                       /* patched below */
+    }
     pokewd(0x203c);                     /* move.l #x,d0 */
     errcode = pc;
     addoff();
@@ -573,8 +584,25 @@ void doseterr(UWORD c)
     errjmp_ = pc;
     addoff();
     pokel(0x4ef9);      /* patched by End SetErr */
+    if (chklayout) {
+        if (!nomemleft) {
+            L_(savea4) = pc;
+            L_(savehead) = pc + 4;
+            L_(savefor) = pc + 8;
+        }
+        pokel(0);                       /* saved: a4 */
+        pokel(0);                       /* the head of the Gosubs */
+        pokel(0);                       /* the head of the loops */
+    }
     if (!nomemleft)
         L_(errcode) = pc;
+    if (chklayout) {
+        pokel(0x287afff2UL);            /* movea.l saved(pc),a4 */
+        pokel(0x297afff2UL);            /* move.l saved+4(pc),-4(a4) */
+        pokewd(0xfffc);
+        pokel(0x297afff0UL);            /* move.l saved+8(pc),-8(a4) */
+        pokewd(0xfff8);
+    }
 }
 
 /* blitz2.s:3730 setint2 - d1 = intstring value */
@@ -603,7 +631,17 @@ void setint2(WORD strflag)
     if (!nomemleft)
         L_(at) = pc;
     pokel(L_(intstart0));
-    if (DEBUGGA) {
+    if (chklayout) {
+        /* DIFF (#1439): a root frame of its own, as the main program's
+           (makeinits): saved a4 0, empty lists of Gosubs and loops */
+        pokewd(0x99cc);                 /* suba.l a4,a4 */
+        pokel(0x4e54fff8UL);            /* link a4,#-8 */
+        pokel(0x42acfffcUL);            /* clr.l -4(a4) */
+        pokel(0x42acfff8UL);            /* clr.l -8(a4) */
+    }
+    if (chklayout) {
+        /* DIFF (#1438): behind RunErrsOff too: a RunErrsOn in the routine or
+           a procedure it calls can bring traps and checks */
         /* debugga stuff..  Fixed (#1069): gosup comes first.  The
            libraries take the traps through the task's trap handler, which
            exec does not call in supervisor mode; gosup (disable stack
@@ -811,18 +849,13 @@ void sizecheck_start(void)
 
 void sizecheck_end(void)
 {
-    int i, bad = 0;
+    int i;
 
     sizecheck_sizes(sizecheck.got);
+    sizecheck.state = SIZECHECK_OK;
     for (i = 0; i < 4; i++)
         if (sizecheck.got[i] != sizecheck.want[i])
-            bad |= 1 << i;
-    if (!bad)
-        sizecheck.state = SIZECHECK_OK;
-    else if (bad == 1 && sizecheck.select && sizecheck.got[0] < sizecheck.want[0])
-        sizecheck.state = SIZECHECK_SELECT;
-    else
-        sizecheck.state = SIZECHECK_BAD;
+            sizecheck.state = SIZECHECK_BAD;
 }
 #endif
 
@@ -835,7 +868,6 @@ BOOL alloxadj(void)
         pcsize += 1024;
 #ifdef BLITZ2_SIZECHECK
     sizecheck_sizes(sizecheck.want);
-    sizecheck.select = sizecheck.pass;
     pcsize += sizecheck.skew;
     sizecheck.want[0] = (pcsize + 1) & ~1UL;
 #endif
@@ -859,18 +891,18 @@ void freeallox(void)
    (blitz2.s:1384) with the Macro Buffer of then (8192), so an .xtra or
    the Compiler Options requester changes macrolen but not the buffer.
    Called where the other option-sized buffers follow the options
-   (makeiallox in loadxtra and optsdone), outside of a compile: no macro
-   text is in the buffer then.  The limit of a macro's text (macputb) is
-   macrolen; at least MACROMIN bytes are allocated, because doincbin's
+   (makeiallox in loadxtra and optsdone, b2_setoptions), outside of a
+   compile: no macro text is in the buffer then.  The limit of a macro's
+   text (macputb) is macrolen; at least MACROMIN bytes are allocated, because doincbin's
    FileInfoBlock and the parameters of a macro call (unchecked, #4) use
    the buffer too, as with the original's fixed 8192.  If the new buffer
    cannot be allocated the old one and its limit stay, macrolen keeps the
    user's value, and the out of memory notice is made pending (fixed
    #1176: it failed silently; nomemnote, shown where blitz2 returns to the
-   editor: b2_loadxtra, b2_menu for optsdone).  The next change of the
-   options tries again; at the start there is no old buffer and blitz2
-   gives up. */
-#define MACROMIN 8192                   /* blitz2.s optreqsg5's default */
+   editor: b2_loadxtra, b2_setoptions).  The next
+   change of the options tries again; at the start there is no old buffer
+   and blitz2 gives up. */
+#define MACROMIN 8192                   /* the Macro Buffer's default */
 
 BOOL makemacbuff(void)
 {
@@ -892,38 +924,6 @@ BOOL makemacbuff(void)
     macrobufff = buf + len;
     return TRUE;
 }
-
-/* ========================================================= menu3 (debug) */
-
-#if final == 0
-/* blitz2.s:4031 prtname */
-static char prtname[] = "PAR:";
-
-/* blitz2.s:4034 menu3 - print tokens to PRT: (only if final==0) */
-void menu3(void)
-{
-    BPTR fh;
-    struct token *tok;
-    UBYTE *dst, *src;
-
-    fh = Open((STRPTR)prtname, 1006);
-    if (!fh)
-        return;
-    for (tok = &tokens; tok; tok = tok->next) {
-        dst = namebuff;
-        src = (UBYTE *)tok->name;
-        while ((*dst++ = *src++))
-            ;
-        dst[-1] = 10;
-        while ((*dst++ = *src++))
-            ;
-        dst[-1] = 10;
-        *dst++ = 10;
-        Write(fh, namebuff, dst - namebuff);
-    }
-    Close(fh);
-}
-#endif
 
 /* blitz2.s:4074 makelong - put long in d2 into (a0)+ */
 char *makelong(char *buf, ULONG v)
@@ -952,7 +952,9 @@ char *makelong(char *buf, ULONG v)
 /* ============================================================ residents */
 
 /* writer state of one Make Resident (asm: d7 = file handle, d6 = offset
-   from start of file), on menu5's stack */
+   from start of file), on menu5's stack.  The items are written with their
+   links as offsets and get them back after the write; addoff2, which can
+   run out of memory, comes before the change (b2_writeresident) */
 struct reswriter {
     BPTR fh;
     ULONG pos;
@@ -979,17 +981,16 @@ static void writepadded(struct reswriter *w, const void *p, ULONG size)
         Write(w->fh, (APTR)&pad, 1);
 }
 
-/* blitz2.s:4223 writeitem - a2 = item, d5 = offset of its length byte */
+/* blitz2.s:4223 writeitem - a2 = item, d5 = offset of its length byte; the
+   caller has added the offset of its next (resoff) */
 static void writeitem(struct reswriter *w, struct node *item, UWORD off)
 {
     ULONG size = B_((UBYTE *)item + off);
     ULONG len = (size + 1) & ~1UL;      /* word align */
     struct node *save = item->next;
 
-    if (save) {
-        resoff(w);
+    if (save)
         item->next = (struct node *)(w->pos + len);
-    }
     w->pos += len;
     writepadded(w, item, size);         /* Fixed (#970) */
     item->next = save;
@@ -999,8 +1000,11 @@ static void writeitem(struct reswriter *w, struct node *item, UWORD off)
 static void __attribute__((unused)) writelist(struct reswriter *w,
                                              struct node *item, UWORD off)
 {
-    for (; item; item = item->next)
+    for (; item; item = item->next) {
+        if (item->next)
+            resoff(w);
         writeitem(w, item, off);
+    }
 }
 
 /* blitz2.s:4244 writeoffs - write the offsets (NewType fields); the type
@@ -1018,6 +1022,8 @@ static void writeoffs(struct reswriter *w, struct var *field, UWORD off)
            (intended deviation, #970): the low word is 0; the original
            replaces only the high word of the pointer (move d1,10(a2)),
            the low word of the type's address stays */
+        if (field->next)
+            resoff(w);
         save = field->type;
         field->type = (struct type *)((ULONG)index << 16);
         writeitem(w, (struct node *)field, off);
@@ -1050,19 +1056,19 @@ static void resmacs(struct reswriter *w)
         savetext = m->text;
         len = ((ULONG)m->len + 1) & ~1UL;
         w->pos += len;                  /* add len of struct */
-        if (m->textlen) {
-            m->text = (UBYTE *)w->pos;
+        if (m->textlen)
             addoff2(start + 4);
-        }
+        if (savenext)
+            addoff2(start);
+        if (m->textlen)
+            m->text = (UBYTE *)w->pos;
         /* Fixed (#995): the text length rounded up to even as a long;
            blitz2.s rounds in a word (addq #1,d4), a text of 65535 bytes
            got the length 0 and was not written */
         tlen = ((ULONG)m->textlen + 1) & ~1UL;
         w->pos += tlen;
-        if (m->next) {
+        if (savenext)
             m->next = (struct macro *)w->pos;
-            addoff2(start);
-        }
         writepadded(w, m, m->len);              /* Fixed (#970) */
         if (tlen)
             writepadded(w, savetext, m->textlen);
@@ -1084,9 +1090,9 @@ static void restypes(struct reswriter *w)
            type cannot reach here (#33, closed as invalid: every aborted
            compilation frees the non-resident types) */
         writeoffs(w, t->u.fields, 14);
+        addoff2(w->pos + 4);
         save = t->u.code;
         t->u.code = start;
-        addoff2(w->pos + 4);
         len = ((ULONG)t->len + 1) & ~1UL;
         w->pos += len;
         /* Fixed (#970, intended deviation): next is written as 0; the
@@ -1128,8 +1134,8 @@ static void resconsts(struct reswriter *w)
            such residents exist, AmiBlitz3's all.res too): fixconsts ends
            the list (Fixed (#34)) */
         if (l->next) {
-            l->next = (struct label *)w->pos;
             addoff2(start);
+            l->next = (struct label *)w->pos;
         }
         /* Fixed (#1362): the data field of a constant of the source holds
            the number of its first definition (constdefine); written as 0,
@@ -1144,39 +1150,56 @@ static void resconsts(struct reswriter *w)
     }
 }
 
-/* blitz2.s:4105 menu5 - make resident! */
-void menu5(void)
+/* blitz2.s:4105 menu5 - make resident! up to the file requester: a macro, a
+   type or a constant */
+BOOL b2_hasresident(struct b2 *h)
 {
     struct label *l;
+
+    (void)h;
+    if (firstmacro || firsttype)
+        return TRUE;
+    for (l = firstlabel; l; l = l->next)
+        if ((ULONG)l->refs == 1)
+            return TRUE;
+    return FALSE;
+}
+
+/* blitz2.s:4127 menu5 - the rest; the host has asked for the name */
+B2STATUS b2_writeresident(struct b2 *h, const char *name)
+{
     struct offwalk w;
     uint32_t *o;
-    char *name;
     struct reswriter wr;
     BPTR fh;
     ULONG pad, aligned, hunksize;
+    jmp_buf jb, *olderr = errjmp;
 
-    if (!firstmacro && !firsttype) {
-        for (l = firstlabel; l; l = l->next)
-            if ((ULONG)l->refs == 1)
-                break;
-        if (!l)
-            return;
-    }
-    name = ed_ezfreq(respath, resname, restext);
-    if (!name)
-        return;
+    if (h->running)
+        return B2_BUSY;
     /* O.K.... Now to create it */
-    fh = Open((STRPTR)name, 1006);
+    fh = Open((CONST_STRPTR)name, 1006);
     if (!fh)
-        return;
+        return B2_OK;
     wr.fh = fh;
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     killoffs();
+    /* Fixed (#1421, a bug of the port): out of memory in addoff2 ends the
+       writing, not the program */
+    ezerr = -1;                 /* not reset here: compile clears it */
+    errjmp = &jb;
+    if (setjmp(jb)) {
+        errjmp = olderr;
+        killoffs();
+        Close(fh);
+        return nomemstatus();           /* err has ended the phase */
+    }
     Write(fh, tsthead, 32);             /* header */
     wr.pos = 0;                         /* offset from start of file! */
     restypes(&wr);
     resmacs(&wr);
     resconsts(&wr);
+    errjmp = olderr;
     aligned = (wr.pos + 3) & ~3UL;      /* long word align */
     pad = aligned - wr.pos;
     if (pad)
@@ -1196,7 +1219,8 @@ void menu5(void)
     Seek(fh, 28, OFFSET_BEGINNING);
     Write(fh, &hunksize, 4);
     Close(fh);
-    ed_pointeron();
+    host_phase(B2PHASE_END);            /* pointeron */
+    return nomemstatus();
 }
 
 /* blitz2.s:4483 fixconsts.
@@ -1340,7 +1364,7 @@ void checkclash(struct node *first, UWORD nameoff)
 /* blitz2.s:4473 freeres2 */
 void freeres2(void)
 {
-    struct resentry *res = resbuff;
+    struct b2resident *res = resbuff;
     BPTR seg;
     int i;
 
@@ -1550,7 +1574,7 @@ static void checkconstclash(void)
 void loadres(void)
 {
     jmp_buf jb, *olderr = errjmp;
-    struct resentry * volatile res;
+    struct b2resident * volatile res;
     volatile int i;
     UBYTE *p;
     BPTR seg;
@@ -1559,7 +1583,6 @@ void loadres(void)
     ezerr = -1;         /* not reset here: compile clears it */
     freeemup();
     freeres();
-    ext_resbegin();
     memset(resconst, 0, sizeof resconst);
     for (i = 0, res = resbuff; i < MOSTRES; i++, res++) {
         /* asm: errstack = a7 at entry, errcont = .next - an error (reserr)
@@ -1569,16 +1592,10 @@ void loadres(void)
             continue;
         if (!res->name[0])
             continue;
-        if (ext_loadres(res)) {
-            seg = res->seg;
-            if (!seg)
-                continue;
-        } else {
-            seg = LoadSeg((STRPTR)res->name);
-            res->seg = seg;
-            if (!seg)
-                reserr();
-        }
+        seg = LoadSeg((STRPTR)res->name);
+        res->seg = seg;
+        if (!seg)
+            reserr();
         /* res loaded O.K. */
         p = (UBYTE *)BADDR(seg) + 4;    /* start of res */
         p = fixtypes(p);
@@ -1605,46 +1622,6 @@ void loadres(void)
        firstlabel, a warning when the values differ */
     checkconstclash();
     errjmp = olderr;    /* DIFF: asm left errstack/errcont pointing here */
-}
-
-/* blitz2.s:4577 runerropts */
-void runerropts(void)
-{
-    UWORD save[7];
-    WORD id;
-
-    save[0] = optreq2ga1.Flags;
-    save[1] = optreq2ga2.Flags;
-    save[2] = optreq2ga3.Flags;
-    save[3] = optreq2ga4.Flags;
-    save[4] = warnopt;                  /* the asm: optreq2ga5.Flags */
-    save[5] = optreq2ga6.Flags;
-    save[6] = optreq2ga7.Flags;
-    warnopt_text();
-    if (!ed_openreq(&optreq2))  /* Fixed (#1008): could not, TED's alert */
-        return;
-    for (;;) {
-        if (!ed_getinput(&id))          /* getinput */
-            continue;
-        if (id == 5) {                  /* the warnings button: step it */
-            warnopt_step();
-            ed_refgads(&optreq2ga5, 1);
-            continue;
-        }
-        if ((UWORD)id < 8)
-            continue;
-        break;
-    }
-    if (id == 8)
-        return;
-    /* cancel */
-    optreq2ga7.Flags = save[6];
-    optreq2ga6.Flags = save[5];
-    warnopt = save[4];
-    optreq2ga4.Flags = save[3];
-    optreq2ga3.Flags = save[2];
-    optreq2ga2.Flags = save[1];
-    optreq2ga1.Flags = save[0];
 }
 
 /* =========================================================== assembler */
@@ -2047,27 +2024,22 @@ notccr:
 
 /* ========================================================== direct mode */
 
-/* blitz2.s:3819 directdo (C part) / 3871 dircont: the compile of the
-   line.  The parameter block lies before ret15add:
-     -18 code.l, -14 firstlocal.l, -10 firstglobal.l, -6 returned.l,
-     -2 blitz mode status.w
-   Returns the address to continue at (generated code), or 0 to return to
-   ret15add (error: text pointer stored in the "returned" long).  setjmp
-   and every err of the line lie on the stack directdo_c chose. */
-static ULONG directcompile(APTR unused)
+/* blitz2.s:3819 directdo / 3871 dircont, without the parameter block of the
+   trap (shared/progrun/directtrap.c): the compile of the line.  setjmp and every err of
+   the line lie on the stack b2_direct chose. */
+static ULONG directcompile(APTR arg)
 {
+    struct b2direct *d = arg;
     jmp_buf jb, *olderr = errjmp;
-    UBYTE *params, *line;
     ULONG oldlimit = stacklimit;
 
-    (void)unused;
     /* Fixed (#1267, #1268): the stack check's limit is the one of the
        stack the line is compiled on (main.c stackfloor) */
     stacklimit = stackfloor(TRUE);
     errjmp = &jb;               /* asm: errcont = dircont, errstack = a7 */
     if (setjmp(jb)) {
         /* dircont: direct mode error! - d0=error text */
-        L_(ret15add - 6) = (ULONG)errmsg;
+        d->error = errmsg;
         stacklimit = oldlimit;
         errjmp = olderr;        /* DIFF: asm never restored errcont */
         freemlines();           /* Fixed (#1203): not in blitz2.s */
@@ -2077,17 +2049,14 @@ static ULONG directcompile(APTR unused)
         return 0;
     }
     dirmode = -1;
-    params = (UBYTE *)ret15add;
-    blitzmode = W_(params - 2);
-    L_(params - 6) = 0;
-    firstglob = (struct var *)L_(params - 10);
-    firstlocal = (struct var *)L_(params - 14);
+    blitzmode = d->blitzmode;
+    firstglob = d->globals;
+    firstlocal = d->locals;
     procmode = 0;
     if (firstglob || firstlocal)
         procmode = ~procmode;
-    line = (UBYTE *)L_(params - 18);    /* address of string */
-    ed_tokone(line);                    /* tokenise line..... */
-    srcptr = line;
+    host_tokenise(d->line);                 /* tokenise line..... */
+    srcptr = d->line;
     pc = dirpcat;
     nomemleft = 0;
     lasta6 = -1;
@@ -2095,7 +2064,7 @@ static ULONG directcompile(APTR unused)
     procmode = 0;
     errchx();
     pokewd(0x4ef9);                     /* JMP */
-    pokel(ret15add);                    /* jmp to done */
+    pokel((ULONG)d->ret);               /* jmp to done */
     if (nomemleft)
         nodirmem();
     /* Fixed (#1204): not in blitz2.s.  The line is compiled; a macro
@@ -2109,20 +2078,27 @@ static ULONG directcompile(APTR unused)
     /* direxit */
     dirmode = 0;
     flushc();   /* DIFF: asm did this after restoring the registers */
-    return dirpcat;                     /* install code address */
+    d->code = (APTR)dirpcat;            /* install code address */
+    return 0;
 }
 
-/* blitz2.s:3819 directdo (C part).  Entered from the asm stub in
-   glue_direct.c after trap #15 (directtrap), on the program's stack.
-   Fixed (#1268, a bug of the port): the line is compiled on the idle part
-   of the compiler's stack when that has more room (main.c dirmodestack);
-   the generated code runs on the program's stack after the return. */
-ULONG directdo_c(struct m68kregs *r)
+/* Called in the program's task, on its stack.  Fixed (#1268, a bug of the
+   port): the line is compiled on the idle part of the compiler's stack when
+   that has more room (main.c dirmodestack); the generated code runs on the
+   program's stack after the return. */
+B2STATUS b2_direct(struct b2 *h, struct b2direct *d)
 {
     struct StackSwapStruct s;
 
-    (void)r;
-    if (dirmodestack(&s))
-        return stackcall(directcompile, NULL, &s);
-    return directcompile(NULL);
+    d->code = NULL;
+    d->error = NULL;
+    if (!h->running) {
+        d->error = "No Program Running";
+        return B2_ERROR;
+    }
+    if (dirmodestack(h, &s))
+        stackcall(directcompile, d, &s);
+    else
+        directcompile(d);
+    return d->code ? B2_OK : B2_ERROR;
 }

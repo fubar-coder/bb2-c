@@ -1,0 +1,7 @@
+# runerrs-setint.test.bas: with both library sets (#1438).  Without the
+# preparation in unchecked sections a routine that ends unchecked crashed with
+# the port's libraries; the original with the CD's libraries runs all cases.
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]

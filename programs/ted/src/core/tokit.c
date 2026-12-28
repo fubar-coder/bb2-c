@@ -5,6 +5,7 @@
  * the chmap half of the blitter routines.  The UI half of chunk 05 is
  * src/screen.c.
  */
+#include <string.h>
 #include "tedcore.h"
 #include "hooks.h"
 #include "state.h"
@@ -49,7 +50,7 @@ static UWORD tokskip(UBYTE *out, const UBYTE *src, WORD last, UBYTE **outend)
     const struct tokennode *tok;
     const UBYTE *match, *name;
     UWORD count;
-    UBYTE c, namec;
+    UBYTE c, namec, first;
 
 /* ted.s:4319 putchar: move.b d2,(a1)+ / addq #1,d0 / cmp d1,d0 /
    bhi pchover.  ted.s:4324 pchover: addq #4,a7 (drops putchar's return),
@@ -122,9 +123,15 @@ tsttoke:
        list: no token matches. */
     if (!tok)
         goto notoke;
+    /* the word's first character once for the whole list (the asm reads it
+       for every token): nearly every token fails there, and tk_get costs
+       far more than the comparison.  0: the line ends here */
+    first = src < end ? (UBYTE)(tk_get(src) | 32) : 0;
 loop3:
     match = src;
     name = (const UBYTE *)tok->name;            /* addq #6,a3 */
+    if (*name && (UBYTE)(*name | 32) != first)
+        goto next;
     for (;;) {                                  /* .loop4 */
         namec = *name++;
         if (namec == 0)
@@ -412,10 +419,7 @@ static ULONG blt_bytes(UWORD size)
 /* fill with BLTADAT = $2020 (BLTCON0 $1F0, A DMA off) */
 static void blt_fill(UBYTE *d, UWORD size)
 {
-    ULONG n = blt_rows(size) * blt_bytes(size);
-
-    while (n--)
-        *d++ = ' ';
+    memset(d, ' ', blt_rows(size) * blt_bytes(size));  /* NEW: not byte-wise */
 }
 
 /* NEW: chmap part of scrollup (ted.s:4346): rows row+1..edrows-1 one up
@@ -480,6 +484,19 @@ void chmap_scrolldown(UWORD row)
     }
     litmap_scrolldown(row);                     /* NEW: the literal map */
     chmap_eraseline(row);                       /* falls through into eraseline */
+}
+
+/* NEW (#1378): tokit.h */
+void chmap_scrollupn(UWORD n)
+{
+    memmove(chmap, chmap + (ULONG)n * chcols, (ULONG)(edrows - n) * chcols);
+    litmap_rows(0, n, (UWORD)(edrows - n));
+}
+
+void chmap_scrolldownn(UWORD n)
+{
+    memmove(chmap + (ULONG)n * chcols, chmap, (ULONG)(edrows - n) * chcols);
+    litmap_rows(n, 0, (UWORD)(edrows - n));
 }
 
 /* NEW: chmap part of eraseline (ted.s:4479): row = spaces */

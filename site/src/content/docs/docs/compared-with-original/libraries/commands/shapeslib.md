@@ -99,20 +99,6 @@ of them can stop an existing program:
   error.
   A correct animation loads as before
   ([#1193](https://github.com/fubar-coder/bb2-c/issues/1193)).
-* `DecodeShapes` uses shape data that lies in chip memory where it is,
-  and marks the shape so that this memory, which the library did not
-  allocate, is not freed. The mark stayed when the shape was freed or
-  replaced, so the next shape in that object was never freed before the
-  program ended; the mark goes with the shape
-  ([#269](https://github.com/fubar-coder/bb2-c/issues/269)).
-* `CopyShape` of such a shape copied the mark, so the memory of the copy
-  was never freed before the program ended; the copy has no mark
-  ([#268](https://github.com/fubar-coder/bb2-c/issues/268)).
-* A file that `SaveShapes` wrote from such a shape held the mark, and
-  `LoadShapes` of the file, or `DecodeShapes` of it outside chip memory,
-  took it over, so the loaded shapes were never freed before the program
-  ended; the mark is not taken from the file
-  ([#267](https://github.com/fubar-coder/bb2-c/issues/267)).
 
 #### `LoadShape` of a picture with very large planes {#loadshape-large-plane}
 
@@ -223,16 +209,5 @@ further shapes are made.
 animation loads as before.
 
 Issue: [LoadShape of an ANIM with more than 8 planes writes the DLTA plane offsets behind their table (#1249)](https://github.com/fubar-coder/bb2-c/issues/1249).
-
-### IFF files
-
-These are the commands that load and save IFF files, the Amiga's standard
-format for pictures (ILBM), colours, sounds and animations.
-
-* `LoadShape` of an animation that stopped after its first frame with
-  "ANIM format not supported" left the file open and locked until the
-  next reboot, also when the program went on with `SetErr`; the file is
-  closed before the error, and the shape keeps the first frame
-  ([#1072](https://github.com/fubar-coder/bb2-c/issues/1072)).
 
 ::fixed-bugs-library{part="elsewhere"}

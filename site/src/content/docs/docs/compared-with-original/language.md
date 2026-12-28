@@ -13,8 +13,9 @@ aliases:
   - /docs/compared-with-original/fixed-bugs/compiler/
   - /docs/compared-with-original/new-errors/names-and-types/
   - /docs/compared-with-original/new-errors/files-macros-assembler/
+  - /docs/compared-with-original/running-blitz2/
+  - /docs/compared-with-original/fixed-bugs/running-blitz2/
 anchorMoves:
-  latin1-outside-string: editor
   operators-and-numbers: expressions
   less-or-equal: expressions
   float-literals: expressions
@@ -38,8 +39,7 @@ anchorMoves:
   os-commands-end: compiled-programs
   odd-end: compiled-programs
   the-executable: compiled-programs
-  the-progress-bar-while-compiling: running-blitz2
-  the-compilers-memory: running-blitz2
+  the-debugger-module: extensions
 ---
 
 These bugs of the original compiler concern how it read a source and what
@@ -55,7 +55,7 @@ What the compiler makes of an expression is on
 and the fixes in the program it generates are on
 [Compiled programs](/docs/compared-with-original/compiled-programs/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by what they can change in a program.
+lists the fixed bugs of all these pages by what they can change in a program.
 
 The outputs shown were recorded in an emulator. The original is Blitz
 Basic 2 built from its published source, with the libraries of the Blitz
@@ -73,7 +73,7 @@ and with a field array `x.t[n]` of 256-byte elements.
 
 **What happened**
 
-```
+```basic
 NEWTYPE .rec
   v.l
   p.b[252]
@@ -88,7 +88,7 @@ End
 The program prints the size of an element and the distance of elements 1
 and 2 from element 0. The original prints
 
-```
+```text
 256
 65536
 131072
@@ -99,7 +99,7 @@ or writing it uses memory that belongs to something else.
 
 **With the port**
 
-```
+```text
 256
 256
 512
@@ -116,7 +116,7 @@ size of the wrong array.
 
 **What happened**
 
-```
+```basic
 Dim List a.l(10)
 Dim b.l(5)
 b(1)=3
@@ -131,7 +131,7 @@ End
 `b(1)` is 3, so both lines should print element 3 of `a`. The original
 prints
 
-```
+```text
 300
 100
 ```
@@ -140,7 +140,7 @@ prints
 
 Each array uses its own element size:
 
-```
+```text
 300
 300
 ```
@@ -181,7 +181,7 @@ End
 `.fwd` has 8 bytes, so `y` belongs at offset 8 and `.dd` has 12 bytes. The
 original prints
 
-```
+```text
 y at 10
 size 14
 7 9
@@ -191,7 +191,7 @@ size 14
 
 The NewType is laid out again when the type is defined:
 
-```
+```text
 y at 8
 size 12
 7 9
@@ -206,7 +206,7 @@ Two kinds of source that the original compiled are refused. Using the
 size of such a NewType, or a field behind the early field, before the
 type is defined is the error "Type not yet defined":
 
-```
+```basic
 NEWTYPE .pp
   *p.fwd
 End NEWTYPE
@@ -225,7 +225,7 @@ End
 Two types that would contain each other are "Illegal Type", and a field
 of a type that is never defined is "Type Not Found":
 
-```
+```basic
 NEWTYPE .pp
   *p.tb
 End NEWTYPE
@@ -258,7 +258,7 @@ error.
 
 **What happened**
 
-```
+```basic
 Function$ f{}
   NPrint "in f"
 End Statement
@@ -268,7 +268,7 @@ End
 
 The original compiles this program. When it runs, it prints
 
-```
+```text
 in f
 ```
 
@@ -288,7 +288,7 @@ Statement is "Illegal Procedure return".
 
 Close and leave each procedure with the keywords of its own kind:
 
-```
+```basic
 Function$ f{}
   NPrint "in f"
   Function Return "x"
@@ -311,7 +311,7 @@ is the empty string.
 
 **What happened**
 
-```
+```basic
 Function$ fc{c}
   If c Then Function Return "a"
 End Function
@@ -333,7 +333,7 @@ whatever the area held before.
 
 The Function returns the empty string, exactly as `Function Return ""`
 does, and the example prints `abcd`. Nothing is written outside the
-string. AB3 mode behaves alike.
+string.
 
 **What to change**
 
@@ -370,7 +370,7 @@ A path or name in quotes ends at its closing quote, and a `:` after
 `IncDir` and `IncBin` starts the next statement as usual. The program
 prints
 
-```
+```text
 2
 ```
 
@@ -379,7 +379,7 @@ prints
 After `Include` and `XInclude`, only a comment may follow the closing
 quote; a statement behind a `:` there is a "Syntax Error":
 
-```
+```basic
 Include "inc.bb2" : a=1
 NPrint a
 End
@@ -404,14 +404,14 @@ made from one, looked for its include files in that directory.
 
 First a resident is made from a source with the line
 
-```
+```basic
 IncDir "CORPUS:nowhere/"
 ```
 
 Then this program, which has an `inc.bb2` next to it, is compiled in the
 same session:
 
-```
+```basic
 Include "inc.bb2"
 NPrint #k
 End
@@ -425,7 +425,7 @@ Include" at the first line.
 Every compile starts without an `IncDir` path. The program finds its
 include file and prints the constant `#k` defined there:
 
-```
+```text
 7
 ```
 
@@ -440,7 +440,7 @@ also of a name that already starts with a device or an assign. So after
 
 **What happened**
 
-```
+```basic
 IncDir "CORPUS:sub/"
 Include "CORPUS:src/inc.bb2"
 NPrint #k
@@ -455,11 +455,9 @@ open Include" at the second line.
 A name with a device or assign is used as written, for `Include`,
 `XInclude` and `IncBin`. The program prints
 
-```
+```text
 7
 ```
-
-AB3 mode still puts the `IncDir` path in front of every name.
 
 Issue: [After an IncDir, a file name with a device or assign could not be included (#341)](https://github.com/fubar-coder/bb2-c/issues/341).
 
@@ -486,7 +484,7 @@ as plain text.
 The original accepted `#=5`, a constant with an empty name. The port
 refuses it.
 
-```
+```basic
 ; original: compiles, prints ok    port: "Syntax Error"
 #=5
 NPrint "ok"
@@ -506,13 +504,13 @@ A `#`, `Goto`, `Gosub`, `Restore`, `?` or `.` without a name made the
 original search its lists for a name of length 0 and report an error
 that did not fit. The port reports the missing name.
 
-```
+```basic
 a=#+1           ; original: "Constant Not Found"    port: "Syntax Error"
 NPrint a
 End
 ```
 
-```
+```basic
 Goto            ; port: "Syntax Error"
 Goto
 NPrint "ok"
@@ -564,7 +562,7 @@ The original copied a name into a buffer of 128 bytes without a limit,
 and a longer name overwrote the compiler's data. The port accepts names
 of up to 127 characters.
 
-```
+```basic
 Macro s
 `1`1`2=1
 NPrint `1`1`2
@@ -585,9 +583,105 @@ Issue: [A name of more than 127 characters overwrote the compiler's data (#29)](
 
 ### Strings in the source {#strings-in-the-source}
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| A Latin-1 character other than the umlauts, such as ß or é, could not reach a string, since the editor lost it. | The port's editor keeps it ([ß, é and other accented letters were lost](/docs/compared-with-original/editor/#latin1-in-strings)). It gives its byte in a string, a `Data$` or `Dc.b` string and a quoted constant; outside a string it is a "Syntax Error" ("Token Not Found" in AB3 mode). In AB3 mode, the Latin-1 characters in the strings and comments of an AmiBlitz3 text source give the bytes AmiBlitz3 gives them. | [#1018](https://github.com/fubar-coder/bb2-c/issues/1018) |
+#### ß, é and other accented letters were lost {#latin1-in-strings}
+
+Besides the umlauts ä ö ü Ä Ö Ü, the Amiga's character set, Latin-1, has
+many more letters and signs with codes of 128 and more: ß, é, à, ñ, °, £
+and others. The original editor could keep only the six umlauts. Any
+other of these characters was lost when you typed it, and in a text file
+it was taken for a keyword. A program could print such a character only
+through `Chr$`, for example `Chr$(223)` for ß.
+
+**What happened**
+
+Type this line into the original editor:
+
+```basic
+NPrint "Straße"
+```
+
+The ß does not appear, and the line reads `NPrint "Strae"`. The
+compiled program prints `Strae`.
+
+**With the port**
+
+The line keeps the ß, and the program prints `Straße`. The editor keeps
+every Latin-1 character in strings and comments, whether you type it,
+load it from a text file or paste it from a block, with "Tokenise" on or
+off. Saving as text writes the character's own byte, so a text file is
+saved as it was loaded. Search, the cursor, BLOCK TO DISK and PRINT
+treat such a character as the one character it stands for.
+
+The editor draws each of these characters as itself, in both font
+heights, also after scrolling sideways and after the screen is drawn
+again. The no-break space (code 160) is blank, and a control code from
+129 to 159, which a text file can contain, is a small hollow box. The
+umlauts keep the editor's own signs, except the ä of the 6 pixel font:
+the original's looks like an ö cut off at the bottom, so the port draws
+it as an a with two dots.
+
+The 8 pixel font takes its new signs from unscii-8 by viznut (public
+domain), the 6 pixel signs are drawn in the
+style of the editor's own font. This is how the editor shows the
+characters from code 160 on, the boxes, the umlauts and a line with
+`NPrint "Größe é £ ½"`, in the 8 pixel font:
+
+![Latin-1 characters in the editor, 8 pixel font](latin1-8px.png)
+
+and in the 6 pixel font:
+
+![Latin-1 characters in the editor, 6 pixel font](latin1-6px.png)
+
+In a tokenised source the editor stores such a character as a *literal
+character*: the byte `$90` followed by the character's code, two bytes
+like a token
+([Tokenised sources](/docs/how-blitz2-works/tokens/)).
+A line therefore holds at most 64 of them. A byte `$80` in a text file
+is not a Latin-1 character and becomes `?`.
+
+Outside a string and a comment, a literal character is an error: the
+compiler stops with "Syntax Error" at its line
+([An accented letter outside a string](#latin1-outside-string)).
+
+**With the original Blitz Basic 2**
+
+A source with literal characters is an ordinary tokenised source, with
+no header and no marker. The original compiler reads it and puts the
+same bytes into the strings. The original editor loads and saves it
+without loss, but it cannot type such a character. It shows each one as
+`?????`, or, with the userlib `literallib.obj` installed, as one sign in
+the colour of keywords.
+
+The port builds this userlib for the original Blitz Basic 2, in
+`build/amiga/variants/bb2-2.10/userlibs/literal/`. Copy it into a
+directory inside `blitz2:userlibs/`, such as `blitz2:userlibs/literal/`.
+It is library 33, which names the literal characters. It works only when
+no other library with the number 33 is loaded before it, so do not
+install it together with RIDosLib, one of the RWE userlibs, which has
+the same number
+([The RWE userlibs](/docs/blitz2-internals/rwe-userlibs/)).
+
+Issue: [Latin-1 characters in strings and comments (#1018)](https://github.com/fubar-coder/bb2-c/issues/1018).
+
+#### An accented letter outside a string {#latin1-outside-string}
+
+The original editor lost a Latin-1 letter other than the umlauts ä ö ü
+Ä Ö Ü, such as ß or é, as you typed it, so a name with it became another
+name without a message. The port's editor keeps the letter, and the
+compiler accepts it only in strings and comments.
+
+```basic
+; original: the editor makes the line caf=1 : NPrint caf
+; port:     "Syntax Error"
+café=1 : NPrint café
+```
+
+In the port such a letter in a name or as a statement stops the compiler
+with "Syntax Error" at its line. In a text file loaded into the original, the letter was taken for
+a keyword.
+
+**What to change:** write names with plain letters, and accented letters
+only in strings and comments.
 
 #### A `~` inside a string {#tilde-in-string}
 
@@ -612,17 +706,13 @@ Issue: [A ~ inside a string literal started a constant expression (#966)](https:
 
 ### Statements {#statements}
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| In a line typed in the debugger's direct mode (EXECUTE), an empty statement (a blank line, a `:` or a doubled colon), a label or an assembler instruction made the compiler write the rest of the line over the end of the program. What then ran was the part of the line before that statement, followed by what the previous line had left: a blank line ran the previous line again, and `a=a+10::a=a+100` never added 100. As the first line, such a statement ran the memory behind the program, which crashed. After that, a program that ran off its end no longer stopped with "End of Program". | Such a statement compiles to nothing, and the line runs as typed: after `a=a+1`, two blank lines leave `a` alone, where the original added 2 more. | [#1270](https://github.com/fubar-coder/bb2-c/issues/1270) |
-
 #### `For` with a string variable {#for-string}
 
 The original refused a local string variable as the variable of a `For`
 loop, but accepted a global one and treated the string as a number. The
 port refuses both.
 
-```
+```basic
 ; original: compiles, prints done    port: "Bad Type for For...Next"
 For a$="a" To 10
 Next
@@ -633,6 +723,136 @@ End
 **What to change:** use a numeric variable for the loop.
 
 Issue: [For a$=… To … with a global string variable compiled (#39)](https://github.com/fubar-coder/bb2-c/issues/39).
+
+#### Jumps between `For` loops {#jumps-between-loops}
+
+A `For` loop keeps data on the stack, and its `Next` reads it there. A
+`Goto` from one loop into another arrives at a `Next` that finds the data
+of the wrong loop. The original compiled this without a message, and the
+program counted the wrong variable. The port refuses it:
+
+```basic
+For i=1 To 10
+  ; port: "Goto from one For loop into another"
+  If a(i)=0 Then Goto second
+Next
+For j=1 To 10
+second:
+  NPrint j
+Next
+```
+
+The labels of an `On … Goto` must all lie inside the same number of `For`
+loops. With one label inside the loop and one behind it, no `Pop For`
+is right for both:
+
+```basic
+For i=1 To 10
+  ; port: "On..Goto to different For depths"
+  On a(i) Goto again,done
+again:
+Next
+done:
+```
+
+A jump from an inner loop into the loop around it is no error, and neither
+is a jump to the `For` itself.
+
+**What to change:** jump to the `For` of the second loop, with a `Pop For`
+in front of the `Goto`. If the loop has to begin further on, give it
+another start value:
+
+```basic
+start=1
+For i=1 To 10
+  If a(i)=0 Then start=5 : Pop For : Goto second
+Next
+second:
+For j=start To 10
+  NPrint j
+Next
+```
+
+Write an `On … Goto` with labels at different depths as separate `If`
+lines, with a `Pop For` for the labels outside the loop:
+
+```basic
+For i=1 To 10
+  If a(i)=2 Then Pop For : Goto done
+again:
+Next
+done:
+```
+
+**When the program runs:** with runtime error checking, `Next` and `Pop For`
+now check that they belong to the loop started last. A program that leaves
+an inner loop with `Goto` and without `Pop For`, and goes on in the outer
+loop, can stop at the outer `Next` with "Next without For". The original
+went on there with the end value of the inner loop. Write `Pop For` in
+front of the `Goto`. blitz2-compiler finds these places with the warning
+`forleave`
+([The warnings about For loops](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings)).
+
+Issue: [For loops use less stack, and jumps between them are checked (#1440)](https://github.com/fubar-coder/bb2-c/issues/1440).
+
+#### A `Case` or a second `Default` behind `Default` {#case-behind-default}
+
+In the original, the part after `Default` did not end at a `Case` behind it.
+The program went on with the comparison of that `Case`, and could run its
+part too. With two `Default`s, it ran the parts of both. The port refuses
+both forms.
+
+```basic
+For x=1 To 3
+  Select x
+    Case 1
+      NPrint "one"
+    Default
+      NPrint "default"
+    ; original: prints one, default, two, default    port: "Case behind Default"
+    Case 2
+      NPrint "two"
+  End Select
+Next
+```
+
+A second `Default` is the error "Second Default in Select". A `Select` inside
+the part after `Default` can have its own `Case`s and its own `Default`.
+
+**What to change:** put `Default` behind the last `Case`. If the `Case`s
+behind it were meant to share its part, write them as a second `Select`
+inside `Default`, or make the shared part a Statement.
+[Default is the last part](/docs/language/program-flow/#default-is-the-last-part)
+shows both. Join the parts of two `Default`s into one.
+
+Issue: [Compile Select/Case without persistent expression stack entries (#1441)](https://github.com/fubar-coder/bb2-c/issues/1441).
+
+#### A `Case` inside another block {#case-inside-block}
+
+The original accepted a `Case` or `Default` inside an `If`, `While`,
+`Repeat`, `For` or `SetErr` that began behind the `Select`. When the program
+jumped over the block, it jumped over the comparison too, and the `Case`s
+behind the block were not compared either:
+
+```basic
+x=2 : a=0
+Select x
+  If a
+    Case 1              ; port: "Case inside another block"
+      NPrint "one"
+  End If
+  Case 2
+    NPrint "two"        ; original: not printed, although x is 2
+End Select
+```
+
+The same holds for a `Case` further right on the line of an `If … Then`.
+
+**What to change:** put the block into the part of the `Case`, and begin
+each `Case` on a line of its own
+([Case and other blocks](/docs/language/program-flow/#case-and-other-blocks)).
+
+Issue: [Compile Select/Case without persistent expression stack entries (#1441)](https://github.com/fubar-coder/bb2-c/issues/1441).
 
 #### `Dcb` with a count of 0 or less {#dcb-count}
 
@@ -649,7 +869,7 @@ NPrint "ok"
 End
 ```
 
-```
+```basic
 Goto skip
 ; original: the compiler does not finish    port: "Illegal Constant"
 Dcb.w -1,0
@@ -674,7 +894,7 @@ check the depth, and a 33rd nested `CNIF` or `CSIF` overwrote the
 compiler's own data behind its list of open blocks. The port stops the
 compile with "CNIF/CSIF Nested too Deep" at the line of the 33rd.
 
-```
+```basic
 CNIF 1=1        ; level 1
 ...             ; levels 2 to 32: 31 more lines CNIF 1=1
 ; original: compiles    port: "CNIF/CSIF Nested too Deep"
@@ -702,7 +922,7 @@ A NewType cannot contain a field of its own type: it would have to be
 larger than itself. The original gave such a field a random size; the
 port refuses it.
 
-```
+```basic
 NEWTYPE .selft
   x.selft                       ; port: "Illegal Type"
   y.l
@@ -737,7 +957,7 @@ A field of a NewType can be an array of a fixed number of elements, such
 as `a.b[10]`, a field of ten bytes. The original kept the count in 16
 bits; the port checks the whole count.
 
-```
+```basic
 NEWTYPE .t
   a.b[65540]        ; original: a field of 4 bytes    port: "Type too Big"
 End NEWTYPE
@@ -759,16 +979,12 @@ Issue: [An array field's element count of 65536 or more is taken modulo 65536 wi
 
 ### Paths and include files
 
-| What was wrong | Now | Issue |
-|---|---|---|
-| `IncBin` kept a file or directory in use after an error. | It is closed. | [#38](https://github.com/fubar-coder/bb2-c/issues/38) |
-
 #### Paths that are too long {#path-too-long}
 
 The original copied paths into buffers of a fixed size without a limit.
 The port stops with "Path too Long" at the line of the path.
 
-```
+```basic
 ; a path of 98 characters
 ; original: compiles, the program crashes    port: "Path too Long"
 IncDir "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
@@ -802,8 +1018,6 @@ Issues:
 |---|---|---|
 | A one-line macro with a colon right after its name, `Macro a:1:End Macro`, expanded to a text starting with a colon. | `!a` expands to `1`. | [#942](https://github.com/fubar-coder/bb2-c/issues/942) |
 | An error inside a macro definition could crash the compiler. | The error is shown. | [#965](https://github.com/fubar-coder/bb2-c/issues/965) |
-| A compile error on a line that came from a macro kept the memory of the expanded line, in a nested macro also that of the outer one, until the next compile or for good. | The memory is freed with the error. | [#1203](https://github.com/fubar-coder/bb2-c/issues/1203) |
-| A line typed in the debugger's direct mode that used a macro kept the memory of the expanded line until the next macro or compile, and for good if blitz2 ended first. | The memory is freed once the line is compiled. | [#1204](https://github.com/fubar-coder/bb2-c/issues/1204) |
 | A macro whose last line ended in some commands or operators (`NOT`, `OR`, `MOD`, `Print`, `Len` and others) kept a colon at its end, so a calling line that went on after the macro, as in `c = !m b` with the text `NOT`, gave "Syntax Error". | The macro text ends without the colon. | [#1206](https://github.com/fubar-coder/bb2-c/issues/1206) |
 | The blank between a macro call and the rest of its line was dropped, so a macro text ending in a letter or digit was glued to the next name or number: `!mw b` with the text `!mq` became `!mqb` ("Macro not Found" or another macro). | The blank is kept. | [#1207](https://github.com/fubar-coder/bb2-c/issues/1207) |
 
@@ -866,8 +1080,6 @@ Issues:
 
 | What was wrong | Now | Issue |
 |---|---|---|
-| The last constant of a resident pointed behind the resident, so every compile freed memory that did not belong to it. | The list ends where it should. | [#34](https://github.com/fubar-coder/bb2-c/issues/34) |
-| Resident files contained bytes nobody had set, so CREATE RESIDENT gave a different file each time. | Those bytes are zero. | [#970](https://github.com/fubar-coder/bb2-c/issues/970) |
 | A resident with a `NewType` without fields lost the types, macros and constants behind it when it was loaded. | Everything is loaded as defined. | [#35](https://github.com/fubar-coder/bb2-c/issues/35) |
 | A resident with a macro text of 32767 bytes or more loaded the definitions behind it from the wrong place. | It is written and loaded correctly. | [#995](https://github.com/fubar-coder/bb2-c/issues/995) |
 | Two residents that defined the same constant with different values were never noticed, and the first resident's value was used silently. | The compiler gives the warning "Clash in Residents" with the name of the constant ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)) and still uses the first value. | [#36](https://github.com/fubar-coder/bb2-c/issues/36) |
@@ -877,7 +1089,6 @@ Issues:
 | What was wrong | Now | Issue |
 |---|---|---|
 | After a line with a calculation on a character constant, such as `MOVE.w #">"*8,d0`, a `#" "` on the lines before it could become 0. | Character constants are read correctly on every line. | [#343](https://github.com/fubar-coder/bb2-c/issues/343) |
-| An inline assembler expression of 240 characters or more in a macro or include was freed with a wrong size. | It is freed correctly. | [#1](https://github.com/fubar-coder/bb2-c/issues/1) |
 | `PutReg` into a local variable of a `Statement` or `Function` stored the register next to the global variables, overwriting 1 to 4 bytes there, and the local kept its old value. | The register is stored into the local, and a program that reads the local afterwards sees its value: GMODPLAY's `GMInitMusic` on the CD reports a failed init of a module, where with the original it always reported success. | [#1202](https://github.com/fubar-coder/bb2-c/issues/1202) |
 
 #### An operand that is too long {#operand-too-long}
@@ -887,7 +1098,7 @@ a fixed size when the text comes from a macro or an include, or contains a
 local label. The original copied the text without a limit; the port stops
 with "Operand too Long".
 
-```
+```basic
 Macro m
 move.l #`1+`1,dat
 End Macro
@@ -917,3 +1128,9 @@ up to 261 characters when the destination is a register.
 defined before the instruction, or use shorter macro parameters.
 
 Issue: [copyconst copies an operand text into namebuff without a length check (#997)](https://github.com/fubar-coder/bb2-c/issues/997).
+
+### The compiler's memory {#the-compilers-memory}
+
+| What was wrong | Now | Issue |
+|---|---|---|
+| An operation of two constants, such as `3 LSL 2`, is worked out while compiling, by running the code just compiled for it. When that code ended exactly at the end of the object buffer, the compiler ran on into the memory behind the buffer and crashed or hung. | The compiler skips the operation when the buffer is full and handles the full buffer as always: the requester "Not Enough Object Memory Available!", or with **Make Smallest Code** a second pass with a buffer of the right size ([Make Smallest Code](/docs/how-blitz2-works/compiling/#make-smallest-code)). | [#1190](https://github.com/fubar-coder/bb2-c/issues/1190) |

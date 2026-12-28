@@ -1,0 +1,54 @@
+; A runtime error in a For loop that a line of EXC runs (linefor.bas, #1440),
+; the program stopped in a loop of its own: the loops of the line leave the
+; list of open loops, so the program's next Next finds its own loop and the
+; loop makes its passes.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "c=b"
+log "EXC Gosub bad: the error in two loops, still stopped at c=b"
+wgad 9
+win "Execute..."
+wstr 1 "Gosub bad"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "c=b"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "211" ; @twin "212"
+log "EXC fail{2}: the error in a procedure's loops"
+wgad 9
+win "Execute..."
+wstr 1 "fail{2}"
+wgad 1
+win "Blitz Debugger"
+dbgtext "Array Subscript out of Range"
+dbgtext "c=b"
+wgad 10
+win "Evaluate..."
+wstr 1 "n"
+wgad 1
+win "Blitz Debugger"
+dbgtext "231" ; @twin "232"
+log "RUN: the program's own loop goes on to its end"
+wgad 6
+dbgtext "End"
+wgad 10
+win "Evaluate..."
+wstr 1 "b"
+wgad 1
+win "Blitz Debugger"
+dbgtext "506" ; @twin "507"
+wgad 6
+wait screen
+menu 0 9
+wait exit

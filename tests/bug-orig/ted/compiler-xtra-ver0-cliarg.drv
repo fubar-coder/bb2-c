@@ -1,0 +1,39 @@
+; compiler-xtra-ver0-cliarg (#1417): an .xtra of version 0 has no CLI
+; argument; loading one leaves the argument of the source loaded before in
+; place, and saving writes it into the new source's .xtra.  mk.bas writes
+; the options file of old.bas: version 0, the buffer sizes of the defaults,
+; the string buffer 12345, no names (982 bytes).  COMPILE AND RUN; CLI
+; ARGUMENT "stale argument"; LOAD old.bas; SAVE AS new.bb2.
+; Correct: new.bb2.xtra has the buffer size of old.bas (its options were
+; loaded) and no argument.
+; @fixed-orig #1417
+; @file mk.bas "If WriteFile(0,\"TEDRUN:work/old.bas.xtra\")\nFileOutput 0\nFor i=1 To 30\nPrint Chr$(0)\nNext\n"
+; @file mk.bas "Print Mkl$(16384),Mkl$(32768),Mkl$(4096),Mkl$(4096),Mkl$(8192),Mkl$(12345)\n"
+; @file mk.bas "For i=1 To 928\nPrint Chr$(0)\nNext\nCloseFile 0\nEndIf\nEnd\n"
+; @file old.bas "NPrint 1\nEnd\n"
+; @source F mk.bas
+; @expect file new.bb2.xtra "\x00\x00\x20\x00\x00\x00\x30\x39"
+; @expect nofile new.bb2.xtra "stale argument"
+timeout 20
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 20
+wait screen
+menu 4 6
+wait req "OK" "CANCEL"
+str 1 "stale argument"
+gad 2
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEDRUN:work/old.bas"
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/new.bb2"
+wait screen
+menu 0 9
+wait exit

@@ -151,8 +151,7 @@ are zeroed in both before the comparison. Exit status 0 the same, 1 they differ
 (the offset of the first difference on stderr), 2 a file cannot be read.
 ```
 
-Compares two executables of the same source (the compile of this build and of the prev build:
-`tests/ab3/cli-prev.cmake`) byte by byte after the parameter blocks of their traps are zeroed
+Compares two executables of the same source (for example the compile of this build and of the prev build) byte by byte after the parameter blocks of their traps are zeroed
 (`prevcmp_mask_traps`, the same masking as the corpus and the CD table). Another length or another
 byte elsewhere is a difference; the offset of the first one goes to stderr.
 
@@ -745,8 +744,7 @@ Messages go to stderr as `results SUB: [FILE: ]message`.
 
 ## Callers
 
-* `match`: `tests/ab3/cli.cmake` (the `ab3_cli*` tests of
-  `tests/ab3/CMakeLists.txt`), `tests/bug-orig/inject-fill.cmake` and
+* `match`: `tests/bug-orig/inject-fill.cmake` and
   `inject-datestamp.cmake` (the `inject_*` tests of
   `tests/bug-orig/CMakeLists.txt`).
 * `prev`: the test `prev_results` (`CMakeLists.txt`, with

@@ -35,11 +35,11 @@ Every other Latin-1 character, such as ß or é, is stored as a
 *literal character*: the byte `$90` followed by the character's code.
 Literal characters belong in strings and comments; anywhere else the compiler
 reports an error
-([ß, é and other accented letters were lost](/docs/compared-with-original/editor/#latin1-in-strings)).
+([ß, é and other accented letters were lost](/docs/compared-with-original/language/#latin1-in-strings)).
 
 The program
 
-```
+```basic
 a$="Hello"
 Print Left$(a$,2)
 End
@@ -47,7 +47,7 @@ End
 
 is stored as these bytes (the port's own tokeniser produced them):
 
-```
+```text
 61 24 3D 22 48 65 6C 6C 6F 22 00    a$="Hello"
 DD 81 20 DC 81 28 61 24 2C 32 29 00 Print Left$(a$,2)
 80 02 00                            End
@@ -74,7 +74,7 @@ library, even such basic commands as `Print` and `Left$`.
 has a number, and the token of a command is made from that number and the
 command's position in the library:
 
-```
+```text
 token = $8000 + library number × 128 + position
 ```
 
@@ -106,8 +106,8 @@ A source does not store the name `Print`. It stores "command 1 of library
   ([blitz2 internals](/docs/blitz2-internals/)).
 * **Sources of AmiBlitz3 use other numbers.** AmiBlitz3 renumbered many
   libraries and added a great many commands, so a tokenised AmiBlitz3
-  source means something else to blitz2. This is why AB3 mode uses
-  AmiBlitz3's own token list ([AB3 mode](/docs/ab3-mode/)).
+  source means something else to blitz2
+  ([Make a tokenised source readable](/docs/how-to/readable-source/#amiblitz-2-and-amiblitz3-sources)).
 
 ## Text sources
 

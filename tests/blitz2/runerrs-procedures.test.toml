@@ -1,0 +1,16 @@
+# runerrs-procedures.test.bas: an extension of the port (#1438).  The
+# original compiler halts the machine: at the end of a procedure that starts
+# behind RunErrsOff it writes two longs to the address of an earlier one, or
+# to 0.  A cell of the port with the CD's libraries would share its session
+# and is left out.
+extension = 1438
+runtime-errors = "on"
+exclude = ["compiler=orig210,libs=clib", "compiler=port,libs=cd"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[ends."compiler=orig210"]
+reason = "the original compiler writes to a stale address or to 0 (#1438): memory corruption, so the end is not defined"
+abnormal = ["any"]

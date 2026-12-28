@@ -1,0 +1,16 @@
+description: The products of longs and quicks as Blitz Basic 2 computed them.
+intro: |
+  The original Blitz Basic 2 got a long or quick product wrong when it did
+  not fit: it added part of the lost high bits back into the result. The
+  port's `*` no longer does that
+  ([lmullib](/docs/compared-with-original/libraries/commands/lmullib/#old-products)).
+
+  A program that lets a product overflow on purpose and needs the same
+  numbers as with the original, for example its own random number
+  generator, calls `LMulBB2` for longs and `QMulBB2` for quicks instead.
+  They run the original's multiplication routines unchanged and take
+  about as long as the original's `*`. A long product that fits is the
+  same as with `*`.
+
+  This library is new in the port: Blitz Basic 2 with its own libraries
+  stops at the two names with "Token Not Found".

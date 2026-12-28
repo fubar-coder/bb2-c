@@ -1,0 +1,31 @@
+; TED on a Workbench whose mode GetScreenData does not give (#1418): start,
+; type, scroll, a file requester, COMPILE/RUN of a program with CloseEd (TED
+; closes its screen and opens it again), a compile requester, QUIT.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+type "typed.w=7\n"
+dump typed
+keys 4d 12
+keys 4d 12
+keys 4d 12
+keys 4d 12
+keys 4d 12
+keys 4d 12
+dump scrolled
+menu 0 2
+wait freq "Name to save file as"
+freq ok "saved.bas" "TEST:work"
+wait screen
+timeout 60
+menu 4 0
+wait idle
+wait screen
+dump reopened
+menu 4 2
+wait freq "Name of Executable to create"
+freq cancel
+wait screen
+menu 0 9
+wait exit

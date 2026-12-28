@@ -1,17 +1,16 @@
 /*
  * main.c - chunk 01: blitz2.s lines 1-1911 (+ include wbheader, asmmac).
  *
- * The start (begin as b2_create, b2_load, b2_ready and b2_destroy, the
+ * The start (begin as b2_create, b2_load and b2_destroy, the
  * compiler's stack; main and blitz2main in progmain.c), the token list and the menu handed to the
- * editor (b2api.h), the object-code templates (`objects`), the menu handlers, running the
- * compiled program in its own process, the libs directory scan and the
+ * editor (b2api.h), the object-code templates (`objects`), the menu handlers, the description of
+ * the compiled program for the host that runs it, the libs directory scan and the
  * asmmac checker routines of the inline assembler.
  * See notes/survey-01.md.
  */
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#include <proto/intuition.h>
 #include <exec/execbase.h>
 #include <exec/memory.h>
 #include <exec/tasks.h>
@@ -20,14 +19,13 @@
 #include <workbench/startup.h>
 #include "blitz2.h"
 
-/* library bases: asm `maths` (1265); `int` (14866) is the editor's
-   (b2host.h IntuitionBase); asm `dos` (wbheader:107) is libnix's
-   DOSBase. */
+/* library bases: asm `maths` (1265); asm `dos` (wbheader:107) is libnix's
+   DOSBase; `int` (14866) is not used */
 struct Library *MathBase;
 
 /* ================================================== wbheader data */
 
-struct Task *b2us;                        /* wb:108 */
+/* wb:108 us: the program's runner (shared/progrun) */
 /* wb:109 wbmess, wb:110 progfile, wb:103 wb_infoname: progmain.c */
 
 /* ================================================== edstruct (274) */
@@ -40,20 +38,15 @@ struct Task *b2us;                        /* wb:108 */
  * even).  The asm mnemonic tokens (asmmac, fnum..fnum+117) are followed by
  * their struct asment data at the next even address (makeasmtab relies on
  * that).  The nodes are listed in toklist.h; `tokens` (main.h) is the
- * first node of the list of the program's mode (ext.h): this one in BB2
- * mode, in AB3 mode blitz2-ab3's image with AmiBlitz3's names and new
- * tokens (ab3tok.c). */
+ * first node. */
 
 #include "tokimg.h"
 
 /* the nodes (toklist.h): a struct member per node, then its initialiser;
-   IMG is the image being defined, the names are blitz2's (M picks b2) */
+   IMG is the image being defined */
 #define TK(id, next, num, sym, name, help)  TKMEMBER(id, name, help)
 #define TA(id, nx, n, sym, name, ...)       TAMEMBER(id, name)
 #define TKLAST(id, num, sym, name, help)    TKMEMBER(id, name, help)
-#define TK3(id, next, num, sym, name, help)
-#define TK3LAST(id, num, sym, name, help)
-#define M(b2, b3) b2
 
 struct tokimage {
 #include "toklist.h"
@@ -74,17 +67,13 @@ struct tokimage tokimg = {              /* asm label: tokens = first node */
 #undef TK
 #undef TA
 #undef TKLAST
-#undef TK3
-#undef TK3LAST
-#undef M
 #undef IMG
 
 /* asm label `tokens` = first node: macro in main.h */
 
 /* 274 edstruct: what the editor gets of it is b2api.h's (b2_toklist,
-   b2_menus, b2_chars, b2_menu, b2_loadxtra, b2_savextra); and, with no
-   asm counterpart, b2_helptext and b2_keephelp (change
-   acidlibs-on-demand) */
+   b2_chars, b2_loadxtra, b2_savextra); and, with no asm counterpart,
+   b2_helptext and b2_keephelp (change acidlibs-on-demand) */
 
 struct token *b2_toklist(struct b2 *h)
 {
@@ -107,32 +96,7 @@ void b2_keephelp(struct b2 *h, BOOL keep)
 /* the colon, quote, label and remark characters (edstruct+24) */
 const char b2_chars[4] = { ':', '"', '.', ';' };
 
-/* 724 menus: "COMPILER\0", items "TEXT\0" + shortcut char, 0 */
-const char b2_menus[] =
-    "COMPILER" "\0"
-    "COMPILE AND RUN        " "\0" "X"
-    "RUN                    " "\0" "M"
-    "CREATE EXECUTABLE      " "\0" "E"
-    "COMPILER OPTIONS       " "\0" "O"
-    "CREATE RESIDENT        " "\0" ";"
-    "VIEW NEWTYPES          " "\0" "-"
-    "CLI ARGUMENT           " "\0" "="
-    "CALCULATOR             " "\0" "H"
-    "RELOAD ALL LIBS        " "\0" "\\"
-    "LOAD DEBUG MODULE      " "\0" "."
-#if !final
-    "PRINT TOKENS" "\0" "\0"
-#endif
-    ;   /* + the implicit terminating 0 = asm `dc.b 0` */
-
-/* 741 menuadds: menu dispatch (index = editor item number) */
-static void (*const menuadds[])(void) = {
-    menu0, menu10, b2menu1, b2menu4, menu5,
-    menu6, menu9, menu7, menu8, menu_d,
-#if !final
-    menu3,
-#endif
-};
+/* 724 menus, 741 menuadds: TED's (programs/ted/src/compui/compmenu.c) */
 
 /* 748 */
 UBYTE b2undobuffer[128] __attribute__((aligned(4)));
@@ -151,81 +115,21 @@ ULONG tsthead[12] = {
     0x3f2                       /* tstdone: HUNK_END */
 };
 
-/* ================================================== requesters (753-912)
-   Templates for the editor's openreq (window size from Width/Height). */
-
-static WORD nomemreqla1[] = { 303,0,0,0,0,67 };
-static WORD nomemreqla3[] = { 303,1,303,67,1,67 };
-static WORD nomemreqla5[] = { 207,0,0,0,0,11 };
-static WORD nomemreqla7[] = { 207,1,207,11,1,11 };
-static WORD nomemreqla9[] = { 207,0,0,0,0,11 };
-static WORD nomemreqla11[] = { 207,1,207,11,1,11 };
-static WORD nomemreqla13[] = { 119,0,0,0,0,11 };
-static WORD nomemreqla15[] = { 119,1,119,11,1,11 };
-static struct Border nomemreqla2 = { 0,0, 2,1,1,3, nomemreqla3, NULL };
-static struct Border nomemreqbo1 = { 0,0, 1,2,1,3, nomemreqla1, &nomemreqla2 };
-static struct Border nomemreqla6 = { 0,0, 2,1,1,3, nomemreqla7, NULL };
-static struct Border nomemreqbo2 = { 0,0, 1,2,1,3, nomemreqla5, &nomemreqla6 };
-static struct Border nomemreqla10 = { 0,0, 2,1,1,3, nomemreqla11, NULL };
-static struct Border nomemreqbo3 = { 0,0, 1,2,1,3, nomemreqla9, &nomemreqla10 };
-static struct Border nomemreqla14 = { 0,0, 2,1,1,3, nomemreqla15, NULL };
-static struct Border nomemreqbo4 = { 0,0, 1,2,1,3, nomemreqla13, &nomemreqla14 };
-static struct IntuiText nomemreqin1 = { 1,0,1, 12,6, NULL,
-    (UBYTE *)"Not Enough Object Memory Available!", NULL };
-static struct IntuiText nomemreqin2 = { 1,0,1, 4,2, NULL,
-    (UBYTE *)"INCREASE 150% - RECOMPILE", NULL };
-static struct IntuiText nomemreqin3 = { 1,0,1, 4,2, NULL,
-    (UBYTE *)"MAKE SMALLEST - RECOMPILE", NULL };
-static struct IntuiText nomemreqin4 = { 1,0,1, 4,2, NULL,
-    (UBYTE *)"CANCEL COMPILE", NULL };
-static struct Gadget nomemreqga3 = { NULL, 96,52,120,12, 0,5,1,
-    &nomemreqbo4, NULL, &nomemreqin4, 0, NULL, 3, NULL };
-static struct Gadget nomemreqga2 = { &nomemreqga3, 48,36,208,12, 0,5,1,
-    &nomemreqbo3, NULL, &nomemreqin3, 0, NULL, 2, NULL };
-static struct Gadget nomemreqga1 = { &nomemreqga2, 48,20,208,12, 0,5,1,
-    &nomemreqbo2, NULL, &nomemreqin2, 0, NULL, 1, NULL };
-struct Requester nomemreq = { NULL, 116,58,304,68, 0,0,
-    &nomemreqga1, &nomemreqbo1, &nomemreqin1, 0, 0 };
+/* 753 nomemreq: TED's (programs/ted/src/compui/buffers.c) */
 
 /* 837 asmpnts: defined in stmts.c (chunk 03) */
 
-static WORD verreqla1[] = { 279,0,0,0,0,59 };
-static WORD verreqla3[] = { 279,1,279,59,1,59 };
-static WORD verreqla7[] = { 103,0,0,0,0,11 };
-static WORD verreqla9[] = { 103,1,103,11,1,11 };
-static struct Border verreqla2 = { 0,0, 2,1,1,3, verreqla3, NULL };
-static struct Border verreqbo1 = { 0,0, 1,2,1,3, verreqla1, &verreqla2 };
-static struct Border verreqla8 = { 0,0, 2,1,1,3, verreqla9, NULL };
-static struct Border verreqbo2 = { 0,0, 1,2,1,3, verreqla7, &verreqla8 };
-/* 870 verreqla4: digits computed from `version` at assembly time */
-static char verreqla4[] = { 'B','l','i','t','z',' ','B','a','s','i','c',' ',
-    '2',' ','V','e','r','s','i','o','n',' ',
-    '0' + blitz2version / 100, '.', '0' + blitz2version % 100 / 10,
+/* 839 verreq: TED's (programs/ted/src/compui/verreq.c) with b2_version;
+   870: its digits computed from `version` at assembly time */
+const char b2_version[5] = { '0' + blitz2version / 100, '.', '0' + blitz2version % 100 / 10,
     '0' + blitz2version % 10, 0 };
-#if demo
-static struct IntuiText verreqin3 = { 1,0,1, 64-8,30, NULL,
-    (UBYTE *)"Demonstartion Version", NULL };
-#endif
-#if release
-static struct IntuiText verreqin3 = { 1,0,1, 64+16,30, NULL,
-    (UBYTE *)"Release Version", NULL };
-#endif
-static struct IntuiText verreqin2 = { 1,0,1, 12,18, NULL,
-    (UBYTE *)"(C)opyright 1995 - Acid Software", &verreqin3 };
-static struct IntuiText verreqin1 = { 1,0,1, 36,6, NULL,
-    (UBYTE *)verreqla4, &verreqin2 };
-static struct IntuiText verreqin4 = { 1,0,1, 4,2, NULL,
-    (UBYTE *)" OKEE DOKEE ", NULL };
-static struct Gadget verreqga1 = { NULL, 92,44,104,12, 0,5,1,
-    &verreqbo2, NULL, &verreqin4, 0, NULL, 1, NULL };
-struct Requester verreq = { NULL, 108,58,280,60, 0,0,
-    &verreqga1, &verreqbo1, &verreqin1, 0, 0 };
 
 /* ================================================== objects (914-1254)
  * Some object codes for compile: copied into the generated program or
  * patched in place (see survey-01 D).  Bytes from the vasm listing,
- * verified against the shipped binary. */
-/* 548 bytes */
+ * verified against the shipped binary; the code of For and Next is written
+ * by tokens2.c (#1440). */
+/* 408 bytes */
 UWORD objects[] = {
     0xE148,                            /* +0   lslimm lsl #8,d0 */
     0x266D, 0x0000,                    /* +2   use move.l 0(a5),a3 */
@@ -265,146 +169,99 @@ UWORD objects[] = {
     0x2B5B, 0x0000,                    /* +98  dataletl move.l (a3)+,0(a5) */
     0x249B,                            /* +102 move.l (a3)+,(a2) */
     0x295B, 0x0000,                    /* +104 move.l (a3)+,0(a4) */
-    0x504F,                            /* +108 nextfixw addq #8,a7 */
-    0x4FEF, 0x000A,                    /* +110 nextfixw2 lea 10(a7),a7 */
-    0x4FEF, 0x000C,                    /* +114 nextfixl lea 12(a7),a7 */
-    0x4FEF, 0x000E,                    /* +118 nextfixl2 lea 14(a7),a7 */
-    0x246F, 0x0004,                    /* +122 move.l 4(a7),a2 */
-    0x3017,                            /* +126 move (a7),d0 */
-    0xD112,                            /* +128 add.b d0,(a2) */
-    0x246F, 0x0004,                    /* +130 move.l 4(a7),a2 */
-    0x3017,                            /* +134 move (a7),d0 */
-    0xD152,                            /* +136 add d0,(a2) */
-    0x246F, 0x0008,                    /* +138 move.l 8(a7),a2 */
-    0x2017,                            /* +142 move.l (a7),d0 */
-    0xD192,                            /* +144 add.l d0,(a2) */
-    0x246F, 0x0008,                    /* +146 move.l 8(a7),a2 */
-    0x2012,                            /* +150 move.l (a2),d0 */
-    0x2217,                            /* +152 move.l (a7),d1 */
-    0x4EAE, 0xFFBE,                    /* +154 jsr -66(a6) */
-    0x2480,                            /* +158 move.l d0,(a2) */
-    0x246F, 0x0004,                    /* +160 move.l 4(a7),a2 */
-    0x1012,                            /* +164 move.b (a2),d0 */
-    0x322F, 0x0002,                    /* +166 move 2(a7),d1 */
-    0x4A57,                            /* +170 tst (a7) */
-    0x6A00, 0x0004,                    /* +172 bpl .skip */
-    0xC141,                            /* +176 exg d0,d1 */
-    0xB001,                            /* +178 .skip cmp.b d1,d0 */
-    0x246F, 0x0004,                    /* +180 move.l 4(a7),a2 */
-    0x3012,                            /* +184 move (a2),d0 */
-    0x322F, 0x0002,                    /* +186 move 2(a7),d1 */
-    0x4A57,                            /* +190 tst (a7) */
-    0x6A00, 0x0004,                    /* +192 bpl .skip */
-    0xC141,                            /* +196 exg d0,d1 */
-    0xB041,                            /* +198 .skip cmp d1,d0 */
-    0x246F, 0x0008,                    /* +200 move.l 8(a7),a2 */
-    0x2012,                            /* +204 move.l (a2),d0 */
-    0x222F, 0x0004,                    /* +206 move.l 4(a7),d1 */
-    0x4A57,                            /* +210 tst (a7) */
-    0x6A00, 0x0004,                    /* +212 bpl .skip */
-    0xC141,                            /* +216 exg d0,d1 */
-    0xB081,                            /* +218 .skip cmp.l d1,d0 */
-    0x246F, 0x0008,                    /* +220 move.l 8(a7),a2 */
-    0x2012,                            /* +224 move.l (a2),d0 */
-    0x222F, 0x0004,                    /* +226 move.l 4(a7),d1 */
-    0x082F, 0x0007, 0x0003,            /* +230 btst #7,3(a7) */
-    0x6700, 0x0004,                    /* +236 beq .skip */
-    0xC141,                            /* +240 exg d0,d1 */
-    0x4EAE, 0xFFD6,                    /* +242 jsr -42(a6) */
-    0x4840,                            /* +246 swapd0 swap d0 */
-    0x2F0A,                            /* +248 pushindex move.l a2,-(a7) */
-    0x45ED, 0x0000,                    /* +250 leaamp lea 0(a5),a2 */
-    0x200A,                            /* +254 leaamp2 move.l a2,d0 */
-    0x45EC, 0x0000,                    /* +256 leaampl lea 0(a4),a2 */
-    0x2012,                            /* +260 stamp move.l (a2),d0 */
-    0x246D, 0x0000,                    /* +262 stamp2 move.l 0(a5),a2 */
-    0x584F,                            /* +266 stol addq #4,a7 */
-    0x3F00,                            /* +268 pushd0wd move d0,-(a7) */
-    0x2F00,                            /* +270 pushd0l move.l d0,-(a7) */
-    0x3E3C, 0x0000,                    /* +272 movenumrep move #0,d7 */
-    0x45EF, 0x0000,                    /* +276 preplibst lea 0(a7),a2 */
-    0x4FEF, 0x0000,                    /* +280 fixlibst lea 0(a7),a7 */
-    0x2F00,                            /* +284 pushdn move.l d0,-(a7) */
-    0x2F0B,                            /* +286 movea3a7 move.l a3,-(a7) */
-    0x202F, 0x0006,                    /* +288 movestst2 move.l 6(a7),d0 */
-    0x3F6F, 0x0004, 0x0008,            /* +292 move 4(a7),8(a7) */
-    0x2E9F,                            /* +298 move.l (a7)+,(a7) */
-    0x202F, 0x0004,                    /* +300 movea7dn move.l 4(a7),d0 */
-    0x2E9F,                            /* +304 move.l (a7)+,(a7) */
-    0x2640,                            /* +306 moved0a3 move.l d0,a3 */
-    0x202D, 0x0000,                    /* +308 movestdn move.l 0(a5),d0 */
-    0x200B,                            /* +312 movea3dn move.l a3,d0 */
-    0x2F00,                            /* +314 putstlen move.l d0,-(a7) */
-    0x201F,                            /* +316 getstlen move.l (a7)+,d0 */
-    0x2F57, 0x0000,                    /* +318 moverts move.l (a7),0(a7) */
-    0x4FEF, 0x0000,                    /* +322 fixstack lea 0(a7),a7 */
-    0x504F,                            /* +326 fixq addq #8,a7 */
-    0x2E9F,                            /* +328 fix1 move.l (a7)+,(a7) */
-    0x2640,                            /* +330 movedna3 move.l d0,a3 */
-    0x45EC, 0x0000,                    /* +332 least lea 0(a4),a2 */
-    0x2F2C, 0x0000,                    /* +336 funcst move.l 0(a4),-(a7) */
-    0x584A,                            /* +340 addq4a2 addq #4,a2 */
-    0x2F0B,                            /* +342 savesbase move.l a3,-(a7) */
-    0x2B4B, 0x0000,                    /* +344 savesbase2 move.l a3,0(a5) */
-    0x265F,                            /* +348 ressbase move.l (a7)+,a3 */
-    0x2B4B, 0x0000,                    /* +350 ressbase2 move.l a3,0(a5) */
-    0xCB4C,                            /* +354 exga4a5 exg.l a4,a5 (Devpac encoding; vasm: C94D) */
-    0x4E54, 0x0000,                    /* +356 linka4 link a4,#0 */
-    0x4E5C,                            /* +360 unlinka4 unlk a4 */
-    0x2F0A,                            /* +362 a2toa7 move.l a2,-(a7) */
-    0x245F,                            /* +364 a7toa2 move.l (a7)+,a2 */
-    0x4EF9, 0x0000, 0x0000,            /* +366 gotocode jmp 0 */
-    0x4EB9, 0x0000, 0x0000,            /* +372 gosubcode jsr 0 */
-    0x0839, 0x0006, 0x00BF, 0xE001,    /* +378 mwait btst #6,$bfe001 */
-    0x6600, 0xFFF6,                    /* +386 bne mwait */
-    0x2000,                            /* +390 libreg move.l d0,d0 */
-    0x2C6D, 0x0000,                    /* +392 libbase move.l 0(a5),a6 */
-    0x4EAE, 0x0000,                    /* +396 libjsr jsr 0(a6) */
-    0x202D, 0x0000,                    /* +400 regtransd move.l 0(a5),d0 */
-    0x206D, 0x0000,                    /* +404 regtransa move.l 0(a5),a0 */
-    0x267C, 0x0000, 0x0000,            /* +408 litget move.l #0,a3 */
-    0x3F1B,                            /* +414 litget2 move (a3)+,-(a7) */
-    0x2012,                            /* +416 movea2dn move.l (a2),d0 */
-    0x202D, 0x0000,                    /* +418 moved3a5dn move.l 0(a5),d0 */
-    0x7000,                            /* +422 stvarget2 moveq #0,d0 */
-    0x2F00,                            /* +424 move.l d0,-(a7) */
-    0x4A92,                            /* +426 tst.l (a2) */
-    0x6700, 0x000E,                    /* +428 beq varget2skip */
-    0x2052,                            /* +432 move.l (a2),a0 */
-    0x5948,                            /* +434 subq #4,a0 */
-    0x2E98,                            /* +436 move.l (a0)+,(a7) */
-    0x4EB9, 0x0000, 0x0000,            /* +438 jsr 0 */
-    0x201F,                            /* +444 addcode move.l (a7)+,d0 */
-    0xD197,                            /* +446 add.l d0,(a7) */
-    0x2F18,                            /* +448 pushlen move.l (a0)+,-(a7) */
-    0x45ED, 0x0000,                    /* +450 leaa5d3a2 lea 0(a5),a2 */
-    0x2F0A,                            /* +454 pusha2 move.l a2,-(a7) */
-    0x2457,                            /* +456 geta2 move.l (a7),a2 */
-    0x245F,                            /* +458 pulla2 move.l (a7)+,a2 */
-    0x246F, 0x0004,                    /* +460 pulla2st move.l 4(a7),a2 */
-    0x2E9F,                            /* +464 move.l (a7)+,(a7) */
-    0x2F2D, 0x0000,                    /* +466 pusha3 move.l 0(a5),-(a7) */
-    0x2B4B, 0x0000,                    /* +470 pusha32 move.l a3,0(a5) */
-    0x2B5F, 0x0000,                    /* +474 pulla3 move.l (a7)+,0(a5) */
-    0x266D, 0x0000,                    /* +478 geta3 move.l 0(a5),a3 */
-    0x207C, 0x0000, 0x0000,            /* +482 numtoa0 move.l #0,a0 */
-    0x247C, 0x0000, 0x0000,            /* +488 numtoa2 move.l #0,a2 */
-    0x383C, 0x0000,                    /* +494 endarray move #0,d4 */
-    0x343C, 0x0000,                    /* +498 preparray move #0,d2 */
-    0x363C, 0x0000,                    /* +502 move #0,d3 */
-    0x203C, 0x0000, 0x0004,            /* +506 dimbegin move.l #4,d0 */
-    0x2B40, 0x0000,                    /* +512 dimb4 move.l d0,0(a5) */
-    0xC0C1,                            /* +516 dimaf mulu d1,d0 */
-    0x2B40, 0x0000,                    /* +518 dimfin move.l d0,0(a5) */
-    0x2452,                            /* +522 movea0 move.l (a2),a2 */
-    0xD5CA,                            /* +524 adda0a0 add.l a2,a2 */
-    0xD5CA,                            /* +526 add.l a2,a2 */
-    0x2C78, 0x0004,                    /* +528 getebase move.l 4.w,a6 */
-    0x246D, 0x0000,                    /* +532 movea5a0 move.l 0(a5),a2 */
-    0x246A, 0x0000,                    /* +536 movea0a0 move.l 0(a2),a2 */
-    0x524A,                            /* +540 addqa0 addq #1,a2 */
-    0x45EA, 0x0000,                    /* +542 leaa0a0 lea 0(a2),a2 */
-    0xD4C0,                            /* +546 addrega2 add d0,a2 */
+    0x2F0A,                            /* +108 pushindex move.l a2,-(a7) */
+    0x45ED, 0x0000,                    /* +110 leaamp lea 0(a5),a2 */
+    0x200A,                            /* +114 leaamp2 move.l a2,d0 */
+    0x45EC, 0x0000,                    /* +116 leaampl lea 0(a4),a2 */
+    0x2012,                            /* +120 stamp move.l (a2),d0 */
+    0x246D, 0x0000,                    /* +122 stamp2 move.l 0(a5),a2 */
+    0x584F,                            /* +126 stol addq #4,a7 */
+    0x3F00,                            /* +128 pushd0wd move d0,-(a7) */
+    0x2F00,                            /* +130 pushd0l move.l d0,-(a7) */
+    0x3E3C, 0x0000,                    /* +132 movenumrep move #0,d7 */
+    0x45EF, 0x0000,                    /* +136 preplibst lea 0(a7),a2 */
+    0x4FEF, 0x0000,                    /* +140 fixlibst lea 0(a7),a7 */
+    0x2F00,                            /* +144 pushdn move.l d0,-(a7) */
+    0x2F0B,                            /* +146 movea3a7 move.l a3,-(a7) */
+    0x202F, 0x0006,                    /* +148 movestst2 move.l 6(a7),d0 */
+    0x3F6F, 0x0004, 0x0008,            /* +152 move 4(a7),8(a7) */
+    0x2E9F,                            /* +158 move.l (a7)+,(a7) */
+    0x202F, 0x0004,                    /* +160 movea7dn move.l 4(a7),d0 */
+    0x2E9F,                            /* +164 move.l (a7)+,(a7) */
+    0x2640,                            /* +166 moved0a3 move.l d0,a3 */
+    0x202D, 0x0000,                    /* +168 movestdn move.l 0(a5),d0 */
+    0x200B,                            /* +172 movea3dn move.l a3,d0 */
+    0x2F00,                            /* +174 putstlen move.l d0,-(a7) */
+    0x201F,                            /* +176 getstlen move.l (a7)+,d0 */
+    0x2F57, 0x0000,                    /* +178 moverts move.l (a7),0(a7) */
+    0x4FEF, 0x0000,                    /* +182 fixstack lea 0(a7),a7 */
+    0x504F,                            /* +186 fixq addq #8,a7 */
+    0x2E9F,                            /* +188 fix1 move.l (a7)+,(a7) */
+    0x2640,                            /* +190 movedna3 move.l d0,a3 */
+    0x45EC, 0x0000,                    /* +192 least lea 0(a4),a2 */
+    0x2F2C, 0x0000,                    /* +196 funcst move.l 0(a4),-(a7) */
+    0x584A,                            /* +200 addq4a2 addq #4,a2 */
+    0x2F0B,                            /* +202 savesbase move.l a3,-(a7) */
+    0x2B4B, 0x0000,                    /* +204 savesbase2 move.l a3,0(a5) */
+    0x265F,                            /* +208 ressbase move.l (a7)+,a3 */
+    0x2B4B, 0x0000,                    /* +210 ressbase2 move.l a3,0(a5) */
+    0xCB4C,                            /* +214 exga4a5 exg.l a4,a5 (Devpac encoding; vasm: C94D) */
+    0x4E54, 0x0000,                    /* +216 linka4 link a4,#0 */
+    0x4E5C,                            /* +220 unlinka4 unlk a4 */
+    0x2F0A,                            /* +222 a2toa7 move.l a2,-(a7) */
+    0x245F,                            /* +224 a7toa2 move.l (a7)+,a2 */
+    0x4EF9, 0x0000, 0x0000,            /* +226 gotocode jmp 0 */
+    0x4EB9, 0x0000, 0x0000,            /* +232 gosubcode jsr 0 */
+    0x0839, 0x0006, 0x00BF, 0xE001,    /* +238 mwait btst #6,$bfe001 */
+    0x6600, 0xFFF6,                    /* +246 bne mwait */
+    0x2000,                            /* +250 libreg move.l d0,d0 */
+    0x2C6D, 0x0000,                    /* +252 libbase move.l 0(a5),a6 */
+    0x4EAE, 0x0000,                    /* +256 libjsr jsr 0(a6) */
+    0x202D, 0x0000,                    /* +260 regtransd move.l 0(a5),d0 */
+    0x206D, 0x0000,                    /* +264 regtransa move.l 0(a5),a0 */
+    0x267C, 0x0000, 0x0000,            /* +268 litget move.l #0,a3 */
+    0x3F1B,                            /* +274 litget2 move (a3)+,-(a7) */
+    0x2012,                            /* +276 movea2dn move.l (a2),d0 */
+    0x202D, 0x0000,                    /* +278 moved3a5dn move.l 0(a5),d0 */
+    0x7000,                            /* +282 stvarget2 moveq #0,d0 */
+    0x2F00,                            /* +284 move.l d0,-(a7) */
+    0x4A92,                            /* +286 tst.l (a2) */
+    0x6700, 0x000E,                    /* +288 beq varget2skip */
+    0x2052,                            /* +292 move.l (a2),a0 */
+    0x5948,                            /* +294 subq #4,a0 */
+    0x2E98,                            /* +296 move.l (a0)+,(a7) */
+    0x4EB9, 0x0000, 0x0000,            /* +298 jsr 0 */
+    0x201F,                            /* +304 addcode move.l (a7)+,d0 */
+    0xD197,                            /* +306 add.l d0,(a7) */
+    0x2F18,                            /* +308 pushlen move.l (a0)+,-(a7) */
+    0x45ED, 0x0000,                    /* +310 leaa5d3a2 lea 0(a5),a2 */
+    0x2F0A,                            /* +314 pusha2 move.l a2,-(a7) */
+    0x2457,                            /* +316 geta2 move.l (a7),a2 */
+    0x245F,                            /* +318 pulla2 move.l (a7)+,a2 */
+    0x246F, 0x0004,                    /* +320 pulla2st move.l 4(a7),a2 */
+    0x2E9F,                            /* +324 move.l (a7)+,(a7) */
+    0x2F2D, 0x0000,                    /* +326 pusha3 move.l 0(a5),-(a7) */
+    0x2B4B, 0x0000,                    /* +330 pusha32 move.l a3,0(a5) */
+    0x2B5F, 0x0000,                    /* +334 pulla3 move.l (a7)+,0(a5) */
+    0x266D, 0x0000,                    /* +338 geta3 move.l 0(a5),a3 */
+    0x207C, 0x0000, 0x0000,            /* +342 numtoa0 move.l #0,a0 */
+    0x247C, 0x0000, 0x0000,            /* +348 numtoa2 move.l #0,a2 */
+    0x383C, 0x0000,                    /* +354 endarray move #0,d4 */
+    0x343C, 0x0000,                    /* +358 preparray move #0,d2 */
+    0x363C, 0x0000,                    /* +362 move #0,d3 */
+    0x203C, 0x0000, 0x0004,            /* +366 dimbegin move.l #4,d0 */
+    0x2B40, 0x0000,                    /* +372 dimb4 move.l d0,0(a5) */
+    0xC0C1,                            /* +376 dimaf mulu d1,d0 */
+    0x2B40, 0x0000,                    /* +378 dimfin move.l d0,0(a5) */
+    0x2452,                            /* +382 movea0 move.l (a2),a2 */
+    0xD5CA,                            /* +384 adda0a0 add.l a2,a2 */
+    0xD5CA,                            /* +386 add.l a2,a2 */
+    0x2C78, 0x0004,                    /* +388 getebase move.l 4.w,a6 */
+    0x246D, 0x0000,                    /* +392 movea5a0 move.l 0(a5),a2 */
+    0x246A, 0x0000,                    /* +396 movea0a0 move.l 0(a2),a2 */
+    0x524A,                            /* +400 addqa0 addq #1,a2 */
+    0x45EA, 0x0000,                    /* +402 leaa0a0 lea 0(a2),a2 */
+    0xD4C0,                            /* +406 addrega2 add d0,a2 */
 };
 
 char tstname[] = "ram:test";            /* 1256 (unused) */
@@ -440,8 +297,6 @@ struct ifnode *firstif;                 /* 1286 */
 
 /* 1288 segadd, 1289 segname: the editor's seglist (progmain.c) */
 static char mathsname[] = "mathffp.library";    /* 1291 */
-static char debugname[] = "blitz2:defaultdbug"; /* 1483 */
-static BOOL dbugwant;                           /* b2_ready: defaultdbug may be loaded */
 
 /* 1294 cifbras -> tokens1.c (chunk 08), 1298 atokens -> compile.c (02) */
 
@@ -451,14 +306,7 @@ static BOOL dbugwant;                           /* b2_ready: defaultdbug may be 
    (the labels of blitz2.s begin's cleanup) */
 enum { ST_FAIL0, ST_FAILME, ST_FAIL2, ST_FAIL2A, ST_EDITOR };
 
-/* the instance (b2api.h): one, static, so that the start allocates what
-   blitz2.s begin allocates and nothing more (design D1a) */
-struct b2 {
-    UBYTE stage;                        /* how far the start came */
-    BOOL veropen;                       /* the version requester (#1008) */
-    BOOL exists;                        /* created, not destroyed */
-};
-static struct b2 b2inst;
+static struct b2 b2inst;                /* the instance (main.h) */
 
 /* blitz2.s:1448 .skip to 1477 fail0: the cleanup of the start, from the
    stage reached */
@@ -467,9 +315,8 @@ static void b2_release(UBYTE stage)
     switch (stage) {
     case ST_EDITOR:
         /* @1448 .skip */
-        FreeSignal((LONG)panicbit);
-        if (dseg)
-            UnLoadSeg(dseg);
+        /* 1450, 1452: the panic signal, the debug module: the host's
+           (shared/progrun progrun_close) */
         freeemup();
         freeres();
         freelibs();
@@ -490,16 +337,15 @@ static void b2_release(UBYTE stage)
     case ST_FAILME:                     /* 1474 */
         CloseLibrary(MathBase);
         /* fall through */
-    case ST_FAIL0:                      /* 1477 */
-        optreqdone();
-        flushlibs();
+    case ST_FAIL0:                      /* 1477, without flushlibs (#1429) */
+        break;
     }
 }
 
 /* blitz2.s:1353 actualbegin / 1357 begin - OKAY, Here it is - The actual
    compiler!  Up to the macro buffer; the editor is the host's, which
    loads it after b2_create where blitz2.s loads blitz2:ted (@1392). */
-struct b2 *b2_create(ULONG stack)
+struct b2 *b2_create(void)
 {
     struct b2 *h = &b2inst;
     struct token *tok;
@@ -507,10 +353,8 @@ struct b2 *b2_create(ULONG stack)
 
     if (h->exists)
         return NULL;
-    b2us = FindTask(NULL);                /* wb:108; asm: 276(execbase) */
-    stackfuck = stack;
+    optsdefault();
     h->stage = ST_FAIL0;
-    h->veropen = FALSE;
     /* find out how many system tokens exist */
     tok = &tokens;
     for (;;) {
@@ -522,11 +366,9 @@ struct b2 *b2_create(ULONG stack)
     (void)count;
     lasttoken = (ULONG)tok;
     makeasmtab();
-    /* @1369 (set before optreqprep: Fixed (#8), without chip memory for
-       the arrow images blitz2 gives up like at the other allocations) */
+    /* @1369, without optreqprep (the arrow images of the options requester):
+       the host's, before b2_create */
     b2returncode = -1;
-    if (!optreqprep())
-        goto fail;                      /* fail0 */
     MathBase = OldOpenLibrary((CONST_STRPTR)mathsname);
     if (!MathBase)
         goto fail;                      /* fail0 */
@@ -548,16 +390,14 @@ fail:
     return NULL;
 }
 
-/* blitz2.s:1405 to 1424: after the editor's init (the host's, which sets
-   IntuitionBase, @1405) */
+/* blitz2.s:1405 to 1424: after the editor's init (the host's) */
 B2STATUS b2_load(struct b2 *h)
 {
     h->stage = ST_EDITOR;
     /* @1405 */
     b2returncode = 0;
-    h->veropen = ed_openreq(&verreq);
-    /* @1411 */
-    ed_sleepon();
+    /* @1411: the version requester is the host's and open */
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     linenumat = -1;
     makelibs();
     loadlibs();
@@ -568,41 +408,6 @@ B2STATUS b2_load(struct b2 *h)
        compile allocates again (blitz2.s jumped through TED's extalloc to
        outmem, which continues with a7 = 0 before TED's main loop) */
     return nomemstatus();
-}
-
-/* blitz2.s:1425 to 1446: the end of the start */
-void b2_ready(struct b2 *h, BOOL debugger)
-{
-    WORD gadget;
-
-    ed_pointeron();
-    /* click cancel of version requester (if it is open, #1008)... */
-    while (h->veropen && (!ed_getinput(&gadget) || gadget != 1))
-        ;
-    /* grab a panic bit (failure of AllocSignal not checked, as in the
-       original: not observable, #18 closed) */
-    panicbit = (ULONG)(LONG)AllocSignal(-1);
-    panicmask = 1UL << (panicbit & 31);
-    /* loadseg default debugger (blitz2:defaultdbug): DIFF (change
-       acidlibs-on-demand, design D11): not here but at the first compile
-       that needs it (loaddbug); never for a run that only creates
-       executables (blitz2-compiler) */
-    dbugwant = debugger;
-    /* goto editor with filename!: the host's main loop */
-}
-
-/* no asm counterpart (blitz2.s:1438-1442, the start's loadseg, moved;
-   change acidlibs-on-demand, design D11): blitz2:defaultdbug loaded at
-   the first compile that runs the program with the debugger, and kept
-   from then on, as after the start before.  A module loaded already (an
-   earlier compile, menu_d) stays.  A file that cannot be loaded gives no
-   message, as at the start: dseg stays 0, the program runs without the
-   debugger (dhandlerlib's init does nothing without one), and the next
-   such compile tries again. */
-void loaddbug(void)
-{
-    if (dbugwant && !dseg)
-        dseg = LoadSeg((CONST_STRPTR)debugname);
 }
 
 /* blitz2.s:1448 .skip to 1477 fail0, after the host's teardown of the
@@ -626,8 +431,9 @@ WORD b2_destroy(struct b2 *h)
    after them; 29,028 and 26,212 without link-time optimisation,
    BLITZ2_LTO), the coverage build (amiga-cov, without it) about 30 %
    more; the shell's default stack is 4000 bytes.  COMPILERSTACK is
-   32 KB (2026-12-06: no fetched real source needs more, the deepest
-   stack check of 1,648 sources is 6,768 bytes), so the stack check below
+   32 KB and 336 bytes (2026-12-06: no fetched real source needs more,
+   the deepest stack check of 1,648 sources is 6,768 bytes), so the stack
+   check below
    (#1267) refuses above 29,152 bytes (COMPILERSTACK less STACKRESERVE):
    the limits together with the typing pass of a long sum inside them
    need up to about 61 KB; 31 nested calls around 32 parentheses (within
@@ -638,22 +444,23 @@ WORD b2_destroy(struct b2 *h)
    buffers left the a4 area (far.h; "Expression too Complex" before).
    The editor (TED,
    the headless one) is called in this process and runs on the same stack.  The
-   stack size handed to the compiled programs (stackfuck) stays the one
+   stack size handed to the compiled programs (the host's, progrun_open) stays the one
    of the start.  The coverage configuration (BLITZ2_COVERAGE, preset
    amiga-cov: the hook call of every function, without link-time
-   optimisation) has 42 KB, so that its compilers take or refuse an
-   expression where the normal build's do (#1307; measured with the data
+   optimisation) has 42 KB and 336 bytes, so that its compilers take or
+   refuse an expression where the normal build's do (#1307; measured with the data
    sources of tests/blitz2/expr-stack.test and expr-limits.test, sizes in
-   steps of 1 KB): from 40 KB 31 nested calls around 32 parentheses and
+   steps of 1 KB, with a reserve 336 bytes smaller): from 40 KB 31 nested
+   calls around 32 parentheses and
    32 parentheses around 30 calls around a sum of 64 constants compile,
    up to 43 KB 32 times "-(" around 15 calls around a sum of 64
    constants still ends with "Expression too Complex" (39 KB refuse the
    first two, 44 KB compile the third; 32 KB refused 64 times "-(" with
    "Expression too Complex" as well). */
 #if BLITZ2_COVERAGE
-#define COMPILERSTACK 43008
+#define COMPILERSTACK 43344
 #else
-#define COMPILERSTACK 32768
+#define COMPILERSTACK 33104
 #endif
 /* what the startup code may have used of a CLI command's stack before
    main (an estimate; only for a start stack of COMPILERSTACK or more on
@@ -674,28 +481,28 @@ struct runon {
    "Expression too Complex".  The reserve is what may still be needed
    below a level that passed its check, derived from the frames of the
    link-time optimised code (-fstack-usage -fcallgraph-info=su,da, the
-   LTRANS partitions of blitz2 and blitz2-ab3, the same figures for both;
+   LTRANS partitions of blitz2;
    a frame counts its .su value plus 4 for the return address):
    * from a check to the entry of err, the deepest path that meets no
-     further check (or a failing one: stackover, conmemerr): 960 bytes,
-     p5apply, p5bin, p5qmod, domylib, qtof2, the library routine used
-     (makelsub3/tokejsr, uselib/findtoke), findlib, err; the recursions
-     of a library using a library (uselib, tokuse, tokejsr) counted three
-     levels deep each (an estimate; each level more adds about 270
-     bytes).  The deepest path without err: 972 bytes, the same path to
-     findlib's hexascii;
+     further check (or a failing one: stackover, conmemerr): 1,464 bytes,
+     p5bin, p5qmod, domylib, qtof2, makelsub3, uselib, findtoke and on to
+     the library's code read from its file, libcodew to liberr; the
+     recursions of a library using a library (makelsub3, uselib) counted
+     three levels deep each (an estimate; 1,112 bytes with two).  The
+     deepest path without err: 1,492 bytes, the same path to
+     libfilestat;
    * err's own path with TED's error requester and its OS calls
-     (OpenWindow, the input loop, CloseWindow), measured: 2,144 bytes
+     (OpenWindow, the input loop, CloseWindow), measured: 1,972 bytes
      from err's entry (A1200, Kickstart 3.1, TED-C; the stack filled with
-     a pattern; a syntax error and an error of this check deep in an
-     expression alike).  A command-line run's error message needs less;
+     a pattern).  A command-line run's error message needs less;
    * 512 bytes for what was not measured: other Kickstarts and graphics
      (OS 1.3, 2.04, 3.2, RTG), and exec's own needs on the paths without
      err (AllocMem of exprtree_getblock).
-   960 + 2,144 + 512 = 3,616.  In direct mode err shows nothing (dirmode):
-   972 + 256 (exec, err's own frames) rounded up to 1,280. */
-#define STACKRESERVE 3616
-#define STACKRESERVEDIR 1280
+   1,464 + 1,972 + 512 = 3,948, rounded up to 3,952.  In direct mode err
+   shows nothing (dirmode): the deepest path without err + 256 (exec)
+   rounded up to 1,760. */
+#define STACKRESERVE 3952
+#define STACKRESERVEDIR 1760
 unsigned long stacklimit;
 
 /* the limit of the stack in use, the current task's (tc_SPLower; on the
@@ -715,37 +522,36 @@ ULONG stackfloor(BOOL direct)
 }
 
 /* Fixed (#1268, a port defect): a direct-mode line (the debugger's
-   EXECUTE, stmts.c directdo_c) is compiled on the idle part of the
+   EXECUTE, stmts.c b2_direct) is compiled on the idle part of the
    compiler's own stack, not on the debugged program's (4000 bytes from a
    default shell, of which a line beyond a simple assignment needs more).
-   While the program runs, the compiler task waits in menu10: the part of
-   its stack below the stack pointer menu10 records, minus DIRWAITRESERVE
-   for what the waiting task still uses there, is lent to the program's
-   task for the compile (glue.h stackcall); the generated code runs on the
-   program's stack as before.  Two tasks share the block: sound only while
-   the waiting task stays within the reserve.  Measured below menu10's
+   While the program runs, the compiler task waits (shared/progrun progrun_run): the part of
+   its stack below the stack pointer b2_directbegin records, minus
+   DIRWAITRESERVE for what the waiting task still uses there, is lent to
+   the program's task for the compile (glue.h stackcall); the generated
+   code runs on the program's stack as before.  Two tasks share the block:
+   sound only while the waiting task stays within the reserve.  Measured
+   below progrun_run's
    stack pointer (A1200, Kickstart 3.1, 68020; the reserve filled with a
    pattern before CreateProc, read after the run): with TED-C 248 bytes
    for a normal end, also with direct-mode lines compiled meanwhile (TED
    tokenising them), 404 with three keys at the stop requester (its task
-   exception, chkrealstop with TED's getinput2) and then !PANIC! (RemTask);
+   exception, run_panic with TED's getinput2) and then !PANIC! (RemTask);
    with tedstub 728 for !PANIC!.  The reserve: 2048, the deepest of these
    with room for what was not measured (other Kickstarts, the FPU state
    exec saves at a task switch on a 68881 or later).  The stack check
    (stackcheck.h) takes the lent region's bounds (stackcall sets them as
    the task's).  Only with a stack of the compiler's own (a start stack
    below COMPILERSTACK): with a larger one the program has that size
-   too.  menu10 stands about 1.2 KB deep in the compiler's stack (TED-C),
+   too.  progrun_run stands about 1.2 KB deep in the compiler's stack (TED-C),
    so a line gets COMPILERSTACK less about 3.3 KB, less STACKRESERVEDIR
    below its last check. */
-#define DIRWAITRESERVE 2048
-/* the top of the lent region while a program runs; 0: none */
-static ULONG dirtop;
+#define DIRWAITRESERVE B2DIRECT_WAITSTACK
 
-BOOL dirmodestack(struct StackSwapStruct *s)
+BOOL dirmodestack(const struct b2 *h, struct StackSwapStruct *s)
 {
     struct Task *t = FindTask(NULL);
-    ULONG sp, top = dirtop;
+    ULONG sp, top = h->dirtop;
 
     if (!top)
         return FALSE;
@@ -758,6 +564,73 @@ BOOL dirmodestack(struct StackSwapStruct *s)
     s->stk_Upper = top;
     s->stk_Pointer = (APTR)top;
     return TRUE;
+}
+
+BOOL b2_program(struct b2 *h, struct b2program *p)
+{
+    if (anyerrs)
+        return FALSE;                   /* blitz2.s:1605 dontrun */
+    p->start = p->entry = (APTR)pcat;
+    p->length = h->proglen;
+    p->space = allat - pcat;
+    p->debugger = dbugat;
+    p->closeed = closeed != 0;
+    p->nocli = nocli != 0;
+    return TRUE;
+}
+
+/* the first part of blitz2.s:1605 menu10 and of 1688 runtheprog (dirmode
+   to dirpcat) */
+BOOL b2_directbegin(struct b2 *h)
+{
+    if (h->running || anyerrs)
+        return FALSE;                   /* dontrun */
+    h->oldlimit = stacklimit;
+    h->olderr = errjmp;
+    /* Fixed (#1268): lend the stack below here to direct mode
+       (dirmodestack), when there is more than the direct compile's own
+       reserve.  The caller's stack pointer is above this one */
+    h->dirtop = 0;
+    if (mystackmem) {
+        ULONG sp;
+
+        __asm__("move.l %%sp,%0" : "=r"(sp));
+        sp = (sp - DIRWAITRESERVE) & ~3UL;
+        if (sp > (ULONG)mystackmem + 2 * STACKRESERVEDIR)
+            h->dirtop = sp;
+    }
+    dirmode = 0;
+    firstglob = NULL;
+    firstlocal = NULL;
+    dirpcat = pc;
+    h->running = TRUE;
+    return TRUE;
+}
+
+/* the last part of menu10 */
+void b2_directend(struct b2 *h)
+{
+    if (!h->running)
+        return;
+    h->running = FALSE;
+    /* Fixed (#1268): the program has ended or is removed (!PANIC!, also
+       in the middle of a direct-mode line, which leaves the stack limit
+       of the lent region and its error exit set) */
+    h->dirtop = 0;
+    stacklimit = h->oldlimit;
+    errjmp = h->olderr;
+    /* Fixed (#1432): the next run's lines go to the same place; blitz2.s
+       leaves pc behind the last line, the room got smaller with every run */
+    pc = dirpcat;
+    if (dirmode) {
+        /* removed while the line was compiled: what directcompile does when
+           the line ends with an error */
+        freemlines();
+        libsdone();
+        dirmode = 0;
+    }
+    firstlocal = NULL;
+    firstglob = NULL;
 }
 
 static ULONG runon(APTR a)
@@ -839,98 +712,64 @@ int b2_runonstack(int (*fn)(APTR), APTR arg, BOOL fromcli)
 
 /* ================================================== menu handler */
 
-/* blitz2.s:1498 menu - called by the editor: item (asm d6), the first
-   line (a5), the number of lines (d7); menuret (d0.w) into *ret, out of
-   memory as the status */
-B2STATUS b2_menu(struct b2 *h, UWORD item, struct editem *first, UWORD n, UWORD *ret)
+const volatile WORD *hoststop;          /* for the compile (compile.c) */
+const BPTR *hostdbug;                   /* for makeinits (libcall.c) */
+BPTR *dbugat;                           /* where makeinits wrote its value */
+
+/* the source of the editor, the width of its progress bar, its stop
+   variable and its debug module, for a compile (blitz2.s:1498 menu) */
+static void setsource(struct editem *first, UWORD n, UWORD columns,
+                      const volatile WORD *stop, const BPTR *debugger)
 {
-    (void)h;
+    hoststop = stop;
+    hostdbug = debugger;
+    dbugat = NULL;
     b2firstitem = first;
     b2numlines = n;
+    riteend = columns;
     linenumat = -1;
     menuret = -1;
-    menuadds[item]();
+}
+
+/* blitz2.s:1595 menu0 - compile for running; the run, into which blitz2.s
+   falls, is the host's (menu10: shared/progrun) */
+B2STATUS b2_compile(struct b2 *h, struct editem *first, UWORD n, UWORD columns,
+                    const volatile WORD *stop, const BPTR *debugger, UWORD *ret)
+{
+    if (h->running) {
+        *ret = (UWORD)-1;
+        return B2_BUSY;
+    }
+    setsource(first, n, columns, stop, debugger);
+    makeexec = 0;
+    closeed = 0;
+    nocli = 0;
+    compile();
+    h->proglen = pc - pcat;
     *ret = (UWORD)menuret;
     return nomemstatus();               /* fixed (#369), D-040 */
 }
 
-static char dtext[] = "Debug module to load";   /* 1509 */
-static char dpath[7 + 192] = "Blitz2:";         /* 1511 */
-static char dname[192];                         /* 1514 */
-static const char *dname2;                      /* 1516 */
-BPTR dseg;                                      /* 1485 */
-
-/* blitz2.s:1518 menu_d - select debug module */
-void menu_d(void)
+/* blitz2.s:1556 menu1 - compile/save; the host has asked for the name */
+B2STATUS b2_writeexe(struct b2 *h, char *name, struct editem *first, UWORD n, UWORD columns,
+                     const volatile WORD *stop, UWORD *ret)
 {
-    char *name = ed_ezfreq(dpath, dname, dtext);
-
-    if (!name) {
-        nodload();
-        return;
-    }
-    loaddmod(name);                     /* falls through into loaddmod */
-}
-
-/* blitz2.s:1528 loaddmod - d0=name of module to load! */
-void loaddmod(const char *name)
-{
-    jmp_buf jb, *olderr = errjmp;
-    BPTR seg;
-
-    dname2 = name;
-    ed_sleepon();
-    errjmp = &jb;                       /* errstack=a7, errcont=nodload */
-    if (setjmp(jb)) {
-        errjmp = olderr;
-        nodload();
-        return;
-    }
-    seg = LoadSeg((CONST_STRPTR)dname2);
-    if (!seg)
-        dloaderr();
-    if (dseg)
-        UnLoadSeg(dseg);
-    /* Fixed (#23): the busy pointer goes off without an old dseg too
-       (blitz2.s calls pointeron only after UnLoadSeg) */
-    ed_pointeron();
-    dseg = seg;
-    errjmp = olderr;                    /* DIFF: asm never restored errstack */
-    nodload();
-}
-
-/* blitz2.s:1544 nodload */
-void nodload(void)
-{
-}
-
-/* blitz2.s:1546 dloaderr */
-void dloaderr(void)
-{
-    err("Can't LoadSeg debug module!");
-}
-
-static char xtext[] = "Name of Executable to create";  /* 1550 */
-FAR_BSS char xpathname[384];            /* 1552 xpath, 1553 xname (see main.h) */
-char *execname;                         /* 1554 */
-
-/* blitz2.s:1556 menu1 - compile/save */
-void b2menu1(void)
-{
-    char *name = ed_ezfreq(xpath, xname, xtext);
     UWORD saved;
 
-    if (!name)
-        return;
-    /* O.K.... Now to create it */
-    execname = name;
+    if (h->running) {
+        *ret = (UWORD)-1;
+        return B2_BUSY;
+    }
+    setsource(first, n, columns, stop, NULL);
     makeexec = -1;
-    saved = optreqga15.Flags;
-    optreqga15.Flags |= GFLG_SELECTED;  /* make small! (bset #7,+13) */
+    saved = b2opts.smallest;
+    b2opts.smallest |= B2OPT_ON;        /* make small! (bset #7,+13) */
     compile();
     if (!anyerrs)
-        savefile();
-    optreqga15.Flags = saved;
+        savefile(name);
+    b2opts.smallest = saved;
+    *ret = (UWORD)menuret;
+    return nomemstatus();
 }
 
 WORD closeed;                           /* 1584 */
@@ -957,168 +796,6 @@ void flushc(void)
         CacheClearU();
 }
 
-volatile BPTR tasklock;                 /* 1675 */
-struct Task * volatile panictask;       /* 1676 */
-/* the TRAP #15 vector before runtheprog set directtrap (fixed, #1069) */
-static ULONG olddirect;
-ULONG panicbit;                         /* 1677 */
-ULONG panicmask;                        /* 1678 */
-static char procname[] = "Blitz ][ Program Proc";   /* 1680 */
-
-/* DIFF: the new process enters runtheprog from CreateProc; with -fbaserel
-   the C code needs a4 = the base of the globals, which the process does
-   not have: __saveds loads it (#338) */
-static __saveds void runtheprog(void);
-
-/* 1683-1687 procstart: a fake segment list for CreateProc: length, next
-   BPTR, then the code (asm: runtheprog itself; here a jmp.l to it). */
-static struct {
-    ULONG len;                          /* dc.l 0 ;length */
-    ULONG next;                         /* procstart: dc.l 0 ;next */
-    UWORD jmp;                          /* jmp abs.l */
-    void (*addr)(void);
-} __attribute__((aligned(4))) procstart = { 0, 0, 0x4ef9, runtheprog };
-
-/* blitz2.s:1595 menu0 - compile/run (falls into menu10) */
-void menu0(void)
-{
-    makeexec = 0;
-    closeed = 0;
-    nocli = 0;
-    compile();
-    menu10();                           /* RUN! */
-}
-
-/* blitz2.s:1605 menu10 - run */
-void menu10(void)
-{
-    ULONG oldlimit;
-    jmp_buf *olderr;
-
-    if (anyerrs)
-        return;                         /* dontrun */
-    if (closeed)
-        ed_screenclose();               /* close editor */
-    else
-        openstopreq(executing);         /* .noclose */
-    /* .nopanic: find current dir... */
-    tasklock = CurrentDir(0);
-    CurrentDir(tasklock);
-    panictask = NULL;
-    /* Fixed (#1268): lend the stack below here to direct mode (dirmodestack),
-       when there is more than the direct compile's own reserve */
-    oldlimit = stacklimit;
-    olderr = errjmp;
-    dirtop = 0;
-    if (mystackmem) {
-        ULONG sp;
-
-        __asm__("move.l %%sp,%0" : "=r"(sp));
-        sp = (sp - DIRWAITRESERVE) & ~3UL;
-        if (sp > (ULONG)mystackmem + 2 * STACKRESERVEDIR)
-            dirtop = sp;
-    }
-    if (CreateProc((CONST_STRPTR)procname, 0, MKBADDR(&procstart.next),
-                   (LONG)stackfuck)) {
-        /* OK, task should be running here! see if we get a panic! */
-        for (;;) {                      /* .nostop */
-            Wait(panicmask);
-            if (stopit == 0)
-                continue;
-            if (stopit > 0)
-                break;                  /* ended OK */
-            if (!chkrealstop())
-                continue;
-            if (panictask) {
-                RemTask(panictask);     /* BUG(orig) (#24): no cleanup at
-                                           all; not fixed on purpose: a clean
-                                           abort of a running program is not
-                                           worth the complexity */
-                L_(vbr + 128 + 15 * 4) = olddirect;     /* fixed (#1069) */
-            }
-            break;
-        }
-    }
-    /* Fixed (#1268): the program has ended or is removed (!PANIC!, also
-       in the middle of a direct-mode line, which leaves the stack limit
-       of the lent region and its error exit set) */
-    dirtop = 0;
-    stacklimit = oldlimit;
-    errjmp = olderr;
-    /* .notpanic.  Fixed (#25): also when CreateProc fails (blitz2.s jumps
-       to .fatal, past endstop: the stop requester stayed open, its
-       exception code installed) */
-    if (!closeed)
-        endstop();
-    /* .fatal */
-    firstlocal = NULL;
-    firstglob = NULL;
-    if (closeed)
-        ed_screenopen2();
-    /* .noopen */
-    ActivateWindow(ed_window());
-}
-
-/* blitz2.s:1688 runtheprog - runs as the new process (procstart) */
-static __saveds void runtheprog(void)
-{
-    struct m68kregs r = {{0}};
-
-    panictask = FindTask(NULL);         /* 276(execbase) */
-    CurrentDir(tasklock);
-    if (!nocli)
-        ed_openio();                    /* open hendrix */
-    calcvbr();
-    /* Fixed (#1069): the token list for debuglib in the process's
-       tc_UserData.  blitz2.s puts it into the TRAP #1 vector and firsttype
-       into the TRAP #2 vector (read by nothing), for the whole machine;
-       debuglib then replaced them by its handlers.  It takes the traps
-       through the task's trap handler now, so the vectors must stay the
-       system's.  The TRAP #15 vector (direct mode) is put back when the
-       program ends */
-    panictask->tc_UserData = &tokens;
-    olddirect = L_(vbr + 128 + 15 * 4);
-    L_(vbr + 128 + 15 * 4) = (ULONG)directtrap;
-    dirmode = 0;
-    firstglob = NULL;
-    firstlocal = NULL;
-    dirpcat = pc;
-    flushc();
-    /* @1713 */
-    r.d[2] = stackfuck;
-    r.d[7] = 0x624c745aUL;              /* 'bLtZ' force cli-type run */
-    r.a[0] = (ULONG)argreqla8;          /* cli arguement */
-    r.a[1] = pcat;
-    r.a[6] = (ULONG)SysBase;            /* asm: a6 = exec after calcvbr */
-    /* runthing (1718): Run the thing! */
-    callregs((APTR)pcat, &r);
-    L_(vbr + 128 + 15 * 4) = olddirect;         /* fixed (#1069) */
-    if (!nocli)
-        ed_closeio();                   /* close the Hendrix IO Window */
-    stopit = 1;                         /* ended OK! */
-    Signal(b2us, panicmask);
-}
-
-/* blitz2.s:1734 calcvbr */
-ULONG calcvbr(void)
-{
-    UWORD cpubits = SysBase->AttnFlags & 15;
-    UWORD cpu = 0;
-    ULONG base = 0;
-
-    while (cpubits) {                   /* position of highest CPU bit */
-        cpu++;
-        cpubits >>= 1;
-    }
-    /* fixed (intended deviation, #42): from the 68010 on (cpu >= 1); the
-       original reads the VBR only for cpu >= 2, a 68010 got 0 */
-    if (cpu >= 1)
-        base = getvbr();                /* DIFF: Supervisor() instead of
-                                           SuperState/movec/UserState */
-    vbr = base;
-    return base;
-}
-
 /* blitz2.s:1751 flash - debug: flicker COLOR00 */
 void b2flash(void)
 {
@@ -1129,16 +806,10 @@ void b2flash(void)
     } while (count-- != 0);
 }
 
-/* blitz2.s:1765 flushlibs - ask for 256 MEG! (forces library expunge).
-   Fixed (#26): freed again if the allocation succeeds (blitz2.s neither
-   checks nor frees it) */
-void flushlibs(void)
-{
-    APTR m = AllocMem(1024 * 1024 * 256, MEMF_PUBLIC);
-
-    if (m)
-        FreeMem(m, 1024 * 1024 * 256);
-}
+/* blitz2.s:1765 flushlibs - the original asks for 256 MB at its exit, so that
+   exec removes unused libraries.  Fixed (#1429): no such request; while
+   another program has a library loaded, it can make ramlib of Kickstart 3.1
+   free the library's segments twice (alert 81000005) */
 
 char b2defname[] = "blitz2:deflibs";      /* 1770 */
 ULONG deflibs;                          /* 1772 */
@@ -1153,13 +824,17 @@ ULONG acidlibs;                         /* 1776 */
    new file (change acidlibs-on-demand).  freelibs frees the kept
    relocations with their libraries and closes the file; makelibs and
    loadlibs are those of the start (b2_load), the userlibs included. */
-void menu8(void)
+B2STATUS b2_reloadlibs(struct b2 *h)
 {
-    ed_sleepon();
+    if (h->running)
+        return B2_BUSY;
+    linenumat = -1;                     /* blitz2.s:1498 menu */
+    host_phase(B2PHASE_LOADING);        /* sleepon */
     freelibs();
     makelibs();
     loadlibs();
-    ed_pointeron();
+    host_phase(B2PHASE_END);            /* pointeron */
+    return nomemstatus();
 }
 
 /* blitz2.s:1784 checklib - size of file `name`, 0 if it can't be locked */
@@ -1184,10 +859,6 @@ ULONG checklib(const char *name)
    of 'em.  return FALSE (asm eq) if error */
 BOOL makelibs(void)
 {
-    BOOL ok;
-
-    if (ext_makelibs(&ok))
-        return ok;
     deflibs = checklib(b2defname);
     acidlibs = checklib(acidname);
     return makeblitzlibs();             /* falls through */

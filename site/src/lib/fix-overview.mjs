@@ -30,7 +30,7 @@
 // * a row whose page is not built or whose anchor is no heading id of its
 //   page (in the output HTML, which is what a reader gets);
 // * an issue linked on a page of fixed bugs (Language, Expressions with its
-//   sub-pages, Compiled programs, Running blitz2, Editor, and Libraries with
+//   sub-pages, Compiled programs and Libraries with
 //   the pages below it) that is neither a row nor on the notRows list: a
 //   raw-text scan of the pages' Markdown (the pages of
 //   src/content/docs/), code blocks included.
@@ -44,7 +44,7 @@ import { SITE, fixoverview, libraries, rowIssues } from "./data.mjs";
 import { FIXBASE, rowHref, splitList } from "./fixed-bugs.mjs";
 
 /** The pages of fixed bugs, below FIXBASE; the rows name them (or a page below them) in "page" */
-const FIXPAGES = ["language", "expressions", "compiled-programs", "running-blitz2", "editor", "libraries"];
+const FIXPAGES = ["language", "expressions", "compiled-programs", "libraries"];
 
 /** The fields a row must have (not empty); a row also has "issue" or, as a group row, "issues" and "title" */
 const REQUIRED = ["severity", "topic", "library", "text", "short", "page", "anchor"];
@@ -69,9 +69,9 @@ export function overviewData() {
 }
 
 /**
- * The component of a row (blitz2 for the compiler, also for blitz2 as a
- * program; ted for the editor; else the library, a deflibs library of the
- * AmigaOS calls by the AmigaOS library it opens), its items joined by ", "
+ * The component of a row (blitz2 for the compiler; else the library, a
+ * deflibs library of the AmigaOS calls by the AmigaOS library it opens),
+ * its items joined by ", "
  */
 export function component(row) {
   return String(row.library ?? "")
@@ -79,7 +79,6 @@ export function component(row) {
     .map((s) => {
       const c = s.trim();
       if (c === "Compiler") return "blitz2";
-      if (c === "TED") return "ted";
       if (row.page === "libraries/amigaos") return libraries().deflibs[c]?.opens || c;
       return c;
     })

@@ -55,7 +55,7 @@ Issue: [BitMap with a wrong depth reported "No currently used object!" (#1040)](
 height of 0, also with runtime error checking. `CopyBitMap` of such a
 bitmap copied about four thousand million words through the memory.
 
-```
+```basic
 BitMap 0,16,10,1
 NPrint "16 x 10"
 BitMap 1,0,10,1
@@ -82,7 +82,7 @@ made a bitmap or shape that the drawing and blitting commands, such as
 they ran over the memory behind it; `CludgeBitMap` itself already wrote
 65536 plane pointers behind the bitmap object.
 
-```
+```basic
 DEFTYPE .l
 NPrint "before"
 InitShape 0,16,8,0
@@ -92,7 +92,7 @@ End
 
 Compiled with runtime error checking, the original printed
 
-```
+```text
 before
 after, depth 0
 ```
@@ -116,16 +116,6 @@ Issues:
 
 These are the commands that load and save IFF files, the Amiga's standard
 format for pictures (ILBM), colours, sounds and animations.
-
-* `LoadBitMap` and `LoadScreen` of a file without picture data stopped
-  with "Can't Find IFF 'BODY'" and left the file open, so it stayed
-  locked until the next reboot, also when the program went on with
-  `SetErr`; the file is closed before the error
-  ([#1053](https://github.com/fubar-coder/bb2-c/issues/1053)).
-* `LoadBitMap`, `LoadScreen` and `LoadShape` of a file that ends inside
-  its picture data stopped with "Can't Read File" and left the file open
-  and locked until the next reboot; the file is closed before the error
-  ([#1065](https://github.com/fubar-coder/bb2-c/issues/1065)).
 
 #### `LoadBitMap` and `LoadScreen` of a missing file {#loadbitmap-missing-file}
 

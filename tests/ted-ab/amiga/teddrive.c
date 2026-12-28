@@ -60,6 +60,9 @@
  *   wait idle
  *   wait exit                the command has returned
  *   key CODE [QUAL]          RAWKEY (hex), then idle (or exit)
+ *   keys CODE N [QUAL]       N RAWKEYs (hex code, N 1 to 12) put into the
+ *                            port at once (a fast spin of the mouse wheel:
+ *                            the program finds them queued), then idle
  *   type "TEXT"              each character via MapANSI (default keymap) as
  *                            RAWKEY + qualifier, \n = Return ($44), \t = Tab
  *                            ($42); idle after every key
@@ -76,6 +79,32 @@
  *                            lowest string gadget), PATH into its path gadget
  *                            (the highest), then GADGETUP on "OK" / "Cancel"
  *                            (no Cancel gadget: CLOSEWINDOW)
+ *   click X Y                the left button on the main window with the
+ *                            pointer at X, Y of the screen (pixels; the
+ *                            screen's MouseX/MouseY, which TED reads):
+ *                            SELECTDOWN and SELECTUP queued at once, then
+ *                            idle; the pointer the screen has then into the
+ *                            log ("  pointer X Y")
+ *   drag X1 Y1 X2 Y2         SELECTDOWN at X1, Y1; 10 ticks for TED to poll
+ *                            the pointer (it waits for nothing between the
+ *                            buttons), the pointer to X2, Y2, 10 ticks,
+ *                            SELECTUP; then as click
+ *   vprop LINE LINES         the knob of the main window's vertical prop
+ *                            gadget (the prop gadget with FREEVERT) to the
+ *                            VertPot that TED reads as line LINE of LINES
+ *                            (VertPot * LINES >> 16 = LINE; NewModifyProp,
+ *                            Intuition draws the knob), then GADGETDOWN and
+ *                            GADGETUP on it queued at once (TED polls
+ *                            VertPot between them without waiting), then
+ *                            idle; the VertPot into the log ("  vertpot N")
+ *   smudge X Y               wait idle, then invert the byte of plane 0 at
+ *                            pixel X (8 pixels from X & ~7), row Y of the
+ *                            screen: a mark that only a redraw of the cell
+ *                            removes (a dump shows the cell unknown)
+ *   gadgets                  wait idle, then the gadgets of the target window
+ *                            (a requester) into the log as "window new" has
+ *                            them: id, flags, label, string buffer ("gadgets
+ *                            of the target" first): what a dialog shows now
  *   dump NAME                wait idle, then the screen into PREFIX NAME.scr
  *   mem NAME                 AvailMem into the log
  *   cli "COMMAND"            wait idle, then run COMMAND as a shell runs it
@@ -84,12 +113,67 @@
  *                            meanwhile (Rename, SetDate, Assign); its return
  *                            code into the log, other than 0 fails
  *   log "TEXT"
+ *   win "TITLE"              a window of any task on any screen with exactly
+ *                            this title is open (the debugger module's, on
+ *                            the front screen); it becomes the named window,
+ *                            its gadgets into the log (no idle test: a
+ *                            Blitz program polls its port)
+ *   wgad ID, wtoggle ID      GADGETUP (wtoggle: GFLG_SELECTED flipped first)
+ *                            to the named window, looked up by its title
+ *                            again; then the reply and 1 s
+ *   wstr ID "TEXT"           fill a string gadget of the named window
+ *   wkey CODE [QUAL]         RAWKEY to the named window
+ *   wclose                   CLOSEWINDOW to the named window
+ *   wsize DX DY              SizeWindow on the named window (NEWSIZE)
+ *   wdump NAME               the named window's screen into PREFIX NAME.scr
+ *   wmouse X Y               MOUSEMOVE to the named window, the pointer at
+ *                            X, Y of the window (IAddress as for a key)
+ *   wtitle "TEXT"            wait until the named window's title is TEXT
+ *   dbgtext ["TEXT"]         the debugger's text model of the named window
+ *                            (Window->UserData, programs/defaultdbug/src/
+ *                            dbgmodel.h) into the log, a line "  dbg row N
+ *                            KIND MCOL \"TEXT\"" per row; with TEXT first
+ *                            wait until a row holds it.  Fails without the
+ *                            model's magic or when no row holds TEXT.
+ *                            win also finds a window whose title is TITLE
+ *                            followed by " - " (the debugger's help)
+ *   post menu M I [S]       as menu, but returns when the message is replied:
+ *                            not until TED is idle again (COMPILE AND RUN
+ *                            and CREATE EXECUTABLE are busy for as long as
+ *                            the compile or the program runs); for the
+ *                            STOP and PANIC gadgets (wreq)
+ *   wreq "L1" ["L2"...]      wait until the newest requester of the program's
+ *                            screen has gadgets with these labels - TED does
+ *                            not have to be idle - and make it the named
+ *                            window (as win does: its gadgets into the log;
+ *                            wgad, wclose, wdump ... go to it): the STOP window
+ *                            of a compile (" STOP! ", no title) or the PANIC
+ *                            window of a run ("!PANIC!").  Fails when the
+ *                            program ends first
+ *   wpress ID [N]            as wgad, but a click that is not replied within 3
+ *                            seconds is sent again (up to 5 times; "press
+ *                            again" in the log): for the STOP and PANIC
+ *                            gadgets, whose handler may not take the first
+ *                            click ("wgad" waits the whole timeout).  With N:
+ *                            N clicks, each sent as soon as the one before
+ *                            is replied, and no pause behind the last (a
+ *                            second !PANIC! while the editor waits for the
+ *                            program's end; how soon the editor is back)
+ *   wshows "TEXT"            wait until the named window shows TEXT: drawn in
+ *                            the font of the window's RastPort, one pen on
+ *                            others, anywhere in the window (read from the
+ *                            screen's bitmap)
+ *   wnew "TITLE"             as win, but not a window that was open at the last
+ *                            post (a program that PANIC removed leaves its
+ *                            windows open, and the next run of the session
+ *                            would find them)
  *   expectfail COMMAND...    COMMAND must fail (e.g. a wait that must time
  *                            out); its failure does not end the script
  *
  * A failing command writes "FAIL step N reason" into the result file at
  * once (with " (#340: ...)" behind it if TED opened the file argument split
- * wrongly), then the rescue: as long as the program runs and its target window
+ * wrongly), then the rescue: the close gadget of the named window (win)
+ * if it is still open, then as long as the program runs and its target window
  * becomes idle (at most 8 rounds, 15 s): main window -> menu QUIT, file
  * requester -> Cancel, TED requester -> gadget 1 if it is an ENDGADGET (yes
  * on the erase requester, OK on error/version requesters) else Esc.  If the
@@ -126,9 +210,13 @@ struct Library *KeymapBase;
 static BPTR out;                /* reqclose.h rc_line() (not used here) */
 
 /* the closer's helpers, unchanged (most of it is unused: rc_main and the
-   answer logic; -Wno-unused-function for this target) */
+   answer logic; -Wno-unused-function for this target); message buffers
+   for a burst of `keys` and one more */
+#define TD_BURST 12
+#define RC_NMSG (TD_BURST + 1)
 #include "reqclose.h"
 #include "tdscript.h"
+#include "dbgmodel.h"
 
 #define TD_MAXSCR  16
 #define TD_MAXWIN  16
@@ -387,10 +475,47 @@ static void td_scan(void)
     }
 }
 
+/* the gadgets of a window into the log, one line each (window new, gadgets) */
+static void td_loggads(struct tdgad *gs, int n, int more)
+{
+    int j;
+    for (j = 0; j < n; j++) {
+        struct tdgad *g = &gs[j];
+        rc_cat("  gadget id ");
+        rc_dec(g->id);
+        rc_cat(" type ");
+        rc_hex(g->type);
+        rc_cat(" flags ");
+        rc_hex(g->flags);
+        rc_cat(" act ");
+        rc_hex(g->act);
+        rc_cat(" pos ");
+        rc_dec(g->l); rc_cat(","); rc_dec(g->t);
+        rc_cat(" size ");
+        rc_dec(g->w); rc_cat(","); rc_dec(g->h);
+        rc_cat(" \"");
+        rc_cat(g->label);
+        rc_cat("\"");
+        if ((g->type & GTYP_GTYPEMASK) == GTYP_STRGADGET) {
+            rc_cat(" buffer \"");
+            rc_cat(g->buf);
+            rc_cat("\"");
+        }
+        rc_cat("\n");
+        if (j % 8 == 7) td_flush();
+    }
+    if (more) {
+        rc_cat("  ... ");
+        rc_dec(more);
+        rc_cat(" more\n");
+    }
+    td_flush();
+}
+
 /* log the new windows of the last scan (IBase unlocked) */
 static void td_lognew(void)
 {
-    int i, j;
+    int i;
     for (i = 0; i < td_nnew; i++) {
         rc_cat("window new #");
         rc_dec(td_new[i].seq);
@@ -409,36 +534,7 @@ static void td_lognew(void)
         rc_dec(td_newngad[i] + td_newmore[i]);
         rc_cat("\n");
         td_flush();
-        for (j = 0; j < td_newngad[i]; j++) {
-            struct tdgad *g = &td_newgad[i][j];
-            rc_cat("  gadget id ");
-            rc_dec(g->id);
-            rc_cat(" type ");
-            rc_hex(g->type);
-            rc_cat(" flags ");
-            rc_hex(g->flags);
-            rc_cat(" act ");
-            rc_hex(g->act);
-            rc_cat(" pos ");
-            rc_dec(g->l); rc_cat(","); rc_dec(g->t);
-            rc_cat(" size ");
-            rc_dec(g->w); rc_cat(","); rc_dec(g->h);
-            rc_cat(" \"");
-            rc_cat(g->label);
-            rc_cat("\"");
-            if ((g->type & GTYP_GTYPEMASK) == GTYP_STRGADGET) {
-                rc_cat(" buffer \"");
-                rc_cat(g->buf);
-                rc_cat("\"");
-            }
-            rc_cat("\n");
-            if (j % 8 == 7) td_flush();
-        }
-        if (td_newmore[i]) {
-            rc_cat("  ... ");
-            rc_dec(td_newmore[i]);
-            rc_cat(" more\n");
-        }
+        td_loggads(td_newgad[i], td_newngad[i], td_newmore[i]);
         td_flush();
     }
 }
@@ -498,6 +594,8 @@ static int td_isidle(struct Window *w, UBYTE *title)
 
 /* a synthetic IntuiMessage into w's port (rc_send of reqclose.h with a
    qualifier); 1 if sent */
+static WORD td_mx, td_my;               /* the pointer of a MOUSEMOVE (wmouse) or of a
+                                           MOUSEBUTTONS (click, drag), window-relative */
 static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWORD qual, APTR addr)
 {
     struct ExtIntuiMessage *em = 0;
@@ -524,6 +622,10 @@ static int td_send(struct Window *w, UBYTE *title, ULONG class, UWORD code, UWOR
         m->Qualifier = qual;
         m->IAddress = addr;
         m->IDCMPWindow = w;
+        if (class == IDCMP_MOUSEMOVE || class == IDCMP_MOUSEBUTTONS) {
+            m->MouseX = td_mx;
+            m->MouseY = td_my;
+        }
         if (class == IDCMP_GADGETUP) {
             struct Gadget *g = addr;
             m->MouseX = g->LeftEdge + g->Width / 2;
@@ -707,8 +809,8 @@ static int td_replied(LONG ticks)
     return 1;
 }
 
-/* send to the current target, then wait: reply, idle or exit */
-static int td_input(ULONG class, UWORD code, UWORD qual, APTR addr, struct Window *w, UBYTE *title)
+/* send to the current target and wait for the reply (post) */
+static int td_post(ULONG class, UWORD code, UWORD qual, APTR addr, struct Window *w, UBYTE *title)
 {
     struct Window *tw = w;
     UBYTE *tt = title;
@@ -726,7 +828,198 @@ static int td_input(ULONG class, UWORD code, UWORD qual, APTR addr, struct Windo
         return 0;
     }
     td_flush();
+    return 1;
+}
+
+/* send to the current target, then wait: reply, idle or exit */
+static int td_input(ULONG class, UWORD code, UWORD qual, APTR addr, struct Window *w, UBYTE *title)
+{
+    if (!td_post(class, code, qual, addr, w, title)) return 0;
     return td_wait(W_SETTLE, 0, 0);
+}
+
+/* ------------------------------------------------------------- mouse */
+
+/* the pointer at x, y of w's screen: TED reads the screen's MouseX/MouseY
+   (getmousexy), not the message's; the message gets them relative to w.
+   Under Forbid.  0: w is gone */
+static int td_pointer(struct Window *w, WORD x, WORD y)
+{
+    ULONG lock = LockIBase(0);
+    int ok = rc_valid(w) && w->WScreen;
+
+    if (ok) {
+        w->WScreen->MouseX = x;
+        w->WScreen->MouseY = y;
+        td_mx = (WORD)(x - w->LeftEdge);
+        td_my = (WORD)(y - w->TopEdge);
+    }
+    UnlockIBase(lock);
+    return ok;
+}
+
+/* the pointer of the program's screen now, into the log */
+static void td_logpointer(void)
+{
+    ULONG lock = LockIBase(0);
+    LONG x = -1, y = -1;
+
+    td_scan();
+    if (td_scr) {
+        x = td_scr->MouseX;
+        y = td_scr->MouseY;
+    }
+    UnlockIBase(lock);
+    rc_cat("  pointer ");
+    rc_dec(x);
+    rc_cat(" ");
+    rc_dec(y);
+    rc_cat("\n");
+    td_flush();
+    td_lognew();
+}
+
+/* click X Y / drag X1 Y1 X2 Y2: the left button on the main window, the
+   pointer at screen position X1, Y1.  A click queues SELECTDOWN and SELECTUP
+   at once (TED polls between them without waiting: a wait for idle in
+   between would never end); a drag sends SELECTDOWN, lets TED poll the
+   pointer there, moves it to X2, Y2, lets TED poll again, then sends
+   SELECTUP.  Then the reply and idle (or exit) as for a key */
+#define TD_DRAGPOLL 10                  /* ticks TED polls at each position */
+static int td_mouse(WORD x1, WORD y1, WORD x2, WORD y2, int drag)
+{
+    struct Window *tw;
+    UBYTE *tt;
+    int ismain = 0, ok;
+
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    if (!td_gettarget(&tw, &tt, &ismain) || !ismain) {
+        td_why = "the target is not the main window";
+        return 0;
+    }
+    td_settled = 0;
+    Forbid();                           /* both queued before the program runs */
+    ok = td_pointer(tw, x1, y1)
+        && td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTDOWN, 0, 0)
+        && (drag || td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTUP, 0, 0));
+    Permit();
+    if (ok && drag) {
+        if (!td_replied(td_timeout)) {
+            td_why = "message not replied";
+            return 0;
+        }
+        Delay(TD_DRAGPOLL);
+        Forbid();
+        ok = td_pointer(tw, x2, y2);
+        Permit();
+        Delay(TD_DRAGPOLL);
+        Forbid();
+        ok = ok && td_send(tw, tt, IDCMP_MOUSEBUTTONS, SELECTUP, 0, 0);
+        Permit();
+    }
+    if (!ok) {
+        td_why = "window gone or no message buffer";
+        return 0;
+    }
+    if (!td_replied(td_timeout)) {
+        td_why = "message not replied";
+        return 0;
+    }
+    td_flush();
+    ok = td_wait(W_SETTLE, 0, 0);
+    td_logpointer();
+    return ok;
+}
+
+/* vprop LINE LINES: the main window's vertical prop gadget (help above).
+   The VertPot is the smallest with VertPot * LINES >> 16 = LINE (LINES at
+   most 65535).  GADGETDOWN and GADGETUP are queued at once as the buttons
+   of a click: TED's gadget loop polls VertPot, moves to its line, and ends
+   at the GADGETUP */
+static int td_vprop(LONG line, LONG lines)
+{
+    struct Window *tw;
+    UBYTE *tt;
+    struct Gadget *g = 0, *x;
+    struct PropInfo *pi = 0;
+    ULONG lock, pot;
+    int ismain = 0, ok;
+
+    if (lines < 1 || lines > 65535 || line < 0 || line >= lines) {
+        td_why = "vprop: LINE is 0 to LINES - 1, LINES 1 to 65535";
+        return 0;
+    }
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    if (!td_gettarget(&tw, &tt, &ismain) || !ismain) {
+        td_why = "the target is not the main window";
+        return 0;
+    }
+    lock = LockIBase(0);
+    if (rc_valid(tw))
+        for (x = tw->FirstGadget; x; x = x->NextGadget)
+            if ((x->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET && x->SpecialInfo
+                && (((struct PropInfo *)x->SpecialInfo)->Flags & FREEVERT)) {
+                g = x;
+                pi = (struct PropInfo *)x->SpecialInfo;
+                break;
+            }
+    UnlockIBase(lock);
+    if (!g) {
+        td_why = "no vertical prop gadget in the main window";
+        return 0;
+    }
+    pot = ((ULONG)line * 65536UL + (ULONG)lines - 1) / (ULONG)lines;
+    if (pot > 0xFFFF)
+        pot = 0xFFFF;
+    NewModifyProp(g, tw, 0, pi->Flags, pi->HorizPot, pot, pi->HorizBody, pi->VertBody, 1);
+    rc_cat("  vertpot ");
+    rc_dec((LONG)pot);
+    rc_cat("\n");
+    td_flush();
+    td_settled = 0;
+    Forbid();                           /* both queued before the program runs */
+    ok = td_send(tw, tt, IDCMP_GADGETDOWN, 0, 0, g)
+        && td_send(tw, tt, IDCMP_GADGETUP, 0, 0, g);
+    Permit();
+    if (!ok) {
+        td_why = "window gone or no message buffer";
+        return 0;
+    }
+    if (!td_replied(td_timeout)) {
+        td_why = "message not replied";
+        return 0;
+    }
+    td_flush();
+    return td_wait(W_SETTLE, 0, 0);
+}
+
+/* smudge X Y: the byte of plane 0 of the program's screen at pixel X (eight
+   pixels from X & ~7), row Y inverted: a mark that only a redraw of that
+   cell removes (a dump decodes the cell as unknown, a middle dot) */
+static int td_smudge(LONG x, LONG y)
+{
+    struct BitMap *bm;
+    ULONG lock;
+    int ok = 0;
+
+    if (!td_wait(W_IDLE, 0, 0)) return 0;
+    Forbid();
+    lock = LockIBase(0);
+    td_scan();
+    if (td_scr) {
+        bm = td_scr->RastPort.BitMap;
+        if (x >= 0 && y >= 0 && x / 8 < bm->BytesPerRow && y < bm->Rows) {
+            UBYTE *p = bm->Planes[0] + (ULONG)y * bm->BytesPerRow + (ULONG)x / 8;
+            *p = (UBYTE)~*p;
+            ok = 1;
+        }
+    }
+    UnlockIBase(lock);
+    Permit();
+    td_flush();
+    td_lognew();
+    if (!ok) td_why = "no screen or outside its bitmap";
+    return ok;
 }
 
 /* ------------------------------------------------------------- commands */
@@ -805,8 +1098,416 @@ static int td_str(struct Window *w, UBYTE *title, struct Gadget *g, const char *
     return ok;
 }
 
+/* ------------------------------------------- a window by its title
+
+   The windows of another task, on any screen: the debugger module's
+   window opens on the front screen, which is the Workbench's while TED
+   runs a program (TED's openio brings it to front).  `win "TITLE"` waits
+   until a window with exactly this title is open and makes it the named
+   window; the w... commands send to the window with that title (looked up
+   again each time: the module reopens it), wait for the reply and then
+   1 s (a Blitz program polls its port, so the idle test of TED's windows
+   does not apply). */
+
+static char td_wtitle[64];
+static int td_wnamed;
+#define TD_MAXBASE 64
+static struct Window *td_base[TD_MAXBASE];      /* the windows open at the last post */
+static int td_nbase, td_wnew;           /* wnew: the named window is none of them */
+static struct Window *td_wptr;          /* the named window by address (wreq), */
+static UBYTE *td_wptitle;               /* its title pointer; 0: by title (win) */
+
+/* the named window (IBase locked), 0 if none: the one wreq found while it
+   is open, else the window titled td_wtitle */
+static struct Window *td_wfind(void)
+{
+    struct Screen *s;
+    struct Window *w;
+    if (!td_wnamed) return 0;
+    for (s = IntuitionBase->FirstScreen; s; s = s->NextScreen)
+        for (w = s->FirstWindow; w; w = w->NextWindow) {
+            if (td_wptr) {
+                if (w == td_wptr && w->Title == td_wptitle) return w;
+                continue;
+            }
+            if (td_wnew) {
+                int k;
+                for (k = 0; k < td_nbase && td_base[k] != w; k++) ;
+                if (k < td_nbase) continue;
+            }
+            char t[64];
+            rc_copytitle(t, w->Title, sizeof t);
+            /* the title, or the title and " - " and more (the debugger's
+               help of the gadget under the pointer) */
+            if (w->Title && (!strcmp(t, td_wtitle)
+                             || (!strncmp(t, td_wtitle, strlen(td_wtitle))
+                                 && !strncmp(t + strlen(td_wtitle), " - ", 3))))
+                return w;
+        }
+    return 0;
+}
+
+/* the screen of the named window (IBase locked) */
+static struct Screen *td_wscreen(void)
+{
+    struct Window *w = td_wfind();
+    return w ? w->WScreen : 0;
+}
+
+/* wait until the named window is open; log it with its gadgets */
+static int td_wwait(void)
+{
+    LONG end = td_now() + td_timeout;
+    for (;;) {
+        struct Window *w;
+        ULONG lock = LockIBase(0);
+        w = td_wfind();
+        if (w) {
+            struct tdgad g[TD_MAXGAD];
+            int more, n = td_snapgads(w, g, TD_MAXGAD, &more), i;
+            WORD pos[4];
+            pos[0] = w->LeftEdge; pos[1] = w->TopEdge; pos[2] = w->Width; pos[3] = w->Height;
+            UnlockIBase(lock);
+            rc_cat("  named window \"");
+            rc_cat(td_wtitle);
+            rc_cat("\" pos ");
+            rc_dec(pos[0]); rc_cat(","); rc_dec(pos[1]);
+            rc_cat(" size ");
+            rc_dec(pos[2]); rc_cat(","); rc_dec(pos[3]);
+            rc_cat("\n");
+            td_flush();
+            for (i = 0; i < n; i++) {
+                rc_cat("    gadget id ");
+                rc_dec(g[i].id);
+                rc_cat(" flags ");
+                rc_hex(g[i].flags);
+                rc_cat(" pos ");
+                rc_dec(g[i].l); rc_cat(","); rc_dec(g[i].t);
+                rc_cat(" \"");
+                rc_cat(g[i].label);
+                rc_cat("\"\n");
+                if (i % 8 == 7) td_flush();
+            }
+            td_flush();
+            return 1;
+        }
+        UnlockIBase(lock);
+        if (td_now() > end) {
+            td_why = "no window with this title";
+            return 0;
+        }
+        Delay(2);
+    }
+}
+
+/* wreq: wait until the newest requester of the program's screen has
+   gadgets with these labels, TED idle or not, and make it the named window
+   (by address: the STOP window has no title) */
+static int td_wreq(char **labels, int n)
+{
+    LONG end = td_now() + td_timeout;
+    for (;;) {
+        struct Window *w = 0;
+        UBYTE *title = 0;
+        ULONG lock;
+
+        Delay(1);
+        rc_replies();
+        lock = LockIBase(0);
+        td_scan();
+        {
+            struct tdwin *t = td_target();
+            if (t && !t->main && td_haslabels(t->w, labels, n)) {
+                w = t->w;
+                title = t->title;
+            }
+        }
+        UnlockIBase(lock);
+        td_flush();
+        td_lognew();
+        if (w) {
+            td_wptr = w;
+            td_wptitle = title;
+            td_wnamed = 1;
+            td_wnew = 0;
+            td_wtitle[0] = 0;
+            strncat(td_wtitle, labels[0], sizeof td_wtitle - 1);
+            td_settled = 0;
+            return td_wwait();
+        }
+        if (td_exited) {
+            td_why = "program exited";
+            return 0;
+        }
+        if (td_now() > end) {
+            td_why = "timeout";
+            return 0;
+        }
+    }
+}
+
+#define TD_PRESSWAIT  3         /* wpress: seconds until the click is sent again */
+#define TD_PRESSTRIES 5
+static int td_wpress;           /* the command is wpress */
+static int td_nopause;          /* wpress ID N: no pause behind the reply */
+
+/* send to the named window: gadget ID (GADGETUP; toggle flips its
+   GFLG_SELECTED first), a key, the close gadget; or fill a string gadget */
+static int td_wsend(ULONG class, UWORD code, UWORD qual, int gid, int toggle, const char *str)
+{
+    struct Window *w;
+    struct Gadget *g = 0;
+    UBYTE *title = 0;
+    APTR addr = &rc_prevkeys;
+    ULONG lock = LockIBase(0);
+    int tries;
+
+    w = td_wfind();
+    if (w) {
+        title = w->Title;
+        if (gid >= 0) {
+            g = td_gadget(w, (UWORD)gid);
+            addr = g;
+        } else if (class == IDCMP_CLOSEWINDOW)
+            addr = w;
+    }
+    UnlockIBase(lock);
+    if (!w) {
+        td_why = "no window with this title";
+        return 0;
+    }
+    if (gid >= 0 && !g) {
+        td_why = "no such gadget in the named window";
+        return 0;
+    }
+    if (str)
+        return td_str(w, title, g, str);
+    if (toggle) {
+        lock = LockIBase(0);
+        g->Flags ^= GFLG_SELECTED;
+        UnlockIBase(lock);
+        RefreshGList(g, w, 0, 1);
+    }
+    for (tries = 0;; tries++) {
+        if (!td_send(w, title, class, code, qual, addr)) {
+            td_why = "window gone or no message buffer";
+            return 0;
+        }
+        /* wpress: a click that nobody took (the program's exception for the
+           window's port was not there yet, or the program was busy) is sent
+           again; the program takes all the messages of the port at once */
+        if (td_replied(td_wpress ? TD_PRESSWAIT * TD_TICKS : td_timeout)) break;
+        if (!td_wpress || tries + 1 >= TD_PRESSTRIES) {
+            td_why = "message not replied";
+            return 0;
+        }
+        rc_cat("  press again\n");
+        td_flush();
+    }
+    if (!td_nopause)
+        Delay(TD_TICKS);
+    return 1;
+}
+
+/* wshows: TEXT drawn in the font of the named window's RastPort into a
+   bitmap of one plane, then looked for in the window's pixels (copied from
+   the screen's bitmap under Forbid and the IBase lock): every pixel of the
+   letters in one pen, every other pixel of the text's box in another */
+#define TD_SHOWMAX 40000        /* bytes of window pixels at most */
+static int td_wshows(const char *text)
+{
+    LONG end = td_now() + td_timeout;
+    WORD len = (WORD)strlen(text);
+    UBYTE *pix = AllocMem(TD_SHOWMAX, MEMF_ANY | MEMF_CLEAR);
+    int found = 0;
+
+    if (!pix) {
+        td_why = "no memory";
+        return 0;
+    }
+    for (;;) {
+        struct TextFont *font = 0;
+        WORD ww = 0, wh = 0;
+        ULONG lock;
+        struct Window *w;
+
+        Forbid();
+        lock = LockIBase(0);
+        w = td_wfind();
+        if (w && (ULONG)w->Width * w->Height <= TD_SHOWMAX) {
+            struct BitMap *bm = w->WScreen->RastPort.BitMap;
+            WORD x, y, p;
+
+            font = w->RPort->Font;
+            ww = w->Width;
+            wh = w->Height;
+            for (y = 0; y < wh; y++)
+                for (x = 0; x < ww; x++) {
+                    LONG sx = w->LeftEdge + x, sy = w->TopEdge + y;
+                    UBYTE v = 0;
+
+                    if (sx >= 0 && sy >= 0 && sx < bm->BytesPerRow * 8 && sy < bm->Rows)
+                        for (p = 0; p < bm->Depth; p++)
+                            if (bm->Planes[p][sy * bm->BytesPerRow + sx / 8] & (0x80 >> (sx & 7)))
+                                v |= (UBYTE)(1 << p);
+                    pix[(ULONG)y * ww + x] = v;
+                }
+        }
+        UnlockIBase(lock);
+        Permit();
+        if (!w) {
+            td_why = "no window with this title";
+            break;
+        }
+        if (font) {
+            struct RastPort rp;
+            struct BitMap tb;
+            WORD tw, th = font->tf_YSize, bpr, x0, y0, x, y, fx = -1, fy = 0;
+            PLANEPTR plane;
+
+            /* the width in the window's font */
+            InitRastPort(&rp);
+            SetFont(&rp, font);
+            tw = TextLength(&rp, (STRPTR)text, len);
+            bpr = (WORD)((tw + 15) / 16 * 2);
+            plane = AllocRaster((ULONG)bpr * 8, th);
+            if (!plane) {
+                td_why = "no memory";
+                break;
+            }
+            InitBitMap(&tb, 1, (UWORD)(bpr * 8), (UWORD)th);
+            tb.Planes[0] = plane;
+            rp.BitMap = &tb;
+            SetRast(&rp, 0);
+            SetAPen(&rp, 1);
+            SetDrMd(&rp, JAM1);
+            Move(&rp, 0, font->tf_Baseline);
+            Text(&rp, (STRPTR)text, len);
+            WaitBlit();
+            /* the first pixel of the letters: its pen is the text's */
+            for (y = 0; fx < 0 && y < th; y++)
+                for (x = 0; fx < 0 && x < tw; x++)
+                    if (plane[y * bpr + x / 8] & (0x80 >> (x & 7))) {
+                        fx = x;
+                        fy = y;
+                    }
+            for (y0 = 0; fx >= 0 && !found && y0 + th <= wh; y0++)
+                for (x0 = 0; !found && x0 + tw <= ww; x0++) {
+                    const UBYTE *at = pix + (ULONG)y0 * ww + x0;
+                    UBYTE fg = at[(ULONG)fy * ww + fx];
+                    int ok = 1;
+
+                    for (y = 0; ok && y < th; y++)
+                        for (x = 0; ok && x < tw; x++)
+                            ok = !(plane[y * bpr + x / 8] & (0x80 >> (x & 7)))
+                                 == (at[(ULONG)y * ww + x] != fg);
+                    found = ok;
+                }
+            FreeRaster(plane, (ULONG)bpr * 8, th);
+            if (found)
+                break;
+        }
+        if (td_now() > end) {
+            td_why = "the window does not show this text";
+            break;
+        }
+        Delay(5);
+    }
+    FreeMem(pix, TD_SHOWMAX);
+    return found;
+}
+
+/* the debugger's text model (dbgmodel.h) of the named window into the log;
+   with want: first wait until a row holds it */
+static struct dbgm td_model;
+static int td_dbgtext(const char *want)
+{
+    LONG end = td_now() + td_timeout;
+    static const char *const kinds[] = { "empty", "line", "cur", "hist", "inc", "msg" };
+    int found = 0, i;
+
+    for (;;) {
+        struct Window *w;
+        int ok = 0;
+        ULONG lock;
+
+        Forbid();
+        lock = LockIBase(0);
+        w = td_wfind();
+        if (w && w->UserData && ((struct dbgm *)w->UserData)->magic == DBGM_MAGIC) {
+            memcpy(&td_model, w->UserData, sizeof td_model);
+            ok = 1;
+        }
+        UnlockIBase(lock);
+        Permit();
+        if (ok) {
+            if (td_model.nrows >= DBGM_ROWS) td_model.nrows = DBGM_ROWS - 1;
+            if (!want) found = 1;
+            for (i = 0; !found && i <= td_model.nrows; i++) {
+                td_model.row[i].text[DBGM_COLS + 1] = 0;
+                if (td_model.row[i].kind != DBGM_EMPTY && strstr(td_model.row[i].text, want))
+                    found = 1;
+            }
+            if (found) break;
+        }
+        if (td_now() > end) {
+            td_why = ok ? "no row with this text" : "no debugger text model in the named window";
+            if (!ok) return 0;
+            break;
+        }
+        Delay(2);
+    }
+    for (i = 0; i <= td_model.nrows; i++) {
+        struct dbgm_row *r = &td_model.row[i];
+        r->text[DBGM_COLS + 1] = 0;
+        rc_cat("  dbg row ");
+        rc_dec(i);
+        rc_cat(" ");
+        rc_cat(r->kind < 6 ? kinds[r->kind] : "?");
+        rc_cat(" ");
+        if (r->mcol < 0) rc_cat("-"); else rc_dec(r->mcol);
+        rc_cat(" \"");
+        rc_cat(r->text);
+        rc_cat("\"\n");
+        td_flush();
+    }
+    return found;
+}
+
+/* wait until the named window's title is exactly want */
+static int td_wtitlewait(const char *want)
+{
+    LONG end = td_now() + td_timeout;
+    for (;;) {
+        char t[80];
+        struct Window *w;
+        ULONG lock = LockIBase(0);
+        t[0] = 0;
+        w = td_wfind();
+        if (w) rc_copytitle(t, w->Title, sizeof t);
+        UnlockIBase(lock);
+        if (w && !strcmp(t, want)) {
+            rc_cat("  title \"");
+            rc_cat(t);
+            rc_cat("\"\n");
+            td_flush();
+            return 1;
+        }
+        if (td_now() > end) {
+            rc_cat("  title \"");
+            rc_cat(t);
+            rc_cat("\"\n");
+            td_flush();
+            td_why = "the named window has another title";
+            return 0;
+        }
+        Delay(2);
+    }
+}
+
 /* the screen into PREFIX NAME.scr */
-static int td_dump(const char *name)
+static struct Screen *td_wscreen(void);
+static int td_dump(const char *name, int named)
 {
     ULONG lock, size = 0;
     UBYTE *buf = 0;
@@ -823,12 +1524,12 @@ static int td_dump(const char *name)
     char path[240];
     BPTR fh;
 
-    if (!td_wait(W_IDLE, 0, 0))
+    if (!named && !td_wait(W_IDLE, 0, 0))
         return 0;
     /* sizes */
     lock = LockIBase(0);
     td_scan();
-    s = td_scr;
+    s = named ? td_wscreen() : td_scr;
     if (s) {
         bm = s->RastPort.BitMap;
         depth = bm->Depth;
@@ -853,7 +1554,7 @@ static int td_dump(const char *name)
     Forbid();
     lock = LockIBase(0);
     td_scan();
-    if (td_scr == s && s->RastPort.BitMap->Depth == depth && s->RastPort.BitMap->BytesPerRow == bpr
+    if ((named ? td_wscreen() : td_scr) == s && s->RastPort.BitMap->Depth == depth && s->RastPort.BitMap->BytesPerRow == bpr
         && s->RastPort.BitMap->Rows == rows && s->Width == width) {
         struct Window *w;
         bm = s->RastPort.BitMap;
@@ -978,6 +1679,38 @@ static int td_command(int ac, char **av)
         return td_input(IDCMP_RAWKEY, (UWORD)td_number(av[1], 16),
                         ac == 3 ? (UWORD)td_number(av[2], 16) : 0, &rc_prevkeys, 0, 0);
     }
+    if (!strcmp(av[0], "keys") && (ac == 3 || ac == 4)) {
+        LONG n = td_number(av[2], 10), i;
+        UWORD code = (UWORD)td_number(av[1], 16), qual = ac == 4 ? (UWORD)td_number(av[3], 16) : 0;
+        struct Window *tw;
+        UBYTE *tt;
+
+        if (n < 1 || n > TD_BURST) {
+            td_why = "keys: N is 1 to 12";
+            return 0;
+        }
+        if (!td_wait(W_IDLE, 0, 0)) return 0;
+        if (!td_gettarget(&tw, &tt, 0)) {
+            td_why = "no window";
+            return 0;
+        }
+        td_settled = 0;
+        Forbid();                       /* all queued before the program runs */
+        for (i = 0; i < n; i++)
+            if (!td_send(tw, tt, IDCMP_RAWKEY, code, qual, &rc_prevkeys))
+                break;
+        Permit();
+        if (i < n) {
+            td_why = "window gone or no message buffer";
+            return 0;
+        }
+        if (!td_replied(td_timeout)) {
+            td_why = "message not replied";
+            return 0;
+        }
+        td_flush();
+        return td_wait(W_SETTLE, 0, 0);
+    }
     if (!strcmp(av[0], "type") && ac == 2) {
         const UBYTE *p;
         for (p = (const UBYTE *)av[1]; *p; p++) {
@@ -1088,8 +1821,114 @@ static int td_command(int ac, char **av)
         }
         return td_input(IDCMP_CLOSEWINDOW, 0, 0, w, w, title);
     }
+    if (!strcmp(av[0], "gadgets") && ac == 1) {
+        struct tdgad gs[TD_MAXGAD];
+        int more = 0, n = 0;
+        ULONG lock;
+        if (!td_wait(W_IDLE, 0, 0)) return 0;
+        lock = LockIBase(0);
+        td_scan();
+        {
+            struct tdwin *t = td_target();
+            if (t) n = td_snapgads(t->w, gs, TD_MAXGAD, &more);
+            else n = -1;
+        }
+        UnlockIBase(lock);
+        td_flush();
+        td_lognew();
+        if (n < 0) {
+            td_why = "no window";
+            return 0;
+        }
+        rc_cat("gadgets of the target\n");
+        td_loggads(gs, n, more);
+        return 1;
+    }
     if (!strcmp(av[0], "dump") && ac == 2)
-        return td_dump(av[1]);
+        return td_dump(av[1], 0);
+    if (!strcmp(av[0], "click") && ac == 3)
+        return td_mouse((WORD)td_number(av[1], 10), (WORD)td_number(av[2], 10), 0, 0, 0);
+    if (!strcmp(av[0], "drag") && ac == 5)
+        return td_mouse((WORD)td_number(av[1], 10), (WORD)td_number(av[2], 10),
+                        (WORD)td_number(av[3], 10), (WORD)td_number(av[4], 10), 1);
+    if (!strcmp(av[0], "vprop") && ac == 3)
+        return td_vprop(td_number(av[1], 10), td_number(av[2], 10));
+    if (!strcmp(av[0], "smudge") && ac == 3)
+        return td_smudge(td_number(av[1], 10), td_number(av[2], 10));
+    if (!strcmp(av[0], "post") && (ac == 4 || ac == 5) && !strcmp(av[1], "menu")) {
+        UWORD m = td_number(av[2], 10), i = td_number(av[3], 10);
+        UWORD sub = ac == 5 ? td_number(av[4], 10) : 31;
+        struct Screen *sc;
+        struct Window *wi;
+        ULONG lock;
+        if (!td_wait(W_IDLE, 0, 0)) return 0;
+        /* the windows there are now (a program of an earlier run of the
+           session may have left some): wnew leaves them out */
+        lock = LockIBase(0);
+        td_nbase = 0;
+        for (sc = IntuitionBase->FirstScreen; sc; sc = sc->NextScreen)
+            for (wi = sc->FirstWindow; wi; wi = wi->NextWindow)
+                if (td_nbase < TD_MAXBASE) td_base[td_nbase++] = wi;
+        UnlockIBase(lock);
+        return td_post(IDCMP_MENUPICK, (m & 31) | (i & 63) << 5 | (sub & 31) << 11, 0, 0, 0, 0);
+    }
+    if (!strcmp(av[0], "wreq") && ac >= 2)
+        return td_wreq(av + 1, ac - 1);
+    if ((!strcmp(av[0], "win") || !strcmp(av[0], "wnew")) && ac == 2) {
+        td_wptr = 0;
+        td_wnew = av[0][1] == 'n';
+        strncpy(td_wtitle, av[1], sizeof td_wtitle - 1);
+        td_wnamed = 1;
+        return td_wwait();
+    }
+    if (!strcmp(av[0], "wgad") && ac == 2)
+        return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
+    if (!strcmp(av[0], "wpress") && (ac == 2 || ac == 3)) {
+        LONG n = ac == 3 ? td_number(av[2], 10) : 1;
+        int r = 1;
+        td_wpress = 1;
+        td_nopause = ac == 3;
+        while (r && n-- > 0)
+            r = td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 0, 0);
+        td_wpress = 0;
+        td_nopause = 0;
+        return r;
+    }
+    if (!strcmp(av[0], "wshows") && ac == 2)
+        return td_wshows(av[1]);
+    if (!strcmp(av[0], "wtoggle") && ac == 2)
+        return td_wsend(IDCMP_GADGETUP, 0, 0, td_number(av[1], 10), 1, 0);
+    if (!strcmp(av[0], "wstr") && ac == 3)
+        return td_wsend(0, 0, 0, td_number(av[1], 10), 0, av[2]);
+    if (!strcmp(av[0], "wkey") && (ac == 2 || ac == 3))
+        return td_wsend(IDCMP_RAWKEY, (UWORD)td_number(av[1], 16),
+                        ac == 3 ? (UWORD)td_number(av[2], 16) : 0, -1, 0, 0);
+    if (!strcmp(av[0], "wmouse") && ac == 3) {
+        td_mx = (WORD)td_number(av[1], 10);
+        td_my = (WORD)td_number(av[2], 10);
+        return td_wsend(IDCMP_MOUSEMOVE, 0, 0, -1, 0, 0);
+    }
+    if (!strcmp(av[0], "wtitle") && ac == 2)
+        return td_wtitlewait(av[1]);
+    if (!strcmp(av[0], "dbgtext") && (ac == 1 || ac == 2))
+        return td_dbgtext(ac == 2 ? av[1] : 0);
+    if (!strcmp(av[0], "wclose") && ac == 1)
+        return td_wsend(IDCMP_CLOSEWINDOW, 0, 0, -1, 0, 0);
+    if (!strcmp(av[0], "wsize") && ac == 3) {
+        struct Window *nw;
+        ULONG lock = LockIBase(0);
+        nw = td_wfind();
+        UnlockIBase(lock);
+        if (!nw) {
+            td_why = "no window with this title";
+            return 0;
+        }
+        SizeWindow(nw, (LONG)td_number(av[1], 10), (LONG)td_number(av[2], 10));
+        Delay(TD_TICKS);
+        return 1;
+    }
+    if (!strcmp(av[0], "wdump") && ac == 2)
+        return td_dump(av[1], 1);
     if (!strcmp(av[0], "cli") && ac == 2) {
         BPTR in, nil;
         LONG rc;
@@ -1137,6 +1976,18 @@ static void td_rescue(void)
 
     td_timeout = 3 * TD_TICKS;
     td_failfast = 0;
+    /* a named window still open (the debugger's, which holds the program
+       stopped): its close gadget first */
+    if (td_wnamed && !td_exited) {
+        struct Window *nw;
+        ULONG lock = LockIBase(0);
+        nw = td_wfind();
+        UnlockIBase(lock);
+        if (nw) {
+            td_log("rescue: close gadget of the named window", 0);
+            td_wsend(IDCMP_CLOSEWINDOW, 0, 0, -1, 0, 0);
+        }
+    }
     for (round = 0; round < 8 && !td_exited && td_now() < end; round++) {
         struct Window *w = 0;
         UBYTE *title = 0;

@@ -26,7 +26,7 @@ instead, and left in the new table whatever its memory held. A program
 that had set up the zones of table 0 lost them when it created a second
 table:
 
-```
+```basic
 SetZone 0,10,10,20,20
 r=NewZoneTable(3,300)
 NPrint Zone(15,15)
@@ -62,7 +62,7 @@ squared radius in 16 bits, so a radius of 256 or more gave a smaller
 circle: 256 one of radius 0, 300 one of radius 156. Two examples, the
 first in the 68020 mode:
 
-```
+```basic
 SetZoneMode -1
 ZoneInit
 SetZone 1,0,0,10
@@ -72,7 +72,7 @@ NPrint Zone(256,3)
 The original printed `1`, the point 256 pixels to the side lying in the
 circle of radius 10; the port prints `-1`.
 
-```
+```basic
 ZoneInit
 NPrint SetZone(1,1000,1000,256)
 NPrint Zone(1000,1000)
@@ -109,7 +109,7 @@ a circle around its corner. `SetZone` stored a rectangle whose bottom
 edge is -1 as it is, so it counted as a circle in both modes. In the
 68020 mode:
 
-```
+```basic
 SetZoneMode -1
 ZoneInit
 SetZone 7,0,-200,10,-100
@@ -178,22 +178,11 @@ above.
   zones, from `GetZoneX2` in a table of 2 and from `GetZoneY2` in a
   table of up to 6, and read address 0 without a table
   ([#870](https://github.com/fubar-coder/bb2-c/issues/870)).
-* When there is no memory for zone table 0 at the start of the program,
-  `SetZone` returns 0 (False) and `ZoneTable` returns 0. The original
-  returned -1 for both, as if the zone had been set and as if -1 were
-  the address of a table
-  ([#876](https://github.com/fubar-coder/bb2-c/issues/876)).
 * `FreeZoneTable` removes the table it frees from the library's list.
   The original left it there: `UseZoneTable` still chose the freed
   table, and the end of the program freed it a second time, in every
   program that used `FreeZoneTable`
   ([#868](https://github.com/fubar-coder/bb2-c/issues/868)).
-* When `NewZoneTable` replaces a table and then gets no memory for the
-  new one, the table of that number no longer exists: the result is 0,
-  and if it was the current table, table 0 becomes the current one. The
-  original kept the freed table in its list, where `UseZoneTable` chose
-  it and the end of the program freed it again
-  ([#874](https://github.com/fubar-coder/bb2-c/issues/874)).
 * `NewZoneTable` accepts a table of one zone, as the guide allows. The
   original refused it and took 2 to 65535 zones
   ([#1136](https://github.com/fubar-coder/bb2-c/issues/1136)).

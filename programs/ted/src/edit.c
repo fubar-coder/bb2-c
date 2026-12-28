@@ -8,6 +8,7 @@
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include "ted.h"
+#include "compui/compui.h"
 
 const char deftitname[] = "Blitz Basic 2 Editor V1.0";   /* ted.s:1604 */
 
@@ -121,12 +122,11 @@ void extmenu(UWORD code)
 
     if (!menurout)
         return;                                 /* .skip */
-    /* lsr #4,d6; a5 = firstitem, d7 = numlines: the compiler's menu
-       (b2api.h, the item, the first line and the number of lines; it
-       allocates itself and cleans up, fixed #369); out of memory on the
-       way: TED's alert (D-040) */
-    if (b2_menu(tedb2, (UWORD)(code >> 4), (struct editem *)firstitem, numlines, &ret) == B2_NOMEM)
+    /* lsr #4,d6; jsr (menurout): the COMPILER menu (compui/compmenu.c); out
+       of memory on the way: TED's alert (D-040) */
+    if (compmenu((WORD)(code >> 4), &ret) == B2_NOMEM)
         doalert();
+    findtoke_forget();                          /* NEW: RELOAD ALL LIBS (fileio.h) */
     line = (WORD)ret;
     showme();
     /* move.l thisitem,a4: gotolined0 starts from thisitem */

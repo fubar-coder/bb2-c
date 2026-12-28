@@ -147,9 +147,11 @@ std::string row()
 }
 
 std::vector<std::pair<UBYTE, UWORD>> drawn;     // character, colour
-void draw(UBYTE c)
+// the draw hook (chmap_draw): each cell of a run with its colour
+void draw(UWORD, const UBYTE *glyph, const UBYTE *colour, UWORD n)
 {
-    drawn.emplace_back(c, color);
+    for (UWORD i = 0; i < n; i++)
+        drawn.emplace_back(glyph[i], colour[i]);
 }
 
 std::string readfile(const std::string &path)

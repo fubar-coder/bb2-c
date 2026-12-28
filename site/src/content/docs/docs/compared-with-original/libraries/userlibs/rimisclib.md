@@ -31,7 +31,7 @@ the line. `"a""b" c` gave the one word `a"b c` instead of `a"b` and then
 
 The program puts the line `"a""b" c` into memory and reads three words:
 
-```
+```basic
 DEFTYPE .l
 b=AllocMem_(64,$10001)
 If b=0 Then NPrint "no memory" : End
@@ -48,7 +48,7 @@ End
 
 The original prints
 
-```
+```text
 <a"b c> 5
 <> 0
 <> 0
@@ -58,7 +58,7 @@ The original prints
 
 The closing quote ends the word, and the port prints
 
-```
+```text
 <a"b> 3
 <c> 1
 <> 0
@@ -126,13 +126,6 @@ for several libraries together.
 * `ProgPath$` of a program whose directory has no name that can be found
   is the program's name alone; the original put a "/" in front of it
   ([#758](https://github.com/fubar-coder/bb2-c/issues/758)).
-* `OpenFontPrefs` returns 0 when there is not enough memory for the
-  file; the original read the file to address 0, over the first bytes of
-  memory that the processor and the system need
-  ([#756](https://github.com/fubar-coder/bb2-c/issues/756)).
-* A second `OpenFontPrefs` frees the memory of the first; the original
-  lost 16 KB each time until the next reboot
-  ([#757](https://github.com/fubar-coder/bb2-c/issues/757)).
 * `DefaultFontHeight` and `DefaultFontName` look only at the font
   entries of the preferences file, and return 0 or "" for a font type the
   file does not set; the original also searched the memory behind the
@@ -161,7 +154,7 @@ written over the code of the library behind it, the code of
 showed its requester, and a `WorkbenchHere` afterwards ran into the
 overwritten code and could crash the program:
 
-```
+```basic
 EZRequest "BO","x","OK",q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q,q
 ```
 

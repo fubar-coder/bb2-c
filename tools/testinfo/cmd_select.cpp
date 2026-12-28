@@ -224,7 +224,7 @@ void cmd_select(CLI::App &app, int &status)
         ->type_name("JSON")
         ->required();
     sub->add_option("--host-tests", o->paths[IN_HOST],
-                    "the same of its host project (tests host/NAME, run by host or host_emulator)")
+                    "the same of its host project (tests host/NAME, run by host, host_emulator or host_emulator_snapshot)")
         ->type_name("JSON");
     sub->add_option("--diff", o->paths[IN_DIFF], "git diff -U0 against the map's commit")->type_name("DIFF");
     cli::add_repeated(*sub, "--deps", o->deps, 1, "ninja -t deps of a build")->type_name("DEPS");

@@ -1,0 +1,50 @@
+; The calculator (COMPILER menu item 7): the string gadget 1 (the expression
+; and, after Return, the result), the base gadgets 2 DEC, 3 BIN and 4 HEX, BYE
+; BYE (5).  DEC (the start): $1234+1 gives 4661; HEX: 4660+17 gives $1245;
+; BIN: 5+2 gives %111; an expression with an error (nosuch+) shows the error
+; requester (OKAY) and the calculator goes on: 100/4 in BIN gives %11001;
+; BYE BYE; COMPILE AND RUN of the source afterwards works (the error left
+; the compiler's state as it was; out.txt is written by the program).  The
+; results are asserted on the log of teddrive ("gadgets" writes the gadgets
+; of the requester, the buffer of the string gadget in them).  Compared:
+; the requesters, out.txt.
+; @source E calc
+; @est 20
+; @expect file out.txt "calc ok"
+; @expect log "buffer \"4661\""
+; @expect log "buffer \"$1245\""
+; @expect log "buffer \"%111\""
+; @expect log "buffer \"%11001\""
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 7
+wait req "BYE BYE"
+str 1 "$1234+1"
+gad 1
+gadgets
+gad 4
+str 1 "4660+17"
+gad 1
+gadgets
+gad 3
+str 1 "5+2"
+gad 1
+gadgets
+str 1 "nosuch+"
+gad 1
+wait req "OKAY"
+gad 1
+wait req "BYE BYE"
+str 1 "100/4"
+gad 1
+gadgets
+gad 5
+wait screen
+timeout 60
+menu 4 0  ; @ignore compilewindow
+timeout 10
+wait screen
+menu 0 9
+wait exit

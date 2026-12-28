@@ -23,8 +23,13 @@ void cursdownok(struct item *next);
 /* ted.s:1061 movecdown: godown, or curstop++/scrupall/showbotitem.
    Second entry from return. */
 void movecdown(void);
-/* ted.s:1074 cursup - key 28 (Shift: page up) */
+/* ted.s:1074 cursup - key 28 (Shift: page up); no previous line: beepem,
+   else cursupok */
 void cursup(void);
+/* ted.s:1089 the rest of cursup: thisitem = prev, goup, or curstop--/
+   scrdownall/showtopitem at the top margin (NEW as a function of its own,
+   for joinup) */
+void cursupok(struct item *prev);
 /* ted.s:1098 markindent - menu $b1: block = all following/preceding lines
    with indentation >= that of a4 (empty lines included); bloken, showall */
 void markindent(void);
@@ -42,15 +47,34 @@ void freelast(void);
 void freeonly(void);
 /* ted.s:1229 join - menu $81: current chmap line + next line; frees the
    next line with numchars+lenitem.  Fixed (#364): the original frees
-   numchars bytes only (survey-02 I.1). */
+   numchars bytes only (survey-02 I.1).  Too long (fixed #1005) or no next
+   line: beepem, nothing changes. */
 void join(void);
+/* NEW (#1377) key 127 (getline leaves with Del behind the text of a line
+   that has a next line): join as Amiga+J, the cursor to the join column
+   if it stood behind it; the joined row is drawn and the rows below
+   scroll up (showall only when the block ended) */
+void joindown(void);
+/* NEW (#1377) key 8 (getline leaves with Backspace at column 0 of a line
+   that has a previous line): cursupok, join as Amiga+J, the cursor to the
+   join column; refused (too long, beep): cursdownok back to the line */
+void joinup(void);
 /* ted.s:1313 split - Shift+Return: cut the chmap line at the cursor
-   (writes spaces into chmap), new line after a4, showall */
+   (writes spaces into chmap), new line after a4, showall; the cursor
+   stays */
 void split(void);
 /* ted.s:1402 return - key 13 (Shift -> split): new empty line after a4,
    cursx = 0, scroll (with edrows/pixrows changed TEMPORARILY around
-   scrupall) or scrolldown + movecdown.  `return` is a C keyword. */
+   scrupall) or scrolldown + movecdown.  `return` is a C keyword.
+   NEW (#1377): with text from the cursor on (gl_restblank FALSE) the line
+   is broken there as by split and the cursor goes to column 0 of the new
+   line, drawn without showall (the two rows and the scroll above). */
 void return_(void);
+/* NEW (#1378) the mouse wheel (jumptable codes $FA / $FB, keymap.h):
+   the text scrolls by three lines per notch as far as there is text
+   beyond the screen; the cursor keeps its screen row and column */
+void wheeldown(void);
+void wheelup(void);
 /* ted.s:1453 top - menu $02: gotolined0(0) */
 void top(void);
 /* ted.s:1456 bottom - menu $12: gotolined0(numlines-1) */
@@ -59,7 +83,8 @@ void bottom(void);
 /* ted.s:1490 gotolined0: go to line `line` (asm d0; 0 based, MUST be < numlines - no
    check, survey-02 I.13), a4 = current item (thisitem).  cursx = 0
    (cursoff stays), curstop/cursy from vscmarg rules, calcpos, showall if
-   curstop changed, showhprop.  Returns the new a4 (= thisitem). */
+   curstop changed (NEW, #1386: by fewer rows than edrows a scroll of the
+   text area and the new rows drawn, the same picture), showhprop.  Returns the new a4 (= thisitem). */
 struct item *gotolined0(UWORD line);
 /* ted.s:1495 gotolined02: same without showhprop (asm pushes flag 0) */
 struct item *gotolined02(UWORD line);

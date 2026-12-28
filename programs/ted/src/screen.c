@@ -32,23 +32,54 @@ ULONG pixrows22;                        /* ted.s:5017 */
 /* asm a5 = $DFF000 between getblitter and putblitter */
 #define hw (*(volatile struct Custom *)0xDFF000)
 
+/* NEW: TED's own interleaved bitmap (screenopen): the pixel row of plane 1
+   follows that of plane 0, so one blit covers both planes, and the screen
+   never shows one plane moved and the other not (one blit per plane gave
+   dark shadows while the text scrolled, docs/ted/deviations.md).
+   blitmod2 = the modulo of such a blit */
+static struct BitMap scbitmap;
+static UBYTE *scplanes;
+static ULONG scplanesize;
+static UWORD blitmod2;
+static UWORD wbwidth;                   /* the Workbench's width (calcscreen) */
+
+/* NEW: the blit of `size` (height << 6 | words, as for one plane) over
+   both planes: D from d (A from a if not NULL), modulos and bltcon set by
+   the caller; in bands of 511 rows (the blitter's 1024 lines).  desc
+   (bltcon1 bit 1): d and a are the last word of plane 1 */
+static void blit2(UBYTE *d, UBYTE *a, UWORD size, BOOL desc)
+{
+    UWORD rows = (UWORD)(size >> 6), words = (UWORD)(size & 63);
+
+    while (rows) {
+        UWORD n = rows > 511 ? 511 : rows;
+        LONG step = desc ? -(LONG)n * bmapmul : (LONG)n * bmapmul;
+
+        hw.bltdpt = d;
+        if (a)
+            hw.bltapt = a;
+        hw.bltsize = (UWORD)((UWORD)(n << 7) | words);
+        WaitBlit();
+        d += step;
+        if (a)
+            a += step;
+        rows = (UWORD)(rows - n);
+    }
+}
+
 /* ----------------------------------------------- vertical scrolling */
 
 /* ted.s:4407 scup2 - one plane (asm a0): rows up (if the height is not
    0), then the last row filled with 0, or $FFFF if that screen row is in
-   the block (whole width, survey-05 I.9) */
+   the block (whole width, survey-05 I.9).  DIFF: both planes (blit2) */
 static void scup2(UBYTE *plane, ULONG rowoff, UWORD size, ULONG lastoff, UWORD rowsize)
 {
     if (size >= 64) {                           /* cmp #64,d4 / bcs .skip0 */
         UBYTE *dst = plane + rowoff;
 
-        hw.bltdpt = dst;
-        hw.bltapt = dst + (WORD)fontmul;
-        hw.bltsize = size;
-        WaitBlit();
+        blit2(dst, dst + (WORD)fontmul, size, FALSE);
     }
     /* .skip0 */
-    hw.bltdpt = plane + lastoff;                /* a1 */
     hw.bltadat = 0;
     if (bboty != (UWORD)-1) {
         UWORD lastline = (UWORD)(curstop + edrows - 1);
@@ -58,8 +89,7 @@ static void scup2(UBYTE *plane, ULONG rowoff, UWORD size, ULONG lastoff, UWORD r
     }
     /* .skip */
     hw.bltcon0 = 0x1F0;
-    hw.bltsize = rowsize;
-    WaitBlit();                                 /* jmp waitblit(a6) */
+    blit2(plane + lastoff, NULL, rowsize, FALSE);   /* a1; jmp waitblit(a6) */
 }
 
 /* ted.s:4346 scrollup - screen up from d7 to bottom */
@@ -75,16 +105,14 @@ void scrollup(UWORD row)
     chmap_scrollup(row);
     /* .skip */
     rowoff = (ULONG)row * fontmul;              /* mulu */
-    hw.bltamod = blitmod;
-    hw.bltdmod = blitmod;
+    hw.bltamod = blitmod2;
+    hw.bltdmod = blitmod2;
     size = (UWORD)((UWORD)((ULONG)(UWORD)rows * fonthite) << 6);
     words = (UWORD)(edcols >> 1);               /* blit width in words */
     size |= words;
     rowsize = (UWORD)((UWORD)(fonthite << 6) | words);
     lastoff = (ULONG)(UWORD)(edrows - 1) * fontmul;
-    scup2(bitmaps[0], rowoff, size, lastoff, rowsize);
-    hw.bltcon0 = 0x9F0;
-    scup2(bitmaps[1], rowoff, size, lastoff, rowsize);
+    scup2(bitmaps[0], rowoff, size, lastoff, rowsize);  /* DIFF: once */
     putblitter();
 }
 
@@ -94,15 +122,13 @@ void scrupall(void)
     scrollup(0);                                /* moveq #0,d7, falls through */
 }
 
-/* ted.s:4523 scdown2 - one plane (asm a0) down (descending) */
+/* ted.s:4523 scdown2 - one plane (asm a0) down (descending).  DIFF: both
+   planes (blit2) */
 static void scdown2(UBYTE *plane, ULONG off, UWORD size)
 {
     UBYTE *dst = plane + off;
 
-    hw.bltdpt = dst;
-    hw.bltapt = dst - (WORD)fontmul;
-    hw.bltsize = size;
-    WaitBlit();
+    blit2(dst, dst - (WORD)fontmul, size, TRUE);
 }
 
 /* ted.s:4434 scrolldown - scroll screen down from d7 to bottom */
@@ -121,13 +147,12 @@ void scrolldown(UWORD row)
            survey-05 I.4): CPU, DIFF.  chmap_scrolldown also erases chmap
            row `row`, which eraseline below does again (same bytes). */
         chmap_scrolldown(row);
-        hw.bltamod = blitmod;
-        hw.bltdmod = blitmod;
+        hw.bltamod = blitmod2;
+        hw.bltdmod = blitmod2;
         size = (UWORD)((UWORD)((ULONG)(UWORD)rows * fonthite) << 6);
         size |= (UWORD)(edcols >> 1);           /* bltsize */
         off = pixrows22 - (ULONG)(UWORD)(blitmod + 2);  /* moveq #0 / move / addq.w #2 / sub.l */
-        scdown2(bitmaps[0], off, size);
-        scdown2(bitmaps[1], off, size);
+        scdown2(bitmaps[1], off, size);         /* DIFF: once, from plane 1 */
     }
     eraseline(row);                             /* falls through into eraseline */
 }
@@ -138,14 +163,51 @@ void scrdownall(void)
     scrolldown(0);
 }
 
-/* ted.s:4479 eraseline */
+/* NEW (#1378): hooks.h.  The blits of scrollup (ted.s:4346) and
+   scrolldown (ted.s:4434) by n rows: A = D +- n * fontmul, the height
+   edrows - n rows; the new rows erased by eraseline */
+void scrupn(UWORD n)
+{
+    UWORD size = (UWORD)((UWORD)((ULONG)(UWORD)(edrows - n) * fonthite) << 6) | (edcols >> 1);
+    UWORD r;
+
+    getblitter();
+    chmap_scrollupn(n);
+    hw.bltcon0 = 0x9F0;
+    hw.bltamod = blitmod2;
+    hw.bltdmod = blitmod2;
+    blit2(bitmaps[0], bitmaps[0] + (ULONG)n * fontmul, size, FALSE);
+    eraseline((UWORD)(edrows - n));             /* ends with putblitter */
+    for (r = (UWORD)(edrows - n + 1); r < edrows; r++)
+        eraserow(r);
+}
+
+void scrdownn(UWORD n)
+{
+    UWORD size = (UWORD)((UWORD)((ULONG)(UWORD)(edrows - n) * fonthite) << 6) | (edcols >> 1);
+    ULONG off = pixrows22 - (ULONG)(UWORD)(blitmod + 2);   /* the last word */
+    UWORD r;
+
+    getblitter();
+    chmap_scrolldownn(n);
+    hw.bltcon0 = 0x9F0;
+    hw.bltcon1 = 2;                             /* descending */
+    hw.bltamod = blitmod2;
+    hw.bltdmod = blitmod2;
+    blit2(bitmaps[1] + off, bitmaps[1] + off - (ULONG)n * fontmul, size, TRUE);
+    eraseline(0);                               /* bltcon1 = 0; putblitter */
+    for (r = 1; r < n; r++)
+        eraserow(r);
+}
+
+/* ted.s:4479 eraseline.  DIFF: one blit over both planes (blit2) */
 void eraseline(UWORD row)
 {
     ULONG rowoff;
     UWORD size;
 
-    hw.bltamod = blitmod;
-    hw.bltdmod = blitmod;
+    hw.bltamod = blitmod2;
+    hw.bltdmod = blitmod2;
     hw.bltcon0 = 0x1F0;                         /* move.l #$1f00000,$040 */
     hw.bltcon1 = 0;
     rowoff = (ULONG)row * fontmul;
@@ -158,15 +220,18 @@ void eraseline(UWORD row)
             hw.bltadat = 0xFFFF;
     }
     /* .skip0 */
-    hw.bltdpt = bitmaps[0] + rowoff;
-    hw.bltsize = size;
-    WaitBlit();
-    hw.bltdpt = bitmaps[1] + rowoff;
-    hw.bltsize = size;
-    WaitBlit();
+    blit2(bitmaps[0] + rowoff, NULL, size, FALSE);
     /* chmap row d7 = $2020: CPU, DIFF */
     chmap_eraseline(row);
     putblitter();
+}
+
+/* NEW (#1377): eraseline on its own (it ends with putblitter, its entry
+   from scrolldown owns the blitter) */
+void eraserow(UWORD row)
+{
+    getblitter();
+    eraseline(row);
 }
 
 /* ------------------------------------------------------------ screen */
@@ -177,6 +242,7 @@ void calcscreen(void)
     UWORD width, columns, winheight;
 
     GetScreenData(&scdata, 84, WBENCHSCREEN, NULL);
+    wbwidth = (UWORD)scdata.Width;              /* NEW: for screenopen's bitmap */
     scdata.Width &= 0xFFF0;                     /* "multiple of 8" (really 16) */
     topskip = 12;
     botskip = 8;
@@ -214,25 +280,82 @@ void screenopen2(void)
     showall();                                  /* bra showall */
 }
 
-/* ted.s:4668 screenopen */
+/* NEW (#1418): are the Workbench's bitplanes ones of the chipset?  Those
+   of a graphics card (RTG) are not: from Kickstart 3.0 on graphics says it
+   (Picasso96 does not set DIPF_IS_FOREIGN in its modes), below that they
+   are not in chip memory */
+static BOOL wbnative(const struct Screen *wb)
+{
+    struct BitMap *bm = wb->RastPort.BitMap;
+
+    if (((struct Library *)GfxBase)->lib_Version >= 39)
+        return (GetBitMapAttr(bm, BMA_FLAGS) & BMF_STANDARD) != 0;
+    return (TypeOfMem(bm->Planes[0]) & MEMF_CHIP) != 0;
+}
+
+/* ted.s:4668 screenopen.  DIFF: the screen has TED's own interleaved
+   bitmap (CUSTOMBITMAP, scbitmap), freed after CloseScreen */
 BOOL screenopen(void)
 {
     struct BitMap *bm;
     struct Process *pr;
     UBYTE *plane;
-    UWORD bpr, textwidth, bottom, right;
+    UWORD bpr, textwidth, bottom, right, prb, bmrows;
     ULONG size, topoff;
 
     calcscreen();
+    /* with SA_LikeWorkbench (Kickstart 2.0 on) Intuition makes the screen
+       as large as the Workbench, Kickstart 1.3 as newscreen */
+    prb = (UWORD)(newscreen.Width >> 3);
+    bmrows = newscreen.Height;
+    if (((struct Library *)IntuitionBase)->lib_Version >= 36) {
+        struct Screen *wb = LockPubScreen((CONST_STRPTR)"Workbench");
+        UWORD wide = wbwidth, high = (UWORD)scdata.Height;
+
+        extnewscreen[2] = SA_LikeWorkbench;
+        if (wb) {
+            /* Fixed (#1418): for a Workbench on a graphics card, one in a
+               mode of another monitor or one larger than its display
+               GetScreenData gives substitute values: the size is the
+               Workbench's own, and without SA_LikeWorkbench the screen is a
+               native one of the substitute mode and size, as the blitter
+               needs it */
+            if (wbnative(wb)) {
+                if (wide < (UWORD)wb->Width)
+                    wide = (UWORD)wb->Width;
+                if (high < (UWORD)wb->Height)
+                    high = (UWORD)wb->Height;
+            } else {
+                extnewscreen[2] = TAG_IGNORE;
+            }
+            UnlockPubScreen(NULL, wb);
+        }
+        prb = (UWORD)(((UWORD)(wide + 15) >> 4) << 1);
+        if (bmrows < high)
+            bmrows = high;
+    }
+    scplanesize = (ULONG)prb * 2 * bmrows;
+    scplanes = AllocMem(scplanesize, MEMF_CHIP | MEMF_CLEAR);
+    if (!scplanes)
+        return FALSE;
+    InitBitMap(&scbitmap, 2, (UWORD)(prb << 3), bmrows);
+    scbitmap.BytesPerRow = (UWORD)(prb * 2);
+    scbitmap.Planes[0] = scplanes;
+    scbitmap.Planes[1] = scplanes + prb;
+    newscreen.Type |= CUSTOMBITMAP;
+    newscreen.CustomBitMap = &scbitmap;
     myscreen = OpenScreen((struct NewScreen *)&newscreen);
     if (!myscreen)
         goto sfail;
+    if (myscreen->Width > (WORD)(prb << 3) || myscreen->Height > (WORD)bmrows)
+        goto cfail;                             /* larger than the bitmap */
     winscreen = myscreen;
     reqstruct[3] = (ULONG)myscreen;
     bm = myscreen->RastPort.BitMap;             /* 88(a0) */
     bpr = bm->BytesPerRow;
     bmapmul = bpr;
     blitmod = (UWORD)(bpr - edcols);
+    blitmod2 = (UWORD)(prb - edcols);
     size = (ULONG)bpr * pixrows;
     pixrows2 = (UWORD)size;
     pixrows22 = size;
@@ -325,6 +448,7 @@ cfail:
        myscreen, and the screen stayed open (survey-05 I.1) */
     CloseScreen(myscreen);
 sfail:
+    FreeMem(scplanes, scplanesize);             /* NEW: the bitmap */
     return FALSE;                               /* d0 = -1 */
 }
 
@@ -401,6 +525,7 @@ void screenclose(void)
     ClearMenuStrip(mywindow);
     CloseWindow(mywindow);
     CloseScreen(myscreen);
+    FreeMem(scplanes, scplanesize);             /* NEW: the bitmap */
 }
 
 /* ted.s:4913 mwait - dead code (CIA-A PRA bit 7 = fire button port 2) */
@@ -466,12 +591,12 @@ void putblitter(void)
     DisownBlitter();
 }
 
-/* ted.s:5006 cls2 - starts the clear blit of one plane (no wait) */
+/* ted.s:5006 cls2 - the clear blit of one plane.  DIFF: both planes
+   (blit2), which waits */
 static void cls2(UBYTE *plane)
 {
-    hw.bltdpt = plane;
-    hw.bltdmod = blitmod;
-    hw.bltsize = (UWORD)((UWORD)(pixrows << 6) | (edcols >> 1));
+    hw.bltdmod = blitmod2;
+    blit2(plane, NULL, (UWORD)((UWORD)(pixrows << 6) | (edcols >> 1)), FALSE);
 }
 
 /* ted.s:4986 cls */
@@ -482,36 +607,31 @@ void cls(void)
     /* chmap = $2020 (blitter fill in the asm): CPU, DIFF */
     chmap_cls();
     hw.bltadat = 0;
-    cls2(bitmaps[0]);
-    WaitBlit();
-    cls2(bitmaps[1]);
+    cls2(bitmaps[0]);                           /* DIFF: once */
     putblitter();
 }
 
-/* ted.s:5112 hscmods */
-static void hscmods(void)
+/* ted.s:5112 hscmods (D and A from scrite2 and scleft2).  DIFF: both
+   planes (blit2) */
+static void hscmods(UBYTE *d, UBYTE *a, BOOL desc)
 {
-    UWORD mod = (UWORD)(blitmod + 2);
+    UWORD mod = (UWORD)(blitmod2 + 2);
 
     hw.bltamod = mod;
     hw.bltdmod = mod;
-    hw.bltsize = (UWORD)((UWORD)(pixrows << 6) | ((UWORD)(edcols - 2) >> 1));
+    blit2(d, a, (UWORD)((UWORD)(pixrows << 6) | ((UWORD)(edcols - 2) >> 1)), desc);
 }
 
 /* ted.s:5064 scrite2 */
 static void scrite2(UBYTE *plane)
 {
-    hw.bltdpt = plane;
-    hw.bltapt = plane - 2;
-    hscmods();
+    hscmods(plane, plane - 2, TRUE);
 }
 
 /* ted.s:5108 scleft2 */
 static void scleft2(UBYTE *plane)
 {
-    hw.bltdpt = plane;
-    hw.bltapt = plane + 2;
-    hscmods();                                  /* falls through into hscmods */
+    hscmods(plane, plane + 2, FALSE);           /* falls through into hscmods */
 }
 
 /* ted.s:5019 scrollrite - scroll the screen rite a word, then redraw the
@@ -526,9 +646,7 @@ void scrollrite(void)
     hw.bltcon0 = 0x9F0;                         /* move.l #$9f00002,$040 */
     hw.bltcon1 = 2;
     endoff = pixrows22 - (ULONG)(UWORD)(blitmod + 2); /* moveq #0 / move / addq.w #2 / sub.l */
-    scrite2(bitmaps[0] + endoff);
-    WaitBlit();
-    scrite2(bitmaps[1] + endoff);
+    scrite2(bitmaps[1] + endoff);               /* DIFF: once, from plane 1 */
     putblitter();
 
     storepos();
@@ -562,9 +680,7 @@ void scrollleft(void)
 
     getblitter();
     hw.bltcon0 = 0x9F0;
-    scleft2(bitmaps[0]);
-    WaitBlit();
-    scleft2(bitmaps[1]);
+    scleft2(bitmaps[0]);                        /* DIFF: once */
     putblitter();
 
     storepos();
@@ -708,6 +824,93 @@ void print4(UBYTE c)
     } while (n-- != 0);
 }
 
+/* NEW: one plane of print4's loop (ted.s:5178): fonthite2 + 1 rows of
+   the glyph g, ANDed with mask and XORed with inv, from d on */
+static inline void drawplane(UBYTE *d, const UBYTE *g, WORD mul, UBYTE mask, UBYTE inv)
+{
+    UWORD k = fonthite2;
+
+    do {
+        *d = (UBYTE)((*g & mask) ^ inv);
+        g += 16;
+        d += mul;
+    } while (k-- != 0);
+}
+
+/* NEW: print4 (ted.s:5178) for n >= 1 cells from p0 on (plane 1 at p0 +
+   delta), all with the same `inverse` inv: one function for the run, the
+   glyph address as fontcalc (ted.s:5214) gives it.  -O2: at -Os gcc
+   reads mask and inv from the stack in every pass of the inner loops.
+   GCC's manual calls the optimize attribute meant for debugging; here it
+   is safe: drawrun is a leaf (no calls, noinline, so no code of another
+   level is mixed in), the attribute changes only its register use, the
+   toolchain is pinned (cmake/check-toolchain.cmake), and the TED A/B
+   screen dumps (37-redraw, 38-redraw-font6) compare its pixels with the
+   original's.  Without it the whole of ted would need -O2, which costs
+   about 100 KB (decisions repository tasks/o2-measurement.md). */
+static __attribute__((noinline, optimize("O2")))
+void drawrun(UBYTE *p0, LONG delta, const UBYTE *glyph, const UBYTE *colour, UWORD n, UBYTE inv)
+{
+    WORD mul = (WORD)bmapmul;
+    UWORD fw = fonthite == 6 ? 6 : 8;
+    const UBYTE *font = fw == 6 ? font6 : font8;
+
+    do {
+        UBYTE c = *glyph++, pen = *colour++;
+        const UBYTE *g = font + (c & 15) + (UWORD)(c & 0xf0) * fw;
+        UBYTE *d = p0++;
+
+        /* plane 0, then plane 1: the same bytes as print4's loop that
+           writes both planes per pixel row */
+        drawplane(d, g, mul, (pen & 1) ? 0xFF : 0, inv);
+        drawplane(d + delta, g, mul, (pen & 2) ? 0xFF : 0, inv);
+    } while (--n);
+}
+
+/* NEW: printa0 + print4 for a run of cells of one row (screen.h).  The
+   block test of printa0 depends on the row and the column only: the
+   columns lo..hi (cursoff + x, signed) of this row are inverse, so the
+   run is drawn in up to three parts of the same `inverse` */
+void drawcells(UWORD x, const UBYTE *glyph, const UBYTE *colour, UWORD n)
+{
+    UWORD line = (UWORD)(curstop + cursy), part;
+    WORD lo = 1, hi = 0, col = (WORD)(cursoff + x);
+    UBYTE *p0 = bitmaps[0] + scloc + x;
+    LONG delta = (LONG)((ULONG)bitmaps[1] - (ULONG)bitmaps[0]), left;
+    UBYTE inv = 0;
+
+    if (!n)
+        return;
+    /* printa0 (ted.s:5135): no block, or a row outside it -> none */
+    if (bboty != (UWORD)-1 && line >= btopy) {
+        if (line == btopy) {
+            lo = (WORD)btopx;
+            hi = line < bboty ? 32767 : (WORD)bbotx;
+        } else if (line <= bboty) {
+            lo = -32768;
+            hi = line < bboty ? 32767 : (WORD)bbotx;
+        }
+    }
+    while (n) {
+        /* the cells from col on with the inverse of col */
+        inv = (col >= lo && col <= hi) ? 0xFF : 0;
+        if (inv)
+            left = (LONG)hi - col + 1;
+        else if (col < lo)
+            left = (LONG)lo - col;
+        else
+            left = 32768L - col;                /* up to the wrap of col */
+        part = left < n ? (UWORD)left : n;
+        drawrun(p0, delta, glyph, colour, part, inv);
+        p0 += part;
+        glyph += part;
+        colour += part;
+        col = (WORD)(col + part);
+        n -= part;
+    }
+    inverse = inv ? (UWORD)-1 : 0;
+}
+
 /* ted.s:5205 qprint - print d0 to a0, 1 bitplane only, quick */
 void qprint(UBYTE c, UBYTE *at)
 {
@@ -727,6 +930,13 @@ void calcphys(UBYTE **p0, UBYTE **p1)
 {
     *p0 = bitmaps[0] + scloc + (WORD)cursx;
     *p1 = bitmaps[1] + scloc + (WORD)cursx;
+}
+
+/* Not in ted.s: the width of the progress bar for the compile, the
+   columns of the window without 7 (blitz2.s:1927-1931, riteend) */
+UWORD progresscols(void)
+{
+    return (UWORD)(((UWORD)mywindow2->Width >> 3) - 7);
 }
 
 /* Not in ted.s: the progress call of blitz2-c (comdata+102, #980).  The

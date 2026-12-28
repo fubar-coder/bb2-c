@@ -30,7 +30,7 @@ window 1:
 <details>
 <summary>The test program</summary>
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 DefaultIDCMP $400|$100|8|$40|$20
@@ -57,7 +57,7 @@ End
 
 The original prints
 
-```
+```text
 event 00000000 code 0
 ```
 
@@ -67,7 +67,7 @@ The event is gone.
 
 Only the closed window's events are thrown away:
 
-```
+```text
 event 00000004 code 7
 ```
 
@@ -82,7 +82,7 @@ then waited forever.
 
 **What happened**
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 SizeLimits 50,50,250,150
@@ -104,7 +104,7 @@ The original hangs in `WSize` and prints nothing.
 Both commands return, and the window has the size and position Intuition
 gave it:
 
-```
+```text
 size 250 100
 moved -1 20
 ```
@@ -123,48 +123,6 @@ of a window with a sizing gadget, as in the program above, is the error
 
 Issue: [WMove and WSize hung when Intuition limited the new position or size (#320)](https://github.com/fubar-coder/bb2-c/issues/320).
 
-### Window titles were never freed {#window-titles}
-
-`Window`, `WindowTags` and `WTitle` copy the titles they get into new
-memory. The original never freed these copies, so every window opened
-and every new title cost memory until the program ended. A program that
-shows changing information in a title bar lost memory all the time.
-
-**What happened**
-
-```
-DEFTYPE .l
-WbToScreen 0
-Window 0,20,30,200,100,$000E,"Leak",1,2
-DefaultOutput
-t$=String$("t",1000)
-m1=AvailMem_(0)
-For i=1 To 100
-  WTitle t$,t$
-Next
-m2=AvailMem_(0)
-NPrint "lost over 100000: ",m1-m2>100000
-CloseWindow 0
-End
-```
-
-The program sets a window title and a screen title of 1000 characters a
-hundred times. The original prints
-
-```
-lost over 100000: -1
-```
-
-**With the port**
-
-The copies are freed with the window or the next title:
-
-```
-lost over 100000: 0
-```
-
-Issue: [Window titles were copied and never freed (#318)](https://github.com/fubar-coder/bb2-c/issues/318).
-
 ### `WCls` left the top line of the window {#wcls-top-line}
 
 `WCls` clears the used window with colour 0 or the colour given. The
@@ -181,7 +139,7 @@ through the graphics library:
 <details>
 <summary>The test program</summary>
 
-```
+```basic
 DEFTYPE .l
 Screen 0,0,0,320,200,3,0,"wcls",1,2
 Dim nm.l(8) : Poke.s &nm(0),"graphics.library"
@@ -213,7 +171,7 @@ Return
 
 The original prints
 
-```
+```text
 before 0 0
 after 0 2
 ```
@@ -224,7 +182,7 @@ The top line is still colour 0.
 
 The whole window is cleared:
 
-```
+```text
 before 0 0
 after 2 2
 ```
@@ -273,6 +231,16 @@ otherwise.
 * `Qualifier` set only the lower half of its long result, so the upper
   half held whatever was there before; the whole result is set
   ([#313](https://github.com/fubar-coder/bb2-c/issues/313)).
+* On AmigaOS 3.0 and later, the menus of a window opened with `Window`
+  had the old look, whose check mark and Amiga key keep colours of their
+  own: on the Workbench's white menus a grey check in a black box and a
+  black Amiga key in a grey box. A window whose two pens (the last
+  arguments of `Window`) are the pens of the screen's title bar, 1 and 2
+  on the Workbench, opens with the new look, and its menus show the
+  screen's check mark and Amiga key in the menu's colours. A window with
+  other pens, and every window on AmigaOS 1.3 and 2.x, keeps the old
+  look
+  ([#1383](https://github.com/fubar-coder/bb2-c/issues/1383)).
 
 #### `WindowTags` with too many tag pairs {#windowtags-too-many-tags}
 
@@ -280,7 +248,7 @@ otherwise.
 arguments into a buffer of the library without a limit. With 16 pairs or
 more it wrote behind the buffer, over data and code of the library:
 
-```
+```basic
 DEFTYPE .l
 WbToScreen 0
 t=$80000064

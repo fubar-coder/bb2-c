@@ -29,8 +29,9 @@
  * enable them again ($C000) like the original.
  *
  * Item stack (PushItem/PopItem): a block of ItemStackSize*8 bytes from
- * memlib (globalloc), entries {array base, current item}; init allocates
- * 8 entries.  Without the debugger there is no check at all.
+ * memlib (globalloc), entries {current item, array base} (the original:
+ * {array base, current item}; the other order saves PopItem 2 cycles);
+ * init allocates 8 entries.  Without the debugger there is no check at all.
  *
  * DIFF: the original SortList destroys a3 (string pointer) and d6; here
  * a3 is never changed (Blitz programs do not expect a3 to survive a
@@ -54,8 +55,8 @@ void dokillitem(void);                  /* BLITZ_ALIAS_EP of dokillitem_c */
 void doaddfirst(void);                  /* BLITZ_ALIAS_EP of doaddfirst_c */
 void doclearlist(void);                 /* BLITZ_ALIAS_EP of doclearlist_c */
 void doaddlast(void);                   /* BLITZ_ALIAS_EP of doaddlast_c */
-void BLITZ_ROUTINE dopushcurrent(UBYTE *base BL_REG(d0));
-void BLITZ_ROUTINE dopopcurrent(UBYTE *base BL_REG(d0));
+void dopushcurrent(void);              /* assembler, base in d0 */
+void dopopcurrent(void);               /* assembler, base in d0 */
 void doprevitem(void);                  /* BLITZ_ALIAS of doprevitem_c */
 BB_BOOL BLITZ_ROUTINE dolastitem(UBYTE *base BL_REG(d0));
 void BLITZ_ROUTINE setstack(ULONG n BL_REG(d0));
@@ -174,8 +175,8 @@ BLITZ_LIBFIN();
 
 /* an entry of the item stack */
 struct stackentry {
+    struct bb_listitem *current;                /* the array's current item */
     UBYTE *base;                                /* the array */
-    struct bb_listitem *current;                       /* its current item */
 };
 static_assert(sizeof(struct stackentry) == 8);
 
@@ -244,17 +245,19 @@ void BLITZ_ROUTINE setstack(ULONG n BL_REG(d0))
  * Errors (debugger only): "Current Stack overflow", "Array is not a List"
  * (pushchk).  Without the debugger there is no check.
  *
- * @param base  d0: the list array
+ * In assembler in the original's form, for speed (#1405): C reads currsp
+ * absolutely instead of PC-relative and writes the entry with offsets
+ * instead of (a1)+; changes a0/a1 as the original.
+ *
+ * d0: the list array
  */
-void BLITZ_ROUTINE dopushcurrent(UBYTE *base BL_REG(d0))
-{
-    struct stackentry *sp = currsp;
-
-    sp->base = base;
-    sp->current = CURRENT(base);
-    sp++;
-    currsp = sp;
-}
+BLITZ_ASM_ROUTINE(dopushcurrent,
+"   move.l  _currsp(pc),a1\n"
+"   move.l  d0,a0\n"
+"   move.l  -32(a0),(a1)+\n"             /* its current item */
+"   move.l  a0,(a1)+\n"                  /* the array */
+"   move.l  a1,_currsp\n"
+"   rts");
 
 /**
  * @brief PopItem Arrayname(): pop the current item from the item stack
@@ -264,16 +267,19 @@ void BLITZ_ROUTINE dopushcurrent(UBYTE *base BL_REG(d0))
  * (the array on the stack is only checked then), "Array is not a List"
  * (popchk).
  *
- * @param base  d0: the list array
+ * In assembler, for speed (#1405, see PushItem); the entry's order
+ * makes it SUBQ and (a1) instead of -(a1) and SUBQ; changes a0/a1 as the
+ * original.
+ *
+ * d0: the list array
  */
-void BLITZ_ROUTINE dopopcurrent(UBYTE *base BL_REG(d0))
-{
-    struct stackentry *sp = currsp;
-
-    sp--;
-    CURRENT(base) = sp->current;
-    currsp = sp;
-}
+BLITZ_ASM_ROUTINE(dopopcurrent,
+"   move.l  _currsp(pc),a1\n"
+"   move.l  d0,a0\n"
+"   subq.l  #8,a1\n"
+"   move.l  (a1),-32(a0)\n"              /* the current item */
+"   move.l  a1,_currsp\n"
+"   rts");
 
 /**
  * @brief ClearList Arrayname(): empty a list.

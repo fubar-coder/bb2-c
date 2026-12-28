@@ -37,6 +37,67 @@ but they keep nothing for you between two Basic statements: any
 statement may change them. Values go in and out with `GetReg` and
 `PutReg`.
 
+## Assembler and runtime error checking
+
+A program compiled with runtime error checking uses a4 for more than the
+local variables. In the main program and in every procedure, a4 points to
+the frame in which two lists begin: the active `Gosub`s and the open `For`
+loops ([The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/)).
+Every `Gosub`, `Return` and `Pop Gosub` reads and changes the first one,
+every `For`, `Next` and `Pop For` the second, and a procedure ends by
+taking its frame off the stack through a4. So assembler that changes a4
+must restore it before the next Basic statement, in a procedure and in the
+main program:
+
+```basic
+Goto start
+.table
+Dc.w 10,20,30
+.start
+MOVE.l a4,-(a7)          ; save a4
+LEA table(pc),a4         ; use it as a base register
+MOVEQ #0,d0
+MOVE.w 2(a4),d0
+MOVE.l (a7)+,a4          ; restore it
+PutReg d0,v.l
+Gosub hello              ; fine: a4 is as it was
+NPrint v                 ; 20
+End
+
+.hello
+NPrint "in the subroutine"
+Return
+```
+
+The same assembler without the `MOVE.l (a7)+,a4` crashes or goes wrong at
+the `Gosub`, which writes to the memory in front of the address in a4. A
+`For` in its place would do the same. The compiler gives no warning:
+assembler that saves a4, changes it and restores it is the usual way, and
+it is correct.
+
+What breaks, in a program compiled with runtime error checking:
+
+* Assembler in the main program that leaves a4 changed. The main program
+  keeps its variables at a5, so without runtime error checking a4 is free
+  there; with it the next `Gosub`, `Return`, `Pop Gosub`, `For`, `Next` or
+  `Pop For` goes wrong.
+* Assembler in a procedure that leaves a4 changed. This includes a
+  procedure without parameters and locals, which has the frame too, and
+  ends by taking it off the stack through a4.
+* A procedure without parameters and locals that ends with its own `RTS`.
+  It needs `UNLK a4` in front of the `RTS`, as a procedure with
+  parameters or locals does, or it can leave with `AsmExit`
+  ([Procedures in assembler](/docs/language/procedures/#procedures-in-assembler));
+  an `RTS` alone returns with the frame still on the stack.
+
+None of this applies to a program compiled without runtime error checking,
+where only a procedure with parameters or locals uses a4. A command of a
+library that changes a4 must give it back too: `CludgeAcid 1` of
+rishapezlib loads a4 from the value an earlier `CludgeAcid 0` saved, so a
+program that calls it first leaves a4 at 0. The port's compiler makes these
+frames and both lists; see
+[Extensions](/docs/compared-with-original/extensions/#runerrsoff-and-runerrson-switch-only-the-checks).
+
 ## GetReg and PutReg
 
 `GetReg register,expression` computes the expression as a Long and puts
@@ -44,7 +105,7 @@ the result into the register, any of d0 to d7 or a0 to a7. All other
 registers keep their values. `PutReg register,variable` stores the
 register in the variable and changes no register:
 
-```
+```basic
 a.w=5
 b.w=10
 GetReg d0,a
@@ -148,7 +209,7 @@ A label in assembler is an ordinary label of the program. `BRA`, `BSR`,
 the `Bcc` and the `DBcc` instructions branch to a label, and `JMP`,
 `JSR`, `LEA` and `PEA` take one as an address:
 
-```
+```basic
 MOVEQ #5,d0
 BSR addone
 PutReg d0,v.l
@@ -173,7 +234,7 @@ page has the details.
 begins with an apostrophe belongs to the last ordinary label before it,
 and an operand that begins with an apostrophe means that local label:
 
-```
+```basic
 Dim buf.w(9)
 .fill
 GetReg a0,&buf(0)
@@ -212,7 +273,7 @@ The program runs through these lines as through any other: data in the
 middle of the program would be executed as instructions. Put the data
 after `End`, or jump over it, and reach it with its label:
 
-```
+```basic
 Goto start
 .table
 Dc.w 10,20,30
@@ -233,7 +294,7 @@ counted from 0. The routine takes its arguments in d0, d1 and so on, as
 the compiler would put them there, and returns its result in d0
 ([How arguments arrive](/docs/blitz2-internals/library-anatomy/#how-arguments-arrive)):
 
-```
+```basic
 MOVEQ #0,d0              ; port 0
 TokeJsr Joyb
 PutReg d0,b.l            ; the buttons pressed on port 0
@@ -260,18 +321,6 @@ routine, `BLibJsr` to the Blitz mode version. In a program, nothing
 completes the call, and it leads nowhere. The libraries of the port are
 written in C and make these calls with a macro
 ([Calling other libraries](/docs/blitz2-internals/c-libraries/#calling-other-libraries)).
-
-## In AB3 mode
-
-In [AB3 mode](/docs/ab3-mode/) the inline assembler
-works as described here, with two differences. A branch with `.s` or
-`.b` stays a word branch, as in AmiBlitz3
-([Other additions](/docs/ab3-compared/language/#other-additions)).
-Text in `Dc.b` has the date and version escapes of AmiBlitz3
-([Escapes in strings](/docs/ab3-compared/language/#escapes-in-strings)).
-As in BB2 mode, only the 68000's instructions are assembled, not
-those of the 68020 that AmiBlitz3 knows
-([68020 code](/docs/ab3-compared/not-supported/#68020-code)).
 
 Based on the Blitz Basic 2 manual by Acid Software. The manual says that
 `GetReg` should only be used with data registers; the compiler loads

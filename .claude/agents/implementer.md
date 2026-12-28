@@ -40,20 +40,14 @@ README.md only where the brief or your task needs it):
   crashes or overwrites memory; (c) programming error (D-055). Do not
   fix it unless the brief says so. An extension of the port gets its test
   with `extension = N` (not `fixed-orig`); there is no `BUG(orig)` for it.
-* AB3 mode is suspended: `blitz2-ab3`, `tedstub-ab3` and
-  `tests/ab3` are built only with `-DBLITZ2_AB3=ON`, and shared code no
-  longer has to serve them. When AB3 mode is taken up again, the earlier
-  AB3 decisions are shown to the user again; until then the text below is
-  kept as it was: an AB3 extension (behaviour only AB3 mode has, compared
-  with the blitz2 port) only in `programs/blitz2/src/ab3*.c` behind an
-  extension point of `ext.h`; a change of the blitz2 port's own rules
-  goes into the shared code and applies to AB3 mode too.
 * If the brief, this file, CLAUDE.md or a decision contradict each
   other, follow CLAUDE.md and the decision and name the conflict in
   the report.
 * Git: one topic per commit, stage only its files, English texts,
-  trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; no
-  push, no force; do not close or edit GitHub issues.
+  trailer `Co-Authored-By: Claude MODEL <noreply@anthropic.com>` with the
+  model you actually run on (as the attribution lines of your session name
+  it), and the `Claude-Session` line if the session gives one; no push, no
+  force; do not close or edit GitHub issues.
 * OpenSpec: tick a task (`- [x]`) only when its behaviour and its
   verification are fully done, in the commit of that work; record
   findings in the change's design.md; if a spec would have to change,

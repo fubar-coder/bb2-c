@@ -84,7 +84,13 @@
  *   track                  the process's AllocMem/FreeMem are recorded; what
  *                          is still allocated when COMMAND ends is reported
  *                          and every FreeMem whose size differs from the
- *                          allocation's
+ *                          allocation's.  A block that another task frees
+ *                          (input.device frees the window data of a
+ *                          requester) leaves the record too (the table is
+ *                          accessed under Forbid) and is counted in
+ *                          "allocations freed by another task" (only
+ *                          shown when there are some); a later allocation
+ *                          at an address of a stale entry replaces it
  *   pad                    every AllocMem of the process gets 64 bytes
  *                          more, zeroed, behind the bytes asked for (also
  *                          a LoadSeg in the process: a pointer just past
@@ -691,7 +697,7 @@ static int ours(void) { return active && SysBase->ThisTask == me; }
 
 #define SLOTS 16384                     /* power of 2 */
 static struct { ULONG addr, size, flags, pad; } slot[SLOTS];   /* pad: the bytes behind */
-static ULONG nalloc, tbl_full;
+static ULONG nalloc, tbl_full, nother;   /* nother: blocks another task freed */
 static ULONG nwrong, wrong_alloc[16], wrong_free[16];   /* FreeMem of another size */
 #define TOMB 1UL                        /* removed (odd: no allocation) */
 #define PAD 64                          /* pad: the bytes behind (default) */
@@ -752,7 +758,7 @@ ULONG alloc_size(ULONG size)
 
 void alloc_post(ULONG mem, ULONG size, ULONG flags)
 {
-    ULONG h, i;
+    ULONG h, i, tomb = SLOTS;
 
     if (o_fill && mem && !(flags & MEMF_CLEAR) && ours())
         memset((UBYTE *)mem, fill_byte, size);
@@ -765,25 +771,36 @@ void alloc_post(ULONG mem, ULONG size, ULONG flags)
             *(UBYTE *)a = guard_byte(a);
     } else if (o_pad)
         memset((UBYTE *)mem + size, 0, padsize());
-    for (h = hash(mem), i = 0; i < SLOTS; i++, h = (h + 1) & (SLOTS - 1))
-        if (slot[h].addr == 0 || slot[h].addr == TOMB) {
-            slot[h].addr = mem;
+    Forbid();                           /* another task's FreeMem reads the table too */
+    for (h = hash(mem), i = 0; i < SLOTS && slot[h].addr; i++, h = (h + 1) & (SLOTS - 1)) {
+        if (slot[h].addr == mem) {      /* stale: freed without our knowing */
             slot[h].size = size;
             slot[h].flags = flags;
             slot[h].pad = padsize();
-            nalloc++;
+            Permit();
             return;
         }
-    tbl_full++;
+        if (slot[h].addr == TOMB && tomb == SLOTS)
+            tomb = h;
+    }
+    if (tomb != SLOTS)
+        h = tomb;
+    if (i < SLOTS || tomb != SLOTS) {
+        slot[h].addr = mem;
+        slot[h].size = size;
+        slot[h].flags = flags;
+        slot[h].pad = padsize();
+        nalloc++;
+    } else
+        tbl_full++;
+    Permit();
 }
 
-/* the size FreeMem frees (pad: with the bytes behind; 0: not done) */
-ULONG free_pre(ULONG mem, ULONG size)
+/* the table part of free_pre (under Forbid); mine: the process frees */
+static ULONG free_slot(ULONG mem, ULONG size, int mine)
 {
     ULONG h, i;
 
-    if ((!o_track && !o_pad && !o_freefill) || !mem || !ours())
-        return size;
     for (h = hash(mem), i = 0; i < SLOTS && slot[h].addr; i++, h = (h + 1) & (SLOTS - 1))
         if (slot[h].addr == mem) {
             if (slot[h].size != size && nwrong < 16) {
@@ -804,17 +821,34 @@ ULONG free_pre(ULONG mem, ULONG size)
                 memset((UBYTE *)mem, freefill_byte, size);
             slot[h].addr = TOMB;
             nalloc--;
+            if (!mine)
+                nother++;
             return o_pad ? size + slot[h].pad : size;
         }
     /* not the start of an allocation of the process: inside one or in
        its pad not done, else (memory from elsewhere) as it is */
-    if (o_pad)
+    if (o_pad && mine)
         for (i = 0; i < SLOTS; i++)
             if (slot[i].addr > TOMB && mem > slot[i].addr && mem < slot[i].addr + slot[i].size + slot[i].pad) {
                 bad_free = 1;
                 return 0;
             }
     return size;
+}
+
+/* the size FreeMem frees (pad: with the bytes behind; 0: not done); a
+   block of the process that another task frees (input.device frees the
+   window data of a requester) leaves the table as well */
+ULONG free_pre(ULONG mem, ULONG size)
+{
+    ULONG r;
+
+    if ((!o_track && !o_pad && !o_freefill) || !mem || !active)
+        return size;
+    Forbid();
+    r = free_slot(mem, size, ours());
+    Permit();
+    return r;
 }
 
 /* ---------------------------------------------------- dos.library */
@@ -1963,6 +1997,10 @@ static void report_track(void)
     put(line);
     for (i = 0; i < n; i++) {
         sprintf(line, "inject:   %lu bytes, flags $%lx\n", sz[i], fl[i]);
+        put(line);
+    }
+    if (nother) {
+        sprintf(line, "inject: track: %lu allocations freed by another task\n", nother);
         put(line);
     }
     for (i = 0; i < nwrong; i++) {

@@ -267,7 +267,7 @@ void doincdir(UWORD c);
    Fixed (#325): more than 127 characters -> "Path too Long".
    Fixed (#341): a name with a device or assign (':') is used without
    incdir (blitz2.s puts it in front of every name, e.g. "BlitzLibs:" +
-   "blitzlibs:libnums.bb"); AB3 mode keeps it (ext_incdevice).
+   "blitzlibs:libnums.bb").
    Fixed (#17): a name that starts with '"' ends at the closing quote;
    after it a comment or the line end, with colon (IncBin) also ':' that
    starts the next statement; anything else is a syntax error.  An

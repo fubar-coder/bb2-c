@@ -337,6 +337,28 @@ TEST_CASE("lint", "[lint]")
     CHECK(lint("cli\n", &n) == "line 1: cli: 0 arguments\n");
     CHECK(lint("key 4G\n", &n) == "line 1: key: bad number '4G'\n");
     CHECK(lint("key 45\nmenu $1 2\n", &n) == "");     // key: hex, "$" = hex
+    CHECK(lint("click 100 40\ndrag 8 20 64 44\nsmudge 320 120\n", &n) == "");
+    CHECK(lint("click 100\n", &n) == "line 1: click: 1 arguments\n");
+    CHECK(lint("drag 1 2 3\n", &n) == "line 1: drag: 3 arguments\n");
+    CHECK(lint("smudge x 1\n", &n) == "line 1: smudge: bad number 'x'\n");
+    CHECK(lint("vprop 7 189\n", &n) == "");
+    CHECK(lint("vprop 7\n", &n) == "line 1: vprop: 1 arguments\n");
+    CHECK(lint("vprop 7 x\n", &n) == "line 1: vprop: bad number 'x'\n");
+    // the commands for a busy TED (post, wreq, wgad)
+    CHECK(lint("post menu 4 0\nwreq \"STOP!\"\nwgad 1\nwreq \"!PANIC!\" \"x\"\nwin \"T\"\n", &n) == "");
+    CHECK(lint("post menu 4 0 1\n", &n) == "");
+    CHECK(lint("post menu 4\n", &n) == "line 1: post: 2 arguments\n");
+    CHECK(lint("post gad 1 2\n", &n) == "line 1: post menu M I [S]\n");
+    CHECK(lint("post menu 4 x\n", &n) == "line 1: post: bad number 'x'\n");
+    CHECK(lint("gadgets\n", &n) == "");
+    CHECK(lint("gadgets 1\n", &n) == "line 1: gadgets: 1 arguments\n");
+    CHECK(lint("wreq\n", &n) == "line 1: wreq: 0 arguments\n");
+    CHECK(lint("wgad\n", &n) == "line 1: wgad: 0 arguments\n");
+    CHECK(lint("wnew \"T\"\n", &n) == "");
+    CHECK(lint("wnew\n", &n) == "line 1: wnew: 0 arguments\n");
+    CHECK(lint("wpress 1\n", &n) == "");
+    CHECK(lint("wpress x\n", &n) == "line 1: wpress: bad number 'x'\n");
+    CHECK(lint("wgad x\n", &n) == "line 1: wgad: bad number 'x'\n");
     CHECK(lint("expectfail\n", &n) == "line 1: expectfail without command\n");
     std::string longline = "type \"" + std::string(290, 'a') + "\"\n";
     CHECK(lint(longline.c_str(), &n).find("longer than 290") != std::string::npos);
@@ -791,6 +813,12 @@ TEST_CASE("bug-orig expectations", "[bugorig]")
     CHECK(check("; @source none\n; @expect screen nosuch \"x\"\n", &rep) == 1);
     CHECK(rep == "  R5 expect: dump nosuch.txt missing\n");
     CHECK(check("; @source none\n; @expect file blk.txt \"a\"\n") == 0);
+    // a text with a NUL: the bytes of the file, not a C string
+    CHECK(check("; @source none\n; @expect file blk.txt \"a\\x00b\"\n") == 0);
+    CHECK(check("; @source none\n; @expect file blk.txt \"\\x00b\"\n") == 0);
+    CHECK(check("; @source none\n; @expect file blk.txt \"a\\x00c\"\n", &rep) == 1);
+    CHECK(rep == "  R5 expect: file blk.txt lacks \"a\\x00c\"\n");
+    CHECK(check("; @source none\n; @expect nofile blk.txt \"b\\x00\"\n") == 0);
     CHECK(check("; @source none\n; @expect nofile blk.txt \"a\"\n", &rep) == 1);
     CHECK(rep == "  R5 expect: file blk.txt has \"a\"\n");
     CHECK(check("; @source none\n; @expect file nosuch \"a\"\n", &rep) == 1);

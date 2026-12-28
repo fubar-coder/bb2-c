@@ -909,6 +909,230 @@
 # 18778.7 -> 18539.7, binput.rawstatus 148.5 -> 146.1, binput.joyb 180.7
 # -> 178.0. binput.volume (207.1 -> 204.6) and bmath.mixmulc (192.8 ->
 # 190.8) keep theirs (the rule gives no lower value).
+# bdisp.dispscroll to bdisp.dispcontrols (new, perf-hot-path-coverage task
+# 4.1): DisplayScroll, DisplayRainbow and DisplayRGB on an ECS CopList with
+# smooth scrolling and a per line custom area of 8 longs (InitCopList
+# 1,44,256,$10003,8,8,-8), CustomColors and DisplayControls on one with 20
+# custom instructions; neither is shown, the a500's ECS lists take all five.
+# From five runs of main 9bf554d00 plus the task (2026-12-14; the largest
+# spread 1.8 cycles, within the margin): dispscroll 165337.5, disprainbow
+# 73070.7, disprgb 1041.9, customcolors 2507.3, dispcontrols 309.6. The
+# targets from two runs of perf_bdisp.pass with the tag orig (the same
+# values both times); the port is 1.50, 1.11, 1.67, 1.66 and 1.33 times the
+# original (reports/step3.md). The four lines before them measured before
+# (two runs) and after: the largest change +2.0 (dispbitmapxy).
+# bmisc.red to bmisc.qangle (new, perf-hot-path-coverage task 4.2): Red,
+# AGAPalRGB, CyclePalette, MixPalette, DuplicatePalette, DoFade (a FadeIn
+# under ASyncFade On and its 16 steps, per step), XFlip, Scale, Rotate,
+# InFrontF, GetaSprite and QAngle; AGARGB has no loop (Amiga mode only,
+# LoadRGB32 of graphics V39). Palette 3 gets the end mark of its cycle table
+# by a Poke before SetCycle (the original's InitPalette writes none, #229,
+# and its CyclePalette then runs behind the table: a FreeMem alert). Scale
+# copies to a new shape number per call; a hang of the original with the
+# same shape number, seen while the loop was built, was not reproducible
+# (#1410: probably a crash of #229 before the Poke was in place)
+# (reports/step3.md). From five runs of main 9bf554d00 plus the task: red
+# 172.2, agapalrgb 378.4, cyclepalette 1564.5, mixpalette 5027.1,
+# duplicatepalette 6171.9, dofade 2844.3, xflip 70031.9, scale 31508609.8,
+# rotate 979611.0, infrontf 123.5, getasprite 6254.6, qangle 2527.0; the
+# targets from two runs of perf_bmisc.pass with the tag orig; the port is
+# 1.05, 0.67, 1.07, 1.28, 1.03, 1.19, 1.62, 1.77, 1.20, 0.99, 1.08 and 5.79
+# times the original. The ten lines before them measured before and
+# after: at most 1.5 cycles apart.
+# Tightened by #1401 (vallib QAngle an assembler entry in the original's
+# form): bmisc.qangle 427.9 in each of three runs, 0.98 times the original.
+# bstr.replace to bstr.sortlist (new, perf-hot-path-coverage task 4.3):
+# Replace$, LCase$, StripLead$, LSet$, Centre$, Mkl$, Cvl, Peeks$, Str$ of a
+# Quick and of a Float under Format, Sort of a Word and a string array,
+# PrevItem, LastItem, AddLast, PushItem/PopItem and SortList; their set-up
+# after the older loops, so that the AllocMem-bound lines keep their
+# allocation history. From five runs of main 9bf554d00 plus the task
+# (sortw spread by 75.7 of 66160.6, within the margin): replace 5631.5,
+# lcase 2625.1, striplead 2859.6, lset 1805.1, centre 2921.9, mkl 633.2, cvl
+# 583.0, peeks 1354.6, strq 5089.0, strfmt 13947.5, sortw 66160.6, sorts
+# 277499.5, previtem 223.8, lastitem 161.4, addlast 668.1, pushpop 288.6,
+# sortlist 5235.1; the targets from two runs of perf_bstr.pass with the tag
+# orig; the port is 0.99, 0.89, 1.24, 0.89, 1.01, 1.02, 0.89, 0.95, 1.27,
+# 1.86, 0.94, 1.49, 0.98, 0.90, 0.79, 1.10 and 1.05 times the original. The
+# 35 lines before them measured before and after (the AllocMem-bound ones
+# included): at most 1.9 cycles apart (sort201).
+# binput.gameb, binput.mouseyspeed, binput.blitzkey and bzone.jfire to
+# bzone.allfire (new, perf-hot-path-coverage task 4.4): Gameb, MouseYSpeed
+# and BlitzKey behind the loops of binput, JFire, JVert, JHoriz (port 1)
+# and AllFire of rizonejoylib behind those of bzone. From five runs of main
+# 9bf554d00 plus the task: gameb 3859.2, mouseyspeed 88.1, blitzkey 198.7,
+# jfire 378.1, jvert 320.9, jhoriz 403.6, allfire 511.7; the targets from
+# two runs of perf_binput.pass and perf_bzone.pass (after the reference
+# build) with the tag orig; the port is 1.78, 1.00, 1.02, 2.04, 1.90, 2.71
+# and 1.47 times the original. The lines before them measured before and
+# after: at most 2.5 cycles (binput.joyb) and 3.3 cycles (bzone.zonemiss)
+# apart.
+# bfns.shadowprint, bfns.fnswidth, bfns.fnsclipped (new,
+# perf-hot-path-coverage task 4.5): FNSShadowPrint of the 32 characters,
+# FNSWidth, and FNSPrint under FNSClip 48,103,256,106 (both x edges crossed,
+# 3 of the 8 rows inside; 4 in the original, whose ymax is inside: #1128).
+# From five runs of main 9bf554d00 plus the task: shadowprint 195999.4,
+# fnswidth 316.2, fnsclipped 48335.3; the targets from two runs of
+# perf_bfns.pass with the tag orig (after the reference build): 255150.9,
+# 169.1, 69438.2; the port is 0.77, 1.87 and 0.70 times the original. The
+# two lines before them measured before and after: at most 2.1 cycles
+# apart (fnslength).
+# blist (a new program: the RWE userlibs rilinkedlistlib and riamosfunclib,
+# header "; @rwe rilinkedlistlib riamosfunclib", perf-hot-path-coverage
+# task 5.1): a list of 50 copies of a NEWTYPE of 8 bytes; NextListItem from
+# the first node (per call), GetListItem, AddListItem with DelListItem,
+# CopyLong of 1000 longs, FillMem of 4000 bytes, Min and Max (per call).
+# From five runs of main 9bf554d00 plus the task: nextlistitem 320.8,
+# getlistitem 1169.6, addlistitem 5478.5, copylong 39415.6, fillmem
+# 140200.4, minmax 213.7; the targets from two runs of perf_blist.pass with
+# the tag orig (after the reference build; the same values both times):
+# 197.9, 620.1, 4840.2, 39287.3, 107159.9, 106.5; the port is 1.62, 1.89,
+# 1.13, 1.00, 1.31 and 2.01 times the original (reports/step4.md). The
+# original's DelListItem frees a wrong address (#729); its session ran to
+# the end, the target of addlistitem is that of the defect.
+# bpoly (a new program: polylib, perf-hot-path-coverage task 5.2):
+# BitMapPoly of a triangle and of a quadrangle on a 320 x 256 x 3 bitmap,
+# RenderPoly of the triangle after RenderToBitmap, and ChunkyPoly of a
+# triangle in a 64 x 48 copper chunky area (CustomChunky of an ECS CopList
+# that is not shown: the a500 writes its colour moves in memory). From
+# five runs of main 9bf554d00 plus the task: bitmappoly3 425914.9,
+# bitmappoly4 376504.2, renderpoly 425927.0, chunkypoly 56001.3; the targets
+# from two runs of perf_bpoly.pass with the tag orig: 237158.0, 213305.7,
+# 237177.9, 24870.9; the port is 1.80, 1.77, 1.80 and 2.25 times the
+# original (reports/step4.md).
+# bmulbb2 (new, original-products-commands task 4.2, #1036): LMulBB2 and
+# QMulBB2 with the inputs of bmath.lmul and bmath.qmul, from two runs:
+# 383.2 and 383.3, 434.7 and 434.8. The program is "; @port-only" (the CD's
+# libraries have no bb2mullib), so the targets are the original's operator
+# of bmath.lmul and bmath.qmul (perf-original); the routines are the
+# original's longmult and quickmult instruction for instruction
+# (asmcmp_bb2mullib); the measurements are 0.3 and 0.8 cycles (below 0.2
+# %) above the targets, which come from another program (bmath, with its
+# own empty loop subtracted).
+# polylib's line loop of BitMapPoly and column loop of ChunkyPoly in
+# assembler, the custom chip base in a register, the edge steps and lists
+# inline (#1409): from four runs of ctest -R perf_bpoly, bitmappoly3
+# 425915.4 -> 227495.6 (430178 -> 229774), bitmappoly4 376492.1 -> 204997.1
+# (380273 -> 207051), renderpoly 425925.5 -> 227634.4 (430190 -> 229914),
+# chunkypoly 56001.5 -> 24593.5 (56565 -> 24843): 0.96, 0.96, 0.96 and 0.99
+# of the original.
+# rizonejoylib's JFire, JVert, JHoriz and AllFire as assembler entries
+# without a thunk, in the original's form (the port counted down with
+# SUBQ.b, AllFire without joybits without the bit tests) (#1406): from
+# five runs of ctest -R perf_bzone, jfire 378.1 -> 182.4 (385 -> 188),
+# jvert 320.9 -> 145.2 (328 -> 150), jhoriz 403.5 -> 145.2 (411 -> 150),
+# allfire 511.7 -> 255.7 (520 -> 262): 0.98, 0.86, 0.97 and 0.73 of the
+# original.
+# shapetrixlib's XFlip with a nibble table instead of a loop over the 8
+# bits, Rotate's back rotation stepped per pixel instead of rotit's four
+# multiplications, Scale's clear and choice loops of the colour sums in
+# assembler (#1400): from four runs of ctest -R perf_bmisc, xflip 70030.2
+# -> 35581.7 (70736 -> 35941), scale 31508624.9 -> 12135022.2 (31823699
+# -> 12256376), rotate 979614.5 -> 277940.1 (989411 -> 280723): 0.82, 0.68
+# and 0.34 of the original.
+# rilinkedlistlib's NextListItem, GetListItem, AddListItem,
+# AddLastListItem and DelListItem as assembler entries without a thunk,
+# in the original's form, GetListItem copying the bytes itself instead of
+# calling CopyByte (#1407): from five runs of ctest -R perf_blist,
+# nextlistitem 320.8 -> 180.2 (328 -> 185), getlistitem 1169.7 -> 489.3
+# (1185 -> 498), addlistitem 5478.6 -> 4380.0 (5537 -> 4427): 0.91, 0.79
+# and 0.90 of the original.
+# rifxlib's ZoomX2, ZoomX4, ZoomX8 and ReduceX2 as assembler entries in
+# the original's form, the line loops of ClearBitmap, FadeInBitmap, Derez
+# and ZoomXY as assembler blocks, rigfxlib's CPUCls (two blocks per DBRA)
+# and MergeBitplanes as assembler entries (#1393): from two runs of ctest
+# -R perf_bfx, zoomx2 812129.1 -> 461556.1 (820362 -> 466175), zoomx4
+# 436818.6 -> 202406.7 (441206 -> 204434), zoomx8 438911.1 -> 199045.1
+# (443394 -> 201039), zoomxy 12366269.1 -> 9332339.1 (12490107 ->
+# 9425666), reducex2 962946.1 -> 583085.1 (972953 -> 588919), derez
+# 1243918.1 -> 786538.2 (1256031 -> 794407), clearbitmap 2253422.1 ->
+# 1620894.1 (2276956 -> 1637107), fadeinbitmap 3896256.1 -> 2410184.1
+# (3935329 -> 2434289), cpucls 202879.3 -> 74679.0 (205058 -> 75429),
+# mergebitplanes 1242.0 -> 856.0 (1258 -> 868): 0.93, 0.97, 0.89, 0.87,
+# 0.92, 0.89, 0.77, 0.71, 0.95 and 0.95 of the original.
+# riamosfunclib's FillMem, Min, Max, CopyByte, CopyWord and CopyLong as
+# assembler entries without a thunk, FillMem storing longs of four copies
+# of the value, the copies counting with DBF (#1408): from five runs of
+# ctest -R perf_blist, copylong 39415.6 -> 31200.0 (39813 -> 31515),
+# fillmem 140200.4 -> 23056.4 (141606 -> 23290), minmax 213.7 -> 103.5
+# (219 -> 108): 0.79, 0.22 and 0.97 of the original. Min and Max are the
+# original's code; minmax's budget (the run + 1 % + 3) lies above its
+# target.
+# blitzbomberslibtwo's KillInvader, DrawStarField, DrawBullet and
+# EraseBullet as assembler entries without a thunk, in the original's form
+# (KillInvader with a zero register and two image pointers, the bullets'
+# rows unrolled) (#1391): from five runs of ctest -R perf_bbomb, starfield
+# 11047.7 -> 6433.2 (11162 -> 6501), drawbullet 1050.1 -> 427.5 (1064 ->
+# 435), erasebullet 1086.7 -> 427.6 (1101 -> 435), killinvader 1771.5 ->
+# 1433.2 (1793 -> 1451): 0.86, 0.86, 0.86 and 0.93 of the original.
+# ricopperfxlib's DoColSplit and RedoColSplit as C entries without a thunk
+# (the colour as the upper word of values kept 4 times larger, SWAP
+# instead of two ASR.l; the nibbles from r << 8 | b), CopperWait, Skip,
+# Move and Command as one assembler block in the original's form (#1392):
+# from five runs of ctest -R perf_bcopfx, docolsplit 46234.2 -> 21409.6
+# (46700 -> 21627), redocolsplit 31458.2 -> 13389.9 (31777 -> 13527),
+# coppermove 401.7 -> 167.1 (409 -> 172): 0.66, 0.53 and 0.60 of the
+# original.
+# printlib's ffptoascii, the Format loops and makeval's DIVU loop in
+# assembler, Str$ without the output call through inputoutputlib
+# (#1403): from two runs of ctest --preset perf, bstr.strq 5088.9 ->
+# 3851.1 (5143 -> 3893), bstr.strfmt 13945.5 -> 7174.8 (14090 -> 7250),
+# bstr.str 3916.4 -> 3278.0 (3959 -> 3314), bgfx.printq 18063.6 (budget
+# 18729 -> 18248), bgfx.printf 18877.6 (budget 21258 -> 19070): 0.96,
+# 0.95, 0.79, 0.91 and 0.91 of the original.
+# displaylib's DisplayRGB, CustomColors and DisplayControls as C entries
+# without saved registers (CustomColors' colour loop and DisplayRGB in the
+# original's form: MOVE.b into the low byte, word shifts with an
+# immediate count), DisplayRainbow's AGA loop with the two bank moves in
+# two registers, DisplayScroll as assembler in the original's form, its
+# loop ended by the address of the last line (#1395): from five runs of
+# ctest -R perf_bdisp, dispscroll 165336.2 -> 104017.0 (166994 ->
+# 105061), disprainbow 73069.5 -> 62597.4 (73805 -> 63227), disprgb
+# 1041.7 -> 589.3 (1056 -> 599), customcolors 2507.2 -> 1462.1 (2536 ->
+# 1480), dispcontrols 309.6 -> 199.2 (316 -> 205): 0.95, 0.95, 0.95,
+# 0.97 and 0.85 of the original. CopList 1 has AGA colours (type
+# $10003), so DisplayRainbow and DisplayRGB write two bank moves and two
+# colour moves per line.
+# stringfunclib's StripLead$ a C entry without saves, its scan through
+# (a0)+ up to an end pointer, the rest moved by movecut (from 8
+# bytes on by longs or 8 bytes per pass, as Mid$ and Right$) instead of
+# the byte loop movestr (#1402): from five runs of ctest -R perf_bstr,
+# bstr.striplead 2859.6 -> 2208.7 (2892 -> 2234): 0.96 of the original.
+# gameiolib's Gameb as an assembler entry in the original's form, each bit
+# taken with AND/SUB/ADDX before the clock pulse instead of AND/BNE/BSET
+# after it (#1397): from five runs of ctest -R perf_binput, gameb 3858.7
+# -> 2094.7 (3901 -> 2119): 0.97 of the original.
+# sortlib's string comparison in the library instead of the call of
+# strcomplib $CE02 (#1404): from two runs of ctest -R perf_bstr,
+# bstr.sorts 277499.5 -> 141986.1 (280278 -> 143409): 0.76 of the
+# original.
+# fadelib's DoFade through pointers to the colour's fade values and
+# fractions (displacements 32 and 64) instead of an index, the high
+# colour in a register, and FadeIn clearing the fade values as longs and
+# testing ASyncFade before the call of the synchronous fade (#1399): from
+# five runs of ctest -R perf_bmisc, bmisc.dofade 2844.2 -> 2113.5 (2876
+# -> 2138): 0.88 of the original.
+# palettelib's MixPalette a C entry without saves whose MULU takes the
+# fraction as its source operand, as the original's MULU d3,d1 (the time
+# of MULU grows with the 1 bits of the source: a PalRGB component repeats
+# its value in every nibble, q1=0.5 has one), its loop then the
+# original's (#1398): from five runs of ctest -R perf_bmisc,
+# bmisc.mixpalette 5026.6 -> 3884.7 (5081 -> 3927): 0.99 of the original.
+# linklistlib's PushItem and PopItem as assembler entries in the
+# original's form, currsp read PC-relative, the stack entry {current item,
+# array} (#1405): from five runs of ctest -R perf_bstr, pushpop 288.6 ->
+# 260.6 (295 -> 267): 1.00 (0.996) of the original.
+# rifnslib's FNSHeight, FNSUnderline and FNSWidth as assembler entries in
+# the original's form instead of a C function behind a thunk (#1396): from
+# five runs of ctest -R perf_bfns, fnswidth 316.0 -> 158.9 (323 -> 164):
+# 0.94 of the original.
+# ciatrklib's play routine with its loops over the four voices stepping
+# a voice pointer, a Paula register pointer and the DMA bit, and the tests
+# of mt_UpdateFunk and mt_CheckEfx inline in their callers (#1394): from
+# five runs of ctest -R perf_btrk, ciaint 4769.3 -> 3338.8 (spread 2.6,
+# 4770~10 -> 3339~6), playtracker 3332.0 -> 1877.3 (3369 -> 1900): 0.95
+# and 0.84 of the original. btrk.settle (the idle interrupt) unchanged
+# (1218.9 to 1226.2).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -931,10 +1155,10 @@ bbblit.blocktoshape           679      684.9  BlockToShape 0,12 (16x16, 3 planes
 bbblit.tblockimage           2537     2696.3  TBlockImage img,0,96,32 (6 planes of a 320-pixel bitmap)
 bbblit.btblockimage4u       33040    33089.8  BTBlockImage 1,img,20,20,0 : BTBlockImage 1,img,60,20,0 : BTBlockImage 1,img,100,20,0 : BTBlockImage 1,img,140,20,0 : UnBuffer 1
 bbomb.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bbomb.starfield             11162     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
-bbomb.drawbullet             1064      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
-bbomb.erasebullet            1101      497.0  EraseBullet b,101,50
-bbomb.killinvader            1793     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
+bbomb.starfield              6501     7499.5  DrawStarField stars,plane (64 stars, speeds 40 to 120, 320 x 256 plane)
+bbomb.drawbullet              435      497.0  DrawBullet b,101,50 (a bitmap of 4 planes)
+bbomb.erasebullet             435      497.0  EraseBullet b,101,50
+bbomb.killinvader            1451     1542.3  KillInvader spr,5,2,112 (four sprite images, 8 rows)
 bchunky.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
 bchunky.raycast1              224      210.7  RaycastSky 0,100,1,37,tx (height 1)
 bchunky.raycast10             583      561.7  RaycastSky 0,100,10,37,tx (height 10)
@@ -942,9 +1166,9 @@ bchunky.raycast100           4141     4090.7  RaycastSky 0,100,100,37,tx (height
 bchunky.raycast200           8100     8006.7  RaycastSky 0,100,200,37,tx (height 200)
 bchunky.c2p320            6304549  6367034.1  ChunkyToPlanar 0,0 (320 x 256 chunky into 320 x 256 x 8, contiguous planes)
 bcopfx.emptylong                3          -  the empty loop again, 150000 iterations (the subtraction)
-bcopfx.docolsplit           46700    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
-bcopfx.redocolsplit         31777    25432.3  RedoColSplit &c(0),50,0 (50 lines)
-bcopfx.coppermove             409      279.7  CopperMove $180,$fff
+bcopfx.docolsplit           21627    32253.4  CopperReset 0,0 : DoColSplit &c(0),50,1 (a split of 50 lines, custom space of a CopList)
+bcopfx.redocolsplit         13527    25432.3  RedoColSplit &c(0),50,0 (50 lines)
+bcopfx.coppermove             172      279.7  CopperMove $180,$fff
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
 bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
 bcompilerlib.q48add            91          -  1.5+2.5: SysJsr $D603 (add.l, addx.l)
@@ -975,7 +1199,7 @@ bcmp.leqq                     107      107.0  If cq=y Then c=1 (Long = Quick, no
 bcmp.inteq                    235     7574.0  If n/2=Int(n/2) Then c=1 (n=8; beside the Long of Int both sides 48.16, n/2 inline)
 bcmp.qgtconst                  79       90.5  If x>1 Then c=1
 bcmp.lgtconst                  81       91.0  If l>1 Then c=1 (Long > constant)
-bcmp.whilelq                    8       16.5  While cnt<w : cnt+1 : Wend (per pass)
+bcmp.whilelq                   75       71.2  While cnt<w : cnt+1 : Wend (per pass)
 bcmp.ifwlt                     75       84.6  If w1<w2 Then c=1 (two Words)
 bcmp.ifwge                     42       52.6  If w1>=w2 Then c=1 (two Words, false)
 bcmp.iffl                     337      343.1  If f1<f2 Then c=1 (two Floats)
@@ -987,25 +1211,33 @@ bdisp.dispbitmap              507      494.0  DisplayBitMap 0,0
 bdisp.dispbitmapxy            717      710.0  DisplayBitMap 0,0,8,8
 bdisp.dispsprite             948~4      965.5  DisplaySprite 0,0,100,100,0
 bdisp.disppalette          1289~16     1292.0  DisplayPalette 0,0
+bdisp.dispscroll           105061   110013.4  DisplayScroll 1,&dx(0),&dy(0) (an ECS CopList with smooth scrolling, 256 lines, a BPLCON1 and two modulo moves per line)
+bdisp.disprainbow           63227    65988.0  DisplayRainbow 1,1,1 (AGA colours: two bank and two colour moves per line from a palette of 256 colours, 255 lines)
+bdisp.disprgb                 599      623.9  DisplayRGB 1,1,100,15,8,1 (one line)
+bdisp.customcolors           1480     1508.5  CustomColors 2,0,100,0,0,8 (a wait and 8 colour moves)
+bdisp.dispcontrols            205      233.1  DisplayControls 2,$10,$20,$30
 bfns.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bfns.fnsprint               98995   125974.1 FNSPrint 0,8,100,t$ (the built-in font, 32 characters, 3 planes)
 bfns.fnslength               3497     3686.2  c=FNSLength(0,t$) (32 characters)
+bfns.shadowprint           197963   255150.9  FNSShadowPrint 0,8,100,t$ (32 characters, 3 planes)
+bfns.fnswidth                 164      169.1  c=FNSWidth(0)
+bfns.fnsclipped             48822    69438.2  FNSPrint 0,8,100,t$ under FNSClip 48,103,256,106 (both x edges crossed, the rows from 103 inside)
 bfx.emptylong                   3          -  the empty loop again, 150000 iterations (the subtraction)
-bfx.zoomx2                 820362   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
-bfx.zoomx4                 441206   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
-bfx.zoomx8                 443394   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
-bfx.zoomxy               12490107 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
-bfx.reducex2               972953   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
-bfx.derez                 1256031   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
-bfx.clearbitmap           2276956  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
-bfx.fadeinbitmap          3935329  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
-bfx.cpucls                 205058    78694.6  CPUCls 1 (320 x 256 x 3)
-bfx.mergebitplanes           1258      905.7  Poke.w o+62,0 : MergeBitplanes 0,1,2,6 (the Poke makes the target a bitmap without planes again)
+bfx.zoomx2                 466175   496785.2  ZoomX2 0,1,0,0,160,128 (3 planes, 160 x 128 source pixels into 320 x 256)
+bfx.zoomx4                 204434   208880.2  ZoomX4 0,1,0,0,80,64 (80 x 64 into 320 x 256)
+bfx.zoomx8                 201039   223748.7  ZoomX8 0,1,0,0,40,32 (40 x 32 into 320 x 256)
+bfx.zoomxy                9425666 10706679.2  ZoomXY 2,2,254 after InitZoomXY 0,1,0,0 (a bit at a time, 320 x 256 x 3)
+bfx.reducex2               588919   631875.2  ReduceX2 0,1,0,0,320,256 (320 x 256 x 3 into 160 x 128)
+bfx.derez                  794407   883426.2  Derez 0,1,0,0,4,256 (blocks of 4 pixels and lines, 320 x 256 x 3)
+bfx.clearbitmap           1637107  2110454.2  ClearBitmap 1,1 (320 x 256 x 3, delay 1: the delay is a busy loop, 0 hangs, #669)
+bfx.fadeinbitmap          2434289  3374912.2  FadeInBitmap 0,1,1 (320 x 256 x 3, delay 1)
+bfx.cpucls                  75429    78694.6  CPUCls 1 (320 x 256 x 3)
+bfx.mergebitplanes            868      905.7  Poke.w o+62,0 : MergeBitplanes 0,1,2,6 (the Poke makes the target a bitmap without planes again)
 bfx.paladjust              13861    13059.6  PalAdjust 1,0.5 (32 colours)
 bgfx.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bgfx.blit16                 2069~2     2108.3  Blit 0,100,100
 bgfx.blit16s                 2075     2108.3  Blit 0,105,100
-bgfx.blit32                 4676~4     4723.4  Blit 1,100,100
+bgfx.blit32                 4732~4     4787.6  Blit 1,100,100
 bgfx.block16                 1021     1009.9  Block 0,96,96
 bgfx.clipblit16              2406     2516.3  ClipBlit 0,100,100
 bgfx.blitcoll                874~2      881.9  c=BlitColl(0,100,100)
@@ -1016,8 +1248,8 @@ bgfx.clipblitc               8122     8643.9  ClipBlit 0,-5,100 : ClipBlit 0,310
 bgfx.clipblitex              2258     2310.4  ClipBlit 3,100,100,1
 bgfx.bblit4u              18160~28    18173.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : UnBuffer 0
 bgfx.bblit8u              35906~17    36041.8  BBlit 0,0,20,20 : BBlit 0,0,60,20 : BBlit 0,0,100,20 : BBlit 0,0,140,20 : BBlit 0,0,20,60 : BBlit 0,0,60,60 : BBlit 0,0,100,60 : BBlit 0,0,140,60 : UnBuffer 0
-bgfx.qblit4u              12676~15    12785.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
-bgfx.qblit8u               25210~5    25417.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
+bgfx.qblit4u              12708~15    12788.1  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : UnQueue 0
+bgfx.qblit8u               25235~5    25352.3  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : UnQueue 0
 bgfx.qblit4f               9044~9     9087.9  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : FlushQueue 0
 bgfx.qblit8f               18000~12   18063.8  QBlit 0,0,20,20 : QBlit 0,0,60,20 : QBlit 0,0,100,20 : QBlit 0,0,140,20 : QBlit 0,0,20,60 : QBlit 0,0,60,60 : QBlit 0,0,100,60 : QBlit 0,0,140,60 : FlushQueue 0
 bgfx.showsprite               634      629.4  ShowSprite 0,100,100,0
@@ -1029,8 +1261,8 @@ bgfx.spriteshit              392~4      418.9  c=SpritesHit(0,10,10,0,20,20)
 bgfx.rectshit                 256      286.9  c=RectsHit(10,10,16,16,20,20,16,16)
 bgfx.plot                     477      486.9  Plot 10,10,1
 bgfx.point                    471      478.4  c=Point(10,10)
-bgfx.line                    3938     3967.8  Line 10,10,110,60,1
-bgfx.lineh                 3934~16     3991.8  Line 10,10,110,10,1
+bgfx.line                    4052     4048.4  Line 10,10,110,60,1
+bgfx.lineh                 4001~16     4058.1  Line 10,10,110,10,1
 bgfx.box                   9348~13     9571.9  Box 10,10,50,50,1
 bgfx.boxf                   1980~5     1991.8  Boxf 10,10,25,25,2
 bgfx.circle               33070~40    33609.8  Circle 100,100,10,1
@@ -1038,7 +1270,7 @@ bgfx.circlef              16950~30    17189.8  Circlef 100,100,10,1
 bgfx.cls                84730~1081    84709.9  Cls
 bgfx.poly3                 7365~91     7524.9  Poly 3,&pts(0),1
 bgfx.polyf3               46748~21    46969.8  Polyf 3,&pts(0),1
-bgfx.scroll32               8003~17    8075.9  Scroll 0,0,32,32,100,100
+bgfx.scroll32               8069~17    8137.5  Scroll 0,0,32,32,100,100
 bgfx.locate                   134      128.3  Locate 0,0
 bgfx.colour                    65       62.3  Colour 1
 bgfx.print5                11731~17    13097.9  Locate 0,0 : Print "SCORE"
@@ -1052,8 +1284,8 @@ bgfx.copybitmap           376154   498221.5  CopyBitMap 6,0 (320 x 256 x 3)
 bgfx.showf                   629      645.9  ShowF 0,8,8 (a dual playfield slice of 4 planes)
 bgfx.showb                   653      654.1  ShowB 6,8,8
 bgfx.shapespritehit          377      408.7  c=ShapeSpriteHit(0,10,10,0,20,20)
-bgfx.printq                18729    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
-bgfx.printf                21258    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
+bgfx.printq                18248    19801.1  Locate 0,0 : Print qv (a Quick, 123.456)
+bgfx.printf                19070    20812.6  Locate 0,0 : Print fv (a Float, 123.456)
 bgfx.show                     578      589.4  Show 0
 bgfx.showxy                   604      595.9  Show 0,8,8
 bgfx.rgb                     181~3      178.8  RGB 1,15,0,0
@@ -1073,6 +1305,16 @@ binput.mousexspeed             92       87.2  c=MouseXSpeed
 binput.sound                11210    11552.2  Sound 0,1
 binput.volume                 210      278.7  Volume 1,32
 binput.loopsound            11207    11552.2  LoopSound 0,1
+binput.gameb                 2119     2165.3  c=Gameb(1)
+binput.mouseyspeed             92       87.7  c=MouseYSpeed
+binput.blitzkey               204      195.6  c=BlitzKey
+blist.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
+blist.nextlistitem            185      197.9  r=FirstListItem(0) : While NextListItem(0) : Wend (per NextListItem, 50 per iteration)
+blist.getlistitem             498      620.1  r=GetListItem(0,v) (a NEWTYPE of 8 bytes)
+blist.addlistitem            4427     4840.2  r=AddListItem(0) : r=DelListItem(0)
+blist.copylong              31515    39287.3  CopyLong ps,pd,1000
+blist.fillmem               23290   107159.9  FillMem pd,4000,0
+blist.minmax                  108      106.5  c=Min(a,b) : c=Max(a,b) (per call, 2 per iteration)
 bmapshapes.emptylong            3          -  the empty loop again, 150000 iterations (the subtraction)
 bmapshapes.blitms16         11473          -  BlitMapShape 0,0,180,20 (16x16, 2 planes, into a window on the Workbench screen)
 bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 planes)
@@ -1156,10 +1398,30 @@ bmisc.fadepalette          3011~40     3044.9  FadePalette 1,2,q1
 bmisc.vpos                     79       72.9  c=VPos
 bmisc.ntsc                 111~17      100.4  c=NTSC
 bmisc.infront                129~4      134.9  InFront 4
+bmisc.red                     177      164.5  c=Red(1) (Blitz mode: the colour move of the slice)
+bmisc.agapalrgb               386      567.6  AGAPalRGB 3,1,255,128,0
+bmisc.cyclepalette           1584     1464.3  CyclePalette 3 (a cycle of colours 1 to 7 at speed 1: a step per call)
+bmisc.mixpalette             3927     3926.1  MixPalette 3,1,2,q1 (8 colours, q1=0.5)
+bmisc.duplicatepalette       6237     6006.8  DuplicatePalette 3,2 (8 colours)
+bmisc.dofade                 2138     2389.7  DoFade under ASyncFade On (8 colours; per step, a FadeIn 3 per 16 steps included)
+bmisc.xflip                 35941    43300.8  XFlip 3 (16 x 16 x 3)
+bmisc.scale              12256376 17828889.7  CopyShape 0,10+i : Scale 10+i,2,2 (16 x 16 x 3 into 32 x 32; a new shape per call)
+bmisc.rotate               280723   819460.7  CopyShape 0,5 : Rotate 5,q2 (16 x 16 x 3, q2=0.125)
+bmisc.infrontf                128      124.9  InFrontF 4
+bmisc.getasprite             6321     5807.7  GetaSprite 1,2 (16 x 16 x 2)
+bmisc.qangle                  436      436.2  q3=QAngle(10,20,200,150)
 bmod.settle                     5          -  the guard: a loop right after the wait of 300 frames, cycles per frame (0 while the start-up transient of #1257 is over)
-bmod.vblmod                 2465~8   2687.2  PlayModule playing: its interrupt, cycles per frame
-bmod.playmed                9784~7     9951.0  PlayMed
-bmod.vblfx                  4149~8   4211.5  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmod.vblmod                 2138~8   2367.9  PlayModule playing: its interrupt, cycles per frame
+bmod.playmed                9842~7     9906.5  PlayMed
+bmod.vblfx                  3701~8   3772.1  PlayModule 1 playing: its interrupt, cycles per frame (module with effects 0 to 4, A, B, D, F)
+bmulbb2.emptylong               3          -  the empty loop again, 150000 iterations (the subtraction)
+bmulbb2.lmulbb2               391      383.0  c=LMulBB2(a,b) (the target: the original's c=a*b, bmath.lmul)
+bmulbb2.qmulbb2               443      434.0  q3=QMulBB2(q1,q2) (the target: the original's q3=q1*q2, bmath.qmul)
+bpoly.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
+bpoly.bitmappoly3          229774   237158.0  BitMapPoly 3,&tr(0),5 (a triangle of 210 lines, 3 planes)
+bpoly.bitmappoly4          207051   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangle of 180 lines)
+bpoly.renderpoly           229914   237177.9  RenderPoly 3,&tr(0),6 after RenderToBitmap 0
+bpoly.chunkypoly            24843    24870.9  ChunkyPoly 3,&ct(0),7 (a triangle in a 64 x 48 copper chunky area)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
 bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
@@ -1216,7 +1478,7 @@ bstr.asg_s                   1227     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
-bstr.str                     3959     4131.5  r$=Str$(a)
+bstr.str                     3314     4131.5  r$=Str$(a)
 bstr.val                     1633     1927.0  c=Val(n$)
 bstr.len                       65      731.0  c=Len(a$)
 bstr.chr                      411      411.0  r$=Chr$(65)
@@ -1247,10 +1509,27 @@ bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewTy
 bstr.ascfld                   766      812.5  c=Asc(rr\name)
 bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
+bstr.replace                 5691     5671.2  r$=Replace$(a$,"World","Earth")
+bstr.lcase                   2655     2958.8  r$=LCase$(a$)
+bstr.striplead               2234     2297.8  r$=StripLead$(sp$,32) (5 spaces before a$)
+bstr.lset                    1827     2021.0  r$=LSet$(a$,30)
+bstr.centre                  2955     2902.4  r$=Centre$(a$,30)
+bstr.mkl                      643      619.1  r$=Mkl$(a)
+bstr.cvl                      592      652.0  c=Cvl(ml$) (ml$=Mkl$(123456))
+bstr.peeks                   1372     1429.7  r$=Peeks$(p,20)
+bstr.strq                    3893     3998.4  r$=Str$(q) (q.q=1234.5678)
+bstr.strfmt                  7250     7518.2  r$=Str$(f) (f.f=1234.5678, Format "#####.##")
+bstr.sortw                  66826    70382.3  Sort sw() (201 Words, sorted after the first call)
+bstr.sorts                 143409   186391.6  Sort ss$() (51 strings of 8 to 9 characters, sorted after the first call)
+bstr.previtem                 230      227.9  LastItem ll() : While PrevItem(ll()) : Wend (per PrevItem, 50 per iteration)
+bstr.lastitem                 167      179.1  LastItem ll()
+bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()
+bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
+bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
-btrk.ciaint               4770~10     3529.6  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
-btrk.playtracker             3369     2246.6  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
+btrk.ciaint                2984~6     3175.3  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init
+btrk.playtracker             1942     2236.7  PlayTracker (ciatrklib, one tick of t111_song.mod; target: the original with the fix of #450's init, above)
 btrk.trackplay              17046    15999.6  TrackPlay (ritrackerlib, one tick of t111_song.mod, a row every sixth call)
 bzone.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 bzone.zonemiss              12278    18590.2  r=Zone(300,10) (no zone: 12 rectangles and 4 circles in zones 0-15, 240 zones not set)
@@ -1261,6 +1540,10 @@ bzone.rect1hit                357      393.2  r=ZoneTest(3,65,35) (a rectangle, 
 bzone.rect1miss               358      392.7  r=ZoneTest(3,300,10) (a rectangle, outside)
 bzone.circle1hit              442      524.7  r=ZoneTest(13,245,125) (a circle, inside)
 bzone.circle1miss             467      556.7  r=ZoneTest(13,300,10) (a circle, outside)
+bzone.jfire                   194      188.4  c=JFire(1)
+bzone.jvert                   150      169.1  c=JVert(1)
+bzone.jhoriz                  150      149.2  c=JHoriz(1)
+bzone.allfire                 262      347.9  c=AllFire
 # bexpr (new, single-expression-emitter task 1.1, the gate of design D8): the
 # loops of the analysis of the single expression emitter (qconst to qparm) and
 # fmul2 (f=2*f1), idx2w (a Word product as index); from two runs of main
@@ -1301,3 +1584,201 @@ bexpr.wldiv10                    208    2822.1  c=wn/10 (a Word by a constant un
 # and 1255.9, 413.7 and 411.8; before task 5.3 (358c14fbc) 2050.0 and 411.4.
 bexpr.strcmpq                   1272         -  q=(sa$<sb$)*1.5 (a string comparison times a Quick constant)
 bexpr.bytemulq                   421         -  q=bb*1.25 (a Byte times a Quick constant)
+# bfor (compiler-for-loops task 1.3, 2026-12-27) measures no library but the
+# For loop itself: the cycles per pass of a loop with an empty body, nothing
+# subtracted (its line empty is 0), without runtime error checking (bfor) and
+# with it (bforchk, the same source; the trap of every statement included).
+# bfor from seven runs of task 2.3 (constants in the instructions, the
+# comparison behind the body), bforchk from seven of task group 3 (the same
+# loops with an entry in the list of open loops; 376 cycles of a pass are the
+# statement trap of Next, 68 its check); the largest value plus 1 %, plus 3. No targets: the loops are the
+# compiler's code, perf-original compiles with this build's blitz2 as well.
+# The empty loop the other programs subtract takes 60 to 61 cycles with it
+# instead of 126 to 130.  A command of the CPU alone keeps its value.  The
+# lines below moved, each budget from seven runs, each target from three runs
+# of its program's own pass, tag orig (compiled with this build's blitz2 too):
+# - bcmp.whilelq: a While loop with nothing subtracted from it before but the
+#   For loop, which costs less now (the whole loop 131 before and now).
+# - bgfx.blit32, bgfx.qblit4u, bgfx.qblit8u, bgfx.line, bgfx.lineh and
+#   bgfx.scroll32: they wait for the blitter, which works on while the loop's
+#   own code runs, so a shorter loop waits longer.  With the loop counted in
+#   they take as long as before, within 0.1 %; bgfx.line 4069 instead of 4027
+#   (the original's libraries: 4110), the wait ends at another poll.
+# - bzone.jfire, bmod.playmed and btrk.playtracker: they access a CIA or the
+#   custom chips; with the loop counted in they are 10 to 60 cycles faster.
+# - bmod.vblmod, bmod.vblfx and btrk.ciaint (per frame, the empty loop under
+#   an interrupt): the audio DMA of the playing module slows the loop, by 0.2 %
+#   the old one, which was part of the value; the new one less.  The counts of
+#   the loop lp keep the time it ran before, so the same part of the module
+#   plays: 309280 in bmod (instead of 147350; the values are the same from
+#   309080 to 309480) and 315270 in btrk (instead of 150200; ciaint 2981 to
+#   2999 from 315070 to 315470).
+bfor.longcc                     62         -  For l.l=1 To 2000 : Next
+bfor.longcc2                    64         -  For l=1 To 4000 Step 2
+bfor.longcn                     63         -  For l=2000 To 1 Step -1
+bfor.longvc                     71         -  For l=1 To e (e a Long)
+bfor.longcv                    108         -  For l=1 To 2000 Step s (s a Long)
+bfor.longvv                    109         -  For l=1 To e Step s
+bfor.longvn                     71         -  For l=2000 To e Step -1
+bfor.longcvn                   101         -  For l=2000 To 1 Step s (s=-1)
+bfor.wordcc                     48         -  For w.w=1 To 2000
+bfor.wordcn                     48         -  For w=2000 To 1 Step -1
+bfor.wordvc                     50         -  For w=1 To e
+bfor.wordvv                     89         -  For w=1 To e Step s
+bfor.bytecc                     46         -  For b.b=-120 To 119 (240 passes, eight loops)
+bfor.bytecn                     48         -  For b=119 To -120 Step -1
+bfor.bytevv                     87         -  For b=-120 To e Step s
+bfor.quickcc                    57         -  For q.q=1 To 2000
+bfor.quickcn                    72         -  For q=1000 To 0.5 Step -0.5
+bfor.quickvv                   109         -  For q=1 To e Step s
+bfor.floatcc                   591         -  For f.f=1 To 2000
+bfor.floatcn                   606         -  For f=2000 To 1 Step -1
+bfor.floatvv                   617         -  For f=1 To e Step s
+bfor.arrcc                      68         -  For al(k)=1 To 2000 (al a Long array)
+bfor.arrvv                     119         -  For al(k)=1 To e Step s
+bfor.arrwcc                     52         -  For aw(k)=1 To 2000 (aw a Word array)
+bfor.locallcc                   63         -  For l=1 To 2000, l a local of a Statement (its call included)
+bfor.locallvv                  112         -  For l=1 To e Step s, all three local (the call included)
+bfor.localwcc                   48         -  For w.w=1 To 2000, w a local (the call included)
+bfor.while                     119         -  While cnt<w2 : cnt+1 : Wend (the loop around the next five)
+bfor.nopasscc                  193         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end)
+bfor.nopassvv                  293         -  in the While: For l=2 To e Step s : Next (no pass)
+bfor.onecc                     249         -  in the While: For l=1 To 1 : Next (one pass)
+bfor.popcc                     206         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next
+bfor.popvv                     309         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next
+bforchk.longcc                 510         -  For l.l=1 To 2000 : Next (checked)
+bforchk.longcc2                509         -  For l=1 To 4000 Step 2 (checked)
+bforchk.longcn                 510         -  For l=2000 To 1 Step -1 (checked)
+bforchk.longvc                 522         -  For l=1 To e (e a Long) (checked)
+bforchk.longcv                 557         -  For l=1 To 2000 Step s (s a Long) (checked)
+bforchk.longvv                 560         -  For l=1 To e Step s (checked)
+bforchk.longvn                 520         -  For l=2000 To e Step -1 (checked)
+bforchk.longcvn                551         -  For l=2000 To 1 Step s (s=-1) (checked)
+bforchk.wordcc                 491         -  For w.w=1 To 2000 (checked)
+bforchk.wordcn                 492         -  For w=2000 To 1 Step -1 (checked)
+bforchk.wordvc                 500         -  For w=1 To e (checked)
+bforchk.wordvv                 538         -  For w=1 To e Step s (checked)
+bforchk.bytecc                 493         -  For b.b=-120 To 119 (240 passes, eight loops) (checked)
+bforchk.bytecn                 494         -  For b=119 To -120 Step -1 (checked)
+bforchk.bytevv                 537         -  For b=-120 To e Step s (checked)
+bforchk.quickcc                500         -  For q.q=1 To 2000 (checked)
+bforchk.quickcn                517         -  For q=1000 To 0.5 Step -0.5 (checked)
+bforchk.quickvv                559         -  For q=1 To e Step s (checked)
+bforchk.floatcc               1036         -  For f.f=1 To 2000 (checked)
+bforchk.floatcn               1045         -  For f=2000 To 1 Step -1 (checked)
+bforchk.floatvv               1066         -  For f=1 To e Step s (checked)
+bforchk.arrcc                  518         -  For al(k)=1 To 2000 (al a Long array) (checked)
+bforchk.arrvv                  568         -  For al(k)=1 To e Step s (checked)
+bforchk.arrwcc                 500         -  For aw(k)=1 To 2000 (aw a Word array) (checked)
+bforchk.locallcc               509         -  For l=1 To 2000, l a local of a Statement (its call included) (checked)
+bforchk.locallvv               561         -  For l=1 To e Step s, all three local (the call included) (checked)
+bforchk.localwcc               493         -  For w.w=1 To 2000, w a local (the call included) (checked)
+bforchk.while                  872         -  While cnt<w2 : cnt+1 : Wend (the loop around the next five) (checked)
+bforchk.nopasscc              1384         -  in the While: For l=2 To 1 : Next (no pass: the cost of the start and the end) (checked)
+bforchk.nopassvv              1495         -  in the While: For l=2 To e Step s : Next (no pass) (checked)
+bforchk.onecc                 1888         -  in the While: For l=1 To 1 : Next (one pass) (checked)
+bforchk.popcc                 2252         -  in the While: For l=1 To 2 : Pop For : Goto behind the Next (checked)
+bforchk.popvv                 2359         -  in the While: For l=1 To e Step s : Pop For : Goto behind the Next (checked)
+# bselect (compiler-select-case tasks 3.1 to 3.3, 2026-12-28) measures no library but
+# the Select itself: the cycles of one Select with empty bodies, the empty For
+# loop subtracted, without runtime error checking (bselect) and with it
+# (bselectchk, the same source; the statement traps of Select and of the first
+# Case included). The largest value of six runs plus 1 %, plus 3; the lines
+# with a tolerance differed by more than that between the runs (twice the
+# spread). No targets: the comparisons are the compiler's code (as bfor).
+# bselect.wordcalc: the same program takes 264.3 cycles in one build directory
+# and 271.7 in another, each steady over its runs; the budget is from the larger.
+bselect.bytec1                   50         -  Select bv (a Byte), five constant Cases, the first matches
+bselect.bytec5                  121         -  Select bv (a Byte), five constant Cases, the last matches
+bselect.bytecn                  111         -  Select bv (a Byte), five constant Cases, none matches
+bselect.bytev1                72~11         -  Select bv (a Byte), five variable Cases, the first matches
+bselect.bytev5               183~12         -  Select bv (a Byte), five variable Cases, the last matches
+bselect.bytevn                  183         -  Select bv (a Byte), five variable Cases, none matches
+bselect.wordc1                   46         -  Select wv (a Word), five constant Cases, the first matches
+bselect.wordc5                  117         -  Select wv (a Word), five constant Cases, the last matches
+bselect.wordcn                  107         -  Select wv (a Word), five constant Cases, none matches
+bselect.wordv1                   62         -  Select wv (a Word), five variable Cases, the first matches
+bselect.wordv5                  149         -  Select wv (a Word), five variable Cases, the last matches
+bselect.wordvn                  158         -  Select wv (a Word), five variable Cases, none matches
+bselect.longc1                   63         -  Select lv (a Long), five constant Cases, the first matches
+bselect.longc5                  123         -  Select lv (a Long), five constant Cases, the last matches
+bselect.longcn                  132         -  Select lv (a Long), five constant Cases, none matches
+bselect.longv1                   64         -  Select lv (a Long), five variable Cases, the first matches
+bselect.longv5                  192         -  Select lv (a Long), five variable Cases, the last matches
+bselect.longvn                  190         -  Select lv (a Long), five variable Cases, none matches
+bselect.quickc1                  56         -  Select qv (a Quick), five constant Cases, the first matches
+bselect.quickc5              147~17         -  Select qv (a Quick), five constant Cases, the last matches
+bselect.quickcn                 150         -  Select qv (a Quick), five constant Cases, none matches
+bselect.quickv1                  64         -  Select qv (a Quick), five variable Cases, the first matches
+bselect.quickv5                 193         -  Select qv (a Quick), five variable Cases, the last matches
+bselect.quickvn                 190         -  Select qv (a Quick), five variable Cases, none matches
+bselect.floatc1                  65         -  Select fv (a Float), five constant Cases, the first matches
+bselect.floatc5                 143         -  Select fv (a Float), five constant Cases, the last matches
+bselect.floatcn                 150         -  Select fv (a Float), five constant Cases, none matches
+bselect.floatv1               69~16         -  Select fv (a Float), five variable Cases, the first matches
+bselect.floatv5                 185         -  Select fv (a Float), five variable Cases, the last matches
+bselect.floatvn                 190         -  Select fv (a Float), five variable Cases, none matches
+bselect.widec1                  372         -  Select xv*n (a 48.16 value), five constant Cases, the first matches
+bselect.widec5                  500         -  Select xv*n (a 48.16 value), five constant Cases, the last matches
+bselect.widecn                  496         -  Select xv*n (a 48.16 value), five constant Cases, none matches
+bselect.widev1                  396         -  Select xv*n (a 48.16 value), five variable Cases, the first matches
+bselect.widev5                  653         -  Select xv*n (a 48.16 value), five variable Cases, the last matches
+bselect.widevn                  638         -  Select xv*n (a 48.16 value), five variable Cases, none matches
+bselect.stringc1               5068         -  Select sv$ (5 characters), five constant Cases, the first matches
+bselect.stringc5               9259         -  Select sv$ (5 characters), five constant Cases, the last matches
+bselect.stringcn               9225         -  Select sv$ (5 characters), five constant Cases, none matches
+bselect.stringv1               5113         -  Select sv$ (5 characters), five variable Cases, the first matches
+bselect.stringv5               9517         -  Select sv$ (5 characters), five variable Cases, the last matches
+bselect.stringvn               9508         -  Select sv$ (5 characters), five variable Cases, none matches
+bselect.default                  20         -  Select lv (a Long), only a Default
+bselect.code                    102         -  Select lv, the statement n=1 in front of the first Case, which matches
+bselect.wordlong                230         -  Select wv (a Word), five Long variables as Cases, the last matches
+bselect.wordcalc                278         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches
+bselect.popsel                   54         -  Select lv, one Case that matches, Pop Select : Goto behind the Select
+bselectchk.bytec1              1182         -  Select bv (a Byte), five constant Cases, the first matches (checked)
+bselectchk.bytec5              1251         -  Select bv (a Byte), five constant Cases, the last matches (checked)
+bselectchk.bytecn               877         -  Select bv (a Byte), five constant Cases, none matches (checked)
+bselectchk.bytev1              1204         -  Select bv (a Byte), five variable Cases, the first matches (checked)
+bselectchk.bytev5              1314         -  Select bv (a Byte), five variable Cases, the last matches (checked)
+bselectchk.bytevn               934         -  Select bv (a Byte), five variable Cases, none matches (checked)
+bselectchk.wordc1              1183         -  Select wv (a Word), five constant Cases, the first matches (checked)
+bselectchk.wordc5              1261         -  Select wv (a Word), five constant Cases, the last matches (checked)
+bselectchk.wordcn               874         -  Select wv (a Word), five constant Cases, none matches (checked)
+bselectchk.wordv1              1194         -  Select wv (a Word), five variable Cases, the first matches (checked)
+bselectchk.wordv5              1298         -  Select wv (a Word), five variable Cases, the last matches (checked)
+bselectchk.wordvn               914         -  Select wv (a Word), five variable Cases, none matches (checked)
+bselectchk.longc1              1193         -  Select lv (a Long), five constant Cases, the first matches (checked)
+bselectchk.longc5              1263         -  Select lv (a Long), five constant Cases, the last matches (checked)
+bselectchk.longcn               883         -  Select lv (a Long), five constant Cases, none matches (checked)
+bselectchk.longv1              1206         -  Select lv (a Long), five variable Cases, the first matches (checked)
+bselectchk.longv5              1321         -  Select lv (a Long), five variable Cases, the last matches (checked)
+bselectchk.longvn               947         -  Select lv (a Long), five variable Cases, none matches (checked)
+bselectchk.quickc1             1197         -  Select qv (a Quick), five constant Cases, the first matches (checked)
+bselectchk.quickc5          1277~32         -  Select qv (a Quick), five constant Cases, the last matches (checked)
+bselectchk.quickcn              909         -  Select qv (a Quick), five constant Cases, none matches (checked)
+bselectchk.quickv1             1198         -  Select qv (a Quick), five variable Cases, the first matches (checked)
+bselectchk.quickv5             1328         -  Select qv (a Quick), five variable Cases, the last matches (checked)
+bselectchk.quickvn              943         -  Select qv (a Quick), five variable Cases, none matches (checked)
+bselectchk.floatc1             1194         -  Select fv (a Float), five constant Cases, the first matches (checked)
+bselectchk.floatc5             1288         -  Select fv (a Float), five constant Cases, the last matches (checked)
+bselectchk.floatcn              903         -  Select fv (a Float), five constant Cases, none matches (checked)
+bselectchk.floatv1          1200~38         -  Select fv (a Float), five variable Cases, the first matches (checked)
+bselectchk.floatv5             1327         -  Select fv (a Float), five variable Cases, the last matches (checked)
+bselectchk.floatvn              940         -  Select fv (a Float), five variable Cases, none matches (checked)
+bselectchk.widec1              1501         -  Select xv*n (a 48.16 value), five constant Cases, the first matches (checked)
+bselectchk.widec5              1632         -  Select xv*n (a 48.16 value), five constant Cases, the last matches (checked)
+bselectchk.widecn              1258         -  Select xv*n (a 48.16 value), five constant Cases, none matches (checked)
+bselectchk.widev1              1530         -  Select xv*n (a 48.16 value), five variable Cases, the first matches (checked)
+bselectchk.widev5              1777         -  Select xv*n (a 48.16 value), five variable Cases, the last matches (checked)
+bselectchk.widevn              1395         -  Select xv*n (a 48.16 value), five variable Cases, none matches (checked)
+bselectchk.stringc1            6182         -  Select sv$ (5 characters), five constant Cases, the first matches (checked)
+bselectchk.stringc5           10372         -  Select sv$ (5 characters), five constant Cases, the last matches (checked)
+bselectchk.stringcn            9974         -  Select sv$ (5 characters), five constant Cases, none matches (checked)
+bselectchk.stringv1            6242         -  Select sv$ (5 characters), five variable Cases, the first matches (checked)
+bselectchk.stringv5           10651         -  Select sv$ (5 characters), five variable Cases, the last matches (checked)
+bselectchk.stringvn           10258         -  Select sv$ (5 characters), five variable Cases, none matches (checked)
+bselectchk.default          1148~32         -  Select lv (a Long), only a Default (checked)
+bselectchk.code                1601         -  Select lv, the statement n=1 in front of the first Case, which matches (checked)
+bselectchk.wordlong            1364         -  Select wv (a Word), five Long variables as Cases, the last matches (checked)
+bselectchk.wordcalc            1459         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches (checked)
+bselectchk.popsel              1572         -  Select lv, one Case that matches, Pop Select : Goto behind the Select (checked)

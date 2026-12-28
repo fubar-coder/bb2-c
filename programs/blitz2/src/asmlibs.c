@@ -184,7 +184,7 @@ void asmit(UWORD c)
         } else if (c == 'b') {
             sz = 0;
             nib = e->size;
-            shortbra = e->flag == 2 && ext_asmshortbra();
+            shortbra = e->flag == 2;
         } else if (c == 'l') {
             sz = 8;
             nib = e->size >> 8;
@@ -353,7 +353,7 @@ void asmfixer(void)
 
     if (nomemleft)
         return;
-    if ((optreqga15.Flags & GFLG_SELECTED) && !smallpass)
+    if ((b2opts.smallest & B2OPT_ON) && !smallpass)
         return;
     node = firstasm;
     constmode = -1;
@@ -615,10 +615,8 @@ done:
 
 /* fetchpees with the type pointer advanced (asm a2).  The asm kept the
    push mode in the global pmode and saved/restored it around the loop (in
-   case of recursion); C hands it down to handlep.  proc: the procedure
-   called (fetchprocps), NULL for a library. */
-static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
-                         const struct proc *proc)
+   case of recursion); C hands it down to handlep. */
+static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode)
 {
     UWORD cnt = n;
     UWORD c;
@@ -630,11 +628,8 @@ static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
         c = handlep(t, pushmode);
         if (--cnt == 0)
             break;
-        if (c != ',') {
-            if (proc && ext_procdefaults(proc, n - cnt))
-                break;
+        if (c != ',')
             notparerr();
-        }
     }
     return c;
 }
@@ -643,14 +638,8 @@ static UWORD fetchpees_p(UWORD n, const UBYTE **tp, UWORD pushmode,
 UWORD fetchprocps(const struct proc *p)
 {
     const UBYTE *types = p->params;
-    UWORD c;
 
-    if (ext_procnoargs(p))
-        return getchar3();
-    ext_procargs(p);
-    c = fetchpees_p(p->nparams & 15, &types, 0, p);
-    ext_procargs(NULL);
-    return c;
+    return fetchpees_p(p->nparams & 15, &types, 0);
 }
 
 /* blitz2.s:5563 fetchlibps - fetch library parameters */
@@ -665,7 +654,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
     first = spec >> 12;                 /* d0 = start of reps */
     if (first) {
         spec = (spec & 0xff00) | (UBYTE)(spec - first); /* new number to fetch */
-        c = fetchpees_p(first & 15, &types, 0, NULL); /* fetch first parms */
+        c = fetchpees_p(first & 15, &types, 0); /* fetch first parms */
         if (c != ',')
             syntaxerr();
     }
@@ -674,7 +663,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
     while ((UBYTE)spec >= nreps) {
         const UBYTE *t = types;         /* a2 restored per repeat */
         spec = (spec & 0xff00) | (UBYTE)(spec - nreps);
-        c = fetchpees_p(nreps & 15, &t, 1, NULL);
+        c = fetchpees_p(nreps & 15, &t, 1);
         numreps++;
     }
     if (numreps == 0)
@@ -687,7 +676,7 @@ UWORD fetchlibps(UWORD spec, const UBYTE *types)
         syntaxerr();
 noreps:
     if (spec)
-        return fetchpees_p(spec & 15, &types, 0, NULL);
+        return fetchpees_p(spec & 15, &types, 0);
     return 0;
 }
 
@@ -896,10 +885,33 @@ void resetlibs(void)
     libunitsreset();
 }
 
-/* blitz2.s:5835 usevars */
+/* the lookups of findlib and looktoke kept (no asm counterpart; the comment
+   at findlib) */
+static struct blitzlib *varslib;        /* library allocvars, NULL: none */
+static struct blitzlib *lastlib;        /* the library findlib found last */
+static BOOL userblk;                    /* findlib may take a user library from tokblk */
+#define TOKBLKUSED 64                   /* the libraries tokblk can name */
+#define TOKBLKNONE 0xff                 /* tokblk: no library meets the block */
+static FAR_BSS UBYTE tokblk[512];       /* by token >> 7: 1 + its tokused, 0: not known yet */
+static FAR_BSS struct blitzlib *tokused[TOKBLKUSED];
+static UWORD ntokused;
+
+/* the kept lookups forgotten (fixlibs, freelibs: the list of the libraries
+   or their ranges change) */
+static void lookupsforget(void)
+{
+    memset(tokblk, 0, sizeof tokblk);
+    ntokused = 0;
+    varslib = lastlib = NULL;
+    userblk = FALSE;
+}
+
+/* blitz2.s:5835 usevars.  DIFF: the library allocvars taken from the
+   pointer fixlibs keeps (findlibnoerr's), not looked up for every
+   variable */
 struct blitzlib *usevars(void)
 {
-    return uselib(allocvars);
+    return varslib ? uselib3(varslib, allocvars) : uselib(allocvars);
 }
 
 /* blitz2.s:5837 uselib - lib number in d1 - turn it on baby! */
@@ -1076,7 +1088,7 @@ void relocreset(void)
    compile are freed by libsdone.  The relocations uselib3a applied to the
    copy are kept with the library (libkeep), so that libread takes a later
    read from the copy; freed when the next pass starts (resetlibs), on
-   RELOAD ALL LIBS (menu8, which frees every library) and with the
+   RELOAD ALL LIBS (b2_reloadlibs, which frees every library) and with the
    library (libforget). */
 struct libtmp {
     struct libtmp *next;
@@ -1115,6 +1127,18 @@ static void libtmpfree(struct libtmp *t)
     FreeMem(t, t->size);
 }
 
+/* Fixed (#1446): whether the error check area of l is left out of the
+   program.  blitz2.s:5893, :5923, :6169 ask debugga, which RunErrsOff
+   clears: a library first used there was copied without its checks, and a
+   command of it in a checked section called its check behind the library.
+   The option at the start of the compile (chklayout) decides now: a checked
+   program has the area of every library; RunErrsOff and RunErrsOn still
+   switch whether the checks are called. */
+static BOOL noerrchk(const struct blitzlib *l, ULONG off)
+{
+    return l->errchkoff && !chklayout && off >= l->errchkoff;
+}
+
 /* the first n of the relocations rel of l that uselib3a applies (in the
    code, not in the error check area it leaves out) kept, and the end of
    its copy */
@@ -1127,7 +1151,7 @@ static void libkeep(struct blitzlib *l, const ULONG *rel, ULONG n, ULONG copyend
         a = doallocerr(n << 2, MEMF_PUBLIC);
         while (i < n) {
             ULONG reloc = *rel++;
-            if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+            if (noerrchk(l, reloc))
                 continue;
             if (reloc < rec->codeoff)
                 continue;
@@ -1217,7 +1241,7 @@ static ULONG tjsrscratch;
 
 static BOOL measuring(void)
 {
-    return (optreqga15.Flags & GFLG_SELECTED) && !smallpass;
+    return (b2opts.smallest & B2OPT_ON) && !smallpass;
 }
 
 /* handlejsrs from the tokejsr table tab of a library (libent.h) */
@@ -1228,7 +1252,7 @@ static void handletoks(const UBYTE *tab)
 
     for (; n; n--, q += 4) {
         UWORD form = W_(q);
-        if ((form & 0x8000) && !debugga)
+        if ((form & 0x8000) && !chklayout)  /* Fixed (#1446) */
             continue;                   /* in the error check area */
         maketjsr((ULONG)&tjsrscratch, W_(q + 2), form & 0x7fff, NULL);
     }
@@ -1302,7 +1326,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
     l->outaddr = lib;                   /* pc of lib */
     from = codeoff;                     /* start of lib */
     end = l->size;                      /* end of lib */
-    if (l->errchkoff && !debugga)
+    if (l->errchkoff && !chklayout)     /* Fixed (#1446): see noerrchk */
         end = l->errchkoff;             /* copy only non-errchks */
     len = end > from ? (end - from + 1) & ~1UL : 2;
     dest = lib;
@@ -1330,7 +1354,7 @@ static struct blitzlib *uselib3a(struct blitzlib *l, UWORD libnum)
         do {
             ULONG reloc = *rp++;
             LONG off;
-            if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+            if (noerrchk(l, reloc))
                 continue;               /* .next (do-while: tests --n) */
             if ((WORD)relocw(l, reloc) < 0 && jsrcount == 0) {
                 first = rp;
@@ -1551,7 +1575,7 @@ void handlejsrs(struct blitzlib *l, const ULONG *relocs, ULONG count)
         UWORD tok;
         if ((WORD)form >= 0)
             continue;
-        if (l->errchkoff && !debugga && reloc >= l->errchkoff)
+        if (noerrchk(l, reloc))
             continue;
         form &= 0x7fff;                 /* to offset number */
         tok = libcodew(l, reloc + 2);
@@ -1620,27 +1644,75 @@ struct blitzlib *findlibnoerr(UWORD libnum)
     return NULL;
 }
 
-/* blitz2.s:6264 findlib - find lib number d1 - return in a1 */
+/* blitz2.s:6264 findlib - find lib number d1 - return in a1.
+   DIFF: the original walks the list of the libraries for every lookup
+   (blitz2.s:6264-6299 findlib and findtoke take about a quarter of its
+   compile time).  Here looktoke keeps per block of 128 tokens the first
+   library in list order whose range meets it (tokblk, tokused, entered at
+   the first lookup of a token of the block, only for the libraries used);
+   a lookup then begins there instead of at firstlib.  A user library
+   (number 0 to 255) has the tokens from number * 128 + 1 on (fixlibs), so
+   findlib takes it from the block of its number when that names a
+   library of the number: no library before it in the list has the number,
+   as one would meet the block too, unless its range is empty (userblk:
+   no user library has an empty range).  Another number takes the
+   library found last (lastlib), allocvars the one fixlibs keeps
+   (varslib, usevars).  The library, the sub and the errors are the
+   walk's; the kept lookups are forgotten where the list or the ranges
+   change (lookupsforget). */
+static struct blitzlib *tokblklib(UWORD tok);
+
 struct blitzlib *findlib(UWORD libnum)
 {
-    struct blitzlib *l;
+    struct blitzlib *l = lastlib;
 
+    if (libnum < 256 && userblk) {
+        l = tokblklib(libnum << 7);
+        if (l && l->libnum == (WORD)libnum)
+            return l;
+    } else if (l && l->libnum == (WORD)libnum)
+        return l;
     for (l = firstlib; l; l = l->next)
         if (l->libnum == (WORD)libnum)
-            return l;
+            return lastlib = l;
     noliberr(libnum);
+}
+
+/* the first library in list order whose range meets the block of 128
+   tokens of tok (NULL: none), kept in tokblk */
+static struct blitzlib *tokblklib(UWORD tok)
+{
+    UWORD b = tok >> 7, k = tokblk[b];
+    struct blitzlib *l;
+
+    if (k == TOKBLKNONE)
+        return NULL;
+    if (k)
+        return tokused[k - 1];
+    for (l = firstlib; l; l = l->next)
+        if (l->firsttoken < l->lasttoken && l->firsttoken >> 7 <= b
+            && (UWORD)(l->lasttoken - 1) >> 7 >= b)
+            break;
+    if (!l)
+        tokblk[b] = TOKBLKNONE;
+    else if (ntokused < TOKBLKUSED) {
+        tokused[ntokused++] = l;
+        tokblk[b] = (UBYTE)ntokused;
+    }
+    return l;
 }
 
 /* no asm counterpart; replaces blitz2.s:6277-6299 findtoke up to .found
    and 6307-6316 .userlib, .next - the lookup of the token tok: its lib
-   (*libp) and its sub, without the use of the lib (.found's uselib3) */
+   (*libp) and its sub, without the use of the lib (.found's uselib3); the
+   walk begins at the first library that meets tok's block (findlib) */
 UBYTE *looktoke(UWORD tok, struct blitzlib **libp)
 {
     struct blitzlib *l;
     UBYTE *sub;
     UWORD cur = tok;
 
-    for (l = firstlib; ; l = l->next) {
+    for (l = tokblklib(tok); ; l = l->next) {
         if (!l)
             notokerr(tok);
         if (cur >= l->firsttoken && cur < l->lasttoken)
@@ -1668,34 +1740,6 @@ UBYTE *b2findtoke(UWORD tok, struct blitzlib **libp)
     if (libp)
         *libp = l;
     return sub;
-}
-
-static void linklibgroup(UBYTE *buf, struct node **tail, UWORD group);
-
-/* blitz2.s:6322 loadlibgroup - load a group of libraries!
-   d0=len, d1=name; return d0=address */
-APTR loadlibgroup(ULONG len, STRPTR name, struct node **tail, UWORD group)
-{
-    BPTR fh;
-    UBYTE *buf;
-
-    if (!len)
-        return NULL;
-    fh = Open(name, MODE_OLDFILE);
-    if (!fh)
-        return NULL;
-    buf = doallocmem(len, MEMF_PUBLIC);
-    if (!buf) {
-        /* Fixed (#369): out of memory - the group is left out, with the
-           notice, as a group that cannot be opened (len > 0 here) */
-        Close(fh);
-        nomemnote();
-        return NULL;
-    }
-    Read(fh, buf, len);
-    Close(fh);
-    linklibgroup(buf, tail, group);
-    return buf;
 }
 
 /* the libraries of a BigLib image buf (each file: its length, then the
@@ -2080,15 +2124,13 @@ void loadlibs(void)
 {
     struct node *tail = (struct node *)&firstlib;
 
-    /* Fixed (#1178): compilerlib first, in both modes, so that its
-       tokens are found whatever library set follows */
+    /* Fixed (#1178): compilerlib first, so that its tokens are found
+       whatever library set follows */
     linklibgroup(compilerlibs, &tail, LIBG_PROG);
-    if (!ext_loadlibs(&tail)) {
-        /* blitz2.s:6318 deflibsat, 6319 acidlibsat: each library has an
-           allocation of its own (freelibs) */
-        loadlibfile(acidlibs, LIBG_ACID, &tail);
-        loadlibfile(deflibs, LIBG_DEF, &tail);
-    }
+    /* blitz2.s:6318 deflibsat, 6319 acidlibsat: each library has an
+       allocation of its own (freelibs) */
+    loadlibfile(acidlibs, LIBG_ACID, &tail);
+    loadlibfile(deflibs, LIBG_DEF, &tail);
     /* all libs read in, now to link 'em up. */
     tail->next = NULL;
     blitzlibsat = tail;
@@ -2104,10 +2146,6 @@ void loadblitzlibs(void)
     struct node *node = (struct node *)&libslist; /* lib names! */
     struct node *tail = blitzlibsat;
 
-    if (ext_loaduserlibs(tail)) {
-        fixlibs();
-        return;
-    }
     while ((*dst++ = *src++) != 0)
         ;
     if (!libsdir[0]) {
@@ -2258,6 +2296,7 @@ void fixlibs(void)
     jmp_buf jb;
     jmp_buf *volatile olderr;
 
+    lookupsforget();                    /* the ranges are set here */
     nummaxs = 0;
     for (l = firstlib; l; l = l->next) {
         WORD token = l->libnum;
@@ -2357,16 +2396,15 @@ void fixlibs(void)
                 && o->firsttoken < l->lasttoken)
                 l->lasttoken = o->firsttoken;
     }
+    varslib = findlibnoerr(allocvars);
+    userblk = TRUE;
+    for (l = firstlib; l; l = l->next)
+        if (l->libnum >= 0 && l->firsttoken >= l->lasttoken)
+            userblk = FALSE;
 
     /* change compilerlib-routine-linking: compilerlib's unit table */
     libunitsattach();
 
-    /* a library file of the mode is missing: the compile reports it
-       (ext_compilestart) before memlib or ffplib are used */
-    if (ext_libsmissing()) {
-        memlib = ffplib = NULL;
-        return;
-    }
     /* asm: errstack=a7, errcont=.cont, ezerr=-1: a missing memlib/ffplib
        resumes at .cont (rts) */
     olderr = errjmp;
@@ -2655,7 +2693,7 @@ void freelibs(void)
         l = nx;
     }
     L_(lasttoken) = 0;
-    ext_freelibs();
+    lookupsforget();
 }
 
 /* blitz2.s:6680 freemacs */

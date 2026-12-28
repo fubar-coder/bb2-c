@@ -23,7 +23,7 @@ black on an Amiga with Kickstart 1.3 or 2.0.
 
 On Kickstart 1.3:
 
-```
+```basic
 DEFTYPE .l
 Screen 0,0,0,320,200,3,0,"pal",1,2
 Dim mm.l(20) : a=&mm(0)
@@ -41,7 +41,7 @@ The program builds a small IFF colour map in memory, decodes it into a
 palette, shows it, and prints the red, green and blue of colours 1 to 3.
 The original prints
 
-```
+```text
 0 0 0
 0 0 0
 0 0 0
@@ -49,7 +49,7 @@ The original prints
 
 **With the port**
 
-```
+```text
 4 5 6
 8 9 10
 12 13 14

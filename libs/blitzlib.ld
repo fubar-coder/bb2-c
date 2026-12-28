@@ -4,7 +4,10 @@
      code, constants, data     (.text, .rodata, .data, .bss)
      error check routines      (.blitzlib.errchk; header field `error`;
                                .blitzlib.errchk.NAME in a library linked
-                               by units, BLITZLIB_UNITS in blitzlib.h)  */
+                               by units, BLITZLIB_UNITS in blitzlib.h)
+   The coverage configuration's table of the gcov data (.list__0gcov_*,
+   shared/cov/gcovw.h) comes after the constants; a library of the normal
+   configuration has none.  */
 OUTPUT_FORMAT("amiga")
 OUTPUT_ARCH(m68k)
 SECTIONS
@@ -16,6 +19,7 @@ SECTIONS
     KEEP(*(.blitzlib.head))
     *(.text) *(.text.*)
     *(.rodata) *(.rodata.*)
+    KEEP(*(SORT_BY_NAME(.list__0gcov_*)))
     *(.data) *(.data.*)
     *(.bss) *(.bss.*) *(COMMON)
     . = ALIGN(2);

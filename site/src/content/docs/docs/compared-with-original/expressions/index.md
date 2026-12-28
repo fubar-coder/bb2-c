@@ -35,7 +35,7 @@ results side by side, is described on the sub-page
 and what these rules change in a program, theme by theme, on
 [Type system changes](/docs/compared-with-original/expressions/type-system-changes/).
 The table on [Important Fixes & Breaking Changes](/docs/compared-with-original/important-fixes/)
-lists all fixed bugs by what they can change in a program.
+lists the fixed bugs of all these pages by what they can change in a program.
 
 The outputs shown were recorded in an emulator. The original is Blitz
 Basic 2 built from its published source, with the libraries of the Blitz
@@ -52,7 +52,7 @@ original compiled as "not equal", without any message.
 
 **What happened**
 
-```
+```basic
 a=1:b=2:NPrint a=<b
 a=2:b=2:NPrint a=<b
 a=3:b=2:NPrint a=<b
@@ -67,7 +67,7 @@ End
 The original prints the results of `<>`: true (-1) where the two values
 differ, false (0) where they are equal.
 
-```
+```text
 -1
 0
 -1
@@ -82,7 +82,7 @@ le 3
 
 `=<` is less-or-equal, as `<=`:
 
-```
+```text
 -1
 -1
 0
@@ -109,7 +109,7 @@ number that ends in a decimal point, and an exponent after a fraction of
 
 **What happened**
 
-```
+```basic
 a.f=1.
 NPrint a
 b.f=2.+1
@@ -119,7 +119,7 @@ End
 
 The original stops at the first line with "Syntax Error".
 
-```
+```basic
 a.f=1.0e5
 NPrint a
 b.f=2.00E3
@@ -133,14 +133,14 @@ The original stops at the first line with "Garbage at End of Line".
 
 `1.` is the float 1 and `1.0e5` is 100000. The first program prints
 
-```
+```text
 1
 3
 ```
 
 and the second
 
-```
+```text
 100000
 2000
 ```
@@ -156,7 +156,7 @@ with the number 144 itself, so the comparison never matched.
 
 **What happened**
 
-```
+```basic
 a.b=$90
 If a=$90 Then NPrint "equal" Else NPrint "not equal"
 End
@@ -185,7 +185,7 @@ matched, as for a byte.
 
 **What happened**
 
-```
+```basic
 w.w=$9000
 If w=$9000 Then NPrint "equal" Else NPrint "not equal"
 End
@@ -247,7 +247,7 @@ End
 
 The original prints
 
-```
+```text
 0
 -1
 q>l
@@ -264,7 +264,7 @@ only the result, -1 for true or 0 for false, takes the type of the
 destination. A Long against a Quick is compared exactly, without a
 conversion. The program prints
 
-```
+```text
 -1
 0
 q>l
@@ -311,7 +311,7 @@ End
 
 The original prints
 
-```
+```text
 2
 9
 10
@@ -325,7 +325,7 @@ An operation with a Quick is computed with the fraction, in a format with
 a 48-bit whole part that also holds 150000, and only the finished value
 is converted to the Long destination, rounded down. The program prints
 
-```
+```text
 3
 8
 6
@@ -426,7 +426,7 @@ End
 
 The original prints
 
-```
+```text
 .
 -3.
 3.5
@@ -444,7 +444,7 @@ A Quick operand of these operators is first made a whole number by
 dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
 -2), and the result is a whole number. The program prints
 
-```
+```text
 0
 -4
 3
@@ -454,8 +454,7 @@ dropping its fraction, which rounds it down (1.5 becomes 1, -1.5 becomes
 Word flag. Whole numbers give the same results with `AND`, `OR` and
 `EOR` as in the original, so masks such as `x AND 6` are unchanged. The
 shifts (`LSL`, `LSR`, `ASL`, `ASR`) keep the fraction of a Quick:
-`x LSR 1` with `x=5` is 2.5. AB3 mode has the same
-fix; AmiBlitz3 itself keeps the original's results.
+`x LSR 1` with `x=5` is 2.5. AmiBlitz3 keeps the original's results.
 
 **What to check in your sources**
 
@@ -470,6 +469,41 @@ every type
 ([Bit operators with a fraction](/docs/compared-with-original/expressions/type-system/#bit-operators)).
 
 Issue: [NOT, AND, OR and EOR under a Quick type so far work on the 16.16 bits (#1209)](https://github.com/fubar-coder/bb2-c/issues/1209).
+
+### `Mod` with a negative divisor {#mod-negative-divisor}
+
+With a negative divisor, the original's `Mod` gave a wrong remainder
+whenever the division did not come out even.
+
+**What happened**
+
+```blitzbasic
+NPrint -7 Mod 3                ; original: 2     port: 2
+NPrint 7 Mod -3                ; original: 1     port: -2
+NPrint -7 Mod -3               ; original: -4    port: -1
+End
+```
+
+The original added the divisor to every negative remainder. That is right
+for a positive divisor; a negative one made the remainder of `-7 Mod -3`
+larger than the divisor itself.
+
+**With the port**
+
+The result of `Mod` has the sign of the divisor and is always closer to 0
+than the divisor. With a positive divisor the remainders of whole numbers
+are the same as in the original: `x Mod 360` still brings a negative angle
+into the range of 0 to 359.
+
+**What to change**
+
+Nothing, if the divisor is never negative. A program that takes `Mod` of a
+negative divisor gets other results than with the original: check what it
+does with them.
+
+More about `Mod`: [Expression type system](/docs/compared-with-original/expressions/type-system/#mod).
+
+Issue: [Mod with a negative divisor gives a remainder outside the divisor's range (#1197)](https://github.com/fubar-coder/bb2-c/issues/1197).
 
 ### A Float value as a condition {#float-condition}
 
@@ -494,7 +528,7 @@ End
 Here `x=a+b` leaves 0 behind and `x=a+c` leaves 7, so the original
 prints
 
-```
+```text
 f false
 z true
 ```
@@ -510,7 +544,7 @@ with the port's libraries.
 A Float condition tests its own value, like a condition of any other
 type. The program prints
 
-```
+```text
 f true
 z false
 ```
@@ -518,7 +552,7 @@ z false
 Comparisons such as `If f<>0` and conditions on a Quick or a whole
 number were right in the original and are unchanged, so `If f<>0` is
 the form to use for a program that must also run with the original.
-AB3 mode has the same fix; AmiBlitz3 itself keeps the bug.
+AmiBlitz3 keeps the bug.
 
 Issue: [`If`, `While` and `Until` on a Float value test the register d1 instead of the value (#1187)](https://github.com/fubar-coder/bb2-c/issues/1187).
 
@@ -539,7 +573,6 @@ as plain text.
 |---|---|---|
 | A Quick number just below 32768, such as `q=32767.9999`, was rounded to 32768 and became -32768, and `Data.q` refused such a value with "Bad Data". | It stays just below 32768, also in `Data.q`. Assigned to a Quick, a number of 32768 and more becomes the largest Quick number, 32767.99998. | [#1070](https://github.com/fubar-coder/bb2-c/issues/1070) |
 | `Data.q -32768`, the smallest Quick number, stopped the compile with "Bad Data", although `q=-32768` worked. | It stores -32768, also when written `Data.q -$8000`. `Data.q 32768` stays "Bad Data". | [#1074](https://github.com/fubar-coder/bb2-c/issues/1074) |
-| A number without a fraction in a Quick calculation, such as `q=1.0`, was compiled as a floating-point constant and converted while the program runs. | It is the Quick constant itself: the same value, shorter code. | [#13](https://github.com/fubar-coder/bb2-c/issues/13) |
 | A negative whole constant in a Quick calculation, such as `On` (-1) or a constant `#c=-3`, came out just above its value: `q.q=On` gave -0.0000153, `q=#c` -2.0000153 and `q=1+On` 0.99998. | It is the exact Quick value: -1, -3 and 0. A minus sign before a number or constant, as in `q=-3`, gave the right value in the original too, and `flag=On : flag=NOT flag` toggles the flag as in the original. | [#1208](https://github.com/fubar-coder/bb2-c/issues/1208) |
 | A number with a point and no fraction, such as `2.0`, was read as a whole number where the type so far was whole, so `NPrint 3/2.0` printed 1. | A number with a point is never a whole number: `NPrint 3/2.0` prints 1.5 ([Constants with a point](/docs/compared-with-original/expressions/type-system/#constants)). | [#1231](https://github.com/fubar-coder/bb2-c/issues/1231) |
 | A number with a point or an exponent whose whole part or fraction, read as a whole number, was 8388608 or more, such as `r.l=2147483647.0` or `3.14159265`, was refused with "Numeric Over Flow", and a longer one could wrap: `4294967296.0` became 0. | Each compiles. A number whose written value is whole is that whole number where a whole number is wanted (`r.l=2147483647.0` is 2147483647), and otherwise its value rounded to the nearest Float. "Numeric Over Flow" comes only above the largest Float, and for a named constant beyond 140737488355327 (2^47-1). | [#1239](https://github.com/fubar-coder/bb2-c/issues/1239) |
@@ -556,7 +589,7 @@ a Long and checked only part of each step. Many numbers of 4294967296
 with the wrapped value. Others stopped the compile with "Numeric Over
 Flow", among them every number from 5368709120 to 10000000000:
 
-```
+```basic
 ; original: r is 0                 port: r is 0, warning decwrap
 r.l=4294967296
 ; original: "Numeric Over Flow"    port: r is 1410065408, warning decwrap
@@ -595,7 +628,7 @@ Quick was compared with a whole number outside that range, the original
 used the Long with the same low 32 bits instead of the number written,
 so the comparison gave the wrong answer:
 
-```
+```basic
 q.q=1
 ; original: no line (compared with -2147483648)    port: a
 If q<2147483648 Then NPrint "a"
@@ -635,7 +668,7 @@ computed it as a Long, and a value beyond the Long range (-2147483648 to
 2147483647) wrapped round to its low 32 bits without a message. Every
 comparison, condition and output then used the wrapped number:
 
-```
+```basic
 q.q=1 : l.l=1
 ; original: no line (compared with -2147483648)    port: a
 If q<2147483647+1 Then NPrint "a"
@@ -696,7 +729,7 @@ Issue: [A decimal constant calculation beyond the Long range wraps silently (q<2
 
 #### A whole number beyond the Long range compared with a Byte, Word or Long {#whole-cmp-beyond-long}
 
-```
+```basic
 l.l=1 : w.w=-1
 ; original: no line (compared with -2147483648)    port: a
 If l<2147483648 Then NPrint "a"
@@ -734,7 +767,7 @@ Issue: [A lone decimal literal beyond the Long range compared with a Byte, Word 
 
 #### A single whole number beyond the Long range {#lone-decimal-beyond-long}
 
-```
+```basic
 k.l=1 : h.f=0.5
 ; original: -2147483648            port: 2.147483E+9
 NPrint 2147483648
@@ -787,7 +820,7 @@ Issue: [A lone decimal literal beyond the Long range outside a comparison takes 
 
 #### A calculation with a point whose value is whole {#point-calc-whole-cmp}
 
-```
+```basic
 w.w=-28672 : a.b=-56
 ; original: no line                 port: a
 If w=36864.0+0 Then NPrint "a"
@@ -883,7 +916,7 @@ When both operands of `/` or `Mod` are constants, the compiler computes
 the result itself. The original did not look at the divisor first; the
 port stops with "Division by Zero".
 
-```
+```basic
 NPrint "before"
 ; original: compiles, prints 2147483647    port: "Division by Zero"
 d.l=7/0
@@ -913,7 +946,7 @@ smaller than 1, such as `0.5`, the original crashed the compiler with
 the whole part of the divisor is 0. The port compiles the line and gives
 the exact `Mod`, the same as for variables.
 
-```
+```basic
 ; original: Software Failure in the compiler    port: 0
 rq.q=5 Mod 0.5
 ; original: Software Failure in the compiler    port: 0.25
@@ -935,7 +968,7 @@ The compiler works out an expression in the processor's eight data
 registers. The original did not check when an operator needed a ninth one
 and took a wrong value; the port stops with "Expression too Complex".
 
-```
+```basic
 a.l=1 : b.l=5 : c.l=6
 ; original: -1
 NPrint RectsHit(20,0,10,10,0,0,b*c+a,10)
@@ -1000,7 +1033,7 @@ session goes on.
 **What to change:** split the expression. Assign an inner part to a
 variable first and use the variable in the outer part:
 
-```
+```basic
 inner.l=Abs(Abs(Abs(b)))
 b=Abs(Abs(Abs(inner)))
 ```
@@ -1028,7 +1061,7 @@ a Float left of one of them to a whole number when a comparison stood on
 the right; in the port, a Float there is "Illegal Operator for Type", as
 it is with any other right operand.
 
-```
+```basic
 l1.l=1 : fh.f=0.5 : rf.f=0
 ; original: 0    port: "Illegal Operator for Type"
 rf=fh AND (l1=l1) : NPrint rf

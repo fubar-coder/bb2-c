@@ -26,7 +26,7 @@ middle. The longest of them also ran over the end of the library's line
 buffer and overwrote its own variables. This program disassembles a
 `MOVE.l` with two memory indirect operands, and then an `RTS`:
 
-```
+```basic
 DEFTYPE .l
 Dim c.w(12)
 c(0)=$21B0 : c(1)=$0133 : c(2)=$8000 : c(3)=$0000 : c(4)=$8000 : c(5)=$0000
@@ -41,14 +41,14 @@ End
 
 **With the original**
 
-```
+```text
 34 [move.l   ([-2147483648,a0,d0.w],-2] 22
 34 [rts                               ] 2
 ```
 
 **With the port**
 
-```
+```text
 80 [move.l   ([-2147483648,a0,d0.w],-2147483648),([-2147483648,a0,d0.w],-2147483648)] 22
 34 [rts                               ] 2
 ```

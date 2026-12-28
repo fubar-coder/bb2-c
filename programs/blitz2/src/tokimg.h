@@ -1,9 +1,9 @@
 /*
  * tokimg.h - what a token image (one object holding the nodes of
- * toklist.h, main.c's tokimg and ab3tok.c's AmiBlitz3 list) is built of:
+ * toklist.h, main.c's tokimg) is built of:
  * the asmmac equates its asm data uses, the struct member of a node and
  * the pointer to a node of the image IMG.  The includer defines TK, TA,
- * TKLAST, TK3, TK3LAST, M and IMG (toklist.h).
+ * TKLAST and IMG (toklist.h).
  */
 #ifndef TOKIMG_H
 #define TOKIMG_H

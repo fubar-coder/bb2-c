@@ -123,7 +123,7 @@ The token list is made from `TOKENS`, in the compiler's order (the first
 entry of a number wins): `--tokens FILE` (a list file as
 `bbsrc tokens` writes it, e.g. `tests/data/ted-tokens.txt`),
 `--blitz2 FILE` (a compiler's own tokens; `--last XXXX` before it picks
-one of several lists as `bbsrc tokens --last`, blitz2-ab3: `80DB`) and
+one of several lists as `bbsrc tokens --last`) and
 `--lib FILE` (a library or BigLib file). Without `OUT` the text goes to
 stdout.
 
@@ -148,10 +148,7 @@ stdout.
   `blitz2`, `acidlibs` and `deflibs` (the CD's numbers) dozens of
   tokens per source stay unknown (the AmiBlitz 2 libraries) and the
   compiler's own `$8014`, `$803B`, `$807F`, `$80AD` read `Jimi`,
-  `Jimi`, `MOVEP`, `TAS` instead of `Syntax`, `EXTB`, `Chip`, `BSS`;
-  with AmiBlitz3 v3.14.0's (`blitz2-ab3` and the BigLibs of
-  `archive/amiblitz3/github-58a11658`) fewer stay unknown, but some
-  numbers have other names (AmiBlitz 2's `optimize` is `ftan` there).
+  `Jimi`, `MOVEP`, `TAS` instead of `Syntax`, `EXTB`, `Chip`, `BSS`.
 
 ```
 d=archive/aminet/ab2.42-distri/Amiblitz2

@@ -207,8 +207,8 @@ void execerr(void)
 
 /* blitz2.s:6800 savefile - make all abs refs pcat relative, write the
    executable (hunk header, code, reloc32, symbols, end) and the icon.
-   Assembled because cripple == 0. */
-void savefile(void)
+   Assembled because cripple == 0.  execname (1554): the file, b2_writeexe's. */
+void savefile(char *execname)
 {
     jmp_buf jb, *olderr = errjmp;
     BPTR fh;
@@ -222,10 +222,8 @@ void savefile(void)
         return;
     }
 
-    ed_sleepon();
+    host_phase(B2PHASE_LOADING);            /* sleepon */
     anyerrs = -1;                           /* forces a recompile before Run */
-    if (ext_savefile())
-        goto l_icon;
     if (!nomemleft) {
         UBYTE *code = (UBYTE *)pcat;
         ULONG base = pcat + noinits;
@@ -267,6 +265,14 @@ void savefile(void)
     *tstsize3 = reloffs.count;
     if (reloffs.count) {
         ULONG skip = noinits, left = reloffs.count, n = 0;
+        /* DIFF: the original writes every offset with a Write of its own
+           (blitz2.s:6860-6872: sub.l d4,(a1), mywrite of 4 bytes, add.l
+           d4 back), about 3 ms each on a 68000; here the offsets are
+           collected in a small buffer and written when it is full, before
+           the count of the next group and at the end (the same bytes) */
+        ULONG relbuf[128];
+        unsigned nrel = 0;
+
         if (left > RELOC32_GROUP)
             *tstsize3 = RELOC32_GROUP;
         mywrite(fh, tstend, 12);
@@ -275,19 +281,26 @@ void savefile(void)
                 left -= n;
                 n = 0;
                 *tstsize3 = left > RELOC32_GROUP ? RELOC32_GROUP : left;
+                if (nrel)
+                    mywrite(fh, relbuf, nrel * 4);
+                nrel = 0;
                 mywrite(fh, tstsize3, 8);   /* count, hunk 0 */
             }
-            *off -= skip;
-            mywrite(fh, off, 4);
-            *off += skip;
+            relbuf[nrel++] = *off - skip;
+            if (nrel == sizeof relbuf / sizeof relbuf[0]) {
+                mywrite(fh, relbuf, sizeof relbuf);
+                nrel = 0;
+            }
             n++;
         }
+        if (nrel)
+            mywrite(fh, relbuf, nrel * 4);
         *tstsize3 = 0;
         mywrite(fh, tstsize3, 4);
     }
 
     /* @6889 .skip: debug info */
-    if (optreqga16.Flags & GFLG_SELECTED) {
+    if (b2opts.debuginfo & B2OPT_ON) {
         struct label *l;
         mywrite(fh, (APTR)&sysdebug, 4);
         for (l = firstlabel; l; l = l->next) {
@@ -323,8 +336,7 @@ void savefile(void)
     mywrite(fh, tstdone, 4);
     Close(fh);
 
-l_icon:
-    if (optreqga9.Flags & GFLG_SELECTED) {
+    if (b2opts.icon & B2OPT_ON) {
         /* OK, create an icon for the object code! */
         char *ext = execname + strlen(execname);
         char *end = ext;                    /* to later null out! */
@@ -342,7 +354,7 @@ l_icon:
         }
         *end = 0;
     }
-    ed_pointeron();
+    host_phase(B2PHASE_END);                /* pointeron */
     errjmp = olderr;                        /* DIFF: see above */
 }
 
@@ -535,8 +547,6 @@ UWORD getcharb(void)
         return c;
     }
     if (c == ';' && !quoteflag) {           /* comment: skip line */
-        if (ext_comment())
-            return ':';
         while (*srcptr++)
             ;
         lastchar = 0;
@@ -603,11 +613,13 @@ UWORD resloc(void)
  * errors
  * ================================================================= */
 
-/* blitz2.s:7641 err / comperror - compile time error... */
-void err(const char *msg)
+/* blitz2.s:7641 err / comperror - compile time error...  kind, detail: of
+   its message (b2host.h host_message; a warning that is an error) */
+static NORETURN void errmessage(UWORD kind, const char *msg, const char *detail)
 {
     if (!dirmode) {
-        ed_pointeron();
+        host_phase(B2PHASE_END);        /* pointeron; endstop, in blitz2.s
+                                           the last step before the message */
         if (!ezerr) {
             if (cfetchmode)
                 libat = oldlibat;           /* fix up lib thing. */
@@ -617,21 +629,24 @@ void err(const char *msg)
                 droplocals();
             anyerrs = -1;
             menuret = linenumat;
-            endstop();
         }
-        ext_errpos();
-        /* Fixed (#369): out of memory is no error requester; the compile
+        /* Fixed (#369): out of memory is no message; the compile
            ends here and the menu call returns it as its status (D-040) */
         if (msg == nomemtext)
             nomempending = TRUE;
         else
-            ed_error(msg);                  /* comdata+12, a0 = msg */
+            host_message(kind, msg, detail, ezerr ? -1 : menuret);  /* comdata+12 */
     }
     /* .quiet: d0 = msg */
     errmsg = msg;
     if (!errjmp)                            /* DIFF: see parse.h */
         exit(RETURN_FAIL);
     longjmp(*errjmp, 1);                    /* a7 = errstack, jmp (errcont) */
+}
+
+void err(const char *msg)
+{
+    errmessage(B2MSG_ERROR, msg, NULL);
 }
 
 /* out of memory (fixed #369, parse.h) */
@@ -659,15 +674,14 @@ B2STATUS nomemstatus(void)
 /* warnings (parse.h; change compiler-warnings, design D1/D2) */
 void warnsets(ULONG *enabled, ULONG *errors)
 {
-    *enabled = (warnopt & WARNOPT_ON) ? W_ALL : 0;
-    *errors = (warnopt & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
-    ext_warnsets(enabled, errors);
+    *enabled = (b2opts.warnings & WARNOPT_ON) ? W_ALL : 0;
+    *errors = (b2opts.warnings & WARNOPT_ERRORS) == WARNOPT_ERRORS ? W_ALL : 0;
+    host_warnsets(enabled, errors);
     *errors &= *enabled;
 }
 
 void warn(UWORD w, const char *msg, const char *detail)
 {
-    static char text[96];               /* "Warning: " msg */
     ULONG enabled, errors;
 
     if (dirmode)
@@ -675,15 +689,9 @@ void warn(UWORD w, const char *msg, const char *detail)
     warnsets(&enabled, &errors);
     if (!(enabled & (1UL << w)))
         return;
-    if (errors & (1UL << w)) {
-        ext_warning(w, msg, detail, -1, TRUE);
-        err(msg);
-    }
-    if (ext_warning(w, msg, detail, -1, FALSE))
-        return;
-    strcpy(text, "Warning: ");
-    strncat(text, msg, sizeof text - 10);
-    ed_error(text);
+    if (errors & (1UL << w))
+        errmessage(B2MSG_WARNERROR | w, msg, detail);
+    host_message(B2MSG_WARNING | w, msg, detail, -1);
 }
 
 const char *const warnnames[W_COUNT] = {
@@ -692,7 +700,8 @@ const char *const warnnames[W_COUNT] = {
 #undef W_NAME
 };
 
-/* the texts of the type warnings (W_TYPEFIRST ..; spec compiler/warnings) */
+/* the texts of the warnings with a line (W_TYPEFIRST ..; spec
+   compiler/warnings) */
 static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Whole division keeps its fraction",                    /* divfrac */
     "Whole division beside a Quick keeps its fraction",     /* divquick */
@@ -705,6 +714,9 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Fraction of a constant discarded",                     /* constfrac */
     "Decimal constant beyond the Long range wraps",         /* decwrap */
     "Decimal constant compared as a bit pattern",           /* decpattern */
+    "Jump into a For loop",                                 /* forenter */
+    "Pop For without leaving the loop",                     /* popforstay */
+    "Goto out of a For loop without Pop For",               /* forleave */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);
@@ -725,6 +737,14 @@ UBYTE typewarnasmstart(void)
 
     typewarnon = typewarnasm;
     typewarnasm = 0;
+    return on;
+}
+
+UBYTE typewarnhold(void)
+{
+    UBYTE on = typewarnon;
+
+    typewarnon = 0;
     return on;
 }
 
@@ -749,12 +769,18 @@ void typewarn(UWORD w)
     warnsets(&enabled, &errors);
     if (!(enabled & (1UL << w)))
         return;
-    if (errors & (1UL << w)) {
-        ext_warning(w, msg, NULL, linenumat, TRUE);
-        err(msg);
-    }
-    /* the editor shows no type warning (design 3.5); the console does */
-    ext_warning(w, msg, NULL, linenumat, FALSE);
+    if (errors & (1UL << w))
+        errmessage(B2MSG_WARNERROR | w, msg, NULL);
+    host_message(B2MSG_WARNING | w, msg, NULL, linenumat);
+}
+
+void latewarn(UWORD w, WORD line)
+{
+    WORD s_line = linenumat;
+
+    linenumat = line;
+    typewarn(w);
+    linenumat = s_line;
 }
 
 /* blitz2.s:7360 asmerr2 / 7361 asmerr - linenumat = 12(a2).w */
@@ -910,6 +936,13 @@ NORETURN void dupsherr(void) { err("Variable already Shared"); }                
 NORETURN void badforerr(void) { err("Bad Type for For...Next"); }                            /* blitz2.s:7599 */
 NORETURN void noforerr(void) { err("Next without For"); }                                    /* blitz2.s:7602 */
 NORETURN void bigforerr(void) { err("For...Next Block to Long"); }                           /* blitz2.s:7605 */
+/* no asm counterpart (#1440): the jumps the original accepts */
+NORETURN void forjumperr(void) { err("Goto from one For loop into another"); }
+NORETURN void ongodeptherr(void) { err("On..Goto to different For depths"); }
+/* no asm counterpart (#1441): the forms of a Select the original accepts */
+NORETURN void casedeferr(void) { err("Case behind Default"); }
+NORETURN void defdeferr(void) { err("Second Default in Select"); }
+NORETURN void caseblockerr(void) { err("Case inside another block"); }
 NORETURN void nonexterr(void) { err("For Without Next"); }                                   /* blitz2.s:7608 */
 NORETURN void noconerr(void) { err("Can't Convert Types"); }                                 /* blitz2.s:7617 */
 NORETURN void baddaterr(void) { err("Bad Data"); }                                           /* blitz2.s:7620 */
@@ -1169,7 +1202,7 @@ void freelabels(void)
             while (ref) {
                 deadref = ref;
                 ref = ref->next;
-                FreeMem(deadref, 12);
+                FreeMem(deadref, sizeof(struct labref));
             }
         }
         dead = l;
@@ -1412,7 +1445,8 @@ static struct var *fvarfound(struct var *v, struct type **type, UWORD *c)
         ch = getchar3();
     }
     if (flagmask & 1) {
-        /* reached only in AB3 mode: ext_sharedvar bypasses the flags compare */
+        /* blitz2.s:8053 .skip4: not reached here, fvarback and fvarlocal
+           hand a variable over only when its flags equal flagmask */
         if (!(v->flags & 1))
             pointerr();
     }
@@ -1496,9 +1530,6 @@ static struct var *fvarlocal(UWORD len, struct type **type, UWORD *c)
             return fvarfound(v, type, c);
         v = (struct var *)findlab((struct node *)v, NAMEOFF_VAR, len, NULL);
     }
-    v = ext_sharedvar(len);
-    if (v)
-        return fvarfound(v, type, c);
     /* .hendrix */
     varmode = -1;
     save = varoff;

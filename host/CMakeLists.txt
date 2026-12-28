@@ -13,10 +13,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # for clangd (host side in .clangd)
 # (CMake's default; its -fmodules-ts compilations ccache does not cache)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-# the host test of blitz2-ab3's code (blitz2_ab3date): the option of the
-# top-level CMakeLists.txt, handed down (AB3 mode is suspended)
-option(BLITZ2_AB3 "the host test of blitz2-ab3's code (blitz2_ab3date)" OFF)
-
 option(HOST_SANITIZE "address and undefined behaviour sanitizers for all host code" OFF)
 if(HOST_SANITIZE)
 	add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -97,6 +93,8 @@ ted_fonts_broken_test(tedfont_build_broken $<TARGET_FILE:tedfont>
 	${CMAKE_CURRENT_BINARY_DIR}/ted-fonts-broken)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/ted/tests/host ted-tests-host)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/blitz2/tests/host blitz2-tests-host)
+# host tests of the debugger module's core (programs/defaultdbug/src/core)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../programs/defaultdbug/tests/host defaultdbug-tests-host)
 # host tests of the library test framework (libs/tests/capture.c)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libs/tests/host libs-tests-host)
 # host tests of the Blitz test library's logic (libs/userlibs/testlib)
@@ -109,6 +107,9 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/corpus/runner corpus-runne
 # host tests of the TED A/B tools (tests/ted-ab)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/ted-ab/runner ted-ab-runner)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/ted-ab/host ted-ab-host)
+# the host programs of the release checks (tests/release, run with the
+# paths of the m68k build by tests/release/CMakeLists.txt)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../tests/release/host release-host)
 
 # the owner of the emulator snapshots (cmake/emulation-queue.cmake): the
 # build directory - in the m68k build its top-level one (the same

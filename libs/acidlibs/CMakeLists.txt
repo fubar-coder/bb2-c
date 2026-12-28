@@ -14,7 +14,7 @@ set(ACIDLIBS_ORDER
 	errtraplib exitslib ffplib floatquicklib intlib ldivlib lmullib
 	maxlenlib maxslib memlib modlib rundebuglib runerrlib staticslib
 	strcomplib strings1lib strings2lib switchlib varslib wbstartuplib
-	literallib)
+	literallib bb2mullib)
 
 # the variants without literallib (#1018): the RWE ones keep RIDosLib as
 # library 33, which the default variant gives literallib
@@ -156,9 +156,8 @@ asm_check(runerrlib 65500
 	errchain:59c:arrerr+-28:26)
 
 # debuglib: trap handlers, default handlers, evaluate/execute (up to the
-# TRAP #15 parameter block), dirdone/touser2, output jump table, docall.
-#   mytrap1: only the handler itself (up to its RTE), not touser /
-#            handleflags / executestate
+# TRAP #15, in front of which the port keeps the state for an error, #1445),
+# dirdone, output jump table, docall.
 #   evaluate = astring+$11E (astring 272, "Print " 8, dirmode 2, oldouth 4)
 #   dirdone  = doutx-$5A
 asm_check(debuglib 64060
@@ -167,10 +166,9 @@ asm_check(debuglib 64060
 	mytrap5:55a:mytrap5:16
 	mytrap2:5cc:mytrap2:15
 	mytrap3:602:mytrap3:2
-	mytrap1:60a:mytrap1:16
 	mytrap0:7ec:mytrap0:30
-	evaluate:98c:astring+11e:29
-	dirdone:a10:doutx+-5a:21
+	evaluate:98c:astring+11e:28
+	dirdone:a10:doutx+-5a:19
 	douttab:a6c:douthandler+-8:2
 	docall:bd2:debuglib_docall:3)
 
@@ -198,3 +196,10 @@ asm_check(dhandlerlib 1
 # systest_cmdlibs).
 asm_check(memacclib 180
 	docall:186:memacclib_docall:2)
+
+# bb2mullib (#1036): QMulBB2 and LMulBB2 are the original lmullib's
+# quickmult and longmult (lmullib 64835 on the CD; its longmult at $5E,
+# quickmult at $9C), instruction for instruction
+asm_check(bb2mullib 64835
+	lmulbb2:5e:lmulbb2:26
+	qmulbb2:9c:qmulbb2:31)

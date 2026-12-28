@@ -1,0 +1,50 @@
+; The library maximums of Compiler Options (the two rows at the bottom, string
+; gadgets 7 and 8 with the arrows 21 and 22; Anims 10, Sounds 10, Banks 5 at
+; the start).  Unlike every other setting, a maximum takes effect when it is
+; typed and CANCEL does not restore it (by design): the .xtra ends with one
+; pair library number, maximum per library (005E Anims, 0074 Sounds, 004C Banks).
+;  m1.bb2: Anims 25 and Sounds 31 typed (the value is stored when the next
+;          input arrives, here the next gadget), CANCEL: the pairs hold
+;          25 and 31
+;  opened again: the gadgets show 25 and 31; the down arrow shows Sounds and
+;  Banks (the label "Banks" shows), Banks 27, OK
+;  m2.bb2: the pairs hold 25, 31 and 27
+;  Compared: the .xtra files between the combinations.
+; @source T t01_int
+; @est 20
+; @expect file m1.bb2.xtra "\x00\x5e\x00\x19\x00\x74\x00\x1f"
+; @expect nofile m1.bb2.xtra "\x00\x4c\x00\x1b"
+; @expect file m2.bb2.xtra "\x00\x5e\x00\x19\x00\x74\x00\x1f\x00\x4c\x00\x1b"
+; @expect log "buffer \"25\""
+; @expect log "\"Banks         \""
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+str 7 "25"
+gad 7
+str 8 "31"
+gad 8
+gad 20
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/m1.bb2"
+wait screen
+menu 4 3
+wait req "OK" "CANCEL"
+gadgets
+gad 22
+gadgets
+str 8 "27"
+gad 8
+gad 17
+wait screen
+menu 0 2
+wait freq "Name to save file as"
+freq ok "TEDRUN:work/m2.bb2"
+wait screen
+menu 0 9
+wait exit

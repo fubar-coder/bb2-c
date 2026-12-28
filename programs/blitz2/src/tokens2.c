@@ -22,6 +22,11 @@
    listadd (14510) and listsize (14511) are locals/parameters of their
    routines in C (doongo, dofor, dolet2, dodim2/dimwit). */
 ULONG localslist;           /* blitz2.s:13488 all locals for procs (unused) */
+static BOOL proctraps;      /* not in blitz2.s (#1438): the procedure being
+                               compiled starts with TRAP #4, so it ends with
+                               TRAP #5 and droplocals fills the longs at
+                               proclocals, whatever RunErrsOn and RunErrsOff
+                               in it have set */
 ULONG proclocals;           /* blitz2.s:13489 for debugga!  Global: set by
                                Statement/Function (dofunc2), read by
                                droplocals at End Statement/Function, i.e.
@@ -58,22 +63,22 @@ UWORD ongosubcode[] = {
     0x4E90,                            /* +24  jsr (a0) */
     0x6000, 0xFFFE,                    /* +26  gc2skip bra gc2skip */
 };
-/* blitz2.s:13355 ongcode..ongcodef (debugger version of On..Gosub) */
+/* blitz2.s:13355 ongcode..ongcodef (debugger version of On..Gosub).
+   DIFF (#1439): the entry of the list of Gosubs (gosubentry) for "gS" */
 UWORD ongcode[] = {
     0xB07C, 0x0001,                    /* +0   ongcode cmp #1,d0 */
-    0x6D00, 0x0018,                    /* +4   blt gc3skip */
+    0x6D00, 0x001C,                    /* +4   blt gc3skip */
     0xB07C, 0x0000,                    /* +8   cmp #0,d0 */
-    0x6E00, 0x0010,                    /* +12  bgt gc3skip */
+    0x6E00, 0x0014,                    /* +12  bgt gc3skip */
     0xD040,                            /* +16  add d0,d0 */
     0xD040,                            /* +18  add d0,d0 */
-    0x207B, 0x0008,                    /* +20  move.l gc3labs-4(pc,d0),a0 */
-    0x3F3C, 0x6753,                    /* +24  goset move #'gS',-(a7) */
-    0x4E90,                            /* +28  jsr (a0) */
-    0x6000, 0xFFFE,                    /* +30  gc3skip bra gc3skip */
+    0x207B, 0x000C,                    /* +20  move.l gc3labs-4(pc,d0),a0 */
+    0x2F2C, 0xFFFC,                    /* +24  move.l -4(a4),-(a7) */
+    0x294F, 0xFFFC,                    /* +28  move.l a7,-4(a4) */
+    0x4E90,                            /* +32  jsr (a0) */
+    0x6000, 0xFFFE,                    /* +34  gc3skip bra gc3skip */
 };
-UWORD forset[] = { 0x3F3C, 0x664F };   /* blitz2.s:14221 move #'fO',-(a7) */
 UWORD thebra[] = { 0x6000, 0xFFFE };   /* blitz2.s:14223 bra thebra */
-UWORD thebgt[] = { 0x6E00, 0xFFFE };   /* blitz2.s:14336 bgt thebgt */
 UWORD add1a2[] = { 0x524A };           /* blitz2.s:14508 addq #1,a2 */
 UWORD setles[] = { 0x383C, 0x0000 };   /* blitz2.s:14654 move #0,d4 */
 
@@ -99,7 +104,10 @@ static void endstate(void);
 static void normret(void);
 static void stateret(UWORD c);
 static void funcret(UWORD c);
-static void dogoto2(UWORD op);
+static struct label *dogoto2(UWORD op);
+static struct ongo *forongo(void);
+static void forgoto(struct label *lab, struct ongo *on);
+static void forfound(UWORD what, WORD line, BOOL late);
 static void donext2(struct fornode *f);
 static void dodim2(UWORD c);
 static void dimwit(struct var *v, struct type *t, UWORD listadd,
@@ -127,18 +135,22 @@ void doongo(UWORD c)
     ULONG start;
     UWORD labcnt;           /* asm: global labcnt (13368) */
     struct label *lab;
+    struct ongo *on = NULL;
 
     (void)c;
     c = bakeval(&t);
-    if (c != TOK_GOTO) {
+    if (c == TOK_GOTO)
+        on = forongo();                         /* #1440: not in blitz2.s */
+    else {
         if (c != TOK_GOSUB)
             syntaxerr();
         code = ongosubcode; codeend = ongosubcodef;
         skipoff = 26;       /* gc2skip-ongosubcode */
-        if (debugga) {
+        if (debugga)
             chkstak();
+        if (chklayout) {
             code = ongcode; codeend = ongcodef;
-            skipoff = 30;   /* gc3skip-ongcode */
+            skipoff = 34;   /* gc3skip-ongcode */
         }
     }
     start = pc;            /* for when we know number of labels! */
@@ -150,6 +162,8 @@ void doongo(UWORD c)
         pc -= 2;            /* for makealab! (it records the ref at pc+2) */
         lab = makealab(NULL);
         pc += 2;
+        if (on)
+            forgoto(lab, on);
         addoff();
         pokel(lab->pc);
         labcnt++;
@@ -163,13 +177,18 @@ void doongo(UWORD c)
 
 /* ================================================= Goto / Gosub / Return */
 
-/* blitz2.s:13429 dogosub */
+/* blitz2.s:13429 dogosub.  DIFF (#1439): with runtime error checking the
+   Gosub makes an entry in the list of active Gosubs of its invocation
+   (head at -4(a4), libs/gosublib) instead of pushing "gS"; RunErrsOff
+   leaves out only the stack check */
 void dogosub(UWORD c)
 {
     (void)c;
-    if (debugga) {
+    if (debugga)
         chkstak();
-        pokel(tl(goset));
+    if (chklayout) {
+        pokel(0x2f2cfffcUL);            /* move.l -4(a4),-(a7) */
+        pokel(0x294ffffcUL);            /* move.l a7,-4(a4) */
     }
     dogoto2(gosubcode[0]);
 }
@@ -178,16 +197,18 @@ void dogosub(UWORD c)
 void dogoto(UWORD c)
 {
     (void)c;
-    dogoto2(gotocode[0]);
+    forgoto(dogoto2(gotocode[0]), NULL);        /* #1440: not in blitz2.s */
+    forblockend(FALSE);
 }
 
 /* blitz2.s:13440 dogoto2 - d1 = opcode (jmp.l / jsr.l) */
-static void dogoto2(UWORD op)
+static struct label *dogoto2(UWORD op)
 {
     struct label *lab = makealab(NULL);
     pokewd(op);
     addoff();
     pokel(lab->pc);
+    return lab;
 }
 
 /* blitz2.s:13448 eos - jmp to the end of the procedure (patched in
@@ -199,6 +220,7 @@ void eos_(UWORD c)
     (void)c;
     if (procmode == 0)
         badpenderr();
+    forblockend(FALSE);
     pokewd(0x4ef9);
     addoff();
     n = doallocerr(8, MEMF_PUBLIC);
@@ -238,13 +260,22 @@ static void funcret(UWORD c)
     eos_(c);
 }
 
-/* blitz2.s:13477 doreturn */
+/* blitz2.s:13477 doreturn.  DIFF (#1439): with runtime error checking the
+   entry of the Gosub leaves the list (head at -4(a4)), checked by
+   gosublib's gosubret (not runerrlib's retchk), which returns to the RTS
+   behind its jsr; behind RunErrsOff inline */
 void doreturn(UWORD c)
 {
     (void)c;
-    if (debugga) {
-        tokejsr(chkret);
-        return;
+    forblockend(FALSE);
+    if (chklayout) {
+        if (debugga)
+            tokejsr(gosubret);
+        else {
+            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
+            pokewd(0xfffc);
+            pokewd(0x2e9f);             /* move.l (sp)+,(sp) */
+        }
     }
     normret();
 }
@@ -277,8 +308,7 @@ void dofunc(UWORD c)
         return;
     }
     bakup();
-    if (!ext_procrettype(&mode))
-        mode = sizespec2();
+    mode = sizespec2();
     c = getchar3();
     dofunc2(mode, c);       /* falls through into dofunc2 */
 }
@@ -302,8 +332,11 @@ static void dofunc2(WORD mode, UWORD c)
     procnum2++;
     procnum = procnum2;
     procmode = mode;
-    locvaroff = 0;
-    ext_procfast();
+    /* DIFF (#1439, #1440): with runtime error checking the long at -4(a4)
+       is the head of the list of active Gosubs and the one at -8(a4) the
+       head of the list of open For loops, so every
+       procedure has a frame */
+    locvaroff = chklayout ? -8 : 0;
     len = makename2(&c);
     if (c != '{')
         syntaxerr();
@@ -317,9 +350,9 @@ static void dofunc2(WORD mode, UWORD c)
     p = (struct proc *)addhere(last, NAMEOFF_PROC, len);
     p->pc = pc;             /* new! */
     thisproc = p;
-    ext_procdef(p);
     pokecode2(nops8, nopsf);
-    if (debugga) {
+    proctraps = debugga != 0;
+    if (proctraps) {
         maketrap(4);
         proclocals = pc;
         pokel(0x4e44);      /* asm: d1 from maketrap - filled by droplocals */
@@ -332,7 +365,6 @@ static void dofunc2(WORD mode, UWORD c)
     c = getchar3();
     if (c != '}') {
         for (;;) {
-            c = ext_procoptional(p, npars, c);
             c = getvname(c, &namelen);
             v = fetchvar(namelen, &t, &c);
             if (t->u.code == T_STRING) {
@@ -353,14 +385,12 @@ static void dofunc2(WORD mode, UWORD c)
                     else if (partype < 2)
                         op ^= 0x3000;       /* move.b */
                 }
-                if (!ext_procparam(npars, partype, v->offset)) {
-                    op |= npars;
-                    pokewd(op);
-                    pokewd(v->offset);
-                }
+                op |= npars;
+                pokewd(op);
+                pokewd(v->offset);
             }
             npars++;
-            if (npars >= ext_procmax())
+            if (npars >= 7)
                 toovarerr();
             *types++ = partype;
             if (c != ',')
@@ -374,15 +404,13 @@ static void dofunc2(WORD mode, UWORD c)
     p->nparams = npars | (nstrs << 4);
     /* do all the string things */
     st = (UWORD *)stbuff;
-    if (!ext_procentry(p, st)) {
-        for (i = nstrs; i-- > 0;) {
-            funcst[1] = i * 4 + 8;
-            pokel(tl(funcst));
-            pokewd(*st++ | movedna3[0]);
-            least[1] = *st++;
-            pokel(tl(least));
-            tokejsr(lastring);
-        }
+    for (i = nstrs; i-- > 0;) {
+        funcst[1] = i * 4 + 8;
+        pokel(tl(funcst));
+        pokewd(*st++ | movedna3[0]);
+        least[1] = *st++;
+        pokel(tl(least));
+        tokejsr(lastring);
     }
     getchar3();
 }
@@ -397,8 +425,7 @@ static void linkput(ULONG at)
     save = pc;
     pc = at;
     pokel(tl(linka4));
-    if (ext_procclrloc(thisproc))
-        tokejsr2(clrloc);
+    tokejsr2(clrloc);
     pc = save;
 }
 
@@ -429,7 +456,6 @@ static void procfixer(void)
     /* .cont */
     if (!nomemleft) {
         ULONG save = pc;
-        ext_procstatics(p);
         pc = at;
         pokewd(0x4eb9);     /* jsr */
         addoff();
@@ -471,7 +497,7 @@ static void endstate(void)
     if (!nomemleft)
         for (pend = firstpend; pend; pend = pend->next)
             L_(pend->addr) = pc;
-    if (debugga)
+    if (proctraps)
         maketrap(5);
     statics = calcstatic2(firstlocal, &tab);
     p = thisproc;
@@ -495,7 +521,7 @@ static void endstate(void)
     }
     /* fix the stacked string lengths! */
     p = thisproc;
-    n = ext_procstackbytes(p);
+    n = (UWORD)((p->nparams >> 4) << 2);      /* 4 per string parameter */
     if (n) {
         if (n == 4)
             pokewd(fix1[0]);
@@ -549,10 +575,11 @@ void droplocals(void)
     globs = firstglob;
     firstglob = NULL;
     al->globs = globs;
-    if (debugga && !nomemleft) {
+    if (proctraps && !nomemleft) {
         L_(proclocals) = (ULONG)locals;
         L_(proclocals + 4) = (ULONG)globs;
     }
+    proctraps = FALSE;
 }
 
 /* ============================================================== misc */
@@ -963,6 +990,7 @@ static void doendif(UWORD kind)
 /* blitz2.s:13869 freetheifz */
 void freetheifz(struct ifnode *node)
 {
+    forblockend(TRUE);
     firstif = node->next;
     FreeMem(node, 14);
 }
@@ -982,6 +1010,7 @@ void doend(UWORD c)
         /* .done */
         if (dirmode)
             baddirerr();
+        forblockend(FALSE);
         tokejsr(endjmp);
         return;
     }
@@ -1045,7 +1074,7 @@ static void doend3(UWORD c)
     if (c == TOK_SETINT) {              /* End SetInt */
         if (procmode)
             interr3();
-        if (debugga) {
+        if (chklayout) {                /* DIFF (#1438): as setint2 */
             maketrap(3);
             if (!nomemleft) {
                 L_(intcleanat) = pc;
@@ -1060,6 +1089,10 @@ static void doend3(UWORD c)
             intlevel = 0;
         }
         intstring = 0;
+        /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
+           a procedure when the debugger skips the rest of the routine */
+        if (chklayout)
+            pokel(0x4fef000cUL);        /* lea 12(a7),a7 */
         pokel(tl(intfin));
         pokel(0x70004e75);
         if (!nomemleft)
@@ -1093,6 +1126,482 @@ void freefors(void)
 
 /* ========================================================== For / Next */
 
+/* the number of open blocks: If, While, Repeat, Select and SetErr */
+static UWORD fordepth(void)
+{
+    const struct node *lists[3] = { (struct node *)firstif, (struct node *)firstrep,
+                                    (struct node *)firstsel };
+    UWORD n = inerr != 0, i;
+
+    for (i = 0; i < 3; i++) {
+        const struct node *p;
+
+        for (p = lists[i]; p; p = p->next)
+            n++;
+    }
+    return n;
+}
+
+/* no asm counterpart (Fixed (#1451)): the loop a Pop For removes, marked as
+   removed: the innermost open one without the mark, so that several Pop
+   For in a row remove the loops from the inside out; NULL: none left.  The
+   original took the innermost loop each time.  The mark holds the depth
+   of the block it is set in, for forblockend */
+struct fornode *forpopped(void)
+{
+    struct fornode *f;
+
+    for (f = firstfor; f && f->popped; f = f->next)
+        ;
+    if (f) {
+        f->popped = fordepth() + 1;
+        f->popline = host_place(linenumat);
+    }
+    return f;
+}
+
+/* no asm counterpart (Fixed (#1453)): the Select a Pop Select removes,
+   marked, as forpopped */
+struct selnode *selpopped(void)
+{
+    struct selnode *s;
+
+    for (s = firstsel; s && s->popped; s = s->next)
+        ;
+    if (s)
+        s->popped = fordepth() + 1;
+    return s;
+}
+
+/* no asm counterpart (#1451, #1453): the loops removed by a Pop For and the
+   Selects removed by a Pop Select of the innermost open block count as open
+   again: the block or its branch ends here (stays: the program goes on
+   behind the Pop For, the warning popforstay, once per line), or an
+   unconditional Goto, Return or End stands here */
+void forblockend(BOOL stays)
+{
+    struct fornode *f;
+    struct selnode *s;
+    WORD line = -1;
+    UWORD n;
+
+    if (!firstfor && !firstsel)
+        return;
+    n = fordepth() + 1;
+    for (s = firstsel; s; s = s->next)
+        if (s->popped >= n)
+            s->popped = 0;
+    for (f = firstfor; f; f = f->next)
+        if (f->popped >= n) {
+            f->popped = 0;
+            if (stays && f->popline != line) {
+                line = f->popline;
+                forfound(W_POPFORSTAY, line, TRUE);
+            }
+        }
+}
+
+/* The jumps out of and into For loops (#1440, no asm counterpart;
+   docs/blitz2/for-loops.md).  The Fors of the source are numbered.  A loop
+   that is open now was open at an earlier place exactly when its For stands
+   in front of that place, so the number of the last For there and the depth
+   say how many loops end and begin between the two: a jump is judged where
+   the later of it and its label stands, without the closed loops.
+
+   A place: bits 16-31 the number of the last For, 8-15 the depth (counted
+   up to 127), 1-7 how many loops, from the inside, a Goto from there leaves
+   at least to leave one that no Pop For has removed and that has something
+   on the stack (0: none does), bit 0 set.  1: outside every loop, at the
+   start of the source. */
+UWORD fornumber;
+#define PLACE_NONE      1UL
+#define PLACE_NUMBER(p) ((UWORD)((p) >> 16))
+#define PLACE_DEPTH(p)  ((WORD)(((p) >> 8) & 127))
+#define PLACE_LEAVE(p)  ((WORD)(((p) >> 1) & 127))
+
+/* what else a jump can give than a warning (latemsg.what) */
+#define JUMP_BETWEEN    32      /* forjumperr */
+#define JUMP_DEPTHS     33      /* ongodeptherr */
+
+static ULONG forplace(void)
+{
+    const struct fornode *f;
+    UWORD depth = 0, leave = 0;
+
+    for (f = firstfor; f && depth < 127; f = f->next) {
+        depth++;
+        if (!leave && !f->popped && (chklayout || (f->flags & (FORF_ADDR | FORF_END | FORF_STEP))))
+            leave = depth;
+    }
+    return ((ULONG)fornumber << 16) | (depth << 8) | (leave << 1) | 1;
+}
+
+/* an error or a warning of a jump or a Pop For in line line; late: it
+   stands further up, so it is given at the end of the pass (forlate), in
+   the order of the lines (line: of host_place) */
+static void forfound(UWORD what, WORD line, BOOL late)
+{
+    struct latemsg *m, **at;
+
+    if (late) {
+        m = doallocerr(sizeof *m, MEMF_PUBLIC);
+        for (at = &firstlate; *at && (*at)->line <= line; at = &(*at)->next)
+            ;
+        m->next = *at;
+        *at = m;
+        m->line = line;
+        m->what = what;
+        return;
+    }
+    if (what == JUMP_BETWEEN)
+        forjumperr();
+    if (what == JUMP_DEPTHS)
+        ongodeptherr();
+    typewarn(what);
+}
+
+void forlate(void)
+{
+    const struct latemsg *m;
+
+    for (m = firstlate; m; m = m->next)
+        if (m->what >= JUMP_BETWEEN) {
+            linenumat = m->line;
+            forfound(m->what, 0, FALSE);
+        } else
+            latewarn(m->what, m->line);
+    freejumps();
+}
+
+void freejumps(void)
+{
+    freeslist(&firstongo, sizeof(struct ongo));
+    freeslist(&firstlate, sizeof(struct latemsg));
+}
+
+/* a jump between here and the earlier place then: forward from there, else
+   back to it.  from: the place of the Goto (then, or of its On..Goto on) */
+static void forjudge(ULONG then, ULONG from, struct ongo *on, WORD line, BOOL forward)
+{
+    const struct fornode *f;
+    WORD ended = PLACE_DEPTH(then), begun = 0, leaves, enters, depth = ended;
+    UWORD what = 0;
+
+    for (f = firstfor; f; f = f->next)
+        if (f->number <= PLACE_NUMBER(then))
+            ended--;
+        else
+            begun++;
+    leaves = forward ? ended : begun;
+    enters = forward ? begun : ended;
+    if (enters > 0)
+        what = leaves > 0 ? JUMP_BETWEEN : W_FORENTER;
+    else if (PLACE_LEAVE(from) && leaves >= PLACE_LEAVE(from))
+        what = W_FORLEAVE;
+    if (on) {
+        if (forward)
+            depth += begun - ended;
+        if (on->depth < 0)
+            on->depth = depth;
+        else if (on->depth != depth)
+            forfound(JUMP_DEPTHS, line, forward);
+        if (what == on->given)
+            return;             /* one warning for all its targets */
+        if (what)
+            on->given = what;
+    }
+    if (what)
+        forfound(what, line, forward);
+}
+
+/* a new On..Goto */
+static struct ongo *forongo(void)
+{
+    struct ongo *on = doallocerr(sizeof *on, MEMF_PUBLIC);
+
+    on->next = firstongo;
+    firstongo = on;
+    on->place = forplace();
+    on->depth = -1;
+    on->given = 0;
+    return on;
+}
+
+/* the Goto (on NULL) or On..Goto here to lab, behind makealab: judged now,
+   or noted in the reference makealab has made */
+static void forgoto(struct label *lab, struct ongo *on)
+{
+    ULONG here = on ? on->place : forplace();
+
+    if (!lab->pc)
+        lab->refs->jump = on ? (ULONG)on : here;
+    else
+        forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE);
+}
+
+void forforward(const struct labref *ref)
+{
+    struct ongo *on = ref->jump & 1 ? NULL : (struct ongo *)ref->jump;
+    ULONG then = on ? on->place : ref->jump;
+
+    forjudge(then, then, on, ref->line, TRUE);
+}
+
+void forlabel(struct label *l)
+{
+    struct labref *r;
+
+    if (!firstfor)
+        return;
+    r = doallocerr(sizeof *r, MEMF_PUBLIC);
+    r->next = NULL;
+    r->jump = forplace();
+    l->refs = r;
+}
+
+/* The code of a loop (#1440, no asm counterpart; docs/blitz2/for-loops.md):
+   a constant end value and step
+   are part of the instructions, a simple counter is addressed at a5 or a4;
+   only the rest is on the stack (fornode.flags), pushed in the order
+   address, end value, step.  The comparison stands behind the body and the
+   addition, the For branches to it: the same code as in front of the body,
+   one branch less per pass.  It finds what forload has loaded, at the For
+   and in front of the addition: the counter's address in a2
+   (FORF_ADDR), a Float counter in d0 and the FFP base in a6.  The
+   comparisons are those of the original: no form may use the overflow of
+   the addition, since a counter that passes its limit wraps and goes on.
+   With runtime error checking the loop's entry in the list of open loops,
+   the previous head of -8(a4), lies below these values (forentry). */
+
+/* bytes of an end value or a step on the stack */
+static UWORD forvalsize(const struct fornode *f)
+{
+    return f->vartype < T_LONG ? 2 : 4;
+}
+
+/* bytes the loop f has on the stack */
+UWORD forsize(const struct fornode *f)
+{
+    UWORD n = 0;
+
+    if (f->flags & FORF_ADDR)
+        n += 4;
+    if (f->flags & FORF_END)
+        n += forvalsize(f);
+    if (f->flags & FORF_STEP)
+        n += forvalsize(f);
+    return n;
+}
+
+/* no asm counterpart (#1440): the address of the entry of loop f in the list
+   of open loops into a2, seen from a7 with d further bytes on top; returns
+   FALSE when it is a7 itself, which stays there without code */
+BOOL forentry(const struct fornode *f, UWORD d)
+{
+    d += forsize(f);
+    if (d)
+        pokel(0x45ef0000UL | d);        /* lea d(a7),a2 */
+    return d != 0;
+}
+
+/* op d(a7), or op (a7) for d 0; op with (a7) as its source */
+static void forsp(UWORD op, UWORD d)
+{
+    if (!d) {
+        pokewd(op);
+        return;
+    }
+    pokewd(op + 0x18);          /* (a7) 010 111 -> d(a7) 101 111 */
+    pokewd(d);
+}
+
+/* op with the counter as its operand: d(a5), d(a4) or (a2); imm: the
+   immediate operand in front of its displacement, immsize 0, 2 or 4 bytes */
+static void forcounter(const struct fornode *f, UWORD op, ULONG imm, UWORD immsize)
+{
+    pokewd(op | (f->flags & FORF_ADDR ? 0x12 : f->flags & FORF_LOCAL ? 0x2c : 0x2d));
+    if (immsize == 4)
+        pokel(imm);
+    else if (immsize)
+        pokewd((UWORD)imm);
+    if (!(f->flags & FORF_ADDR))
+        pokewd(f->offset);
+}
+
+/* the size field (bits 6-7) of the counter's type */
+static UWORD forsz(const struct fornode *f)
+{
+    return f->vartype == T_BYTE ? 0 : f->vartype == T_WORD ? 0x40 : 0x80;
+}
+
+/* the constant v as the counter's type holds it */
+static LONG forsized(const struct fornode *f, ULONG v)
+{
+    return f->vartype == T_BYTE ? (BYTE)v : f->vartype == T_WORD ? (WORD)v : (LONG)v;
+}
+
+/* the counter into Dn, in its size */
+static void forgetcounter(const struct fornode *f, UWORD n)
+{
+    UWORD op = f->vartype == T_BYTE ? 0x1000 : f->vartype == T_WORD ? 0x3000 : 0x2000;
+
+    forcounter(f, op | (n << 9), 0, 0);
+}
+
+/* the constant v into Dn: moveq or move.l */
+static void forconst(UWORD n, ULONG v)
+{
+    if ((LONG)v >= -128 && (LONG)v <= 127)
+        pokewd(0x7000 | (n << 9) | (UBYTE)v);
+    else {
+        pokewd(0x203c | (n << 9));
+        pokel(v);
+    }
+}
+
+/* the end value into Dn, for a Byte its low byte */
+static void forgetend(const struct fornode *f, UWORD n)
+{
+    if (f->flags & FORF_END)
+        forsp((f->vartype < T_LONG ? 0x3017 : 0x2017) | (n << 9), f->flags & FORF_STEP ? forvalsize(f) : 0);
+    else
+        forconst(n, (ULONG)(f->vartype == T_FLOAT ? (LONG)f->end : forsized(f, f->end)));
+}
+
+/* what the comparison and the addition need, at the For and at Next */
+static void forload(const struct fornode *f)
+{
+    if (f->flags & FORF_ADDR)
+        forsp(0x2457, forsize(f) - 4);          /* move.l d(a7),a2 */
+    if (f->vartype == T_FLOAT) {
+        forgetcounter(f, 0);
+        tokejsr(getffpbase);
+    }
+}
+
+/* the step added to the counter in memory, behind forload */
+static void foradd(const struct fornode *f)
+{
+    UWORD size = forsz(f);
+    LONG v;
+
+    if (f->vartype == T_FLOAT) {
+        if (f->flags & FORF_STEP)
+            forsp(0x2217, 0);                   /* move.l (a7),d1 */
+        else
+            forconst(1, f->step);
+        pokel(0x4eaeffbeUL);                    /* jsr -66(a6): SPAdd */
+        if (f->flags & FORF_ADDR)
+            pokewd(0x2480);                     /* move.l d0,(a2) */
+        else {
+            pokewd(f->flags & FORF_LOCAL ? 0x2940 : 0x2b40);    /* move.l d0,d(a5) */
+            pokewd(f->offset);
+        }
+        return;
+    }
+    if (f->flags & FORF_STEP) {
+        forsp(f->vartype < T_LONG ? 0x3017 : 0x2017, 0);        /* move (a7),d0 */
+        forcounter(f, 0xd100 | size, 0, 0);     /* add d0,counter */
+        return;
+    }
+    v = forsized(f, f->step);
+    if (size == 0x80 && !(v & 0xffff)) {
+        /* a whole Quick: the high word alone changes */
+        v >>= 16;
+        size = 0x40;
+    }
+    if (!v)
+        return;
+    if (v >= 1 && v <= 8)
+        forcounter(f, 0x5000 | size | (UWORD)((v & 7) << 9), 0, 0);     /* addq */
+    else if (v >= -8 && v < 0)
+        forcounter(f, 0x5100 | size | (UWORD)((-v & 7) << 9), 0, 0);    /* subq */
+    else if (size == 0x80 && v >= -128 && v <= 127) {
+        forconst(0, (ULONG)v);
+        forcounter(f, 0xd180, 0, 0);            /* add.l d0,counter */
+    } else                                      /* addi; of a Byte the low byte of a word */
+        forcounter(f, 0x0600 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
+}
+
+/* the comparison, behind forload: returns the branch (ble.w or bge.w) that
+   goes on with the loop.  A constant step fixes the direction, else its sign is
+   tested: of a Byte or Word the sign of the word */
+static UWORD forcompare(const struct fornode *f)
+{
+    UWORD size = forsz(f);
+    BOOL down;
+    LONG v;
+
+    if (f->vartype == T_FLOAT) {
+        forgetend(f, 1);
+        if (f->flags & FORF_STEP) {
+            pokel(0x4a2f0003UL);                /* tst.b 3(a7): the FFP sign */
+            pokewd(0x6a02);                     /* bpl.s .up */
+        }
+        if ((f->flags & FORF_STEP) || (f->step & 0x80))
+            pokewd(0xc141);                     /* exg d0,d1 */
+        pokel(0x4eaeffd6UL);                    /* .up: jsr -42(a6): SPCmp */
+        return 0x6f00;
+    }
+    if (f->flags & FORF_STEP) {
+        forgetcounter(f, 0);
+        forgetend(f, 1);
+        pokewd(0x4a57);                         /* tst.w (a7) */
+        pokewd(0x6a02);                         /* bpl.s .up */
+        pokewd(0xc141);                         /* exg d0,d1 */
+        pokewd(0xb001 | size);                  /* .up: cmp d1,d0 */
+        return 0x6f00;
+    }
+    down = (LONG)f->step < 0;
+    v = forsized(f, f->end);
+    if ((f->flags & FORF_END) || (size == 0x80 && v && v >= -128 && v <= 127)) {
+        forgetend(f, 0);
+        forcounter(f, 0xb000 | size, 0, 0);     /* cmp counter,d0: end - counter */
+        return down ? 0x6f00 : 0x6c00;
+    }
+    if (!v)
+        forcounter(f, 0x4a00 | size, 0, 0);     /* tst counter */
+    else                                        /* cmpi #end,counter */
+        forcounter(f, 0x0c00 | size, size ? (ULONG)v : (UBYTE)v, size == 0x80 ? 4 : 2);
+    return down ? 0x6c00 : 0x6f00;
+}
+
+/* the word displacement dist of a loop's branch at at */
+static void fordist(ULONG at, LONG dist)
+{
+    if (dist >= 32768 || dist < -32768)
+        bigforerr();
+    if (!nomemleft)
+        W_(at) = (UWORD)dist;
+}
+
+/* the value (the end or the step) of the For f evaluated: a constant into
+   *k, its code taken back (evalctype, so the same in a pass without room
+   for the code), else pushed and flag set.  A constant that does not fit
+   the counter's type is computed at run time by the conversion, so it is
+   pushed, but a whole number for a Byte, Word or Long counter: its low
+   bits.  With overflow checking such a number is converted at run time as
+   well, which raises "OverFlow Error" (overchk; its call cannot be taken
+   back).  Returns the next character. */
+static UWORD forvalue(struct fornode *f, ULONG *k, UBYTE flag)
+{
+    ULONG s_pc = pc, s_bigpc = bigpc;
+    WORD s_nomemleft = nomemleft;
+    UWORD t = f->vartype, c;
+
+    c = eval(&t);
+    t = f->vartype;
+    if (evalconstas(t, k)) {
+        pc = s_pc;
+        bigpc = s_bigpc;
+        nomemleft = s_nomemleft;
+        return c;
+    }
+    pokewd(t < T_LONG ? pushd0wd[0] : pushd0l[0]);
+    f->flags |= flag;
+    return c;
+}
+
 /* blitz2.s:14130 donext */
 void donext(UWORD c)
 {
@@ -1112,7 +1621,7 @@ void donext(UWORD c)
 
         c = getvname(c, &len);
         f = firstfor;
-        if ((UWORD)(f->len - 18) != len)
+        if ((UWORD)(f->len - (NAMEOFF_FOR + 1)) != len)
             noforerr();
         if (memcmp(namebuff, f->name, len))
             noforerr();
@@ -1129,34 +1638,22 @@ void donext(UWORD c)
 /* blitz2.s:14163 donext .unknown2 - close For node a2 (= firstfor) */
 static void donext2(struct fornode *f)
 {
-    UWORD *code = nextl, *codeend = nextlf;
-    UWORD vtype;
-    ULONG exitdist, backdist;
+    UWORD op;
+    LONG dist;
 
-    popnext(f);             /* error checking for next. */
-    vtype = f->vartype;
-    if (vtype == 1) {
-        code = nextb; codeend = nextbf;
-    } else if (vtype == 2) {
-        code = nextw; codeend = nextwf;
-    } else if (vtype == 5) {
-        tokejsr(getffpbase);
-        code = nextf; codeend = nextff;
-    }
-    pokecode(code, codeend);
-    pokel(tl(thebra));
+    popnext(f, FALSE);      /* error checking for next. */
+    forload(f);
+    foradd(f);
     firstfor = f->next;
-    /* pass2, o.k. to put in my BRA's! */
-    exitdist = pc - f->brapc + 2;       /* d1=positive bra */
-    if (exitdist >= 32768)
-        bigforerr();
-    if (!nomemleft)
-        W_(f->brapc - 2) = exitdist;
-    backdist = pc - f->toppc - 6;
-    if (backdist >= 32768)
-        bigforerr();
-    if (!nomemleft)
-        W_(pc - 2) = -backdist;
+    fordist(f->brapc - 2, pc - f->brapc + 2);
+    op = forcompare(f);
+    dist = f->toppc - (pc + 2);
+    if (dist >= -128)
+        pokewd(op | (UBYTE)dist);       /* ble.s, back to the body */
+    else {
+        pokel((ULONG)op << 16);
+        fordist(pc - 2, dist);
+    }
     popnext3(f);            /* fix stack */
     FreeMem(f, f->len);
     reget();
@@ -1167,9 +1664,8 @@ void dofor(UWORD c)
 {
     struct node *last;
     struct fornode *f;
-    UWORD vartype, t, op, namelen;  /* namelen: asm global fortemp (14226) */
+    UWORD vartype, namelen; /* namelen: asm global fortemp (14226) */
     WORD offset;
-    UWORD *code, *codeend;
 
     if (dirmode)
         baddirerr();
@@ -1181,11 +1677,9 @@ void dofor(UWORD c)
         fornexterr();
     f = (struct fornode *)addhere2((struct node *)&firstfor, NAMEOFF_FOR,
                                    namelen);
+    f->number = ++fornumber;
     c = reget();
-    if (debugga) {
-        chkstak();
-        pokel(tl(forset));
-    }
+    chkstak();
     c = dolet2(c, namelen, &vartype, &offset);
     if (c != TOK_TO)
         syntaxerr();
@@ -1193,45 +1687,36 @@ void dofor(UWORD c)
         syntaxerr();
     if ((UBYTE)vartype >= 6)
         badforerr();
-    if (!(vartype & 0x8000)) {
-        pokewda5s(leaamp[0]);
-        pokewd(offset);
+    if (varmode)
+        f->flags |= FORF_LOCAL;
+    f->offset = offset;
+    if (chklayout)
+        pokel(0x2f2cfff8UL);    /* move.l -8(a4),-(a7): the loop's entry */
+    if (vartype & 0x8000) {
+        pokewd(pushindex[0]);   /* index lea on stack */
+        f->flags |= FORF_ADDR;
     }
-    pokewd(pushindex[0]);   /* index lea on stack */
     vartype &= 255;
     f->vartype = vartype;
-    t = vartype;
-    c = eval(&t);           /* get fin */
-    op = vartype >= 3 ? pushd0l[0] : pushd0wd[0];
-    pokewd(op);             /* push fin on stack */
-    if (c == TOK_STEP) {
-        t = vartype;
-        eval(&t);           /* get step */
-    } else if (vartype < 4)
-        pokewd(0x7001);     /* moveq #1,d0 */
-    else if (vartype == 4) {
-        pokewd(0x7001);
-        pokewd(swapd0[0]);
-    } else {
-        pokewd(0x203c);
-        pokel(0x80000041);  /* ffp '1' */
+    c = forvalue(f, &f->end, FORF_END);         /* get fin */
+    if (c == TOK_STEP)
+        forvalue(f, &f->step, FORF_STEP);       /* get step */
+    else
+        f->step = vartype < T_QUICK ? 1 : vartype == T_QUICK ? 0x10000 : 0x80000041;
+    if (chklayout) {
+        /* the entry becomes the newest one now: a runtime error in one of
+           the values finds the list as it was before the For, and the
+           debugger can run the statement again */
+        if (forentry(f, 0))
+            pokel(0x294afff8UL);        /* move.l a2,-8(a4) */
+        else
+            pokel(0x294ffff8UL);        /* move.l a7,-8(a4) */
     }
-    pokewd(op);             /* push step on stack */
-    f->toppc = pc;
-    if (vartype == 1) {
-        code = forcompb; codeend = forcompbf;
-    } else if (vartype == 2) {
-        code = forcompw; codeend = forcompwf;
-    } else if (vartype == 5) {
-        pokecode(forcompf, forcompff);
-        tokejsr(getffpbase);
-        code = forcompf2; codeend = forcompf2f;
-    } else {
-        code = forcompl; codeend = forcomplf;
-    }
-    pokecode(code, codeend);
-    pokel(tl(thebgt));
+    /* to the comparison, which Next writes behind the body */
+    forload(f);
+    pokel(tl(thebra));
     f->brapc = pc;
+    f->toppc = pc;
     reget();
 }
 
@@ -1405,10 +1890,8 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
             svmode = varmode;
             svoff = lastoffset;
             et = vartype & 0xff;
-            ext_assignstart();
             intrinsic_let();        /* no asm counterpart (eval.h) */
             c = eval(&et);
-            ext_assigncheck(vartype);
             lastoffset = svoff;
             if (!commode)
                 letaddr(&left, sb, sg);

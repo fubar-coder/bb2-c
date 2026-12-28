@@ -1,22 +1,20 @@
 /*
- * clirun.c - a command-line run of the compiler (blitz2-compiler,
- * blitz2-ab3; design D8 of the change compiler-static-library): the
+ * clirun.c - a command-line run of the compiler (blitz2-compiler; design
+ * D8 of the change compiler-static-library): the
  * program on the headless editor (shared/edstub, the direct binding) that
  * compiles the job the command line made (clijob, the program's cli_args).  It
  *   - loads SOURCE with TED's core as TED does (fileopen2: a text source
- *     is tokenised with the token list of the program's mode, a tokenised
- *     source is taken as it is); a mode that loads a source otherwise does
- *     it in ext_cliload (AB3 mode, ab3cli.c),
- *   - hands the compiler the options of the source (loadxtra): those the
- *     mode finds first (ext_clioptions; AB3 mode: AmiBlitz3's embedded
- *     header), else the companion SOURCE.xtra, else the compiler's own;
+ *     is tokenised with the program's token list, a tokenised source is
+ *     taken as it is),
+ *   - hands the compiler the options of the source (loadxtra): those of
+ *     the companion SOURCE.xtra, else the compiler's own;
  *     with -r without runtime error checking, debugger and debug
  *     information (shared/xtra, written as a Blitz 2 .xtra image),
  *   - compiles with CREATE EXECUTABLE into EXE,
  *   - prints what went wrong on the console - a compile error as
  *     "FILE:LINE: MESSAGE", inside an include with the include's name and
- *     line (ext_errpos places it in the job, cliinc.c) - and leaves the
- *     return code in the job (ab3job_rc): 0 compiled, 5 compiled with
+ *     line (cli_errplace puts it into the job, cliinc.c) - and leaves the
+ *     return code in the job (cmdline_rc): 0 compiled, 5 compiled with
  *     warnings, 10 compile error (or a warning that is an error), 20
  *     set-up error.
  * Relative names (source, executable, includes) are relative to the
@@ -29,8 +27,7 @@
 #include <proto/dos.h>
 #include "edstub.h"
 #include "clirun.h"
-#include "ext.h"
-#include "ab3job.h"
+#include "cmdline.h"
 #include "xtra.h"
 #include "fileio.h"
 #include "hooks.h"
@@ -39,13 +36,13 @@
 #include "tokit.h"
 
 /* the job's return codes are AmigaDOS's (dos/dos.h) */
-_Static_assert(AB3JOB_RC_OK == RETURN_OK && AB3JOB_RC_WARN == RETURN_WARN
-               && AB3JOB_RC_ERROR == RETURN_ERROR && AB3JOB_RC_FAIL == RETURN_FAIL,
-               "AB3JOB_RC");
+_Static_assert(CMDLINE_RC_OK == RETURN_OK && CMDLINE_RC_WARN == RETURN_WARN
+               && CMDLINE_RC_ERROR == RETURN_ERROR && CMDLINE_RC_FAIL == RETURN_FAIL,
+               "CMDLINE_RC");
 
-static struct ab3job *job;
+static struct cmdline_job *job;
 static const char *curfile;             /* the file messages are about */
-static int in_menu, errpending, loaderr, setuperr;
+static int in_compile, errpending, loaderr, setuperr;
 static char errmsg[256];
 
 /* ---------------------------------------------------------------------
@@ -77,8 +74,8 @@ void cli_fatal(const char *why)
 {
     cli_report(why);
     if (job)
-        job->result = AB3JOB_RC_FAIL;
-    in_menu = 0;
+        job->result = CMDLINE_RC_FAIL;
+    in_compile = 0;
     edstub_abort();
 }
 
@@ -91,12 +88,11 @@ void cli_loaderror(const char *msg)
 /* ---------------------------------------------------------------------
  * the compiler's services
  * ------------------------------------------------------------------- */
-/* the compiler's error requester: during the compile the first message
-   is kept (the line is known when the menu call returns), else (loading
-   libraries or residents) it is a set-up error */
-static void error_hook(const char *m)
+/* also the frame's error hook: out of memory, a status of the compiler's
+   calls, with the line the compile returns, as for every error of it */
+void cli_error(const char *m)
 {
-    if (in_menu) {
+    if (in_compile) {
         if (!errpending) {
             edstub_strcpy(errmsg, m, sizeof errmsg);
             errpending = 1;
@@ -107,9 +103,12 @@ static void error_hook(const char *m)
     cli_report(m);
 }
 
-static const char *ezfreq_hook(const char *title)
+static void phase_hook(UWORD phase)
 {
-    return job && edstub_streq(title, "Name of Executable to create") ? job->exe : 0;
+    if (phase == B2PHASE_PASS)
+        cli_freeplaces();
+    if (phase == B2PHASE_END)
+        cli_errplace();
 }
 
 /* the frame gives up (the compiler waits for input forever) */
@@ -117,30 +116,29 @@ static void abort_hook(const char *why)
 {
     cli_report(why);
     if (job)
-        job->result = AB3JOB_RC_FAIL;
-    in_menu = 0;
+        job->result = CMDLINE_RC_FAIL;
+    in_compile = 0;
 }
 
 void edstub_init(void)
 {
     edstub_quiet = 1;                   /* the frame's log is not for the user */
-    edstub_error_hook = error_hook;
-    edstub_ezfreq_hook = ezfreq_hook;
+    edstub_error_hook = cli_error;
+    edstub_phase_hook = phase_hook;
     edstub_abort_hook = abort_hook;
 }
 
-#define MENU_CREATE_EXECUTABLE 2        /* blitz2.s menuadds: menu0,menu10,menu1 */
-
-/* the compiler's menu item; returns the line of an error (menuret,
-   0-based) */
-static WORD call_menu(UWORD item)
+/* the compile into the job's executable; returns the line of an error
+   (menuret, 0-based) */
+static WORD writeexe(void)
 {
     WORD ret;
 
     errpending = 0;
-    in_menu = 1;
-    ret = edstub_menu(item, firstitem, numlines);
-    in_menu = 0;
+    in_compile = 1;
+    ret = edstub_writeexe(job->exe, firstitem, numlines);
+    cli_freeplaces();
+    in_compile = 0;
     return ret;
 }
 
@@ -268,12 +266,11 @@ void cli_xtraerror(const char *file, const struct xtra_error *e)
 /* ---------------------------------------------------------------------
  * the options of the source
  * ------------------------------------------------------------------- */
-/* the options: those the mode finds (ext_clioptions), else the companion
-   .xtra (handed over as it is unless -r changes it), else the compiler's
+/* the options: the companion .xtra (handed over as it is unless -r changes it), else the compiler's
    own (nothing to do unless -r).  1 = done, 0 = set-up error (printed) */
 /* the big ones static: this runs on the shell's stack (4096 bytes by
    default) below the compiler's loadxtra and loadres */
-static char xname[AB3JOB_PATHLEN + 8];
+static char xname[CMDLINE_PATHLEN + 8];
 static struct xtra x;
 static struct xtra_error e;
 static struct xtra_base base;
@@ -284,7 +281,7 @@ static int load_options(void)
     LONG slen, xlen = 0;
     ULONG imglen = 0;
     size_t written;
-    int type, ok = 0, have = 0, mode;
+    int type, ok = 0, have = 0;
 
     src = cli_readfile(job->source, &slen);
     if (!src) {
@@ -295,12 +292,7 @@ static int load_options(void)
     if (xtra_has_companion(type)
         && xtra_companion_name(job->source, xname, sizeof xname) == XTRA_OK)
         xb = cli_readfile(xname, &xlen);
-    mode = ext_clioptions(job, src, slen, type, xb, xlen, xname, &x);
-    if (mode < 0)
-        goto out;
-    if (mode)
-        have = mode == 1;
-    else if (xb) {
+    if (xb) {
         if (!job->release_exe) {        /* as TED: the file itself */
             BPTR fh = Open((CONST_STRPTR)xname, MODE_OLDFILE);
 
@@ -361,9 +353,9 @@ out:
 /* ---------------------------------------------------------------------
  * text includes: the compiler reads an include raw and takes its
  * 0-terminated pieces as tokenised lines (readinc); a text include
- * (cliinc.c, ab3inc.c) is therefore handed to us first (job tokfile) and
- * comes back as the editor would load it - TED's readline, tokenised with
- * the program's token list - or as the mode loads it (ext_clitokfile)
+ * (cliinc.c) is therefore handed to us first (job tokfile) and comes back
+ * as the editor would load it - TED's readline, tokenised with the
+ * program's token list
  * ------------------------------------------------------------------- */
 /* the lines of the file, each with its 0; *len their bytes; NULL if the
    file cannot be read (reported) */
@@ -403,17 +395,15 @@ fail:
     return 0;
 }
 
-/* the job's tokfile (ab3job.h): the lines of a text include */
-static UBYTE *tokfile(const char *name, ULONG *len, ULONG *nh)
+/* the job's tokfile (cmdline.h): the lines of a text include */
+static UBYTE *tokfile(const char *name, ULONG *len)
 {
     UBYTE *mem;
 
     curfile = name;
     loaderr = 0;
     *len = 0;
-    *nh = 0;
-    if (!ext_clitokfile(job, name, len, nh, &mem))
-        mem = tedlines(name, len);
+    mem = tedlines(name, len);
     curfile = job->source;
     return mem;
 }
@@ -421,15 +411,10 @@ static UBYTE *tokfile(const char *name, ULONG *len, ULONG *nh)
 /* ---------------------------------------------------------------------
  * the job
  * ------------------------------------------------------------------- */
-/* the source as the editor's lines: as the mode loads it
-   (ext_cliload), else as TED loads it.  1 = loaded, 0 = error
-   (reported) */
+/* the source as the editor's lines, as TED loads it.  1 = loaded, 0 =
+   error (reported) */
 static int load_source(void)
 {
-    int ok;
-
-    if (ext_cliload(job, &ok))
-        return ok;
     fileopen2((UBYTE *)job->source);
     return !loaderr;
 }
@@ -441,7 +426,7 @@ static int run(void)
     UBYTE *buffers = AllocMem(BUFFLEN, MEMF_PUBLIC);
     UBYTE chars[4];
     WORD ret;
-    int rc = AB3JOB_RC_FAIL;
+    int rc = CMDLINE_RC_FAIL;
 
     if (!buffers) {
         cli_report("out of memory");
@@ -472,13 +457,12 @@ static int run(void)
         /* all of them warnings that are errors (the residents' clash,
            change compiler-warnings design D4): an error, not a set-up
            error */
-        rc = ab3job_rc(job, setuperr, 0, 0);
+        rc = cmdline_rc(job, setuperr, 0, 0);
         goto out;
     }
     DeleteFile((CONST_STRPTR)job->exe); /* no stale executable */
-    job->errset = 0;                    /* ext_errpos places the first error */
-    job->errline = 0;
-    ret = call_menu(MENU_CREATE_EXECUTABLE);
+    job->errline = 0;                   /* cli_errplace places an error */
+    ret = writeexe();
     if (errpending) {
         OUT_BEGIN;
 
@@ -496,15 +480,14 @@ static int run(void)
         sbs(&L, ": ");
         sbs(&L, errmsg);
         OUT_END;
-        rc = ab3job_rc(job, 0, 1, 0);
+        rc = cmdline_rc(job, 0, 1, 0);
     } else if (exists(job->exe))
-        rc = ab3job_rc(job, 0, 0, 1);   /* 5 after a warning */
+        rc = cmdline_rc(job, 0, 0, 1);   /* 5 after a warning */
     else
         cli_report("no executable written");
 out:
     job->tokfile = 0;                   /* the buffers go now */
-    if (!ext_clidone(job))              /* the mode's lines, else TED's */
-        freeall();
+    freeall();
     firstitem = 0;
     numlines = 0;
     FreeMem(buffers, BUFFLEN);
@@ -518,7 +501,7 @@ void edstub_main(const char *arg)
         return;
     job->started = 1;
     job->tokfile = tokfile;
-    job->result = AB3JOB_RC_FAIL;
+    job->result = CMDLINE_RC_FAIL;
     if (setuperr)                       /* the compiler's set-up (printed) */
         return;
     curfile = job->source;

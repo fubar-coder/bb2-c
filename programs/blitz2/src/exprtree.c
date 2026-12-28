@@ -94,7 +94,7 @@ struct exprnode *exprtree_new(unsigned kind)
 {
     struct exprnode *n = exprtree_alloc(sizeof *n);
 
-    memset(n, 0, sizeof *n);
+    exprtree_memset(n, 0, sizeof *n);
     n->kind = (unsigned char)kind;
     return n;
 }
@@ -283,7 +283,7 @@ struct expract *exprtree_act(exprtree_actfn *fn)
 {
     struct expract *a = exprtree_alloc(sizeof *a);
 
-    memset(a, 0, sizeof *a);
+    exprtree_memset(a, 0, sizeof *a);
     a->fn = fn;
     *unit.tail = a;
     unit.tail = &a->next;

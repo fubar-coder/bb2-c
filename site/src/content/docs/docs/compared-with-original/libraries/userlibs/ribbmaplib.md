@@ -75,7 +75,7 @@ chunk holds two sets, the values `$11111111` and `$22222222`, followed by
 a chunk `NEXT`, this program printed `-1`, `22222222` and `4E455854`,
 the name of the next chunk:
 
-```
+```basic
 NPrint SetBBScenarioLoc(m)
 NPrint Hex$(BBShadowValue(1))
 NPrint Hex$(BBShadowValue(2))

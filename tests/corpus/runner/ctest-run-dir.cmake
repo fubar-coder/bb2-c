@@ -27,6 +27,10 @@ function(expect cond text)
 	endif()
 endfunction()
 
+# the variable of the ctest run this test belongs to: the nested runs would
+# publish and remove their fixture "corpus" in its directory
+unset(ENV{BB2C_TEST_RUN})
+
 file(REMOVE_RECURSE ${WORK})
 set(bin ${WORK}/bin)
 set(outer ${WORK}/outer)

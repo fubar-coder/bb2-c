@@ -30,7 +30,7 @@ extern struct GfxBase *GfxBase;             /* asm gr */
 
 /* prog_session (progmain.h): TED is the master of the compiler (design
    D1a, D4 of the change compiler-static-library): b2_create, outside
-   (ted.s:24), b2_load, b2_ready, .tomain (ted.s:87) with the teardown,
+   (ted.s:24), b2_load, .tomain (ted.s:87) with the teardown,
    b2_destroy.  The fail chain allocfailed (ted.s:116), openfailed (118),
    fail5 (128), fail3 (130), fail2 (131), fail1 (132) is the teardown in
    main.c (tedend), shared by the failures of outside and the end of
@@ -52,8 +52,7 @@ void mainedit(void);
    frees (endfree), closes the screen if it is open and ends TED with
    return code -1, as a failed start (#357).  The caller shows the out of
    memory alert first (doalert, outmem).  Set from .tomain to the end of the
-   editor (also over the compiler's frames: ed_screenopen2 after a CloseEd
-   run). */
+   editor (also over the runner's frames: run_hide after a CloseEd run). */
 NORETURN void tedfail(void);
 
 /* ------------------------------------------------ pointer / busy pointer */
@@ -66,7 +65,7 @@ BOOL mouseinit(void);
    survey-01 I.6) */
 void mousefinit(void);
 /* pointeron (ted.s:209), sleepon (ted.s:223): hooks.h - also the
-   compiler's ed_pointeron/ed_sleepon (b2host.h, host.c) */
+   compiler's phases (b2host.h host_phase, host.c) */
 /* ted.s:242 setpoint: SetPointer(a1 chip data, height d0) on req_window
    (if any) and mywindow, falls into makemenus */
 void setpoint(UWORD *data, WORD height);

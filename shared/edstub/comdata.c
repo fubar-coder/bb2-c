@@ -17,6 +17,7 @@
 
 struct ExecBase *SysBase;
 struct DosLibrary *DOSBase;
+struct IntuitionBase *IntuitionBase;    /* for the compiler: comdata+44 */
 
 struct edstruct *edstub_ed;
 
@@ -104,6 +105,9 @@ static struct comdata_s cd = {
 
 static UWORD colors[32], halfcolors[32];
 static UBYTE flag84;
+/* the editor's window and the requester's: the compiler reads the width and
+   the UserPort */
+static struct Window window;
 
 /* ---------------------------------------------------------------------
  * small libc replacements
@@ -130,61 +134,116 @@ void *memcpy(void *d, const void *s, size_t n)
 /* ---------------------------------------------------------------------
  * the entries of the table: the registers to the services
  * ------------------------------------------------------------------- */
-void screenclose_c(struct regs *r) { (void)r; ed_screenclose(); }
-void screenopen2_c(struct regs *r) { (void)r; ed_screenopen2(); }
-void detokallz_c(struct regs *r) { (void)r; ed_detokallz(); }
-void tokall_c(struct regs *r) { (void)r; ed_tokall(); }
-void refgads_c(struct regs *r) { ed_refgads((struct Gadget *)r->a[0], (WORD)r->d[0]); }
-void openio_c(struct regs *r) { (void)r; ed_openio(); }
-void closeio_c(struct regs *r) { (void)r; ed_closeio(); }
-void pointeron_c(struct regs *r) { (void)r; ed_pointeron(); }
-void sleepon_c(struct regs *r) { (void)r; ed_sleepon(); }
-void actgad_c(struct regs *r) { r->d[0] = ed_actgad((struct Gadget *)r->a[0]); }
-void tokone_c(struct regs *r) { ed_tokone((UBYTE *)r->a[0]); }
-void closereq_c(struct regs *r) { (void)r; ed_closereq(); }
+/* nothing to do without a screen and a source of the editor */
+void screenclose_c(struct regs *r) { (void)r; }
+void screenopen2_c(struct regs *r) { (void)r; }
+void detokallz_c(struct regs *r) { (void)r; }
+void tokall_c(struct regs *r) { (void)r; }
+void refgads_c(struct regs *r) { (void)r; }
+void openio_c(struct regs *r) { (void)r; edstub_openio(); }
+void closeio_c(struct regs *r) { (void)r; edstub_closeio(); }
+void pointeron_c(struct regs *r) { (void)r; edstub_busy = 0; }
+void sleepon_c(struct regs *r) { (void)r; edstub_busy = 1; }
+void actgad_c(struct regs *r) { r->d[0] = 1; }    /* ActivateGadget() TRUE */
+void tokone_c(struct regs *r) { host_tokenise((UBYTE *)r->a[0]); }
+void closereq_c(struct regs *r) { (void)r; edstub_closereq(); }
 
-/* ted: d0 = the window opened */
+/* the requesters open now, the last one at edstub_open_requests() - 1 */
+static struct Requester *reqstack[EDSTUB_MAXREQ];
+
+static const char *reqtext(struct Requester *r)
+{
+    if (r && r->ReqText && r->ReqText->IText)
+        return (const char *)r->ReqText->IText;
+    return "";
+}
+
+static const char *gadtext(struct Gadget *g)
+{
+    if (g->GadgetText && g->GadgetText->IText)
+        return (const char *)g->GadgetText->IText;
+    return "";
+}
+
+/* the window is always "opened" (ted: d0 = the window opened) */
 void openreq_c(struct regs *r)
 {
-    ed_openreq((struct Requester *)r->a[0]);
+    struct Requester *q = (struct Requester *)r->a[0];
+    int n = edstub_open_requests();
+
+    if (n < EDSTUB_MAXREQ)
+        reqstack[n] = q;
+    edstub_openreq(reqtext(q));
     r->d[0] = (ULONG)cd.req_window;
 }
 
-/* d7 = -1 (a gadget), d6 = its id */
+/* getinput: answer the topmost requester, d7 = -1 (a gadget), d6 = its id.
+   An ENDGADGET closes it, like ted's handled0 does. */
 void getinput_c(struct regs *r)
 {
-    WORD id;
+    int n = edstub_open_requests();
+    struct Requester *q = n ? reqstack[n - 1] : 0;
+    struct Gadget *g, *pick = 0, *lastend = 0;
+    const char *t = reqtext(q);
+    const char *why;
+    UWORD want = 0;
 
-    ed_getinput(&id);
-    r->d[6] = id;
+    if (!q) {
+        why = "no requester open";
+        edstub_unexpected++;
+    } else {
+        if (edstub_prefix(t, "Blitz Basic 2 Version")) {
+            want = 1;
+            why = "version requester";
+        } else if (edstub_prefix(t, "Not Enough Object Memory")) {
+            want = edstub_buffers(&why);
+        } else {
+            why = "unexpected requester, last end gadget";
+            edstub_unexpected++;
+        }
+        for (g = q->ReqGadget; g; g = g->NextGadget) {
+            if (want && g->GadgetID == want)
+                pick = g;
+            if (g->Activation & GACT_ENDGADGET)
+                lastend = g;
+        }
+        if (!pick)
+            pick = lastend ? lastend : q->ReqGadget;
+    }
+    r->d[6] = pick ? pick->GadgetID : 1;
     r->d[7] = (ULONG)-1;
+    edstub_answered(t, (UWORD)r->d[6], pick ? gadtext(pick) : 0, why);
+    if (pick && (pick->Activation & GACT_ENDGADGET))
+        edstub_closereq();
+    if (edstub_unexpected > 20)
+        edstub_fail("compiler keeps waiting for input");
 }
 
 /* d7 = -1 and d6 = the id of the gadget hit, d7 = 0 nothing */
 void getinput2_c(struct regs *r)
 {
-    WORD id;
+    UWORD id = edstub_getinput2_hook ? edstub_getinput2_hook() : 0;
 
-    r->d[7] = (ULONG)ed_getinput2(&id);
-    if (r->d[7])
+    r->d[7] = id ? (ULONG)-1 : 0;
+    if (id)
         r->d[6] = id;
 }
 
 /* out: d0 = name, Z=0 (the stub does tst.l d0; 0 = cancelled) */
 void ezfreq_c(struct regs *r)
 {
-    r->d[0] = (ULONG)ed_ezfreq((char *)r->a[0], (char *)r->a[1], (const char *)r->a[2]);
+    r->d[0] = (ULONG)edstub_ezfreq((const char *)r->a[2]);
 }
 
 void error_c(struct regs *r)
 {
-    ed_error((const char *)r->a[0]);
+    edstub_error((const char *)r->a[0]);
 }
 
 /* comdata+102: d0.w bar, d1.w column */
 void progress_c(struct regs *r)
 {
-    ed_progress((UWORD)r->d[0], (UWORD)r->d[1]);
+    host_progress((UWORD)r->d[0], (UWORD)r->d[1]);
 }
 
 /* extalloc: AllocMem; on failure log and abort (ted: outmem).  Only the
@@ -224,14 +283,21 @@ void edstub_bind_bitmap(UBYTE *bitmap, UWORD bmapmul)
     cd.bmapmul = bmapmul;
 }
 
-/* back behind the main entry (start.c), dos.library closed as at the end
+static void closelibs(void)
+{
+    if (IntuitionBase)
+        CloseLibrary((struct Library *)IntuitionBase);
+    if (DOSBase)
+        CloseLibrary((struct Library *)DOSBase);
+    IntuitionBase = 0;
+    DOSBase = 0;
+}
+
+/* back behind the main entry (start.c), the libraries closed as at the end
    of main */
 void edstub_abort(void)
 {
-    if (DOSBase) {
-        CloseLibrary((struct Library *)DOSBase);
-        DOSBase = 0;
-    }
+    closelibs();
     edstub_unwind();
 }
 
@@ -287,6 +353,21 @@ ULONG edstub_helptext(UWORD token, char *buf, ULONG size)
     return 0;
 }
 
+/* no such calls */
+const char *edstub_refused(UWORD n, const char **result)
+{
+    (void)n;
+    (void)result;
+    return 0;
+}
+
+APTR edstub_direct(UBYTE *line, const char **error)
+{
+    (void)line;
+    *error = 0;
+    return 0;
+}
+
 void edstub_chars(UBYTE chars[4])
 {
     chars[0] = edstub_ed->colon;
@@ -308,18 +389,20 @@ void edstub_init_c(struct regs *r)
     DOSBase = (struct DosLibrary *)OpenLibrary("dos.library", 33);
     if (!DOSBase)
         return;
-    if (!edstub_open()) {
-        CloseLibrary((struct Library *)DOSBase);
-        DOSBase = 0;
+    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
+    if (!IntuitionBase || !edstub_open()) {
+        closelibs();
         return;
     }
-    cd.myscreen = ed_screen();
-    cd.extint = IntuitionBase;
+    window.Width = EDSTUB_WIDTH;
+    window.Height = 256;
+    window.UserPort = edstub_req_port();
+    cd.extint = IntuitionBase;          /* myscreen stays 0 */
     cd.colors = colors;
     cd.halfcolors = halfcolors;
-    cd.mywindow2 = ed_window();
+    cd.mywindow2 = &window;
     cd.flag84 = &flag84;
-    cd.req_window = ed_reqwindow();
+    cd.req_window = &window;
     edstub_init();
     r->a[0] = (ULONG)edstub_tomain;
     r->a[1] = (ULONG)&cd.openreq;
@@ -329,8 +412,5 @@ void edstub_init_c(struct regs *r)
 void edstub_main_c(struct regs *r)
 {
     edstub_run((const char *)r->a[0]);
-    if (DOSBase) {
-        CloseLibrary((struct Library *)DOSBase);
-        DOSBase = 0;
-    }
+    closelibs();
 }

@@ -1,0 +1,17 @@
+# windowslib-window-default-pens.test.bas: the test of an extension of the
+# port (#1389) on the a500 (Kickstart 1.3), the a500-204 (2.04) and the
+# a1200 (3.1); the CD's libraries pass -1,-1 to Intuition, which gives
+# the screen's pens 0,1 and the old look on 3.1 too
+extension = 1389
+exclude = ["compiler=orig195,libs=clib", "compiler=orig195,machine=a500", "compiler=orig195,machine=a500-204"]
+
+[matrix]
+machine = ["a500", "a500-204", "a1200"]
+
+[deviations."libs=cd,machine=a1200"]
+"check.neg_pens.detail_pen" = "== fail"
+"check.neg_pens.detail_pen.actual" = "== 0"
+"check.neg_pens.block_pen" = "== fail"
+"check.neg_pens.block_pen.actual" = "== 1"
+"check.neg_pens.newlook_flag" = "== fail"
+"check.neg_pens.newlook_flag.actual" = "== 0"

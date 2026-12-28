@@ -10,7 +10,7 @@ The second library file the compiler loads, `deflibs`, declares the
 functions of the AmigaOS libraries and resources, so that a program can
 call them like commands, with an underscore after the name:
 
-```
+```basic
 Delay_ 50                     ; wait one second (50 ticks)
 ```
 

@@ -25,7 +25,7 @@ in the system instead of -1. A program that tested the result as a
 truth value worked, but one that compared it with -1, as with the other
 two commands, took every added item for a failure:
 
-```
+```basic
 If AddAppMenu(0,"My tool")=-1
   NPrint "added"
 Else
@@ -58,7 +58,7 @@ also the id of the first object of each kind. A program that read
 "no message" from "a message of object 0". This program has one App
 icon with the id 0 and asks `AppEventID` in every frame:
 
-```
+```basic
 If AddAppIcon(0,"Drop here","SYS:System/Format")=0 Then End
 Repeat
   VWait
@@ -139,10 +139,6 @@ described elsewhere on this page.
   at the end of the program is removed normally. On a 68000 the original
   crashed the machine there
   ([#524](https://github.com/fubar-coder/bb2-c/issues/524)).
-* When workbench.library, dos.library or icon.library cannot be opened,
-  the library closes the others again, and `AppMsgPort` returns 0. The
-  original left them open and returned the address of a port it had
-  deleted ([#526](https://github.com/fubar-coder/bb2-c/issues/526)).
 * A program run a second time from the editor starts without an App
   message. The original started with the last message of the run
   before: `AppMessage`, `AppEventType` and the other functions read it,

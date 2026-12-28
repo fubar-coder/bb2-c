@@ -1,19 +1,18 @@
 /*
- * clijob.c - the job of a command-line run (blitz2-compiler, blitz2-ab3;
- * clirun.h): the job the command line made, and its warnings (design D4
+ * clijob.c - the job of a command-line run (blitz2-compiler; clirun.h):
+ * the job the command line made, and its warnings (design D4
  * of the change compiler-warnings): -w and -werr change the setting of
  * the source, every warning is printed on the console and counted in the
- * job.  Behind the extension points ext_warnsets and ext_warning of the
- * programs (compargs.c, ab3main.c); also in tedstub-ab3 (no job).
+ * job.  Behind host_warnsets and host_message of the program (compargs.c).
  */
 #include <string.h>
 #include <dos/dos.h>
 #include <proto/dos.h>
 #include "blitz2.h"
-#include "ab3job.h"
+#include "cmdline.h"
 #include "clirun.h"
 
-struct ab3job *clijob;                  /* clirun.h */
+struct cmdline_job *clijob;                  /* clirun.h */
 const char *cliname;
 
 static void say(const char *s)
@@ -37,23 +36,18 @@ static void saynum(ULONG n)
     say(t + k);
 }
 
-void cli_warnsets(const struct ab3job *job, ULONG *enabled, ULONG *errors)
+void cli_warnsets(const struct cmdline_job *job, ULONG *enabled, ULONG *errors)
 {
     *enabled = (*enabled & job->warn_keep) | job->warn_add;
     *errors = (*errors & job->werr_keep) | job->werr_add;
 }
 
-BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detail, WORD line,
-                 BOOL error, const char *inc, ULONG incline)
+void cli_warning(struct cmdline_job *job, UWORD w, const char *msg, const char *detail, WORD line,
+                 const char *inc, ULONG incline)
 {
-    if (error) {
-        if (job->warnerrs < 255)
-            job->warnerrs++;
-        return FALSE;
-    }
     if (job->warnings < 255)
         job->warnings++;
-    if (line >= 0 && inc) {
+    if (inc) {
         say(inc);
         say(":");
         saynum(incline);
@@ -72,7 +66,6 @@ BOOL cli_warning(struct ab3job *job, UWORD w, const char *msg, const char *detai
         say(")");
     }
     say(" [");
-    say(ab3args_warnings[w]);
+    say(cmdline_warnings[w]);
     say("]\n");
-    return TRUE;
 }

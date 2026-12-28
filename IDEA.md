@@ -291,7 +291,7 @@ then run without Amiberry, in seconds.
   `Supervisor`/VBR, `CacheClearU`, `CreateProc`, `Signal`/`Wait`.
 - **TED:** blitz2 loads the editor and is called back by it; Run and the
   debugger run the program in memory. On the host only "source in,
-  executable out" is left, as `ab3cli` does for blitz2-ab3. blitz2 itself
+  executable out" is left, as `blitz2-compiler` does. blitz2 itself
   would need a command line entry of the same kind.
 
 **Ways:**
@@ -309,12 +309,12 @@ then run without Amiberry, in seconds.
 - **B: build blitz2 natively for the host:** the Amiga-side data in a
   virtual 32-bit memory with accessors instead of pointers, a bit-exact
   FFP in C, an embedded 68k CPU for the constant evaluation (or that
-  evaluation rewritten in C), an OS layer next to `glue_direct.c`, and no
+  evaluation rewritten in C), an OS layer next to `glue.c`, and no
   editor, Run, debugger, supervisor or cache calls. Much more work, and
   every change must keep the Amiga build byte-identical.
 
-A first step would be a spike outside the repository: `ab3cli` with
-blitz2-ab3 under volamos on some ab3 and corpus programs, comparing the
+A first step would be a spike outside the repository: `blitz2-compiler`
+under volamos on some corpus programs, comparing the
 executables with the ones from Amiberry.
 
 ## The compiler in a process of its own
@@ -329,7 +329,7 @@ compiler in its own task through the menu routine until the compile ends.
   compiler process `SIGBREAKF_CTRL_C` and the compiler checks it with
   `CheckSignal` in `nextline` and stops cleanly, the AmigaOS counterpart of
   a cancellation token. Today the STOP gadget works through an exec
-  exception (`tc_ExceptCode`, `stopcode_c` in `compile.c`) that interrupts
+  exception (`tc_ExceptCode`, `shared/progrun/stopexc.c`) that interrupts
   the compiler anywhere.
 - **TED stays responsive:** it refreshes its windows and handles the STOP
   gadget in its own loop.
@@ -339,9 +339,9 @@ compiler in its own task through the menu routine until the compile ends.
 
 **What makes it hard:**
 
-- **The calls into TED:** the compiler calls TED's services
-  synchronously (error requester, tokenising, file requester,
-  `getinput`, more than twenty entries of `comdata`). TED is not
+- **The calls into TED:** the compiler calls its host synchronously (the
+  events and requests of `b2host.h`: messages, phases, progress, the STOP
+  and the buffers question, tokenising a line). TED is not
   reentrant (global state, its own stack), so from another process each
   call has to become a message to TED and a wait for its answer.
 - **Run and the debugger:** blitz2 runs the compiled program from memory

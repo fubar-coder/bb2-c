@@ -1,6 +1,6 @@
 # blitz2 - the C translation of the Blitz Basic 2 v1.95 compiler (blitz2.s)
 # as the library blitz2_core, the command-line compilers on it
-# (blitz2-compiler, blitz2-ab3 with BLITZ2_AB3; ted, programs/ted, links it too) and the
+# (blitz2-compiler; ted, programs/ted, links it too) and the
 # launcher blitz2 that the user starts.  The compiler runs the 68k code it
 # generates, so it only makes sense on AmigaOS.
 
@@ -13,7 +13,8 @@ set(BLITZ2_CHUNKS main compile stmts asmlibs parse eval libcall tokens1 tokens2 
 list(TRANSFORM BLITZ2_CHUNKS PREPEND src/ OUTPUT_VARIABLE chunk_sources)
 list(TRANSFORM chunk_sources APPEND .c)
 file(GLOB glue_sources CONFIGURE_DEPENDS src/glue*.c)
-# every file of src/, for the check of the core (checkcore.cmake)
+# every file of src/: a program relinks after a change of any of them
+# (blitz2_program; blitz2-compiler's keyword check reads src/toklist.h)
 file(GLOB blitz2_src_files CONFIGURE_DEPENDS src/*)
 set(blitz2_src_files ${blitz2_src_files} PARENT_SCOPE)
 
@@ -25,33 +26,29 @@ option(BLITZ2_BASEREL "address globals relative to a4 (-fbaserel)" ON)
 # record the functions they execute in TEST:cov (shared/cov/cov.h)
 option(BLITZ2_COVERAGE "the programs on the compiler with function coverage" OFF)
 # link-time optimisation of the C code (not of the glue: glue*.c with its
-# entry stubs and div64.c, whose routines gcc calls only after LTO has
-# resolved the symbols); off in the coverage configuration
+# entry stubs); off in the coverage configuration
 option(BLITZ2_LTO "the programs on the compiler with link-time optimisation" ON)
+# The coverage configuration builds them without -fbaserel too: TED's gcov
+# counters and data (programs/ted) do not fit into the a4 area of ted,
+# which TED shares with the compiler's core (change coverage-ted-libs, D1)
 if(BLITZ2_COVERAGE)
 	set(BLITZ2_LTO OFF)
 	set(BLITZ2_LTO OFF PARENT_SCOPE)
+	set(BLITZ2_BASEREL OFF)
+	set(BLITZ2_BASEREL OFF PARENT_SCOPE)
 endif()
 include(${PROJECT_SOURCE_DIR}/shared/cov/cov.cmake)
 # blitz2_compile(TARGET): the compiler options of the program's sources
 function(blitz2_compile target)
-	# shared/ab3job: the list of the warnings (warnlist.h, parse.h);
+	# shared/cmdline: the list of the warnings (warnlist.h, parse.h);
 	# shared/libunits: the unit table of a library (asmlibs.c)
-	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/ab3job
+	target_include_directories(${target} PRIVATE ${BLITZ2_SRC_DIR} ${PROJECT_SOURCE_DIR}/shared/cmdline
 		${PROJECT_SOURCE_DIR}/shared/libunits)
 	target_compile_options(${target} PRIVATE
 		-fomit-frame-pointer
 		-fno-strict-aliasing                # raw W_()/L_() accesses to patched templates and loaded images
 		-Wall -Wno-pointer-sign -Wno-parentheses)
 	own_warnings(${target})
-	# the form of the AB3-specific extension points (src/ext.h, the only
-	# file with the define): 0 static inline from src/ext_bb2.h, 1 out of
-	# line (src/ext_bb2.c, the AB3 modules)
-	if(BLITZ2_AB3)
-		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=1)
-	else()
-		target_compile_definitions(${target} PRIVATE BLITZ2_AB3=0)
-	endif()
 	if(BLITZ2_BASEREL)
 		target_compile_options(${target} PRIVATE -fbaserel)
 	endif()
@@ -66,17 +63,14 @@ function(blitz2_compile target)
 endfunction()
 
 # blitz2_core: the compiler as a static library, the chunk files and the
-# glue, compiled once and linked by the programs (docs/ab3/variant.md,
-# "Structure"); the archive is made with the toolchain's gcc-ar (CMAKE_AR,
-# cmake/m68k-amigaos.cmake), so its members keep their LTO data.  Where blitz2-ab3's
-# AB3 mode differs, they call the extension points of src/ext.h, which
-# each program implements: blitz2 with src/ext_bb2.c (BB2 only, nothing
-# handled), blitz2-ab3 (with BLITZ2_AB3) with the AB3 modules src/ab3*.c.
+# glue, compiled once and linked by the programs; the archive is made with
+# the toolchain's gcc-ar (CMAKE_AR, cmake/m68k-amigaos.cmake), so its
+# members keep their LTO data.  What the library calls in its host
+# (src/b2host.h) each program implements.
 # src/exprtype.c: the type decisions of an expression, src/exprtree.c:
 # the nodes of an expression and the walk over them, src/exprarith.c: the
 # arithmetic of whole numbers, 16.16 and 48.16 for the constant folding,
 # src/exprtyping.c: the typing pass (classes and types) over an expression's tree,
-# src/div64.c: the 64-bit division, in place of libgcc's four routines,
 # src/libhdr.c: the walk, the compaction and the help text of a library
 # header, src/libcode.c: a library's code read back from its copy in the
 # library area, src/offlist.c: the relocation offsets of a compile in
@@ -87,7 +81,7 @@ endfunction()
 # of a unit with its closure (change compilerlib-routine-linking; also
 # compiled by the host tool blitzlib units and its tests)
 set(blitz2_core_sources ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
-	src/exprtyping.c src/div64.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
+	src/exprtyping.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
 	${PROJECT_SOURCE_DIR}/shared/libunits/libunits.c ${glue_sources})
 # blitz2_core_library(TARGET): the core from those sources
 function(blitz2_core_library target)
@@ -105,6 +99,14 @@ function(blitz2_core_library target)
 	add_custom_command(TARGET ${target} PRE_LINK
 		COMMAND ${BLITZLIB} unitmatch --max-units 64 ${COMPILERLIB_DIR}/compilerlib.lunits
 			${COMPILERLIB_DIR}/compilerlib.big
+		VERBATIM)
+	# check after every build of the library; if it fails, the library does
+	# not count as built: no user interface, no reference to
+	# intuition.library, graphics.library or an editor's service
+	# (cmake/check-core-ui.cmake)
+	add_custom_command(TARGET ${target} POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-core-ui.cmake
+			${GCC_NM} $<TARGET_FILE:${target}>
 		VERBATIM)
 endfunction()
 blitz2_core_library(blitz2_core)
@@ -125,19 +127,40 @@ if(BLITZ2_COVERAGE)
 	cov_exclude(${glue_sources})  # their entry stubs load a4
 endif()
 if(BLITZ2_LTO)
-	set_source_files_properties(${glue_sources} src/div64.c
+	set_source_files_properties(${glue_sources}
+		PROPERTIES COMPILE_OPTIONS -fno-lto)
+endif()
+
+# progrun: what the hosts of the compiler that run a program share
+# (shared/progrun: the program's process, the trap of direct mode, the
+# exception of the STOP window), for TED (programs/ted) and tedstub-c
+# (tests/corpus/amiga); blitz2-compiler runs no program and does not link it.
+# It knows the compiler by b2api.h only.  The files with assembler entries
+# like the glue: no link-time optimisation, no coverage
+set(PROGRUN_DIR ${PROJECT_SOURCE_DIR}/shared/progrun)
+set(PROGRUN_DIR ${PROGRUN_DIR} PARENT_SCOPE)
+set(progrun_glue ${PROGRUN_DIR}/runglue.c ${PROGRUN_DIR}/directtrap.c ${PROGRUN_DIR}/stopexc.c)
+add_library(progrun OBJECT ${PROGRUN_DIR}/progrun.c ${progrun_glue})
+blitz2_compile(progrun)
+if(BLITZ2_COVERAGE)
+	cov_exclude(${progrun_glue})
+endif()
+if(BLITZ2_LTO)
+	# progrun.c too: it calls only the compiler's interface, and compiled
+	# with link-time optimisation a change of it moved the inlining of the
+	# compiler's own functions in TED (#1437: 900 bytes for a change of 400)
+	set_source_files_properties(${progrun_glue} ${PROGRUN_DIR}/progrun.c
 		PROPERTIES COMPILE_OPTIONS -fno-lto)
 endif()
 
 # blitz2_program(TARGET SOURCES... [SYMBOLS] [CORE CORE] [LIBS LIBRARIES...]): one
 # compiler, the program's start (src/progmain.c, src/climain.c), the
-# editor services (src/b2host.h: TED's, programs/ted/src/host.c, or the
-# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES) and the
-# implementation of the extension points in SOURCES with the core (CORE,
+# calls of the library (src/b2host.h: TED's, programs/ted/src/host.c, or the
+# headless ones of shared/edstub, EDSTUB_DIRECT_SOURCES; the includes and
+# messages of src/incmsg_ed.c or src/compargs.c) in SOURCES with the core (CORE,
 # default blitz2_core) and LIBRARIES (in front of libnix13), in
-# build/<preset>/blitz2/ (absolute
-# paths: also called by ted, programs/ted, and the test programs tedstub-c
-# and tedstub-ab3 (with BLITZ2_AB3), tests/corpus/amiga).  SYMBOLS: the same link with its
+# build/<preset>/blitz2/ (absolute paths: also called by ted,
+# programs/ted, and the test program tedstub-c, tests/corpus/amiga).  SYMBOLS: the same link with its
 # symbol table (also in release builds) in the caller's binary directory,
 # without the checks (they are the program's; ted.sym, for refcheck data).
 # The core is linked whole (--whole-archive): the
@@ -151,8 +174,6 @@ set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE)
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE ${CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE} PARENT_SCOPE)
 set(CMAKE_C_LINK_LIBRARY_USING_WHOLE_ARCHIVE_SUPPORTED TRUE PARENT_SCOPE)
-set(blitz2_checkcore ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake)
-set(blitz2_checkcore ${blitz2_checkcore} PARENT_SCOPE)
 function(blitz2_program target)
 	cmake_parse_arguments(PARSE_ARGV 1 arg "SYMBOLS" "CORE" "LIBS")
 	if(NOT arg_CORE)
@@ -178,12 +199,13 @@ function(blitz2_program target)
 	endif()
 	target_link_options(${target} PRIVATE -Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/${target}.map)
 	# Kickstart 1.x like the original (#936): libnix13 in front of the driver's
-	# libnix20, whose helpers need Kickstart 2.0 (__udivsi3/__umodsi3 call
-	# utility.library, which the startup code then opens; __nocommandline calls
-	# AllocVec ...).  libnix13 has the same helpers with 1.x calls only.  The
-	# multiply and divide helpers (__mulsi3, __divsi3, __udivsi3 ...) come
-	# from libgcc, plain 68000 code, which therefore goes in front of
-	# libnix20 as well: the libgcc the driver adds comes after it.
+	# libnix20, whose members need Kickstart 2.0 (__nocommandline calls
+	# AllocVec ...; its multiply and divide helpers @__mulsi3,
+	# @__udivmodsi4 and @__divmodsi4 call utility.library, which the startup
+	# code then opens).  libnix13 has those members with 1.x calls only,
+	# but no multiply and divide helpers: they come from libgcc, plain 68000
+	# code, which therefore goes in front of libnix20 as well: the libgcc
+	# the driver adds comes after it.
 	target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${arg_CORE}>" ${arg_LIBS} nix13 gcc)
 	set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${blitz2_src_files})
 	if(arg_SYMBOLS)
@@ -194,16 +216,11 @@ function(blitz2_program target)
 
 	# check after every link; if it fails, the program does not count as
 	# built: no libnix20 member, no base of a library Kickstart 1.3 does not
-	# have (UtilityBase) - cmake/checklink-ks13.cmake; no BLITZ2_AB3 in the
-	# sources of the core and its extensions, src/, except src/ext.h -
-	# checkcore.cmake (CMake runs no POST_BUILD for a library: the
-	# programs check the core they link, and relink after a change of any
-	# file of src/)
+	# have (UtilityBase) - cmake/checklink-ks13.cmake (on the map of the
+	# link: the programs check the core they link)
 	add_custom_command(TARGET ${target} POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/checklink-ks13.cmake
 			${CMAKE_CURRENT_BINARY_DIR}/${target}.map ${target}
-		COMMAND ${CMAKE_COMMAND} -P ${blitz2_checkcore}
-			${blitz2_src_files}
 		VERBATIM)
 endfunction()
 # blitz2: the launcher, the program the user starts (spec
@@ -219,14 +236,16 @@ own_warnings(blitz2)
 target_link_options(blitz2 PRIVATE -nostartfiles -nostdlib
 	$<$<CONFIG:Release,MinSizeRel>:-s>)
 set_target_properties(blitz2 PROPERTIES SUFFIX "" RUNTIME_OUTPUT_DIRECTORY ${BLITZ2_DIR})
+# the release version in its $VER: string (no date: the build stays reproducible)
+target_compile_definitions(blitz2 PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 # checks after every link; if one fails, blitz2 does not count as built:
 # the entry at the first byte of the only code hunk (hunkcheck start: the
 # first instruction of start.c, move.l 4(sp),-(sp)), one code hunk and a
 # bss hunk (hunkcheck layout), every hunk stored whole (hunkcheck stored:
 # Kickstart 1.x's LoadSeg leaves an unstored tail as it is, #963) and the
 # size of the file (check-size.cmake, LAUNCHER_LIMIT bytes: the launcher
-# stays a few hundred bytes, design D6)
-set(LAUNCHER_LIMIT 1024)
+# stays small, design D6: about 1.5 KB with the assign of Blitz2: of #1376)
+set(LAUNCHER_LIMIT 1536)
 set(launcher_start 0:2f2f0004)
 set(launcher_layout code,bss)
 add_dependencies(blitz2 host_tools)
@@ -245,45 +264,29 @@ set_tests_properties(blitz2_launcher_start_broken blitz2_launcher_layout_broken 
 add_test(NAME blitz2_launcher_size_broken COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-size.cmake
 	$<TARGET_FILE:ted> ${LAUNCHER_LIMIT})
 set_tests_properties(blitz2_launcher_size_broken PROPERTIES PASS_REGULAR_EXPRESSION
-	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+1024")
+	"size:[ \n]+[^ \n]*/ted[ \n]+has[ \n]+[0-9]+[ \n]+bytes,[ \n]+more[ \n]+than[ \n]+${LAUNCHER_LIMIT}")
 set(xtra_dir ${PROJECT_SOURCE_DIR}/shared/xtra)
-set(ab3job_dir ${PROJECT_SOURCE_DIR}/shared/ab3job)
-set(tokenizer_dir ${PROJECT_SOURCE_DIR}/shared/tokenizer)
-# blitz2-ab3 (only with BLITZ2_AB3, AB3 mode is suspended): the AB3
-# modules; the mode of a source is decided with shared/xtra, the command
-# line (-s SOURCE -e EXE: a command-line run, src/ab3main.c) parsed by
-# shared/ab3job, AmiBlitz3's include names from shared/tokenizer
-# (BLITZ2_AB3_SOURCES, BLITZ2_AB3_INCLUDE_DIRS: also for tedstub-ab3)
-if(BLITZ2_AB3)
-	set(BLITZ2_AB3_SOURCES ab3main ab3libs ab3res ab3inc ab3tok ab3dir ab3syn ab3sect ab3type
-		ab3str ab3date ab3proc ab3chr clijob cliinc)
-	list(TRANSFORM BLITZ2_AB3_SOURCES PREPEND ${BLITZ2_SRC_DIR}/)
-	list(TRANSFORM BLITZ2_AB3_SOURCES APPEND .c)
-	list(APPEND BLITZ2_AB3_SOURCES ${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${xtra_dir}/xtra_mode.c
-		${ab3job_dir}/ab3args.c ${tokenizer_dir}/tokenizer.c)
-	set(BLITZ2_AB3_INCLUDE_DIRS ${xtra_dir} ${ab3job_dir} ${tokenizer_dir})
-	set(BLITZ2_AB3_SOURCES ${BLITZ2_AB3_SOURCES} PARENT_SCOPE)
-	set(BLITZ2_AB3_INCLUDE_DIRS ${BLITZ2_AB3_INCLUDE_DIRS} PARENT_SCOPE)
-endif()
-# a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler and blitz2-ab3):
-# the start (src/climain.c), the run of the job (src/clirun.c, the AB3
-# parts in src/ab3cli.c) with TED's core (tedcore: loading and tokenising a
+set(cmdline_dir ${PROJECT_SOURCE_DIR}/shared/cmdline)
+# a command-line run (BLITZ2_CLI_SOURCES, blitz2-compiler): the start
+# (src/climain.c), the run of the job (src/clirun.c) with TED's core (tedcore: loading and tokenising a
 # source as TED does; src/clihooks.c, its hooks without a screen) on the
 # headless editor (shared/edstub, the direct binding); shared/xtra for -r
 set(BLITZ2_CLI_SOURCES ${BLITZ2_SRC_DIR}/climain.c ${BLITZ2_SRC_DIR}/clirun.c
 	${BLITZ2_SRC_DIR}/clihooks.c ${EDSTUB_DIRECT_SOURCES})
-if(BLITZ2_AB3)
-	blitz2_program(blitz2-ab3 ${BLITZ2_CLI_SOURCES} src/ab3cli.c ${BLITZ2_AB3_SOURCES} LIBS tedcore)
-	target_include_directories(blitz2-ab3 PRIVATE ${BLITZ2_AB3_INCLUDE_DIRS} ${EDSTUB_DIR})
-endif()
 # blitz2-compiler: the command-line compiler of Blitz Basic 2 (spec
-# compiler/command-line-compiler): a command-line run in BB2 mode only,
-# its command line (src/compargs.c) without the -mode of blitz2-ab3, the
-# includes of a command-line run (src/cliinc.c, also in blitz2-ab3: the
+# compiler/command-line-compiler): a command-line run, its command line
+# (src/compargs.c), the includes of a command-line run (src/cliinc.c: the
 # place of a message inside an include, the includes of text)
-blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c src/ext_bb2.c
-	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${ab3job_dir}/ab3args.c LIBS tedcore)
-target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${ab3job_dir} ${EDSTUB_DIR})
+blitz2_program(blitz2-compiler ${BLITZ2_CLI_SOURCES} src/compargs.c src/clijob.c src/cliinc.c
+	${xtra_dir}/xtra.c ${xtra_dir}/xtra_ab3.c ${cmdline_dir}/cmdline.c LIBS tedcore)
+target_include_directories(blitz2-compiler PRIVATE ${xtra_dir} ${cmdline_dir} ${EDSTUB_DIR})
+# the coverage configuration: the gcov data of TED's core, which it links
+# (programs/ted, shared/cov/gcovw.h)
+if(BLITZ2_COVERAGE)
+	gcov_link(blitz2-compiler blitz2-compiler)
+endif()
+# the release version in its $VER: string (src/climain.c; no date)
+target_compile_definitions(blitz2-compiler PRIVATE BB2C_VERSION="${BB2C_RELEASE_VERSION}")
 # the compiler's keywords for the grammar of the website's code blocks: the
 # TK entries of the token list (src/toklist.h) as the committed
 # site/data/compiler/blitz2.json, checked after every link of
@@ -334,6 +337,29 @@ add_test(NAME blitz2_a4area_fits COMMAND ${CMAKE_COMMAND} -P ${a4area_check}
 set_tests_properties(blitz2_a4area_fits PROPERTIES PASS_REGULAR_EXPRESSION
 	"a4 area: blitz2 25476 \\+ ted 26808 = 52284 bytes, limit 61438")
 
+# the check of the library for a user interface (cmake/check-core-ui.cmake),
+# on an object with the library's options that calls intuition.library,
+# graphics.library and an editor's service: it names each; a listing by the
+# plain nm, which sees nothing in an object of link-time optimisation, fails
+add_library(blitz2_coreui_broken OBJECT tests/coreui/uicall.c)
+blitz2_compile(blitz2_coreui_broken)
+set(coreui_check ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/check-core-ui.cmake)
+foreach(ref IN ITEMS IntuitionBase GfxBase ed_error)
+	add_test(NAME blitz2_coreui_broken_${ref} COMMAND ${coreui_check}
+		${GCC_NM} $<TARGET_OBJECTS:blitz2_coreui_broken>)
+	set_tests_properties(blitz2_coreui_broken_${ref} PROPERTIES PASS_REGULAR_EXPRESSION
+		"core ui: the compiler library refers to ${ref} in uicall\\.c")
+endforeach()
+add_test(NAME blitz2_coreui_fails COMMAND ${coreui_check}
+	${GCC_NM} $<TARGET_OBJECTS:blitz2_coreui_broken>)
+set_tests_properties(blitz2_coreui_fails PROPERTIES WILL_FAIL TRUE)
+if(BLITZ2_LTO)
+	add_test(NAME blitz2_coreui_plain_nm COMMAND ${coreui_check}
+		${CMAKE_NM} $<TARGET_FILE:blitz2_core>)
+	set_tests_properties(blitz2_coreui_plain_nm PROPERTIES PASS_REGULAR_EXPRESSION
+		"core ui: cannot list the symbols of libblitz2_core\\.a")
+endif()
+
 # the check itself: the map of blitz2 linked without libnix13 (before #936)
 # must fail it, once for each rule
 set(checklink_broken ${CMAKE_CURRENT_SOURCE_DIR}/tests/checklink/libnix20.map)
@@ -349,22 +375,6 @@ foreach(t IN ITEMS
 	set_tests_properties(blitz2_checklink_broken_${name} PROPERTIES
 		PASS_REGULAR_EXPRESSION "not allowed in blitz2: ${regex}")
 endforeach()
-# and checkcore.cmake: a chunk file with a block of the former second
-# build must fail it
-add_test(NAME blitz2_checkcore_broken COMMAND ${CMAKE_COMMAND}
-	-P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
-	${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/broken.c)
-set_tests_properties(blitz2_checkcore_broken PROPERTIES PASS_REGULAR_EXPRESSION
-	"BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/broken\\.c")
-# and a copy of ext_bb2.c with the define must fail it, named in the
-# message; the real src/ext.h next to it, the only file allowed to have
-# the define, must not be named
-add_test(NAME blitz2_checkcore_broken_extbb2 COMMAND ${CMAKE_COMMAND}
-	-P ${CMAKE_CURRENT_SOURCE_DIR}/checkcore.cmake
-	${CMAKE_CURRENT_SOURCE_DIR}/src/ext.h ${CMAKE_CURRENT_SOURCE_DIR}/tests/checkcore/ext_bb2.c)
-set_tests_properties(blitz2_checkcore_broken_extbb2 PROPERTIES
-	PASS_REGULAR_EXPRESSION "BLITZ2_AB3 not allowed in the compiler's sources.*tests/checkcore/ext_bb2\\.c"
-	FAIL_REGULAR_EXPRESSION "/src/ext\\.h")
 
 # the check of compilerlib's unit table in the step of the core (the
 # PRE_LINK command of blitz2_core_library, blitzlib unitmatch) with broken

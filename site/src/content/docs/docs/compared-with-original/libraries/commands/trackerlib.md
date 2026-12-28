@@ -53,10 +53,6 @@ Two more fixes of them change what an existing program does:
 [`GetMedVolume` silenced the channel it read](/docs/compared-with-original/libraries/commands/medlib/#getmedvolume-clears) and
 [A pattern break in the last song position played on behind the end](#tracker-break-song-end).
 
-* `LoadModule` of a drawer or a missing file kept a block of memory, and
-  for a drawer a lock on it, after its runtime error, which mattered to
-  programs that catch the error with `SetErr`; both are freed before the
-  error ([#296](https://github.com/fubar-coder/bb2-c/issues/296)).
 * `PlayModule` never read the last song position, and a new highest
   pattern number at position 126 made it search 64 KB further and clear
   memory behind the module; it finds the highest pattern from all 128

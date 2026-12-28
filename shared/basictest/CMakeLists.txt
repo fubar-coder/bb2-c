@@ -1,6 +1,6 @@
 # basictest - the codec of the Blitz test library's result file
 # (basictest.h, spec testing/basic-test-interface), shared like
-# shared/tokenizer: every user compiles the files itself with its own
+# shared/xtra: every user compiles the files itself with its own
 # options - the host tools writer, reader and CRC32 (tools/lib/basictest),
 # this directory the writer and the CRC32 as a library compiles them.  macros.bas is the macro
 # text of the test drivers; libs/userlibs/testlib copies it next to the
@@ -37,11 +37,11 @@ add_custom_command(TARGET basictest_writer_blitzlib POST_BUILD
 	VERBATIM)
 
 # the check with deliberately broken input (a writer whose decimal routine
-# divides: ___amigaos_udivmodsi4) and with the archive above
+# divides: @__udivmodsi4) and with the archive above
 basictest_blitzlib_object(basictest_writer_divides broken/writer_divides.c)
 add_test(NAME basictest_writer_check_broken COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM}
 	-DLIB=$<TARGET_FILE:basictest_writer_divides> -P ${BASICTEST_CHECK})
 set_tests_properties(basictest_writer_check_broken PROPERTIES
-	PASS_REGULAR_EXPRESSION "refers[ \n]+to[ \n]+symbols[ \n]+it[ \n]+does[ \n]+not[ \n]+define[^\n]*\n?[^\n]*___amigaos_udivmodsi4")  # CMake wraps long messages
+	PASS_REGULAR_EXPRESSION "refers[ \n]+to[ \n]+symbols[ \n]+it[ \n]+does[ \n]+not[ \n]+define[^\n]*\n?[^\n]*@__udivmodsi4")  # CMake wraps long messages
 add_test(NAME basictest_writer_check_good COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM}
 	-DLIB=$<TARGET_FILE:basictest_writer_blitzlib> -P ${BASICTEST_CHECK})

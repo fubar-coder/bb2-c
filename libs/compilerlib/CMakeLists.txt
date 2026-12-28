@@ -4,8 +4,15 @@
 # compilerlib.big) that programs/blitz2 embeds and links first in its
 # library list (asmlibs.c, loadlibs), in both modes.  `blitzlib numbers`
 # checks that its number and tokens are free in acidlibs and deflibs.
+# gosublib (libs/gosublib) is in the same BigLib.
 set(COMPILERLIB_DIR ${CMAKE_CURRENT_BINARY_DIR} CACHE INTERNAL "the BigLib compilerlib.big")
 blitz_library(compilerlib UNITS compilerlib.c)
+# The coverage configuration (BLITZ2_COVERAGE) joins its coverage library
+# libs/covlib into the same BigLib, so that its compiler has it too.
+set(covlib)
+if(BLITZ2_COVERAGE)
+	set(covlib ${COVLIB_OBJ})
+endif()
 biglib_join(compilerlib_big ${CMAKE_CURRENT_BINARY_DIR}/compilerlib.big
-	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj
+	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj ${GOSUBLIB_OBJ} ${covlib}
 	CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)

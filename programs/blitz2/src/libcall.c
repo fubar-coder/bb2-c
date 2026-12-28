@@ -224,14 +224,31 @@ static int64_t decq48(int fracdigits, int dexp, unsigned *flags)
     int e = dexp - fracdigits + decbufdropped;  /* the value is decbuf * 10^e */
     int wn = decbufn + e;                       /* the digits of the whole part */
     uint64_t whole = 0, frac = 0;
+    ULONG w9 = 0;
     BOOL rest = decbufrest;
     int i;
 
-    if (wn > 15)
-        whole = (uint64_t)1 << 47;              /* 10^15 and more */
-    else
-        for (i = 0; i < wn; i++)
-            whole = whole * 10 + (i < decbufn ? decbuf[i] : 0);
+    if (wn > 15) {                              /* 10^15 and more */
+        *flags |= EXA_OVF;
+        return 0;
+    }
+    for (i = 0; i < wn && i < 9; i++)           /* up to 9 digits in 32 bits */
+        w9 = w9 * 10 + (i < decbufn ? decbuf[i] : 0);
+    whole = w9;
+    for (; i < wn; i++)
+        whole = whole * 10 + (i < decbufn ? decbuf[i] : 0);
+    if (wn >= decbufn) {
+        /* no digit kept behind the point (a whole literal): the whole
+           part alone, as exprarith_dec_q48 gives it with a fraction of 0,
+           without its 16 steps of long division in 64 bits */
+        if (whole >= (uint64_t)1 << 47) {
+            *flags |= EXA_OVF;
+            return 0;
+        }
+        if (rest)
+            *flags |= EXA_INEXACT;
+        return (int64_t)(whole << 16);
+    }
     for (i = wn; i < wn + 16; i++)              /* the first 16 fraction digits */
         frac = frac * 10 + (i >= 0 && i < decbufn ? decbuf[i] : 0);
     for (i = wn + 16 > 0 ? wn + 16 : 0; i < decbufn; i++)
@@ -918,10 +935,28 @@ static BOOL findlolib(UWORD *libnum, struct blitzlib **found)
     return best != 0xffff;
 }
 
+/* DIFF (#1439): the main program's frame with runtime error checking, as
+   `link a4,#-8` with a4 = 0 in front of the program's code would make it:
+   (a4) 0, the mark of the topmost frame, 4(a4) the program's return address,
+   -4(a4) the head of the list of Gosubs, -8(a4) that of the list of open
+   For loops (#1440).  It is emitted inside the init
+   subroutine, whose return address R is on top, and changes only a4 (the
+   registers hold the start's values for later inits). */
+static void rootframe(void)
+{
+    pokel(0x2f172f17UL);                /* move.l (a7),-(a7) three times: R */
+    pokewd(0x2f17);
+    pokel(0x42af0004UL);                /* clr.l 4(a7): the head of the loops */
+    pokel(0x42af0008UL);                /* clr.l 8(a7): the head of the Gosubs */
+    pokel(0x42af000cUL);                /* clr.l 12(a7): the saved a4 */
+    pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
+}
+
 /* blitz2.s:11140 makeinits - make any initialing jsr's */
 void makeinits(void)
 {
     ULONG start = pc;
+    BOOL frame = chklayout;             /* the root frame is still to come */
     UWORD libnum = 0xffff, n;
     struct blitzlib *bl = NULL;
 
@@ -931,11 +966,16 @@ void makeinits(void)
         if (bl->initsub == 0)
             continue;
         n = (UWORD)bl->libnum;
+        /* behind varslib's init, the highest: the others find the frame */
+        if (frame && n != allocvars) {
+            rootframe();
+            frame = FALSE;
+        }
         if (n == allocvars) {
             makevsize();
         } else if (n == debuglib) {
             /* pass flag in d0 : non zero=auto run */
-            pokewd((optreq2ga1.Flags & GFLG_SELECTED) ? 0x70ff : 0x7000);
+            pokewd((b2opts.autorun & B2OPT_ON) ? 0x70ff : 0x7000);
         } else if (n == 65235) {
             makessize();
         } else if (n == 65035) {
@@ -948,8 +988,11 @@ void makeinits(void)
             addoff();
             pokel(data2at);
         } else if (n == dhandlerlib) {
+            /* the BPTR itself: the module is loaded before the compile */
             pokewd(0x203c);         /* move.l #x,d0 (?) */
-            pokel((ULONG)dseg);
+            if (hostdbug)           /* fixed (#1433): for a module loaded later */
+                dbugat = (BPTR *)pc;
+            pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
         }
         /* .more */
         lasta6 = -1;
@@ -1128,8 +1171,62 @@ static void doajsrrout(struct blitzlib *bl, ULONG off);
 static void doajsr(struct blitzlib *bl, ULONG off);
 static void makebtst(UWORD tok);
 
-/* blitz2.s:11474 makelsub3 */
+/* no asm counterpart; the test of toreg's start: whether the mode the
+   register entry *regspec is for (bit 15 Blitz mode, bit 14 Amiga mode,
+   cleared here) is on, so that the register is loaded */
+static BOOL regspecon(UWORD *regspec)
+{
+    if (*regspec < 0xff00) {
+        if (*regspec & 0x8000) {
+            *regspec &= ~0x8000;
+            return blitzmode < 0;
+        }
+        if (*regspec & 0x4000) {
+            *regspec &= ~0x4000;
+            return blitzmode >= 0;
+        }
+    }
+    return TRUE;
+}
+
+/* no asm counterpart (#1443): whether the register list of a call
+   (fetchregs) loads a4 */
+static BOOL loadsa4(const UBYTE *p)
+{
+    UWORD regspec;
+
+    for (; W_(p); p += 4) {
+        regspec = W_(p + 2);
+        if (regspecon(&regspec) && (regspec >> 8) == 0x14)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void makelsub4(struct blitzlib *bl, UBYTE *sub);
+
+/* blitz2.s:11474 makelsub3.  Fixed (#1443, intended deviation): a register
+   list that loads a4 (windowslib's Window with BitMap#).  The original
+   does not save a4: after the call it holds the parameter instead of the
+   base of the local variables.  For such a call: move.l a4,-(a7) before
+   the registers are loaded, move.l (a7)+,a4 (d0 and the flags stay) behind
+   the routine and its error checks; a2, above the parameters on the stack,
+   is set before (libjsrcode).  No library loads a4 and pushes a parameter
+   ($FF, makeregop) in one list, so a4 is on top again after the call.
+   Every other call is compiled as before. */
 static void makelsub3(struct blitzlib *bl, UBYTE *sub)
+{
+    BOOL a4 = loadsa4(sub);
+
+    if (a4)
+        pokewd(0x2f0c);             /* move.l a4,-(a7) */
+    makelsub4(bl, sub);
+    if (a4)
+        pokewd(0x285f);             /* move.l (a7)+,a4 */
+}
+
+/* blitz2.s:11474 makelsub3, the registers and the routine */
+static void makelsub4(struct blitzlib *bl, UBYTE *sub)
 {
     ULONG before, rout, after;
 
@@ -1347,17 +1444,8 @@ static void jsruse3(struct blitzlib *bl, UBYTE *sub)
             break;
         regspec = W_(sub);
         sub += 2;
-        if (regspec < 0xff00) {
-            if (regspec & 0x8000) {
-                regspec &= ~0x8000;
-                if (blitzmode >= 0)
-                    continue;
-            } else if (regspec & 0x4000) {
-                regspec &= ~0x4000;
-                if (blitzmode < 0)
-                    continue;
-            }
-        }
+        if (!regspecon(&regspec))
+            continue;
         uselib(libnum);
         if ((UBYTE)regspec != 0 && (UBYTE)regspec != 3 && (UBYTE)regspec != 4
             && (BYTE)regspec < 0 && DEBUGGA_B)
@@ -1459,20 +1547,8 @@ static void toreg(UWORD libnum, UWORD regspec)
     UWORD reg, maxoff, dn, op;
     WORD sh;
 
-    if (regspec < 0xff00) {
-        if (regspec & 0x8000) {
-            regspec &= ~0x8000;
-            /* OK, blitz mode must be ON for us to bother doing this one */
-            if (blitzmode >= 0)
-                return;
-        } else if (regspec & 0x4000) {
-            /* .nobm */
-            regspec &= ~0x4000;
-            /* OK, must be in amiga mode */
-            if (blitzmode < 0)
-                return;
-        }
-    }
+    if (!regspecon(&regspec))       /* not for the mode that is on */
+        return;
     /* .yeah */
     bl = uselib(libnum);
     reg = regspec >> 8;
@@ -1766,9 +1842,8 @@ WORD makeiname(BOOL colon)
         len++;
     }
     /* Fixed (#341): a name with a device or assign (':') is used as it
-       is - blitz2.s puts incdir in front of every name (AB3 mode keeps
-       that: ext_incdevice) */
-    if (device && dirlen && ext_incdevice()) {
+       is - blitz2.s puts incdir in front of every name */
+    if (device && dirlen) {
         memmove(namebuff, namebuff + dirlen, (size_t)(len - dirlen) + 1);
         len -= dirlen;
     }
@@ -1788,14 +1863,14 @@ static void imakeend(struct include *inc, UBYTE *line)
         ;
     inc->ptr = p;
     srcptr = line;
-    ext_incline(inc);
+    host_incline(inc);
 }
 
 /* blitz2.s:12020 closeinc - close the current include; returns TRUE if
    there are more includes (asm: bne readinc) */
 static BOOL closeinc(struct include *inc)
 {
-    ext_incdone(inc);
+    host_incdone(inc);
     Close(inc->fh);
     FreeMem(inc->buf, INCLEN);
     firstinc = inc->next;
@@ -1825,7 +1900,7 @@ BOOL readinc(void)
         for (src = line; src < end; )
             *dst++ = *src++;
         inc->nbuf = (UWORD)(dst - inc->buf); /* chars in there */
-        if (!ext_readinc(inc, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf), &got))
+        if (!host_incread(inc, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf), &got))
             got = Read(inc->fh, dst, (LONG)(UWORD)((INCLEN - 1) - inc->nbuf));
         if (got < 0)
             readerr();
@@ -1862,7 +1937,7 @@ void freeincs(void)
 
     firstinc = NULL;
     while (cur) {
-        ext_incdone(cur);
+        host_incdone(cur);
         if (cur->fh)
             Close(cur->fh);
         /* .noclose */

@@ -209,12 +209,11 @@ expression, with the sub-pages "Expression type system",
 `expressions/type-system.md`, and "Type system changes",
 `expressions/type-system-changes.md`, the page of the overview's group
 row), "Compiled programs"
-(`compiled-programs.md`: the program the compiler generates), "Running
-blitz2" (`running-blitz2.md`: blitz2 as a program), "Editor"
-(`editor/index.md`) and "Libraries" (`libraries/`, with its groups
-`commands/`, `userlibs/` and `amigaos.md`), then "Extensions", "Bugs not
-fixed yet" and "Comparing with the original yourself". A fix of the
-compiler goes to Language when it is about what a source may contain, to
+(`compiled-programs.md`: the program the compiler generates) and
+"Libraries" (`libraries/`, with its groups `commands/`, `userlibs/` and
+`amigaos.md`), then "Extensions" (also the additions of the editor and
+of the debugger module), "Bugs not fixed yet" and "Comparing with the
+original yourself". A fix of the compiler goes to Language when it is about what a source may contain, to
 Expressions when it is about the value of an expression, and to Compiled
 programs when it is about the generated program. A fixed bug is
 described once, on its page of fixed bugs; a fix that makes the port
@@ -249,15 +248,22 @@ anchor (`frac-string: libraries/commands/vallib`, a page below
 an `anchorMoves` naming a page that is not built fails the build. A page
 that moves gets an alias for its old URL, and its headings keep their
 ids. The old page "Compiling" (`compiler/`) is an alias of Language,
-whose `anchorMoves` send its entries on Expressions, Compiled programs
-and Running blitz2 there.
+whose `anchorMoves` send its entries on Expressions and Compiled programs
+there; the old page "Running blitz2" (`running-blitz2/`) is an alias of
+Language too, and the old page "Editor" (`editor/`) an alias of
+Extensions.
 
 ## The overview of fixed bugs
 
 The page "Important Fixes & Breaking Changes"
 (`src/content/docs/docs/compared-with-original/important-fixes.mdx`)
-shows one table row per fixed original bug, or per group of fixes that a
-reader should see as one change. The rows are in
+shows one table row per fixed original bug that a program or its author
+can notice in the language, the compiler's results or the libraries, or
+per group of fixes that a reader should see as one change. A fix in TED,
+and a fix without a visible effect (a leak, a wrong free size, a case
+only under out of memory or a read error), has no row and no entry on
+the pages of fixed bugs; it keeps its entry in `docs/*/deviations.md`
+and its issue. The rows are in
 `data/fixoverview.yaml`; the component `FixOverview`
 (`src/components/FixOverview.astro`, `src/lib/fix-overview.mjs`) renders
 them (`<FixOverview part="levels" />`, `part="breaking"`,
@@ -278,13 +284,13 @@ parts:
     severity: 1          # 1-5, the levels at the top of this file
     topic: "Graphics"    # one of topics
     library: "polylib"   # the library of the command reference (several
-                         # separated by ", "), or "Compiler" or "TED"
+                         # separated by ", "), or "Compiler"
     command: "RenderToBitmap, RenderPoly"   # may be ""
     text: "One sentence for the reader: what the port does, and what the original did."
     short: "Draws on the first bitmap, with the second as the pattern."
     page: libraries/commands/polylib   # the page of fixed bugs: language,
                          # expressions, compiled-programs,
-                         # running-blitz2, editor, libraries (the index),
+                         # libraries (the index),
                          # libraries/commands/NAME, libraries/userlibs/NAME
                          # or libraries/amigaos
     anchor: rendertobitmap-dither   # a heading id on that page
@@ -324,7 +330,9 @@ parts:
   prints, or a stop); level 2 a difference a user may notice while the
   program still does its job (sound, timing, display details, the order
   or form of output). A new runtime error (3) ranks above a new compile
-  error (4) because it is harder to foresee. A level-3 sentence names the
+  error (4) because it is harder to foresee. Level 5, "Now works", is
+  something that failed with the original and works with the port; it
+  can never affect a program negatively. A level-3 sentence names the
   runtime error in at most five words. Quote every text value.
 
   `short` is the row's sentence in the table: one short sentence (about
@@ -335,10 +343,9 @@ parts:
   lists "Fixes described with other libraries" show it.
 
   The table's Component column is made from `library`: "Compiler" is
-  shown as blitz2 (also for the rows of the page running-blitz2), "TED"
-  as ted, a deflibs library of the page `libraries/amigaos` as the AmigaOS
-  library it opens (`execlib` as `exec.library`), any other name as it
-  is. The URL parameters `?level=3,4` and `?topic=Name` set the filters
+  shown as blitz2, a deflibs library of the page `libraries/amigaos` as
+  the AmigaOS library it opens (`execlib` as `exec.library`), any other
+  name as it is. The URL parameters `?level=3,4` and `?topic=Name` set the filters
   when the page opens (`assets/js/fix-overview.js`).
 
   The page's warning box shows only the rows with `highlight: true` (a
@@ -484,6 +491,7 @@ build. Each has a ctest with broken input (label `site`; the fixtures in
 | --- | --- | --- |
 | warnings | npm, Astro or Vite print a warning | `site_starlight`, `site_starlight_warning` |
 | leftover syntax | a shortcode or `relref` outside a code block in a page or a data file | `site_hugo_syntax` |
+| language of code blocks | a code block in a page or a data file names no language (`text` for a program's output and other plain text) | `site_code_language` |
 | overview of fixed bugs | see above | `site_fixoverview`, `site_fixoverview_*` (the data files of `tests/fixoverview/data/`, named by `BB2_FIXOVERVIEW_DATA`) |
 | internal links | a link of a page or a data file leads to no page or to an id the page does not have | `site_links_missing_page`, `site_links_missing_anchor`, `site_links_data` |
 | redirect pages | an `anchorMoves` names a page that is not built, an alias is a page or the alias of two pages | `site_alias_bad_move` |
@@ -505,8 +513,9 @@ in the data of the library pages (`data/`), is compiled by the tests, and
 run where it can be. It is highlighted with the site's Blitz Basic
 grammar (`src/lib/grammar.mjs`: the commands, objects and AmigaOS calls
 of `data/libraries`, the keywords of `data/compiler/blitz2.json`); a
-` ```basic ` block (a fragment that does not compile alone) is
-highlighted the same way and not checked. The manifest
+` ```basic ` block (a fragment that does not compile alone, or an
+example that the tests do not check) is highlighted the same way and not
+checked. The manifest
 `tests/site-examples/examples.txt` lists each block once, by its file
 and its number in that file (counted from 1): `run` (compiled and run,
 the output compared with `tests/site-examples/expect/GROUP/NAME.out`) or
@@ -514,8 +523,8 @@ the output compared with `tests/site-examples/expect/GROUP/NAME.out`) or
 without an entry, an entry without its block (the example went away or
 changed its number, as when a block is inserted before it) or a block
 listed twice fails the CMake build, so add, renumber or remove the
-entries together with the blocks. A code block in another language, or
-one without a language, is not checked. To check the manifest, from the
+entries together with the blocks. A code block in another language
+is not checked. To check the manifest, from the
 repository root, with the host tool built by the CMake build:
 
 ```

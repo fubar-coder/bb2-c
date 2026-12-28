@@ -293,6 +293,21 @@ int main(void)
     CHECK(parse(BASE CONFIGS "source=/s\nrunargs=\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "source=/s\nlauncherargs=\n", err, sizeof err) == -1
           && strstr(err, "launcherargs"));
+    /* args= and input=: a source of the pass, once each, the input inside the volume */
+    CHECK(corpus_parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|1 2\ninput=s|in\n", &p, err, sizeof err) == 0);
+    CHECK(p.nsargs == 1 && !strcmp(p.sargs_name[0], "s") && !strcmp(p.sargs[0], "1 2")
+          && p.nsinputs == 1 && !strcmp(p.sinput[0], "in"));
+    corpus_free(&p);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=t|1\n", err, sizeof err) == -1
+          && strstr(err, "args=t: no source"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\ninput=t|in\n", err, sizeof err) == -1
+          && strstr(err, "input=t: no source"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|1\nargs=s|2\n", err, sizeof err) == -1
+          && strstr(err, "args=s twice"));
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s\n", err, sizeof err) == -1);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\nargs=s|\n", err, sizeof err) == -1);
+    CHECK(parse(BASE CONFIGS "source=/d/s.bb2\ninput=s|SYS:x\n", err, sizeof err) == -1
+          && strstr(err, "inside the volume"));
     CHECK(parse(BASE CONFIGS "source=/s\nuae=z3mem_size\n", err, sizeof err) == -1);
     CHECK(parse(BASE CONFIGS "source=/s\nuae==1\n", err, sizeof err) == -1);
     /* the machine: a known one, the last line wins; none = the default */
@@ -543,6 +558,39 @@ int main(void)
         CHECK(t && !strcmp(t, want13));
         free(t);
         corpus_free(&p);
+        /* args= and input=: per source, args= instead of runargs=, the input
+           behind the launcher's name; on Kickstart 1.x args= only */
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\nrunargs=a b\n"
+                           "args=t02|x y\ninput=t02|data/in.txt\nrcput=/rc\n", &p, err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "CORPUS:run CORPUS:out/t01 a b >CORPUS:out/t01.run")
+              && strstr(t, "CORPUS:run <CORPUS:data/in.txt CORPUS:out/t02 x y >CORPUS:out/t02.run"));
+        free(t);
+        corpus_free(&p);
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\n"
+                           "args=t02|x y\nrcput=/rc\nmachine=a500\n", &p, err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "CORPUS:run >CORPUS:out/t01.run CORPUS:out/t01\n")
+              && strstr(t, "CORPUS:run >CORPUS:out/t02.run CORPUS:out/t02 x y\n"));
+        free(t);
+        corpus_free(&p);
+        /* flush=: before the launcher of every program (both scripts) */
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nsource=/s/t02.bb2\nflush=/f\nrcput=/rc\n", &p,
+                           err, sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "If EXISTS CORPUS:out/t01\n  CORPUS:flush\n  CORPUS:run CORPUS:out/t01 >")
+              && strstr(t, "If EXISTS CORPUS:out/t02\n  CORPUS:flush\n  CORPUS:run CORPUS:out/t02 >"));
+        free(t);
+        corpus_free(&p);
+        CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nflush=/f\nrcput=/rc\nmachine=a500\n", &p, err,
+                           sizeof err) == 0);
+        t = corpus_script(&p);
+        CHECK(t && strstr(t, "If EXISTS CORPUS:out/t01\n  CORPUS:flush\n  CORPUS:run >CORPUS:out/t01.run"));
+        free(t);
+        corpus_free(&p);
+        /* input= on Kickstart 1.x: refused (Execute takes < for a parameter) */
+        CHECK(parse(BASE CONFIGS "source=/s/t02.bb2\ninput=t02|in\nrcput=/rc\nmachine=a500\n", err,
+                    sizeof err) == -1 && strstr(err, "input= needs Kickstart 2.0"));
         /* launcherargs: behind the launcher, before runwrap (both scripts) */
         CHECK(corpus_parse(BASE CONFIGS "source=/s/t01.bb2\nlauncherargs=-harden\nrunwrap=/r|sig\n"
                            "rcput=/rc\n", &p, err, sizeof err) == 0);
@@ -767,14 +815,14 @@ int main(void)
     }
 
     /* the form of a compiler directory (corpus_direct, design D10 of the
-       change compiler-static-library): tedstub-c beside blitz2 or
-       tedstub-ab3 beside blitz2-ab3 with tedstub as ted - the direct form,
+       change compiler-static-library): tedstub-c beside blitz2 with tedstub
+       as ted - the direct form,
        that program as blitz2:blitz2 and no blitz2:ted, also in a pass that
        removes blitz2:ted; the old form (the compiler and tedstub) without
        it and with TED as ted */
     {
         char dir[] = "/tmp/test-corpus-form-XXXXXX";
-        const char *names[] = { "new/blitz2", "new/blitz2-ab3", "new/tedstub-c", "new/tedstub-ab3",
+        const char *names[] = { "new/blitz2", "new/blitz2-other", "new/tedstub-c", "new/tedstub-other",
                                 "new/deflibs", "new/acidlibs", "old/blitz2", "old/deflibs", "old/acidlibs",
                                 "in/tedstub", "in/ted", "in/drv.bb2" };
         char *pt, *f, *a, *b, *got;
@@ -800,12 +848,9 @@ int main(void)
         free(got);
         free(f);
         free(a);
-        a = str_printf("%s/new/blitz2-ab3", dir);
-        got = a ? corpus_direct(a, b) : NULL;
-        f = str_printf("%s/new/tedstub-ab3", dir);
-        CHECK(got && f && !strcmp(got, f));
-        free(got);
-        free(f);
+        /* another compiler beside its test program: no direct form */
+        a = str_printf("%s/new/blitz2-other", dir);
+        CHECK(a && !corpus_direct(a, b));
         free(a);
         a = str_printf("%s/old/blitz2", dir);
         CHECK(a && !corpus_direct(a, b));
@@ -959,10 +1004,12 @@ int main(void)
         CHECK(parse(BASE CONFIGS "source=/s\nrun=off\n", err, sizeof err) == -1
               && strstr(err, "run=off"));
         CHECK(parse(NORUN "gate=/g\n", err, sizeof err) == -1 && strstr(err, "run=off"));
+        CHECK(parse(NORUN "flush=/f\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "serial=on\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "runwrap=/r\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "runargs=x\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "launcherargs=-harden\n", err, sizeof err) == -1 && strstr(err, "run=off"));
+        CHECK(parse(NORUN "args=x|1\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         CHECK(parse(NORUN "expect=/e\n", err, sizeof err) == -1 && strstr(err, "run=off"));
         /* mask_traps=on / off, anything else is an error */
         CHECK(corpus_parse(NORUN "mask_traps=on\n", &p, err, sizeof err) == 0 && p.mask_traps);
@@ -1444,10 +1491,10 @@ int main(void)
             }
             corpus_free(&p);
         }
-        /* the keys of a cell: serial, a run from the editor, AmiBlitz3's compiler */
+        /* the keys of a cell: serial, a run from the editor */
         {
             static const struct { const char *line, *why; } cells[] = {
-                { "serial=on\n", "serial" }, { "editrun=on\n", "editrun" }, { "cli=amiblitz3\n", "cli=amiblitz3" },
+                { "serial=on\n", "serial" }, { "editrun=on\n", "editrun" },
             };
 
             for (size_t i = 0; i < sizeof cells / sizeof cells[0]; i++) {

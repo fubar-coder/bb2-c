@@ -21,7 +21,7 @@ does with a dither bitmap.
 **What happened.** The original took the two bitmaps the other way
 round: after
 
-```
+```basic
 RenderToBitmap 0,1
 RenderPoly 3,&pts(0),2
 ```

@@ -2,36 +2,20 @@
  * toklist.h - the compiler's own token list (blitz2.s 283-722 `tokens`,
  * asmmac), one entry per node in source order, as an X-macro list: the
  * includer defines the entry macros and gets the struct members or the
- * initialisers of a token image (tokimg.h; main.c: `tokimg`, and in
- * blitz2-ab3 also ab3tok.c: `tokimg_ab3`), or the token codes (tokcode.h:
- * TOK_sym).  No include guard: included once per use.
+ * initialisers of a token image (tokimg.h; main.c: `tokimg`), or the token
+ * codes (tokcode.h: TOK_sym).  No include guard: included once per use.
  *
  *   TK(id, next, num, sym, name, help)    a token node: next.l num.w name\0 help\0
  *   TA(id, next, num, sym, name, asment)  an asm mnemonic node, its struct asment
  *                                         (the remaining arguments) at the next
  *                                         even address (makeasmtab relies on that)
- *   TKLAST(id, num, sym, name, help)      the last node of blitz2's list
- *   TK3(id, next, num, sym, name, help)   a node only AmiBlitz3's list has, after
- *   TK3LAST(id, num, sym, name, help)     blitz2's last one; the last one of all
- *   M(bb2, ab3)                           a name, help or asm datum that
- *                                         differs: blitz2's, AmiBlitz3's
+ *   TKLAST(id, num, sym, name, help)      the last node of the list
  *
  * sym is the name of the token's code in tokcode.h (TOK_sym, an asm
  * mnemonic TOK_ASM_sym): blitz2's name in upper case, AmiBlitz3's for the
- * two `Jimi` slots (SYNTAX, EXTB).
- *
- * AmiBlitz3's list (AmiBlitz/AmiBlitz3@58a11658,
- * Sourcecodes/Amiblitz3/Compiler/internal_commands.ab3, included by
- * AmiBlitz3.ab3 at `.internal_commands`) has the same 210 nodes at the same
- * numbers with six other names (`SYNTAX` and `EXTB` in the two `Jimi`
- * slots, `Chip` for MOVEP, `BSS` for TAS, `RunErrsOn`/`RunErrsOff`), and 8
- * more tokens (tnum+33..tnum+40, $80D4-$80DB) at the end: 218.  Its help
- * texts are taken only where the name differs or is new; its asm data
- * differs only for BRA/BSR (dest shift 0, size 0: every size suffix is
- * taken, and the branch stays a word branch), and AB3 mode has it: so
- * BRA.s, the size suffix .s of AB3 mode (#1068), assembles as in
- * AmiBlitz3 v3.14.0.  blitz2's BRA/BSR take .b and .w (asmmac: no size;
- * extension #1075: .b/.s is a short branch, .w a word branch).
+ * two `Jimi` slots (SYNTAX, EXTB).  blitz2's BRA/BSR take .b and .w
+ * (asmmac: no size; extension #1075: .b/.s is a short branch, .w a word
+ * branch).
  */
 
 TK(tok1, tok2, 1, NEWTYPE, "NEWTYPE", ".Typename")
@@ -53,7 +37,7 @@ TK(tok16, tok17, 16, DEFAULT, "Default", "")
 TK(tok17, tok18, 17, ASMEXIT, "AsmExit", "")
 TK(tok18, tok19, 18, XINCLUDE, "XINCLUDE", "Filename")
 TK(tok19, tok20, 19, INCLUDE, "INCLUDE", "Filename")
-TK(tok20, tok21, 20, SYNTAX, M("Jimi", "SYNTAX"), M("", "<Mode = Bit0(1) variables need declaration, Bit1(2) a.l=x/a$=x means declaration, Bit2(4) force typecheck>"))
+TK(tok20, tok21, 20, SYNTAX, "Jimi", "")
 TK(tok21, tok22, 21, SHARED, "SHARED", "Var[,Var...]")
 TK(tok22, tok23, 22, FOR, "For", "Var=Expression1 To Expression2 [Step Expression3]")
 TK(tok23, tok24, 23, NEXT, "Next", "[Var[,Var...]]")
@@ -92,7 +76,7 @@ TK(tok55, tok56, 55, VWAIT, "VWait", "[Frames]")
 TK(tok56, tok57, 56, ALIBJSR, "ALibJsr", "Token[,Form]")
 TK(tok57, tok58, 57, TOKEJSR, "TokeJsr", "Token[,Form]")
 TK(tok58, tok59, 58, BLIBJSR, "BLibJsr", "Token[,Form]")
-TK(tok59, opabcd, 59, EXTB, M("Jimi", "EXTB"), "")
+TK(tok59, opabcd, 59, EXTB, "Jimi", "")
 TA(opabcd, opadd, fnum+0, ABCD, "ABCD",
    0xc100, dn_^pan_, dn_^pan_, (9<<4)+0, (0<<4)+0, (UWORD)((15<<12)+byte_), abcdchk, (WORD)0)
 TA(opadd, opaddi, fnum+1, ADD, "ADD",
@@ -150,9 +134,9 @@ TA(opbset, opbtst, fnum+26, BSET, "BSET",
 TA(opbtst, opbra, fnum+27, BTST, "BTST",
    0x100, imm_^dn_, 0x1fd, (15<<4)+15, (0<<4)+3, (UWORD)((15<<12)+sall_), bitchk, (WORD)0)
 TA(opbra, opbsr, fnum+28, BRA, "BRA",
-   0x6000, dpc_, 0, (15<<4)+15, M((15<<4)+15, 0), (UWORD)M((15<<12)+byteword_, 0), NULL, (WORD)2)
+   0x6000, dpc_, 0, (15<<4)+15, (15<<4)+15, (UWORD)((15<<12)+byteword_), NULL, (WORD)2)
 TA(opbsr, opchk, fnum+29, BSR, "BSR",
-   0x6100, dpc_, 0, (15<<4)+15, M((15<<4)+15, 0), (UWORD)M((15<<12)+byteword_, 0), NULL, (WORD)2)
+   0x6100, dpc_, 0, (15<<4)+15, (15<<4)+15, (UWORD)((15<<12)+byteword_), NULL, (WORD)2)
 TA(opchk, opclr, fnum+30, CHK, "CHK",
    0x4180, 0xffd, dn_, (0<<4)+3, (9<<4)+15, (UWORD)((15<<12)+word_), NULL, (WORD)0)
 TA(opclr, opcmp, fnum+31, CLR, "CLR",
@@ -227,7 +211,7 @@ TA(oplsr, opmove, fnum+65, LSR, "LSR",
    0xe008, imm_^0x1fd, 1, (15<<4)+15, (15<<4)+15, (UWORD)((15<<12)+sall_), lslchk, (WORD)1)
 TA(opmove, opmovep, fnum+66, MOVE, "MOVE",
    0, all_^ccr_^sr_^usp_, 0x1fd^ccr_^sr_^usp_, (0<<4)+3, (9<<4)+6, (UWORD)((15<<12)+sall_), movechk, (WORD)0x8001)
-TA(opmovep, opmovea, fnum+67, MOVEP, M("MOVEP", "Chip"),
+TA(opmovep, opmovea, fnum+67, MOVEP, "MOVEP",
    0x108, dn_^dan_, dn_^dan_, (9<<4)+15, (0<<4)+15, (UWORD)((6<<12)+0x10f), movepchk, (WORD)0)
 TA(opmovea, opmoveq, fnum+68, MOVEA, "MOVEA",
    0x40, all_, an_, (0<<4)+3, (9<<4)+15, (UWORD)((12<<12)+0x23f), NULL, (WORD)0)
@@ -319,7 +303,7 @@ TA(opsubx, opswap, fnum+111, SUBX, "SUBX",
    0x9100, dn_^pan_, dn_^pan_, (0<<4)+15, (9<<4)+15, (UWORD)((6<<12)+sall_), abcdchk, (WORD)0)
 TA(opswap, optas, fnum+112, SWAP, "SWAP",
    0x4840, dn_, 0, (0<<4)+15, (15<<4)+15, (UWORD)((15<<12)+word_), NULL, (WORD)0)
-TA(optas, optrap, fnum+113, TAS, M("TAS", "BSS"),
+TA(optas, optrap, fnum+113, TAS, "TAS",
    0x4ac0, 0x1fd, 0, (0<<4)+3, (15<<4)+15, (UWORD)((15<<12)+byte_), NULL, (WORD)0)
 TA(optrap, optrapv, fnum+114, TRAP, "TRAP",
    0x4e40, imm_, 0, (15<<4)+15, (15<<4)+15, (UWORD)((15<<12)+nosz_), NULL, (WORD)4)
@@ -360,15 +344,5 @@ TK(toktnum28, toktnum29, tnum+27, BITSET, "BitSet", "")
 TK(toktnum29, toktnum30, tnum+28, BITCLR, "BitClr", "")
 TK(toktnum30, toktnum31, tnum+29, BITCHG, "BitChg", "")
 TK(toktnum31, toktnum32, tnum+30, USED, "Used", "Objectname(Object#)")
-TK(toktnum32, toktnum33, tnum+31, RUNERRSON, M("Runerrson", "RunErrsOn"), "")
-TKLAST(toktnum33, tnum+32, RUNERRSOFF, M("Runerrsoff", "RunErrsOff"), "")
-/* AmiBlitz3's tokens since Blitz Basic 2 (internal_commands.ab3): known to
-   the tokeniser, "Not supported" when compiled (compile.c, eval.c) */
-TK3(toktnum34, toktnum35, tnum+33, USELASTPATH, "USELASTPATH", "   # Uses the previous path set with usepath")
-TK3(toktnum35, toktnum36, tnum+34, REGLOAD, "RegLoad", "<regs>   # load max. 5 Vars to FPU regs for faster use")
-TK3(toktnum36, toktnum37, tnum+35, REGSAVE, "RegSave", "   # store changed loaded regs")
-TK3(toktnum37, toktnum38, tnum+36, OBJECT, "Object", "<Name>    # define object #developobject=1 disable it")
-TK3(toktnum38, toktnum39, tnum+37, USEPATH2, "USEPATH2", "<Pathtext>   # a second type path can acsess with \\")
-TK3(toktnum39, toktnum40, tnum+38, LASTRUNERRSMODE, "LastRunErrsMode", "   # Set the runerror state that was before RunErrsOff")
-TK3(toktnum40, toktnum41, tnum+39, KEEP, "KEEP", "")
-TK3LAST(toktnum41, tnum+40, OPTIMIZE, "OPTIMIZE", "Mode = [1] Integer on, [2] FPU on, [4] New Syntax Mode, [8] Branches")
+TK(toktnum32, toktnum33, tnum+31, RUNERRSON, "Runerrson", "")
+TKLAST(toktnum33, tnum+32, RUNERRSOFF, "Runerrsoff", "")

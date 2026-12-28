@@ -8,7 +8,7 @@ its logic.
 | Tool | What it covers |
 |---|---|
 | [`blitzlib`](blitzlib/README.md) | Blitz Basic 2 library files and BigLib files (`acidlibs`, `deflibs`): join, extract, library numbers, checks of a library built from C, comparison with the original, the command table as JSON for the website |
-| [`bbsrc`](bbsrc/README.md) | Blitz Basic 2 and AmiBlitz sources without TED: the token list of a compiler, detokenising, editing lines of a tokenised source, the BB22 format, tokenising as AmiBlitz3 does |
+| [`bbsrc`](bbsrc/README.md) | Blitz Basic 2 and AmiBlitz sources without TED: the token list of a compiler, detokenising, editing lines of a tokenised source, the BB22 format |
 | [`blitzres`](blitzres/README.md) | resident files (`.res`): write one with constants, print one, its constants as Blitz source |
 | [`xtra`](xtra/README.md) | the companion settings of a source: `.xtra` files, the editor header of BB22 sources, AmiBlitz3's embedded header (read, check, convert) |
 | [`hunkcheck`](hunkcheck/README.md) | the hunks of an AmigaDOS load file the build made: bytes at offsets, layout, CODE/DATA stored whole |
@@ -17,7 +17,8 @@ its logic.
 | [`testinfo`](testinfo/README.md) | records of test runs: statistics from JUnit files, coverage per test, the tests a change can affect |
 | [`mktestdata`](mktestdata/README.md) | binary test data (8SVX, ILBM, modules, `.xtra`, fixed layouts) from a text description |
 | [`bytepatch`](bytepatch/README.md) | a copy of a file with bytes replaced at an offset, only where the file holds the expected bytes (the original library the benchmark measures with one fix) |
-| [`hdftool`](hdftool/README.md) | AmigaDOS hardfiles (RDB or raw partition, OFS/FFS): read and adapt; sets up the Workbench hardfiles from Amiga Forever |
+| [`hdftool`](hdftool/README.md) | AmigaDOS hardfiles (RDB or raw partition, OFS/FFS): read, adapt and write floppy images; sets up the Workbench hardfiles from Amiga Forever, writes the release's ADFs |
+| [`wbicon`](wbicon/README.md) | Workbench icons (`.info`): make one with the image of another icon or with an image drawn as a pixel grid, and a type, default tool and tool types (the release's icons), show one |
 | [`tedfont`](tedfont/README.md) | TED-C's screen fonts of 256 glyphs: TED 1.1's font files and the glyph text sources joined, and the check of that build step |
 | [`siteexamples`](siteexamples/README.md) | the Blitz Basic examples of the website: every fenced block has an entry in a manifest (run or compiled only, with the reason) and is written as a source for the emulator tests |
 | [`testreg`](testreg/README.md) | the Blitz tests that judge themselves (`ID.test.bas`): their sources and run configurations checked at build time and registered as ctest tests, one per case and side |

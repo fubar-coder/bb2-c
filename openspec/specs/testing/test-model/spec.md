@@ -14,26 +14,14 @@ archived change `2026-11-12-expected-results-testing`).
 
 The model has a table form: a table with one row per case, in which a note
 row with `#NNN` is the deviation of a fixed original bug. The CD table
-`tests/data/blitz2-cd.tsv` (`corpus_cd`, `corpus_cd_ab3`) and the TED
-oracle are tests of this form; the table of `ab3_examples` (change
-ab3-mode-g5) will be one. No move of them into case files is planned.
+`tests/data/blitz2-cd.tsv` (`corpus_cd`) and the TED
+oracle are tests of this form. No move of them into case files is planned.
+
+The warnings of a compile without other arguments and its return code are
+queries of the model (`compile.warnings`, `compile.rc`, change
+test-model-warnings): the `datafrac` cases are tests in `tests/blitz2/`.
 
 Not yet moved, each for a technical reason:
-- the command line cases of `tests/ab3` (`ab3_cli`, `ab3_cli_ref`; its
-  run-output cases are tests of the model in `tests/ab3/model/`, change
-  ab3-test-model): AmiBlitz3's own test programs (fetched, a rewrite would
-  check in a derived copy), the compiler's input files (an include or
-  resident found by its name next to the main source), the source forms a
-  driver cannot have (a tokenised main source with its `.xtra`, a program
-  without `End` or one that ends inside a macro line), the compile-error
-  cases judged on the compiler's console output, and the cases judged
-  on byte-identical executables, on the hunk layout, with other arguments
-  (`-w`, `-werr`, a fixed set of warnings), trees or fixed dates: the model
-  has no query of the console text of an error, no run setting of the
-  warning sets, no `SAME` or `HUNKS`. The warnings of a compile without
-  other arguments and its return code are queries of the model
-  (`compile.warnings`, `compile.rc`, change test-model-warnings): the
-  `datafrac` cases are tests in `tests/ab3/model/`.
 - the expect tests of `tests/blitz2` (`NAME.bas` with `NAME.expect`): no
   feature is missing, only the rewrite; the move comes after the change
   expr-tree-5.
@@ -45,7 +33,7 @@ Not yet moved, each for a technical reason:
 Outside the model, as they do not compare a program's output with a case's
 expectation: the host tests, the perf budgets, the comparisons of build
 results and data (declarations, asmcmp, tokens, checkdata, rwe numbers and
-residents, `ab3_tokens`, `ab3_tokenise`, `ab3_bb2_equivalence`), the self
+residents), the self
 tests of the test tools and the `lsclear` checker of `tests/bug-port`.
 
 Blitz programs that judge themselves with the test library

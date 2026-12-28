@@ -22,7 +22,7 @@ other machine, and `SetIOSize` changes it.
 **What happened.** The original stored the count of `InitSerialIO` as
 it is meant, but that of `SetIOSize` one too high: after
 
-```
+```basic
 Dim inb.b(15),outb.b(15)
 InitSerialIO 19200,4,&inb(0),&outb(0)
 SetIOSize 16
@@ -58,7 +58,7 @@ from the other machine.
 address,bytes` the low byte of its address. A program could not tell
 from them whether anything had happened:
 
-```
+```basic
 DEFTYPE .l
 r1=InitSerialIO(19200,16,?inbuf,?outbuf)
 r2=InitSerialIO(9600,16,?inbuf,?outbuf)

@@ -6,12 +6,13 @@
 #                        raw block file read by the judge (tools/lib/libscmp)
 #   libs_qutofl          floatquicklib's qutofl: the direct conversion of a
 #                        Quick to a Float against a model of the original's
-#                        way through mathffp, for all 2^32 Quick values, and
-#                        that model against the original's recorded values
+#                        way through mathffp, for chosen Quick values that
+#                        take every branch of both (D-059), and that model
+#                        against the original's recorded values
 #                        (libs/tests/expected/systest_mathstr.txt); the
 #                        conversion of a 48.16 value to a Float by the same
 #                        rule (exprarith_q48_ffp, programs/blitz2/src/
-#                        exprarith.c): every Quick value against both
+#                        exprarith.c): the chosen Quick values against both
 #                        models, wide values against a reference of the rule
 set(LIBS_TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 

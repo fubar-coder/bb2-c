@@ -33,8 +33,8 @@ ctest --preset site       # the website's tests (label site)
 ctest --preset all        # host and emulator: the acceptance run (no site tests)
 ctest --preset bug-orig   # open original bugs: fail on purpose
 ctest --preset originals  # comparisons with the originals; needs the CD
-ctest --preset oracle    # AmiBlitz3's compiler checks tests/ab3; only with -DBLITZ2_AB3=ON (AB3 mode suspended)
 ctest --preset perf       # library benchmark against tests/perf/budgets.txt
+ctest --preset release    # the release packages: host checks and emulator runs from the floppies (about 20 minutes)
 ```
 
 What each preset runs and needs: `tests/README.md`, "Original material
@@ -99,9 +99,13 @@ and presets".
    library or scripted messages), the `[orig]`/`[fixed #N]` pair in
    `libs_emulator` is that test (D-045) —, `Fixed (#N)`, the kind-F entry in `docs/*/deviations.md`, the changed
    results named and a line `Fixes #N`; fix-scope run by the agent and
-   again by the coordinator before the merge. Agents propose the severity
-   (by the level texts in `site/data/fixoverview.yaml`) and the topic; the
-   website entry, the overview row, the label `fixed-in-port` and the
+   again by the coordinator before the merge. Agents propose whether the
+   fix gets a website entry and an overview row (only a fix of the
+   language, the compiler's results or a library that a program or its
+   author can notice, not a fix in TED and not one without a visible
+   effect) and, if it does, the severity (by the level texts in
+   `site/data/fixoverview.yaml`) and the topic; the website entry and the
+   overview row where there is one, the label `fixed-in-port` and the
    check after the push are the coordinator's. A bug not fixed yet:
    `BUG(orig) (#N)` and a bug-orig test that comes out REPRODUCED; checked
    only in the error check area on purpose, or a behaviour of an extension
@@ -122,8 +126,9 @@ and presets".
    tests/perf, only the site), the tests that cover it can take its place.
    `ctest --preset host` leaves out the site tests; a change to the site or
    to what it reads (`site/`, `cmake/site-*.cmake`, `tests/site-examples/`,
-   `tools/siteexamples/`) also runs `ctest --preset site`. When something
-   looks wrong, run more and say so. Why: a full run takes 20 to 25
+   `tools/siteexamples/`) also runs `ctest --preset site`. A change of texts
+   only (`site/src/content/`) runs `site_starlight`, and the `site_examples`
+   tests when an example changed. When something looks wrong, run more and say so. Why: a full run takes 20 to 25
    minutes; once per batch is enough to catch what the targeted tests miss.
 6. **Only C/C++ and CMake** in the project infrastructure (build, tests,
    tools): what compiler and linker can do themselves without a tool

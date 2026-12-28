@@ -1,5 +1,5 @@
 [compile]
-blitz2-compiler: option -mode is not supported by blitz2-compiler
+blitz2-compiler: unknown option -mode
 @USAGE@
 rc=20
 [executable]

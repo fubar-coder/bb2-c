@@ -27,7 +27,7 @@ without a suffix. The rules:
 
 The order no longer changes the result.
 
-```
+```basic
 q.q=1.5 : l.l=10 : p.q=2.75
 NPrint 1+1+1+q                 ; original: 4         port: 4.5
 NPrint q+1+1+1                 ; original: 4.5       port: 4.5
@@ -45,7 +45,7 @@ Issue [#1216](https://github.com/fubar-coder/bb2-c/issues/1216) ·
 
 A Quick keeps its fraction until the result is stored.
 
-```
+```basic
 q.q=1.5 : l.l=10
 r.l=q*2 : NPrint r             ; original: 2         port: 3
 r.l=l/q : NPrint r             ; original: 10        port: 6
@@ -61,7 +61,7 @@ Issue [#1178](https://github.com/fubar-coder/bb2-c/issues/1178) ·
 
 Both sides are compared with their full values.
 
-```
+```basic
 q.q=1.5 : l.l=1
 r.l=(q>1) : NPrint r                 ; original: 0          port: -1
 If l<q Then NPrint "l<q"             ; original: no line    port: l<q
@@ -79,7 +79,7 @@ Issues [#1177](https://github.com/fubar-coder/bb2-c/issues/1177),
 
 The value left of the comparison keeps its type.
 
-```
+```basic
 l1.l=1 : lb.l=100000 : q.q=1.5
 rl.l=lb+(l1=l1)                      ; original: -31073     port: 99999
 rq.q=q+(l1=l1)                       ; original: 0          port: 0.5
@@ -96,7 +96,7 @@ Issue [#1182](https://github.com/fubar-coder/bb2-c/issues/1182) ·
 
 `=` and `<>` take the constant as the byte or word it gives.
 
-```
+```basic
 a.b=$90 : w.w=$9000
 If a=$90 Then NPrint "byte"          ; original: no line    port: byte
 If w=$9000 Then NPrint "word"        ; original: no line    port: word
@@ -118,7 +118,7 @@ Issues [#978](https://github.com/fubar-coder/bb2-c/issues/978),
 
 These operators drop the fraction first (round down).
 
-```
+```basic
 h=True : h=NOT h                     ; original: 0.99998    port: 0
 q.q=1.5 : p.q=2.5 : NPrint q OR p    ; original: 3.5        port: 3
 ```
@@ -133,7 +133,7 @@ Issue [#1209](https://github.com/fubar-coder/bb2-c/issues/1209) ·
 
 A number with a point is never a whole number, and keeps its fraction.
 
-```
+```basic
 NPrint 3/2.0                         ; original: 1          port: 1.5
 vb.b=2
 rb.b=(1.5*vb) : NPrint rb            ; original: 2          port: 3
@@ -151,7 +151,7 @@ Issues [#1231](https://github.com/fubar-coder/bb2-c/issues/1231),
 
 Every index is a Long, with and without runtime error checking.
 
-```
+```basic
 Dim g.b(1,60000)
 y=200
 g(1,y*200/2)=1     ; original: element 52768 without runtime error checking
@@ -165,7 +165,7 @@ Issue [#1179](https://github.com/fubar-coder/bb2-c/issues/1179) ·
 
 Each `Case` is compared exactly, as in `If`.
 
-```
+```basic
 w.w=3
 Select w
   Case 3.5 : NPrint "Case 3.5"
@@ -182,7 +182,7 @@ Issue [#1238](https://github.com/fubar-coder/bb2-c/issues/1238) ·
 Decimal numbers and calculations keep their value beyond the Long range
 (up to 2^47-1) in comparisons and calculations.
 
-```
+```basic
 q.q=1 : l.l=1 : w.w=-1
 If q<2147483648 Then NPrint "a"      ; original: no line       port: a
 If l<2147483648 Then NPrint "b"      ; original: no line       port: b

@@ -1,7 +1,8 @@
 /*
- * services.c - the services of a headless editor (edstub.h): b2host.h
- * without a screen, the frame's log, the racing stripe, ports and small
- * helpers.  Compiled by each binding with its own options: comdata.c (no
+ * services.c - the services of a headless editor (edstub.h), without a
+ * screen: the frame and its log, the racing stripe, ports and small
+ * helpers, and of b2host.h host_progress and host_tokenise.  Compiled by
+ * each binding with its own options: comdata.c (no
  * C runtime) and direct.c (with the compiler library and libnix).
  */
 #include <exec/memory.h>
@@ -10,12 +11,9 @@
 #include <exec/io.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
-#include <intuition/intuition.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include "edstub.h"
-
-struct IntuitionBase *IntuitionBase;    /* b2host.h */
 
 const char *(*edstub_ezfreq_hook)(const char *title);
 void (*edstub_error_hook)(const char *msg);
@@ -29,12 +27,9 @@ int edstub_quiet;
 const char *edstub_arg;
 int edstub_keephelp;
 
-/* fake editor window / bitmap */
-#define WIN_WIDTH   640
-#define BMAPMUL     80                  /* bytes per row of a 640 pixel plane */
+#define BMAPMUL     (EDSTUB_WIDTH / 8)  /* bytes per row of the bitmap */
 #define BITMAP_ROWS 16                  /* stripe uses rows 0..9 */
-static struct Window fakewin;
-static struct MsgPort *winport;
+static struct MsgPort *winport;         /* of the requester window */
 static UBYTE *bitmap;                   /* the compiler's, in bitmap_mem */
 static UWORD bmapmul;                   /* its bytes per row */
 static UBYTE *bitmap_mem;               /* guard, bitmap, guard */
@@ -89,7 +84,7 @@ void edstub_strcat(char *d, const char *s, ULONG max)
     edstub_strcpy(d + n, s, max > n ? max - n : 0);
 }
 
-/* u / 10 without libgcc (no __udivsi3 in a -nostdlib build) */
+/* u / 10 without libgcc (no @__udivmodsi4 in a -nostdlib build) */
 ULONG edstub_udiv10(ULONG u, ULONG *rem)
 {
     ULONG q = 0, r = 0;
@@ -165,8 +160,9 @@ void sbq(struct sb *b, const char *s)
 /* ---------------------------------------------------------------------
  * log
  * ------------------------------------------------------------------- */
-/* lines before the log file is known (the version requester comes before
-   main); they go into the file when edstub_set_log opens it */
+/* lines before the log file is known (the version requester of the
+   original compilers comes before main); they go into the file when
+   edstub_set_log opens it */
 static char early[2048];
 static struct sb earlyb = { early, 0, sizeof early };
 
@@ -222,19 +218,15 @@ int edstub_open(void)
     struct Process *me = (struct Process *)FindTask(0);
 
     old_winptr = me->pr_WindowPtr;
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 33);
     bitmap_size = (ULONG)BMAPMUL * BITMAP_ROWS;
     bitmap = bitmap_mem = AllocMem(bitmap_size, MEMF_PUBLIC | MEMF_CLEAR);
     bmapmul = BMAPMUL;
     winport = edstub_create_port();     /* real port: blitz2 reads mp_SigBit */
     opened = 1;
-    if (!IntuitionBase || !bitmap || !winport) {
+    if (!bitmap || !winport) {
         edstub_close();
         return 0;
     }
-    fakewin.Width = WIN_WIDTH;
-    fakewin.Height = 256;
-    fakewin.UserPort = winport;
     edstub_bind_bitmap(bitmap, bmapmul);
 
     /* no DOS requesters ("Please insert volume ...") - they would wait */
@@ -255,10 +247,6 @@ void edstub_close(void)
     if (bitmap_mem) {
         FreeMem(bitmap_mem, bitmap_size);
         bitmap_mem = bitmap = 0;
-    }
-    if (IntuitionBase) {
-        CloseLibrary((struct Library *)IntuitionBase);
-        IntuitionBase = 0;
     }
 }
 
@@ -299,79 +287,31 @@ void edstub_fail(const char *why)
 }
 
 /* ---------------------------------------------------------------------
- * the editor's data (b2host.h)
+ * requesters: counted, never shown
  * ------------------------------------------------------------------- */
-struct Screen *ed_screen(void)
-{
-    return 0;
-}
-
-struct Window *ed_window(void)
-{
-    return &fakewin;
-}
-
-struct Window *ed_reqwindow(void)
-{
-    return &fakewin;
-}
-
-/* ---------------------------------------------------------------------
- * requesters: opened (remembered) but never shown
- * ------------------------------------------------------------------- */
-#define MAXREQ 8
-static struct Requester *reqstack[MAXREQ];
-static int nomem_answers, unexpected;
+static int nomem_answers;
+int edstub_unexpected;
 
 void edstub_reset_requests(void)
 {
-    nomem_answers = unexpected = 0;
+    nomem_answers = edstub_unexpected = 0;
 }
 
-static const char *reqtext(struct Requester *r)
-{
-    if (r && r->ReqText && r->ReqText->IText)
-        return (const char *)r->ReqText->IText;
-    return "";
-}
-
-static const char *gadtext(struct Gadget *g)
-{
-    if (g && g->GadgetText && g->GadgetText->IText)
-        return (const char *)g->GadgetText->IText;
-    return "";
-}
-
-static void popreq(void)
-{
-    if (reqdepth)
-        reqstack[--reqdepth] = 0;
-}
-
-void ed_screenclose(void) {}
-void ed_screenopen2(void) {}
-void ed_detokallz(void) {}
-void ed_tokall(void) {}
-void ed_refgads(struct Gadget *g, WORD n) { (void)g; (void)n; }
-
-void ed_openio(void)
+void edstub_openio(void)
 {
     if (edstub_openio_hook)
         edstub_openio_hook();
 }
 
-void ed_closeio(void)
+void edstub_closeio(void)
 {
     if (edstub_closeio_hook)
         edstub_closeio_hook();
 }
 
 int edstub_busy;
-void ed_pointeron(void) { edstub_busy = 0; }
-void ed_sleepon(void) { edstub_busy = 1; }
-ULONG ed_actgad(struct Gadget *g) { (void)g; return 1; }    /* ActivateGadget() TRUE */
 
-void ed_tokone(UBYTE *line)
+void host_tokenise(UBYTE *line)
 {
     LOG_BEGIN;
 
@@ -384,35 +324,23 @@ void ed_tokone(UBYTE *line)
     LOG_END;
 }
 
-/* the window is always "opened" (ted: d0 = the window) */
-BOOL ed_openreq(struct Requester *q)
+void edstub_openreq(const char *text)
 {
     LOG_BEGIN;
 
-    if (reqdepth < MAXREQ)
-        reqstack[reqdepth++] = q;
+    if (reqdepth < EDSTUB_MAXREQ)
+        reqdepth++;
     sbs(&L, "openreq ");
-    sbq(&L, reqtext(q));
+    sbq(&L, text);
     LOG_END;
     stripe_check();
-    return TRUE;
 }
 
-void ed_closereq(void)
+void edstub_closereq(void)
 {
-    popreq();
+    if (reqdepth)
+        reqdepth--;
     stripe_check();
-}
-
-/* getinput2: the gadget the program's hook reports as hit (-1, *gadget =
-   its id), else nothing (0: STOP never hit) */
-LONG ed_getinput2(WORD *gadget)
-{
-    UWORD id = edstub_getinput2_hook ? edstub_getinput2_hook() : 0;
-
-    if (id)
-        *gadget = id;
-    return id ? -1 : 0;
 }
 
 int edstub_open_requests(void)
@@ -425,79 +353,41 @@ struct MsgPort *edstub_req_port(void)
     return winport;
 }
 
-/* getinput: answer the topmost requester.  An ENDGADGET closes it, like
-   ted's handled0 does. */
-BOOL ed_getinput(WORD *gadget)
+/* "Not Enough Object Memory": increase four times per job, then cancel */
+UWORD edstub_buffers(const char **why)
 {
-    struct Requester *q = reqdepth ? reqstack[reqdepth - 1] : 0;
-    struct Gadget *g, *pick = 0, *lastend = 0;
-    const char *t = reqtext(q);
-    const char *why;
+    if (++nomem_answers <= 4) {
+        *why = "object memory: increase 150%";
+        return B2BUFFERS_ENLARGE;
+    }
+    *why = "object memory: giving up, cancel";
+    return B2BUFFERS_GIVEUP;
+}
+
+void edstub_answered(const char *text, UWORD id, const char *label, const char *why)
+{
     LOG_BEGIN;
 
-    if (q) {
-        UWORD want = 0;
-
-        if (edstub_prefix(t, "Blitz Basic 2 Version")) {
-            want = 1;
-            why = "version requester";
-        } else if (edstub_prefix(t, "Not Enough Object Memory")) {
-            if (++nomem_answers <= 4) {
-                want = 1;
-                why = "object memory: increase 150%";
-            } else {
-                want = 3;
-                why = "object memory: giving up, cancel";
-            }
-        } else {
-            why = "unexpected requester, last end gadget";
-            unexpected++;
-        }
-        for (g = q->ReqGadget; g; g = g->NextGadget) {
-            if (want && g->GadgetID == want)
-                pick = g;
-            if (g->Activation & GACT_ENDGADGET)
-                lastend = g;
-        }
-        if (!pick)
-            pick = lastend ? lastend : q->ReqGadget;
-    } else {
-        why = "no requester open";
-        unexpected++;
-    }
-
     sbs(&L, "getinput ");
-    sbq(&L, t);
-    if (pick) {
-        sbs(&L, " -> gadget ");
-        sbn(&L, pick->GadgetID);
-        sbc(&L, ' ');
-        sbq(&L, gadtext(pick));
-        *gadget = pick->GadgetID;
-    } else {
-        sbs(&L, " -> gadget 1 (none there)");
-        *gadget = 1;
-    }
+    sbq(&L, text);
+    sbs(&L, " -> gadget ");
+    sbn(&L, id);
+    sbc(&L, ' ');
+    if (label)
+        sbq(&L, label);
+    else
+        sbs(&L, "(none there)");
     sbs(&L, " (");
     sbs(&L, why);
     sbc(&L, ')');
     LOG_END;
-    if (pick && (pick->Activation & GACT_ENDGADGET))
-        popreq();
-
-    if (unexpected > 20)
-        edstub_fail("compiler keeps waiting for input");
-    return TRUE;
 }
 
-/* ezfreq: a file name from the program's hook, else cancelled (NULL) */
-char *ed_ezfreq(char *path, char *name, const char *title)
+char *edstub_ezfreq(const char *title)
 {
     const char *f = edstub_ezfreq_hook ? edstub_ezfreq_hook(title) : 0;
     LOG_BEGIN;
 
-    (void)path;
-    (void)name;
     sbs(&L, "ezfreq ");
     sbq(&L, title);
     if (f) {
@@ -509,7 +399,7 @@ char *ed_ezfreq(char *path, char *name, const char *title)
     return (char *)f;
 }
 
-void ed_error(const char *m)
+void edstub_error(const char *m)
 {
     LOG_BEGIN;
 
@@ -623,7 +513,7 @@ int edstub_set_bitmap(UWORD mul, ULONG guard)
 }
 
 /* the progress call: toggled as the original XORs */
-void ed_progress(UWORD bar, UWORD col)
+void host_progress(UWORD bar, UWORD col)
 {
     progcalls++;
     if (bar > 3 || col >= bmapmul || col >= PROGCOLS) {

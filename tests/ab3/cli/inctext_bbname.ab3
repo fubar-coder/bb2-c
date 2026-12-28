@@ -1,7 +1,0 @@
-; an AB3 program with an include of text named .bb: read as tokenised by
-; its name, as AmiBlitz3 does (processInclude) - here one comment "line",
-; so nothing of it is compiled
-NPrint "main"
-INCLUDE "inctext_bbname_inc.bb"
-NPrint "main again"
-End

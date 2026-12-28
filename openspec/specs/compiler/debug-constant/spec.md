@@ -4,13 +4,13 @@
 
 Lets a source tell at compile time whether it is compiled for debugging,
 through the predefined constant `#__debug` (AmiBlitz3's name and values),
-in BB2 mode and in AB3 mode, so that debug-only code such as `Stop` can
+so that debug-only code such as `Stop` can
 be put into `CNIF #__debug … CEND`.
 
 ## Requirements
 
 ### Requirement: #__debug tells whether runtime debugging is on
-In both modes the constant `#__debug` SHALL be predefined with the value −1 when the program is compiled with runtime error checking (the runtime debugger) and 0 otherwise; it SHALL be usable wherever a constant is (expressions, `CNIF`) without being defined by the source.
+The constant `#__debug` SHALL be predefined with the value −1 when the program is compiled with runtime error checking (the runtime debugger) and 0 otherwise; it SHALL be usable wherever a constant is (expressions, `CNIF`) without being defined by the source.
 
 #### Scenario: Debug build
 - **WHEN** a program with `NPrint #__debug` is compiled with runtime error checking on

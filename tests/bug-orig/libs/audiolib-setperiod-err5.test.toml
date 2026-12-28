@@ -3,7 +3,11 @@
 # LoadSound
 fixed-orig = 70
 
-[deviations."libs=cd"]
-"check.messages.setperiod_message" = "== fail"
-"check.messages.setperiod_message.actual" = "== 0"
-"check.messages.loadsound_message" = "== fail"
+# the words SetPeriod runs into are variables of the next library, the first
+# a heap address: with another memory layout they are other instructions.
+# Seen to return (Amiberry 8.5.0; 8.6.0 with a second floppy drive), to halt
+# the CPU (8.6.0) and to crash (both with scsi=true)
+[ends."libs=cd"]
+reason = "the original jumps into the variables behind the library (#70), so the end is not defined"
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.messages.setperiod_message == fail", "check.messages.setperiod_message.actual == 0", "check.messages.loadsound_message == fail"]
+abnormal = ["any", "check.messages.setperiod_message != ok", "check.messages.loadsound_message != ok"]

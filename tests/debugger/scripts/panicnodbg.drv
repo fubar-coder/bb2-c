@@ -1,0 +1,27 @@
+; !PANIC! of a program without the debugger (runtime error checking off in
+; its options file): the editor removes it at once, as before (#1437); its
+; window stays.  The program: panicwait.bas as panicnodbg.bb2.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+win "READY"
+wreq "!PANIC!"
+wpress 1 1
+timeout 1
+wait screen
+timeout 30
+win "READY" ; @twin "READX"
+log "run again"
+timeout 60
+post menu 4 1
+wnew "READY"
+wreq "!PANIC!"
+wpress 1 1
+timeout 1
+wait screen
+timeout 30
+menu 0 9
+wait exit

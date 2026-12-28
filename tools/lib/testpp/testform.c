@@ -292,9 +292,12 @@ static void control(struct fstate *f, const char *l, size_t s, size_t e)
         push_ctl(f, C_SELECT);
     else if (tp_word(l, s, e, "SetErr", NULL))
         push_ctl(f, C_SETERR);
-    else if (tp_word(l, s, e, "Next", NULL))
+    else if (tp_word(l, s, e, "Next", &p)) {
         pop_ctl(f, "Next");
-    else if (tp_word(l, s, e, "Wend", NULL))
+        for (; p < e; p++)              /* Next j,i closes a For per name */
+            if (l[p] == ',')
+                pop_ctl(f, "Next");
+    } else if (tp_word(l, s, e, "Wend", NULL))
         pop_ctl(f, "Wend");
     else if (tp_word(l, s, e, "Until", NULL))
         pop_ctl(f, "Until");
@@ -479,36 +482,12 @@ int tp_check_form(const char *text, size_t len, const struct tp_params *par, str
         struct tp_stmt st[64];
         size_t comment, nst;
 
-        char *j = NULL;
-        unsigned extra = 0;
-        const char *next = nl ? nl + 1 : end, *l = p;
-        size_t jn;
-
         f.line++;
-        /* AB3 mode: the lines joined at "@@" are one line, its number the
-           first one's (a "@@" in the last line: tp_process says so) */
-        if (par->ab3) {
-            int r = tp_join(p, end, &j, &jn, &extra, &next);
-
-            if (r < 0) {
-                f.oom = 1;
-                break;
-            }
-            if (r == 2)
-                break;
-            if (r == 1) {
-                l = j;
-                n = jn;
-            } else
-                next = nl ? nl + 1 : end;
-        }
-        nst = tp_statements(l, n, st, 64, &comment);
-        block_macros_alone(&f, l, n, comment);
+        nst = tp_statements(p, n, st, 64, &comment);
+        block_macros_alone(&f, p, n, comment);
         for (size_t i = 0; i < nst; i++)
-            statement(&f, l, n, st[i].start, st[i].end);
-        free(j);
-        f.line += extra;
-        p = next;
+            statement(&f, p, n, st[i].start, st[i].end);
+        p = nl ? nl + 1 : end;
     }
     if (f.block != TP_B_NONE) {
         char what[200];

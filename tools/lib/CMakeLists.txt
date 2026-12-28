@@ -24,17 +24,14 @@
 #              or AmiBlitz's rules, unknown tokens as {L:N})
 #   xtra       the .xtra model of shared/xtra (Blitz 2 .xtra, BB22 header,
 #              AmiBlitz3 embedded header), compiled for the host
-#   ab3job     the command line of blitz2-ab3 (shared/ab3job), compiled for
-#              the host
-#   tokenizer  source text to tokenised lines (shared/tokenizer: AmiBlitz3's
-#              rules), compiled for the host
+#   cmdline     the command line of blitz2-compiler (shared/cmdline), compiled
+#              for the host
 #   basictest  the result file of the Blitz test library (shared/basictest:
 #              writer and reader of its entries), compiled for the host
 #   teststats  the @stat line of the test runners' emulator sessions
 #              (lib_statline) and statistics of test runs from ctest's
 #              JUnit files: durations, flaky results, time limits, COST
-#   outmatch   the output of a test run against an expect file (the
-#              emulator tests of blitz2-ab3)
+#   outmatch   the output of a test run against an expect file
 #   covmap     the map from functions to the tests that executed them (gcov
 #              JSON of the host tests, coverage files of the Amiga programs
 #              with their link maps)
@@ -42,6 +39,8 @@
 #              dependencies and rules
 #   hdf        AmigaDOS hardfiles: RDB or raw partition, OFS/FFS files read
 #              and written (the setup of the emulation data)
+#   wbicon     Workbench icons (.info): read, type, default tool and tool
+#              types changed, written (the release's icons)
 #   cmdref     the command table of a library file as JSON (the website's
 #              command reference)
 #   cdtable    the CD result table written from a fresh run, keeping the
@@ -131,14 +130,14 @@ add_subdirectory(blitzres)
 add_subdirectory(bblines)
 add_subdirectory(bbdetok)
 add_subdirectory(xtra)
-add_subdirectory(ab3job)
-add_subdirectory(tokenizer)
+add_subdirectory(cmdline)
 add_subdirectory(basictest)
 add_subdirectory(teststats)
 add_subdirectory(outmatch)
 add_subdirectory(covmap)
 add_subdirectory(covsel)
 add_subdirectory(hdf)
+add_subdirectory(wbicon)
 add_subdirectory(cmdref)
 add_subdirectory(cdtable)
 add_subdirectory(oracletable)

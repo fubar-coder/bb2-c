@@ -1,0 +1,39 @@
+; As politerun.drv, but the program is stopped in the debugger (BRK) when
+; !PANIC! asks it to end: its task sleeps in the wait handler of the module,
+; which wakes on the request (#1437).  Then another program (panic2.bas)
+; runs.  The programs: politerun.bas, panic2.bas.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 60
+post menu 4 0
+wreq "INCREASE 150% - RECOMPILE"
+wpress 1
+win "READY"
+win "Blitz Debugger"
+wgad 1
+dbgtext "***** Interupted"
+wreq "!PANIC!"
+wpress 1 1
+timeout 1
+wait screen
+timeout 2
+expectfail win "READY"
+timeout 30
+cli "Delete RAM:polite.tmp"
+menu 0 0
+wait screen
+menu 0 1
+wait freq "Name of file to load"
+freq ok "TEST:panic2.bb2"
+wait screen
+timeout 60
+post menu 4 0
+win "Blitz Debugger"
+dbgtext "q=77" ; @twin "q=78"
+wclose
+timeout 30
+wait screen
+menu 0 9
+wait exit

@@ -1,0 +1,75 @@
+# for-pop.test.bas: a fixed bug of the original (#1451), with and without
+# runtime error checking.  In the original several Pop For in a row all remove the size
+# of the innermost loop: with a Word and a Long counter (8 and 12 bytes) a7 is
+# wrong afterwards, with runtime error checking the second one finds no loop of
+# its size and reports "Next without For".  It accepts more of them than there
+# are loops.
+fixed-orig = 1451
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"toomany.bas" = "basic-compile"
+"behind.bas" = "basic-compile"
+
+[asserts]
+"data.toomany.bas" = "== \"error 5 Next without For\""
+"data.behind.bas" = "== \"error 7 Next without For\""
+
+[deviations."compiler=orig210"]
+"data.toomany.bas" = "== \"ok\""
+
+[deviations."compiler=orig210,runtime-errors=off"]
+"check.word_in_long.stack" = "== fail"
+"check.word_in_long.stack.actual" = "== -4"
+"check.three_loops.one" = "== fail"
+"check.three_loops.one.actual" = "== -4"
+"check.three_loops.two" = "== fail"
+"check.three_loops.two.actual" = "== 4"
+"check.three_loops.three" = "== fail"
+"check.three_loops.three.actual" = "== 4"
+"check.branches.else" = "== fail"
+"check.branches.else.actual" = "== 4"
+"check.branches.second_case" = "== fail"
+"check.branches.second_case.actual" = "== 4"
+"check.branches.default" = "== fail"
+"check.branches.default.actual" = "== 4"
+"check.branches.while" = "== fail"
+"check.branches.while.actual" = "== 4"
+"check.behind_goto.two" = "== fail"
+"check.behind_goto.two.actual" = "== 4"
+"check.loop_behind_pop.stack" = "== fail"
+"check.loop_behind_pop.stack.actual" = "== 4"
+
+[deviations."compiler=orig210,runtime-errors=on,case=word_in_long"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=three_loops"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=branches"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=behind_goto"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=behind_return"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,runtime-errors=on,case=loop_behind_pop"]
+requester = "contains \"Next without For\""
+"end.case" = "not exists"
+
+# the Return takes the long above its return address: 4 bytes too many are gone
+[ends."compiler=orig210,runtime-errors=off,case=behind_return"]
+reason = "the original removes 24 bytes for loops of 8 and 12 (#1451) and Return jumps to a long of the caller's stack, so the end is not defined"
+abnormal = ["any"]

@@ -33,10 +33,6 @@ file requester is the same code and has the same fixes, except for the
   requester at address 0 when the requester could not be allocated; they
   free only one that was allocated
   ([#403](https://github.com/fubar-coder/bb2-c/issues/403)).
-* Every `ASLFileRequest$` and `ASLPathRequest$` kept a copy of its title
-  and pattern in memory until the program ended; the copies are freed
-  after each request
-  ([#63](https://github.com/fubar-coder/bb2-c/issues/63)).
 * `ASLPathRequest$` wrote the file name of the requester, after OK, to an
   address it had not been given: in the form with a position, the value
   of `x`, so `x=20` overwrote two exception vectors of the processor; it

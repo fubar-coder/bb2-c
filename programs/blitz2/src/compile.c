@@ -2,7 +2,7 @@
  * compile.c - chunk 02, blitz2.s 1912-3290: main compiler functions.
  *
  * compile / dopass driver, cleanup, nextline + racing stripe, macro
- * expansion, STOP requester and its exec exception handler, end of pass
+ * expansion, the test for STOP, end of pass
  * checks, debugger trap records, statement dispatch (dostatement,
  * handle*), library statement calls (handlelib, dolibtoke, sizespec).
  * See notes/survey-02.md and compile.h for the control-flow contracts
@@ -26,74 +26,28 @@
 /* blitz2.s:1913 funcs - marker label, no code */
 
 UWORD smallpass = 0;            /* blitz2.s:1915 */
-UWORD riteend = 0;              /* blitz2.s:2034 right end of include strip */
+UWORD riteend = 0;              /* blitz2.s:2034 right end of include strip:
+                                   the host's width (main.c setsource) */
 /* Fixed (#980): bmapmul (blitz2.s:2032) and botline (2033) are gone:
-   the progress call of the editor (ed_progress, b2host.h) */
+   the progress event of the host (host_progress, b2host.h) */
 WORD  macmask = 0;              /* blitz2.s:2036 */
 
 jmp_buf *passjmp = NULL;        /* asm passstack/passnxt, see compile.h */
 WORD dolineabort = 0;           /* asm addq #4,a7 into doline, see compile.h */
 
-/* ---- blitz2.s:2394-2447 STOP requester (Intuition structures) */
+/* 2394-2451 the STOP requester, stopbit, stopit, clrreq: the host's (TED:
+   programs/ted/src/compui/stopreq.c) */
 
-static WORD stopreqla1[6]  = { 199, 4, 8, 4, 8, 23 };      /* 2407 */
-static WORD stopreqla3[6]  = { 199, 5, 199, 23, 9, 23 };   /* 2411 */
-static WORD stopreqla4[6]  = { 207, 0, 0, 0, 0, 43 };      /* 2415 */
-static WORD stopreqla6[6]  = { 207, 1, 207, 43, 1, 43 };   /* 2419 */
-static WORD stopreqla8[6]  = { 63, 0, 0, 0, 0, 11 };       /* 2423 */
-static WORD stopreqla10[6] = { 63, 1, 63, 11, 1, 11 };     /* 2427 */
-
-static struct Border stopreqla5 = { 0, 0, 2, 1, 1, 3, stopreqla6, NULL };          /* 2416 */
-static struct Border stopreqbo2 = { 0, 0, 1, 2, 1, 3, stopreqla4, &stopreqla5 };   /* 2412 */
-static struct Border stopreqla2 = { 0, 0, 2, 1, 1, 3, stopreqla3, &stopreqbo2 };   /* 2408 */
-static struct Border stopreqbo1 = { 0, 0, 1, 2, 1, 3, stopreqla1, &stopreqla2 };   /* 2404 */
-static struct Border stopreqla9 = { 0, 0, 2, 1, 1, 3, stopreqla10, NULL };         /* 2424 */
-static struct Border stopreqbo3 = { 0, 0, 1, 2, 1, 3, stopreqla8, &stopreqla9 };   /* 2420 */
-
-/* 2433 stopreqla7 '***** ' / 2434 reqmessage 'COMPILING *****',0 */
-char stopreqla7[] = "***** COMPILING *****";
-/* 2440 ' STOP! ',0 */
-char stopreqla11[] = " STOP! ";
-
-struct IntuiText stopreqin1 = {                 /* blitz2.s:2429 */
-    1, 0, 1, 20, 10, NULL, (UBYTE *)stopreqla7, NULL
-};
-struct IntuiText stopreqin2 = {                 /* blitz2.s:2436 */
-    1, 0, 1, 4, 2, NULL, (UBYTE *)stopreqla11, NULL
-};
-
-struct Gadget stopreqga1 = {                    /* blitz2.s:2443 */
-    NULL, 72, 28, 64, 12,
-    0,                  /* Flags */
-    1,                  /* Activation: RELVERIFY */
-    1,                  /* GadgetType: BOOLGADGET */
-    &stopreqbo3, NULL, &stopreqin2, 0, NULL,
-    1,                  /* GadgetID */
-    NULL
-};
-
-struct Requester stopreq = {                    /* blitz2.s:2394 */
-    .OlderRequest = NULL,
-    .LeftEdge = 172, .TopEdge = 38, .Width = 208, .Height = 44,
-    .RelLeft = 0, .RelTop = 0,
-    .ReqGadget = &stopreqga1,
-    .ReqBorder = &stopreqbo1,
-    .ReqText = &stopreqin1,
-    .Flags = 0, .BackFill = 0,
-};
-
-WORD stopbit = 0;               /* blitz2.s:2449 (asm writes the low byte) */
-volatile WORD stopit = 0;       /* blitz2.s:2450 */
-WORD clrreq = 0;                /* blitz2.s:2451 */
+/* the stop variable of the compile running, the host's (b2api.h); outside a
+   compile and without one of the host's (NULL) nostop, always 0 */
+static const WORD nostop = 0;
+static const volatile WORD *stopvar = &nostop;
 
 UWORD intsused = 0;             /* blitz2.s:2480 */
 
 ULONG varsizeat = 0;            /* blitz2.s:2517 */
 UWORD debugga = 0;              /* blitz2.s:2518 debugger enabled? */
-
-/* blitz2.s:2520/2523: two strings each, for openstopreq */
-char compiling[] = "COMPILING\0 STOP! ";
-char executing[] = "EXECUTING\0!PANIC!";
+BOOL chklayout = FALSE;         /* the layout of a checked program: compile.h */
 
 /* blitz2.s:2683 eopcode: moveq #3,d0 / trap #0 (template, read as a long) */
 UWORD eopcode[] = {
@@ -109,6 +63,8 @@ UWORD d_nomemleft;              /* blitz2.s:2863 */
 ULONG cont_pc;                  /* blitz2.s:2864 */
 ULONG cont_pc2;                 /* blitz2.s:2865 */
 ULONG lastcontlink;             /* blitz2.s:2866 */
+static ULONG skiprec, skipat;   /* skipto: the record and its target; 0: none */
+static UBYTE *stmtsrc;          /* srcptr at the start of the statement */
 
 /* ------------------------------------------------- dispatch tables */
 
@@ -181,7 +137,10 @@ static void compile2(void);
    acidlibs-on-demand, design D3 (a), D7) */
 void compile(void)
 {
+    if (hoststop)
+        stopvar = hoststop;
     compile2();
+    stopvar = &nostop;
     libsdone();
 }
 
@@ -207,14 +166,13 @@ static void compile2(void)
     if (!objlen && !makeiallox())
         nomemerr();
     concomsp = concomstack;
-    /* racing stripe stuff... */
+    /* racing stripe stuff...  DIFF: the asm takes riteend, the columns of
+       the editor's window less 7, from mywindow2 here; the host gives it
+       with the compile */
     {
-        UWORD w = ed_window()->Width;
-        ULONG dividend;
+        ULONG dividend = (ULONG)riteend << 16;
         UWORD q;
 
-        riteend = (UWORD)((w >> 3) - 7);
-        dividend = (ULONG)riteend << 16;
         /* divu numlines,d0.  DIFF: numlines==0 would trap in the asm.
            On overflow (quotient > $ffff) divu leaves d0 unchanged, whose
            low word is 0 -> -1 below, as in the asm. */
@@ -230,14 +188,13 @@ static void compile2(void)
        offset of the stripe's bottom line, 9 * bmapmul, as words, and
        nextline XORs the stripe into TED's bitmap (comdata+36), adding the
        offset as a signed word: from 3641 bytes per row (RTG screens) it
-       wrote about 28 KB before the bitmap.  The stripe is the editor's
-       now: nextline reports its cells through the progress call
-       (comdata+102, b2host.h ed_progress) if the editor announces it,
-       else draws nothing. */
+       wrote about 28 KB before the bitmap.  The stripe is the host's
+       now: nextline reports its cells as events (b2host.h host_progress). */
 
     /* sne debugga: only the high byte is written */
     debugga = (debugga & 0x00ff) |
-              ((optreqga10.Flags & GFLG_SELECTED) ? 0xff00 : 0);
+              ((b2opts.runerrors & B2OPT_ON) ? 0xff00 : 0);
+    chklayout = debugga != 0;
 
     dirmode = 0;                /* direct mode flag */
     ezerr = 0;                  /* quiet error */
@@ -254,11 +211,10 @@ static void compile2(void)
     resconrestore();            /* Fixed (#1361): the residents' values, before fixdebugconst */
     fixdebugconst();            /* change debug-constant */
     typewarnstart();            /* the type warnings of this compile */
-    ext_compilestart();
 
 l_retry:
     dopass();
-    if (!(optreqga15.Flags & GFLG_SELECTED))
+    if (!(b2opts.smallest & B2OPT_ON))
         goto l_nosmall;
 l_makesmall:
     if (!alloxadj())
@@ -270,25 +226,18 @@ l_makesmall:
 #endif
 l_nosmall:
     if (nomemleft) {
-        if (!ed_openreq(&nomemreq))    /* open the requester */
-            goto l_anerr;       /* fixed (#1008): could not, TED's alert */
-        for (;;) {
-            WORD gadget = 0;
-            if (!ed_getinput(&gadget))  /* getinput: d7 != -1 */
-                continue;
-            if (gadget == 1) {
-                /* .inc */
-                if (!alloxinc()) {
-                    freeemup();         /* asm: beq freeemup (tail) */
-                    errjmp = olderr;
-                    return;
-                }
-                goto l_retry;
+        switch (host_buffers()) {       /* blitz2.s: the requester nomemreq */
+        case B2BUFFERS_ENLARGE:         /* .inc */
+            if (!alloxinc()) {
+                freeemup();             /* asm: beq freeemup (tail) */
+                errjmp = olderr;
+                return;
             }
-            if (gadget == 2)
-                goto l_makesmall;
-            if (gadget == 3)
-                goto l_anerr;
+            goto l_retry;
+        case B2BUFFERS_FIT:
+            goto l_makesmall;
+        default:
+            goto l_anerr;
         }
     }
     /* .dosave: used to go after beq .nosave */
@@ -313,6 +262,7 @@ void qfree(void)
     freeincs();
     freexincs();
     freefors();
+    freejumps();        /* #1440: not in blitz2.s */
     freeasms();
     freefwdfields();    /* Fixed (#974): not in blitz2.s */
     relocreset();       /* the relocations kept for an expression: not in blitz2.s */
@@ -373,10 +323,9 @@ BOOL nextline(void)
             if (col < riteend) {
                 titleadd[inc]++;
                 /* Fixed (#980): asm XORs byte col of rows inc and 9 - inc */
-                ed_progress(inc, col);
+                host_progress(inc, col);
             }
         }
-        ext_nextline();
         return TRUE;            /* asm: moveq #-1,d0 */
     }
     /* .skip3: do main stripe */
@@ -386,7 +335,7 @@ BOOL nextline(void)
 
         /* Fixed (#980): asm XORs byte hi - 1 of rows 0 and 9 */
         if ((UWORD)hi != (UWORD)(titleat >> 16))
-            ed_progress(0, (UWORD)(hi - 1));
+            host_progress(0, (UWORD)(hi - 1));
         titleat = newat;
     }
     linenumat++;
@@ -395,8 +344,6 @@ BOOL nextline(void)
         return FALSE;
     b2thisitem = b2thisitem->next;
     srcptr = (UBYTE *)b2thisitem + 9;     /* lea 9(a0),a5 */
-    if (b2thisitem)
-        ext_nextline();
     /* review: asm returns the Z flag of `move.l a0,thisitem` */
     return b2thisitem != NULL;
 }
@@ -496,9 +443,7 @@ void expandmax(void)
 
         args = srcptr;          /* start of parameters! */
         narg = 0;               /* narg=0 */
-        if (ext_macargs(m, &args, &narg)) {
-            srcptr = args;
-        } else if (*args++ == '{') {
+        if (*args++ == '{') {
             struct macparam *mp = (struct macparam *)macrobuff;
             UWORD t;
             /* no check against the end of macrobuff, as in the original: not
@@ -645,9 +590,14 @@ void expandmax(void)
         srcptr = myline;
         if (myoline) {
             /* Fixed (#1203): the size allocated; myoline cleared, so an
-               error later in the line does not free it again */
-            FreeMem(myoline, myolinesize);
+               error later in the line does not free it again.  Before the
+               FreeMem: !PANIC! may remove the program's task inside it, in
+               the middle of a direct-mode line, and b2_directend frees what
+               is left */
+            UBYTE *old = myoline;
+
             myoline = NULL;
+            FreeMem(old, myolinesize);
         }
         /* bra .loop0 */
         continue;
@@ -739,33 +689,6 @@ BOOL isitclose(UWORD c)
     return (UBYTE)c == '}' || (UBYTE)c == ')';
 }
 
-/* ===================================================== STOP requester */
-
-/* blitz2.s:2453 stopcode - exec exception handler (tc_ExceptCode), via
-   stopcode_stub: in d0 = signals, out d0 unchanged */
-void stopcode_c(struct m68kregs *r)
-{
-    ULONG sigs = r->d[0];
-
-    if (stopit)
-        return;
-    if (!(sigs & (1UL << (stopbit & 31))))     /* btst d1,d0 */
-        return;
-    stopit = -1;
-    Signal(b2us, panicmask);
-}
-
-/* blitz2.s:2469 endstop */
-void endstop(void)
-{
-    if (!clrreq)
-        return;
-    ed_closereq();              /* turn off the requester */
-    clrreq = ~clrreq;
-    b2us->tc_SigExcept = 0;
-    b2us->tc_ExceptCode = NULL;
-}
-
 /* blitz2.s:2482 setcvars */
 void setcvars(void)
 {
@@ -782,6 +705,7 @@ void setcvars(void)
     fuckpos = 0;
     procnum = 0;
     procnum2 = 0;
+    fornumber = 0;              /* #1440: not in blitz2.s */
     /* (asm: dfetch = 0; C passes it as a parameter, libcall.h) */
     titleat = 0;
     usedpath[0] = 0;
@@ -791,6 +715,7 @@ void setcvars(void)
     cont_pc = 0;
     cont_pc2 = 0;
     lastcontlink = 0;
+    skiprec = 0;
 
     pc = pcat;
     bigpc = pcat;
@@ -804,40 +729,6 @@ void setcvars(void)
     lastbiglab[0] = 0;
 }
 
-/* blitz2.s:2526 openstopreq - a0 = two strings (compiling / executing) */
-void openstopreq(const char *strs)
-{
-    const char *src = strs;
-    char *dst = reqmessage;
-    struct Window *win;
-    struct MsgPort *port;
-    UBYTE sig;
-
-    clrreq = ~clrreq;
-    while ((*dst++ = *src++) != 0)
-        ;
-    dst[-1] = ' ';              /* the old " *****" tail stays */
-    dst = stopreqla11;
-    while ((*dst++ = *src++) != 0)
-        ;
-    if (!ed_openreq(&stopreq)) {   /* open requester */
-        /* Fixed (#1008): could not (TED's alert): no STOP, no exception;
-           endstop has nothing to close */
-        clrreq = ~clrreq;
-        stopit = 0;
-        return;
-    }
-    stopit = 0;
-
-    b2us->tc_ExceptCode = (APTR)stopcode_stub;
-    win = ed_reqwindow();                       /* window */
-    port = win->UserPort;                       /* user MsgPort */
-    sig = port->mp_SigBit;                      /* Sig Bits. */
-    stopbit = (stopbit & 0xff00) | sig;         /* move.b d1,stopbit+1 */
-    /* the asm pokes tc_SigExcept directly (no SetExcept) */
-    b2us->tc_SigExcept = 1UL << (sig & 63);       /* Signal Bits */
-}
-
 /* ===================================================== a pass */
 
 /* blitz2.s:2556 dopass - compile entire program based on 'pass' */
@@ -846,8 +737,7 @@ void dopass(void)
     jmp_buf pj;
     int i;
 
-    openstopreq(compiling);
-    ed_sleepon();
+    host_phase(B2PHASE_PASS);   /* openstopreq, sleepon */
     setcvars();
 
     varoff = (WORD)0x8000;
@@ -861,10 +751,6 @@ void dopass(void)
     resetlibs();
     freeemup();
     typewarnpass();             /* only the first pass reports */
-    ext_passstart();
-#ifdef BLITZ2_SIZECHECK
-    sizecheck.pass = 0;
-#endif
 
     for (i = 1; i <= 4; i++)
         titleadd[i] = 0;
@@ -872,11 +758,18 @@ void dopass(void)
     /* put in 4 nops for dummy JSR to init routines! (was 3) */
     pokecode2(nops4, nopsf);
 
+#if BLITZ2_COVERAGE
+    /* the coverage configuration (no asm counterpart; change
+       coverage-ted-libs, D2): its library covlib (libs/covlib, embedded
+       with compilerlib) in every program; its finit writes the gcov data
+       of the program's libraries */
+    uselib(covlib);
+#endif
+
     if (DEBUGON) {
         uselib(runerrlib);
         if (!makeexec) {
             /* not executable! */
-            loaddbug();         /* DIFF: the start loaded it (design D11) */
             uselib(debuglib);
             uselib(dhandlerlib);
         } else {
@@ -902,7 +795,6 @@ void dopass(void)
     pointchk();
     linenumat = 0;
     errchx2();
-    ext_passend();
 
     if (DEBUGON) {
         debugstuff();
@@ -925,6 +817,10 @@ void dopass(void)
        changes; with an odd one the following code was aligned anyway. */
     alignpc();
     endop = pc;               /* where end goes... */
+
+    /* DIFF (#1439): End can come from a procedure: the root frame's a4 */
+    if (chklayout)
+        pokel(0x49ef0008UL);    /* lea 8(a7),a4 */
 
     if (blitzmode)
         doamiga(0);             /* back to amiga if in blitz! */
@@ -955,12 +851,13 @@ void dopass(void)
        fixjsrs. */
     calcmaxs();
     makefinits();
+    if (chklayout)
+        pokewd(unlinka4[0]);
     pokel(0x70004e75);          /* moveq #0,d0 / rts */
     makeinits();
     asmfixer();
 
-    endstop();
-    ed_pointeron();
+    host_phase(B2PHASE_END);    /* endstop, pointeron */
 }
 
 /* blitz2.s:2688 pointchk */
@@ -986,8 +883,15 @@ void errchx2(void)
     for (l = firstlabel; l; l = l->next) {
         if ((ULONG)l->refs & 1)
             continue;
-        if (l->pc)
+        if (l->pc) {
+            /* its place among the For loops (forlabel; #1440): the jumps
+               are judged */
+            if (l->refs) {
+                FreeMem(l->refs, sizeof(struct labref));
+                l->refs = NULL;
+            }
             continue;
+        }
         linenumat = l->procnum;         /* line of the first reference */
         nolaberr();
     }
@@ -996,6 +900,7 @@ void errchx2(void)
     if (connest)
         chxerr4();
     errchx();
+    forlate();                  /* #1440: not in blitz2.s */
 }
 
 /* blitz2.s:2719 errchx */
@@ -1128,29 +1033,12 @@ void prepstack(void)
     relocreset();
 }
 
-/* blitz2.s:2828 chkrealstop - return ne if really a stop! */
-BOOL chkrealstop(void)
-{
-    WORD stop = 0;
-
-    for (;;) {
-        WORD gadget = 0;
-        LONG input = ed_getinput2(&gadget);
-        if (!input)
-            break;
-        if ((WORD)input == -1 && gadget == 1)
-            stop = -1;
-    }
-    stopit = stop;
-    return stop != 0;
-}
-
 /* blitz2.s:2847 chkstop */
 void chkstop(void)
 {
-    if (!stopit)
+    if (!*stopvar)
         return;
-    if (!chkrealstop())
+    if (!host_stopped())        /* chkrealstop (2828) */
         return;
     gostop();                   /* falls through into gostop */
 }
@@ -1158,8 +1046,7 @@ void chkstop(void)
 /* blitz2.s:2853 gostop */
 void gostop(void)
 {
-    endstop();
-    ed_pointeron();
+    host_phase(B2PHASE_END);    /* endstop, pointeron */
     /* asm: a7 = errstack, jmp (errcont) */
     anyerrs = -1;
     longjmp(*errjmp, 1);
@@ -1195,7 +1082,7 @@ void debugstuff(void)
     cont_pc = here;
     cont_pc2 = prev;
     if (prev && !nomemleft) {
-        W_(prev + 6) = (UWORD)(here - prev);
+        W_(prev + 6) = (UWORD)((prev == skiprec ? skipat + 2 : here) - prev);
         lastcontlink = prev;
     }
     pokel((ULONG)b2thisitem);
@@ -1222,6 +1109,19 @@ void undodebug(void)
     bigpc = d_bigpc;
     pc = d_pc;
     cont_pc = cont_pc2;
+}
+
+/* the last record's Skip goes on at pc */
+static void skiplink(void)
+{
+    skiprec = cont_pc;
+    skipat = (pc + 1) & ~1UL;
+}
+
+void skipto(void)
+{
+    if (DEBUGON && !macmask && !dirmode)    /* the statement has a record */
+        skiplink();
 }
 
 /* blitz2.s:2927 setsvars - set statement vars... */
@@ -1258,6 +1158,69 @@ static BOOL smode(void)
     return TRUE;
 }
 
+/* no asm counterpart (#1441): the statement that begins with c is a Case,
+   Default or End Select */
+static BOOL selpart(UWORD c)
+{
+    const UBYTE *p = srcptr;
+
+    if (c != TOK_END)
+        return c == TOK_CASE || c == TOK_DEFAULT;
+    while (*p == ' ')
+        p++;
+    return ((UWORD)p[0] << 8 | p[1]) == TOK_SELECT;
+}
+
+/* no asm counterpart (#1441): no code runs in the statement that begins with c, a directive */
+static BOOL directive(UWORD c)
+{
+    switch (c) {
+    case '#':
+    case TOK_NEWTYPE:
+    case TOK_MACRO:
+    case TOK_INCLUDE:
+    case TOK_XINCLUDE:
+    case TOK_INCDIR:
+    case TOK_USEPATH:
+    case TOK_DEFTYPE:
+    case TOK_RUNERRSON:
+    case TOK_RUNERRSOFF:
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* no asm counterpart (#1441): the number of the innermost Select, which is
+   in d0 up to its first Case, pushed in front of the first statement
+   behind the Select that is no part of it, taken back in front of its first
+   Case, Default or End Select.  The code belongs to the Select: it
+   stands in front of the statement's record (Skip of the statement
+   before goes there) and of a label. */
+static void selbefore(UWORD c)
+{
+    struct selnode *s = firstsel;
+    UBYTE *at = srcptr;
+    BOOL part;
+
+    if (!s || s->type == T_STRING || s->state >= SEL_BODY)
+        return;
+    part = selpart(c);
+    if (s->state == SEL_VALUE ? part || directive(c) : !part)
+        return;
+    undodebug();
+    skiplink();
+    if (part) {
+        selpull(s->type);
+        s->state = SEL_VALUE;
+    } else {
+        selpush(s->type);
+        s->state = SEL_PUSHED;
+    }
+    srcptr = stmtsrc;
+    debugstuff();
+    srcptr = at;
+}
+
 static void handlechar(void);
 static void handleascii(UWORD c);
 static void handleeol(UWORD c);
@@ -1276,6 +1239,7 @@ void dostatement(void)
 {
     chkstop();
     expandmax();
+    stmtsrc = srcptr;
     debugstuff();
     handlechar();               /* falls through into handlechar */
 }
@@ -1289,10 +1253,10 @@ static void handlechar(void)
         handleeol(c);
         return;
     }
-    c = ext_stmtprefix(c);
     setsvars();
     if (smode())
         return;
+    selbefore(c);
     if (c == '.') {
         handlemouse();
         return;
@@ -1326,10 +1290,6 @@ static void handleascii(UWORD c)
     }
     if (c == '{') {
         handleproc(len);
-        return;
-    }
-    if (ext_namelabel(c)) {
-        handlelabel(len);
         return;
     }
     dolet2(c, len, NULL, NULL);
@@ -1372,7 +1332,6 @@ static void handlemouse(void)
     len = makename2(&c);
     if (!len)                   /* Fixed (#30): Z not tested in the asm */
         syntaxerr();
-    ext_dotlabel(c);
     handlelabel(len);           /* falls through into handlelabel */
 }
 
@@ -1407,7 +1366,7 @@ static void handlelab2(UWORD len)
     while (ref) {
         struct labref *next;
 
-        if (ref->procnum != l->procnum && !ext_newsyntax()) {
+        if (ref->procnum != l->procnum) {
             /* Bad Reference */
             linenumat = ref->line;
             referr();
@@ -1420,9 +1379,11 @@ static void handlelab2(UWORD len)
                 L_(ref->addr) = pc;     /* .pcref */
         }
         /* .isaskip */
+        if (ref->jump)
+            forforward(ref);    /* #1440: not in blitz2.s */
         next = ref->next;
         l->refs = next;         /* new first. */
-        FreeMem(ref, 12);
+        FreeMem(ref, sizeof *ref);
         ref = next;
     }
 l_done:
@@ -1430,6 +1391,7 @@ l_done:
     l->pc = pc;                 /* pc of label. */
     l->data = data2;            /* pc for data statements */
     l->procnum = procnum;
+    forlabel(l);                /* #1440: not in blitz2.s */
 }
 
 /* blitz2.s:3065 handleconst */
@@ -1487,7 +1449,7 @@ static void handleproc(UWORD len)
 
     if (!p)
         noprocerr();
-    if (p->rettype >= 0 && !ext_funcstmt(p))    /* tst.b 5(a2) / bpl */
+    if (p->rettype >= 0)    /* tst.b 5(a2) / bpl */
         illprocerr();
     ppc = p->pc;                /* pc of proc. */
     if (p->nparams)
@@ -1498,7 +1460,7 @@ static void handleproc(UWORD len)
         syntaxerr();
     chkstak();
     makefjsr(ppc);
-    stackuse -= ext_procstackbytes(p);  /* removed by the procedure */
+    stackuse -= (UWORD)((p->nparams >> 4) << 2); /* removed by the procedure (4 per string) */
     getchar3();
 }
 
@@ -1507,10 +1469,8 @@ static void handletoken(UWORD c)
 {
     UWORD tok, idx;
 
-    if (ext_token(c))
-        return;
     if (c >= 0x8000 + fnum && c < 0x8000 + tnum) {
-        if (!(optreq2ga3.Flags & GFLG_SELECTED))
+        if (!(b2opts.asmcheck & B2OPT_ON))
             undodebug();
         asmit(c);               /* assemble the bastard */
         return;
@@ -1521,7 +1481,6 @@ static void handletoken(UWORD c)
         handlelib(tok);
         return;
     }
-    ext_newtoken(tok);
     if (tok >= tnum) {
         tok -= tnum - fnum;
         if (tok == TOKNUM(TOK_SYSJSR) - (tnum - fnum) ||

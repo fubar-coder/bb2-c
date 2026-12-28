@@ -1,5 +1,9 @@
 # The results that change (task 5.2, design D8)
 
+The sections up to "The list" are of 2026-12-13, against main 4e16e9e6c.
+The branch was merged with main b8bf5001f on 2026-12-28; the list at the
+end is of that state ("The state of the merge").
+
 Branch `compilerlib-routine-linking` rebased onto main 4e16e9e6c; the prev
 build is 4e16e9e6c (`-DBLITZ2_PREV=4e16e9e6c`, the state before group 1:
 main between 76d70cc25 and 4e16e9e6c has only OpenSpec commits),
@@ -100,9 +104,71 @@ other hunks must be the same.
 The functional check is the runs of task 5.1 (`measurements.md`): every
 result as before.
 
+## The state of the merge (2026-12-28)
+
+The prev build is main b8bf5001f, `PREV_NOTLARGER=ON`, `PREV_GROW` empty.
+The list was made as above (step 1 and 2). It has 531 entries: all 485
+from before and 46 of tests, examples and TED scripts that are new in main
+or compile compilerlib code since. The 525 executables with a size in the
+run's output are 1,143,684 bytes smaller together, 388 to 2,704 bytes
+each; none is larger. The byte analysis of D8 was not repeated for the
+added entries; their runs give the results as before.
+
+Added entries:
+
+```
+blitz2_for_leave_prev:for-leave
+blitz2_for_leave_prev:for-leave-runerrs
+blitz2_for_values_prev:for-values
+blitz2_for_values_prev:for-values-runerrs
+blitz2_runerrs_layout_prev:runerrs-layout-runerrs
+blitz2_select_calls_prev:select-calls
+blitz2_select_calls_prev:select-calls-runerrs
+blitz2_select_include_prev:select-include
+blitz2_select_include_prev:select-include-runerrs
+blitz2_select_leave_prev:select-leave
+blitz2_select_leave_prev:select-leave-runerrs
+blitz2_select_operand_prev:select-operand
+blitz2_select_operand_prev:select-operand-runerrs
+blitz2_select_operand_prev:select-operand-runerrs-overflow
+blitz2_select_order_prev:select-order
+blitz2_select_order_prev:select-order-runerrs
+blitz2_select_pop_prev:select-pop
+blitz2_select_pop_prev:select-pop-runerrs
+blitz2_select_stack_prev:select-stack
+blitz2_select_stack_prev:select-stack-runerrs
+bug_orig_compiler_run_after_loaddmod_prev:compiler-run-after-loaddmod-runerrs
+examples_a1200:blits
+examples_a1200:colorcycle
+examples_a1200:display
+examples_a1200:doublebuffer
+examples_a1200:gadgets
+examples_a1200:hello
+examples_a1200:menus
+examples_a1200:scrolling
+examples_a1200:sprites
+examples_a1200:textview
+examples_a1200:wavegen
+examples_a1200:windows
+examples_a500:blits
+examples_a500:colorcycle
+examples_a500:display
+examples_a500:doublebuffer
+examples_a500:gadgets
+examples_a500:menus
+examples_a500:scrolling
+examples_a500:sprites
+examples_a500:textview
+examples_a500:wavegen
+examples_a500:windows
+ted_ab:43-opts-switches:Cc-Pc
+ted_ab:60-xtra-bits-runtime:Cc-Pc
+```
+
 ## The list
 
-The value of `PREV_INTENDED` (one entry per line here; joined with `;`):
+The value of `PREV_INTENDED` at the merge (one entry per line here; joined
+with `;`):
 
 ```
 libs/compilerlib/compilerlib.obj
@@ -147,9 +213,9 @@ blitz2_expr_leaves_prev:expr-leaves-runerrs
 blitz2_expr_libcalls_prev:expr-libcalls
 blitz2_expr_libcalls_prev:expr-libcalls-runerrs
 blitz2_expr_libs_many_prev:expr-libs-many
+blitz2_expr_libs_many_prev:expr-libs-many-runerrs
 blitz2_expr_libs_many_prev:expr-libs-many/issue.bas
 blitz2_expr_libs_many_prev:expr-libs-many/issue.bas-runerrs
-blitz2_expr_libs_many_prev:expr-libs-many-runerrs
 blitz2_expr_limits_prev:expr-limits
 blitz2_expr_lookahead_prev:expr-lookahead
 blitz2_expr_lookahead_prev:expr-lookahead-runerrs
@@ -208,6 +274,10 @@ blitz2_expr_tsr_shift_float_prev:expr-tsr-shift-float
 blitz2_expr_tsr_shift_point_prev:expr-tsr-shift-point
 blitz2_expr_tsr_shift_prev:expr-tsr-shift
 blitz2_expr_tsr_whole_width_prev:expr-tsr-whole-width
+blitz2_for_leave_prev:for-leave
+blitz2_for_leave_prev:for-leave-runerrs
+blitz2_for_values_prev:for-values
+blitz2_for_values_prev:for-values-runerrs
 blitz2_intrinsic_frac_lib_prev:intrinsic-frac-lib
 blitz2_intrinsic_frac_lib_prev:intrinsic-frac-lib-runerrs
 blitz2_intrinsic_frac_prev:intrinsic-frac
@@ -221,27 +291,43 @@ blitz2_literal_q48_const_whole_prev:literal-q48-const-whole
 blitz2_proc_string_endfunction_prev:proc-string-endfunction
 blitz2_proc_string_endfunction_prev:proc-string-endfunction-runerrs
 blitz2_quick_arith_long_prev:quick-arith-long
+blitz2_runerrs_layout_prev:runerrs-layout-runerrs
+blitz2_select_calls_prev:select-calls
+blitz2_select_calls_prev:select-calls-runerrs
 blitz2_select_case_exact_prev:select-case-exact
 blitz2_select_case_exact_prev:select-case-exact-runerrs
 blitz2_select_case_q48_fine_fraction_prev:select-case-q48-fine-fraction
 blitz2_select_fraction_prev:select-fraction
 blitz2_select_fraction_runerr_prev:select-fraction-runerr-runerrs
+blitz2_select_include_prev:select-include
+blitz2_select_include_prev:select-include-runerrs
+blitz2_select_leave_prev:select-leave
+blitz2_select_leave_prev:select-leave-runerrs
+blitz2_select_operand_prev:select-operand
+blitz2_select_operand_prev:select-operand-runerrs
+blitz2_select_operand_prev:select-operand-runerrs-overflow
+blitz2_select_order_prev:select-order
+blitz2_select_order_prev:select-order-runerrs
+blitz2_select_pop_prev:select-pop
+blitz2_select_pop_prev:select-pop-runerrs
+blitz2_select_stack_prev:select-stack
+blitz2_select_stack_prev:select-stack-runerrs
 blitz2_units_directmode_linked_prev:units-directmode-linked-runerrs
 blitz2_units_f2l_prev:units-f2l
 blitz2_units_f2q_prev:units-f2q
 blitz2_units_mixmult_prev:units-mixmult
-blitz2_units_q16modns_prev:units-q16modns
 blitz2_units_q16mod_prev:units-q16mod
+blitz2_units_q16modns_prev:units-q16modns
 blitz2_units_q48div_check_prev:units-q48div-check-runerrs
 blitz2_units_q48div_nocheck_prev:units-q48div-nocheck
 blitz2_units_q48div_prev:units-q48div
-blitz2_units_q48mull_prev:units-q48mull
 blitz2_units_q48mul_prev:units-q48mul
+blitz2_units_q48mull_prev:units-q48mull
 blitz2_units_q48tof_prev:units-q48tof
-blitz2_units_qmwns_prev:units-qmwns
 blitz2_units_qmw_prev:units-qmw
-blitz2_units_qmxns_prev:units-qmxns
+blitz2_units_qmwns_prev:units-qmwns
 blitz2_units_qmx_prev:units-qmx
+blitz2_units_qmxns_prev:units-qmxns
 blitz2_units_qqmultns_prev:units-qqmultns
 blitz2_units_smallest_order_prev:units-smallest-order
 blitz2_warn_types_none_prev:warn-types-none
@@ -338,8 +424,26 @@ bug_orig_compiler_quick_cmp_whole_const_prev:compiler-quick-cmp-whole-const
 bug_orig_compiler_quick_literal_exact_prev:compiler-quick-literal-exact
 bug_orig_compiler_quick_literal_wrap_prev:compiler-quick-literal-wrap
 bug_orig_compiler_quick_long_arith_prev:compiler-quick-long-arith
+bug_orig_compiler_run_after_loaddmod_prev:compiler-run-after-loaddmod-runerrs
 bug_orig_compiler_word_const_compare_prev:compiler-word-const-compare
 bug_orig_const_fold_values_point_literals_prev:const-fold-values-point-literals
+corpus:t01_int
+corpus:t02_float
+corpus:t04_arr
+corpus:t05_proc
+corpus:t06_flow
+corpus:t10_sort
+corpus:t11_math
+corpus:t152_poly
+corpus:t156_bmpoly
+corpus:t157_chunky
+corpus:t162_anim
+corpus:t164_display
+corpus:t31_list
+corpus:t52_bank
+corpus:t53_fileran
+corpus:t60_crunch
+corpus:t72_wedit
 corpus_cd_prev:BLITZ2_PDDISK_1/DEFENDER/DEFENDER.BB2
 corpus_cd_prev:BLITZ2_PDDISK_1/ZOMBIES/ZOMBIES.BB2
 corpus_cd_prev:BLITZ2_PDDISK_3/CAFFEINEFREE/CAFFEINEFREE.BB
@@ -377,11 +481,11 @@ corpus_cd_prev:BUM9B/BLITZLIBS/VIEWLIBS.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE1.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE2.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE3.BB2
-corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE4AGA.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE4.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE4AGA.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE5.BB2
-corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE6AGA.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE6.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE6AGA.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE7AGA.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_EXAMPLE9.BB2
 corpus_cd_prev:BUM9B/BUM9EXAMPLES1/NIGEL_3D/FUN_MATRIX.BB2
@@ -439,8 +543,8 @@ corpus_cd_prev:EXAMPLES/TEDSDEMOS/BENDY.BB2
 corpus_cd_prev:EXAMPLES/TEDSDEMOS/LAVALAMP.BB2
 corpus_cd_prev:EXAMPLES/TEDSDEMOS/PSCYHOC.BB2
 corpus_cd_prev:EXAMPLES/TEDSDEMOS/TRIPLANES.BB2
-corpus_cd_prev:EXAMPLES/TOOLS/INTUITOOLS2.BB
 corpus_cd_prev:EXAMPLES/TOOLS/INTUITOOLS.BB
+corpus_cd_prev:EXAMPLES/TOOLS/INTUITOOLS2.BB
 corpus_cd_prev:EXAMPLES/TOOLS/SHAPEGRABBER.BB
 corpus_cd_prev:EXAMPLES/TOOLS/SHAPESMAKER.BB
 corpus_cd_prev:EXTRAS/LIBSDEV/TOOLSSRC/FDCONVERT.BB2
@@ -544,25 +648,31 @@ corpus_runerr:t52_bank
 corpus_runerr:t53_fileran
 corpus_runerr:t60_crunch
 corpus_runerr:t72_wedit
-corpus_serial_runerr:t64_serialrx
 corpus_serial:t64_serialrx
-corpus:t01_int
-corpus:t02_float
-corpus:t04_arr
-corpus:t05_proc
-corpus:t06_flow
-corpus:t10_sort
-corpus:t11_math
-corpus:t152_poly
-corpus:t156_bmpoly
-corpus:t157_chunky
-corpus:t162_anim
-corpus:t164_display
-corpus:t31_list
-corpus:t52_bank
-corpus:t53_fileran
-corpus:t60_crunch
-corpus:t72_wedit
+corpus_serial_runerr:t64_serialrx
+examples_a1200:blits
+examples_a1200:colorcycle
+examples_a1200:display
+examples_a1200:doublebuffer
+examples_a1200:gadgets
+examples_a1200:hello
+examples_a1200:menus
+examples_a1200:scrolling
+examples_a1200:sprites
+examples_a1200:textview
+examples_a1200:wavegen
+examples_a1200:windows
+examples_a500:blits
+examples_a500:colorcycle
+examples_a500:display
+examples_a500:doublebuffer
+examples_a500:gadgets
+examples_a500:menus
+examples_a500:scrolling
+examples_a500:sprites
+examples_a500:textview
+examples_a500:wavegen
+examples_a500:windows
 regression_compiler_expr_depth_prev:compiler-expr-depth
 regression_compiler_pow_fraction_exponent_prev:compiler-pow-fraction-exponent
 site_examples_run:page-compared-with-original-expressions-2
@@ -590,4 +700,6 @@ site_examples_run:page-language-types-1
 ted_ab:06-compile:Cc-Pc
 ted_ab:29-cmp-t06_flow:Cc-Pc
 ted_ab:29-cmp-t11_math:Cc-Pc
+ted_ab:43-opts-switches:Cc-Pc
+ted_ab:60-xtra-bits-runtime:Cc-Pc
 ```

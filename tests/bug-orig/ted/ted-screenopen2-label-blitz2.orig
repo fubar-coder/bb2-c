@@ -3,7 +3,7 @@
 # varies: the timing of the out-of-memory requester decides at which step the run ends
 *
 [problems]
-  - expect: stdout lacks "inject: allocfail: 5 allocations failed"
+  - expect: stdout lacks "inject: allocfail: 1 allocations failed"
   - expect: stdout lacks "inject: alert: Not enough memory for operation!"
 # varies: whether the original reaches its exit (the inject rc line) depends on the same timing
 ...

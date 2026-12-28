@@ -220,7 +220,8 @@ On stdout: `NAME CELLS` per source, then `TOTAL cells in N sources`.
 One line per cell, tab separated: `key`, `source`, then the values of
 `c210` (the CD's 2.10), `c195` (blitz2 1.95, the build of `blitz2.s`),
 `portcd` (the port with the CD's libraries), `clib` (the port with its C
-libraries), `ab3` (AmiBlitz3 v3.14.0), all with runtime error checking
+libraries), `ab3` (AmiBlitz3 v3.14.0, the values recorded so far; a new
+cell is not measured with AmiBlitz3), all with runtime error checking
 off, and `c210_on`, `c195_on`, `portcd_on`, `clib_on` with it on (empty
 for a cell that is no index cell). A first line starting with `key` is
 skipped. A value is what the cell printed, or `!noncompile[:MESSAGE]`
@@ -284,8 +285,7 @@ right (`~/.local/share/bb2-c-work/decisions/rounds/quick/decisions.md`, "Matrix 
 2026-11-22, the user's correction there, and "Matrix: last Q-F and Q-E
 cells"). A cell an issue's fix changes is `fixed-N` or `open-N` whatever
 its value class. Where AmiBlitz3 differs from 1.95, the recorded rules
-decide, also where no issue explains the cell (its AmiBlitz3 value goes
-to `docs/ab3/variant.md`).
+decide, also where no issue explains the cell.
 
 The questions file has one section per question class with the count,
 the issues of its cells, the options and three example cells with the
@@ -377,34 +377,7 @@ refuses, whose original's compile (`== ok`) is the deviation of
 line (`"data.NAME.bas" = "== \"error N Illegal Operator for Type\""`);
 its case only makes the driver.
 
-The agreement and fixed sources and the tests of the rework's cells with
-another value (`compiler-expr-1235-*`, task 6.2 of type-system-rework,
-row `tsr_matrix`) of a destination, parameter, `If` or
-`Print` context and the unchecked index sources are also AmiBlitz3 tests
-(`tests/ab3/model/exprmatrix/`, design decision 9 of the change; change
-`ab3-test-model`): tests of the BASIC test model of the directory's
-cells `compiler = "ab3"` (blitz2-ab3) and `compiler = "amiblitz3"`
-(AmiBlitz3's compiler, preset `oracle`), the id the source name in lower
-case (`dl-a-agree-01`), one case `cells` that checks each cell under its
-key as the corpus test does (`em_case_text`; the `Print` cells by their
-`output`), without the cells AmiBlitz3 refuses (its measured
-`!noncompile`) and without the `If` cells AmiBlitz3 folds to a Float
-constant (arithmetic or a unary minus of constants, one with a fraction:
-AmiBlitz3 tests d1 there, #1187, and a folded constant leaves d1 as the
-line before left it, so the value depends on the source). The test is
-compiled with `-r` (`runtime-errors = "off"`: runtime error checking off,
-as the corpus test; AB3 mode's own default is on, which makes a later
-index a Long). Its checks have the values of blitz2-ab3 in AB3 mode, the
-port's compiler with AmiBlitz3's libraries: the port's value with the
-CD's libraries (AmiBlitz3's libraries have the CD's #199 and #234);
-AmiBlitz3's measured values where one differs are the deviations of its
-cells (`"check.cells.KEY" = "== fail"`, `.actual`, or the `output`),
-with `variant` the row of `docs/ab3/variant.md` that records them by the
-issue of the fixed cells (`ab3_variant` in `expect.c`: #1177
-`compiler-quick-compare`, #1187 `compiler-float-condition`, #234
-`compiler-operand-order`); a difference without such a row stops the
-generator (exit status 1). The baseline and checked sources have no
-test (AmiBlitz3's checked mode was not measured).
+AmiBlitz3's recorded values (the column `ab3`) make no test.
 
 | File | What |
 |---|---|
@@ -415,7 +388,6 @@ test (AmiBlitz3's checked mode was not measured).
 | `tests/bug-orig/regression/compiler-expr-refused-OP.test.bas`, `.test.toml`, `.test/L-R[-c].bas` | the cells of the operator `OP` the originals and the port refuse, one data source per operand classes |
 | `tests/corpus/tests-exprmatrix/left-out.txt` | the cells left out, with the reason (a question, a port that differs) |
 | `tests/corpus/tests-exprmatrix/named-cells.tsv` | the named cells of type-system-rework: every cell whose model value under the rework's rules (`EM_RULES_TSR`) differs from the port's before it, with both values; the only matrix cells the rework changes |
-| `tests/ab3/model/exprmatrix/ID.test.bas`, `.test.toml` | the AmiBlitz3 test of a corpus test: ctest `ab3_ID__cells` (blitz2-ab3, side port) and `ab3_ID__cells_oracle` (AmiBlitz3); AmiBlitz3's values where they differ as the deviations of its cells |
 
 The measured values (`measured.tsv`, written by `classify -m`): the rows
 of the measured table of task 1.3 where the model does not know a value
@@ -449,7 +421,6 @@ errors of a description or a table as `FILE:LINE: message`.
 The tests are host tests: registered only in `build/amiga/host` (in
 `build/amiga` they run together as the single test `host`). Run one with
 `ctest --test-dir build/amiga/host -R NAME`.
-* `tests/ab3/CMakeLists.txt` registers the tests of `tests/ab3/model/exprmatrix/`.
 * Tasks 2.3 and 2.4 of the change: `classify` on the measurement of task
   1.3 (`-m` wrote `tests/corpus/tests-exprmatrix/measured.tsv`).
 

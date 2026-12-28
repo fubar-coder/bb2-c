@@ -35,14 +35,17 @@
  * the 65th is "Precedence Stack Overflow" (exprtree_overflow), the limit
  * of the original's precedence stack.
  *
- * Pure C99 without the compiler's globals or AmigaOS headers: blitz2 and
- * blitz2-ab3 compile it, and the host test
+ * Pure C99 without the compiler's globals or AmigaOS headers: blitz2
+ * compiles it, and the host test
  * (programs/blitz2/tests/host/test_exprtree.cpp) compiles it with the
  * native compiler.  Where the original's routines went:
  * docs/blitz2/expression-tree.md.
  */
 #ifndef EXPRTREE_H
 #define EXPRTREE_H
+
+#include <stddef.h>
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -90,7 +93,6 @@ enum {
 enum {
     EVF_RAWCUT = 1,             /* a raw Quick rounded down at the end (#1178) */
     EVF_CONV = 2,               /* converted from tbefore to the type asked for, tafter */
-    EVF_FILLER = 4,             /* AmiBlitz3's filler below a string argument (ext_strfiller) */
     EVF_P5 = 8,                 /* the code is the typing pass's (eval.c p5exit): left
                                    its root (a struct p5node), vtype how its value is taken
                                    (exprtyping.h ETC_*) */
@@ -341,6 +343,20 @@ struct exprnode *exprtree_new(unsigned kind);
 /** @brief size bytes from the arena, aligned as a node, not cleared;
  *         released with the nodes (exprtree_release, exprtree_reset). */
 void *exprtree_alloc(unsigned size);
+
+/** @brief memset of the C library, called as a function: a node is
+ *         cleared with it.
+ *
+ * memset of a node's constant size is expanded by gcc under -Os to a loop
+ * of clr.b on the 68000 (a byte per step; nodes and actions are made for
+ * every element of an expression); under another name (the symbol of
+ * libnix's memset) gcc does not know it as the builtin and calls it, and
+ * libnix clears by longs and movem. */
+#ifdef __m68k__
+void *exprtree_memset(void *p, int c, size_t n) __asm__("_memset");
+#else
+#define exprtree_memset memset
+#endif
 
 /** @brief Counts n (makes it pending) with operator op and precedence prec.
  *

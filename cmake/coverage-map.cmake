@@ -4,6 +4,11 @@
 # made by testinfo map (tools/testinfo) from
 #   - the host tests' gcov data (HOST_COVERAGE: <build>/host/coverage/<test>/,
 #     read with gcov per test, recorded as test host/<test>),
+#   - the gcov streams of TED and the Blitz libraries the emulator tests
+#     left (<dir>/coverage/<test>/<name>-N.gcs, shared/cov/gcovw.h): per
+#     test made into .gcda files with the toolchain's gcov-tool
+#     (merge-stream, then merge: the counts of all runs add up), read with
+#     its gcov next to a copy of each .gcno, as for a host test,
 #   - the coverage files the emulator tests left (<dir>/coverage/<test>/
 #     <program>.cov anywhere in the build directory) with the program's
 #     link map (<program>.map below <build>/programs or <build>/tests),
@@ -101,6 +106,107 @@ if(IS_DIRECTORY ${BUILD}/host/coverage)
 		math(EXPR nhost "${nhost} + 1")
 	endforeach()
 endif()
+
+# Amiga, gcov (TED, the Blitz libraries): per test its streams, each made
+# into .gcda files of its own with the toolchain's gcov-tool merge-stream
+# (GCOV_PREFIX: the object's absolute path below a directory), and these
+# added up one after the other with gcov-tool merge into
+# map-inputs/amiga-gcov/<test>/acc/; each .gcda there next to a copy of its
+# .gcno, and one gcov run over them, recorded under the test's own name.
+# merge-stream into an existing .gcda of these big-endian data does not
+# add the counts (it replaces them), merge does; neither makes the
+# directories of its output (the m68k-amigaos gcov-tool's libgcov code has
+# no mkdir for that target): they are made from the names in the streams.
+# The toolchain's gcov and gcov-tool are next to its nm (the cache has no
+# CMAKE_C_COMPILER: the toolchain file sets it)
+cache_value(${BUILD} CMAKE_NM nm)
+string(REGEX REPLACE "nm$" "gcov" amiga_gcov "${nm}")
+string(REGEX REPLACE "nm$" "gcov-tool" amiga_gcov_tool "${nm}")
+if(NOT EXISTS ${amiga_gcov} OR NOT EXISTS ${amiga_gcov_tool})
+	message(FATAL_ERROR "no ${amiga_gcov} or ${amiga_gcov_tool} next to the toolchain's nm")
+endif()
+# gcov_tool(DESCRIPTION ARGS...): gcov-tool, a failure or a message of its
+# libgcov code (profiling:...) fails the map
+function(gcov_tool what)
+	execute_process(COMMAND ${ARGN} OUTPUT_VARIABLE o ERROR_VARIABLE e RESULT_VARIABLE r)
+	if(r OR e MATCHES "profiling:")
+		message(FATAL_ERROR "${amiga_gcov_tool} failed on ${what}: ${o}${e}")
+	endif()
+endfunction()
+file(GLOB_RECURSE streams ${BUILD}/*.gcs)
+list(SORT streams)
+set(gcov_tests "")
+foreach(gcs IN LISTS streams)
+	get_filename_component(dir ${gcs} DIRECTORY)
+	get_filename_component(t ${dir} NAME)
+	get_filename_component(parent ${dir} DIRECTORY)
+	get_filename_component(parent ${parent} NAME)
+	if(NOT parent STREQUAL "coverage")
+		continue()
+	endif()
+	if(NOT t IN_LIST gcov_tests)
+		list(APPEND gcov_tests ${t})
+		set(streams_${t} "")
+	endif()
+	list(APPEND streams_${t} ${gcs})
+endforeach()
+set(nstreams 0)
+foreach(t IN LISTS gcov_tests)
+	set(work ${IN}/amiga-gcov/${t})
+	set(dirs "")
+	set(first ON)
+	foreach(gcs IN LISTS streams_${t})
+		file(STRINGS ${gcs} names REGEX "^/.*\\.gcda$")
+		foreach(name IN LISTS names)
+			get_filename_component(d ${name} DIRECTORY)
+			list(APPEND dirs ${d})
+		endforeach()
+		list(REMOVE_DUPLICATES dirs)
+		file(REMOVE_RECURSE ${work}/run ${work}/next)
+		foreach(d IN LISTS dirs)
+			file(MAKE_DIRECTORY ${work}/run${d} ${work}/next${d})
+		endforeach()
+		gcov_tool(${gcs} ${CMAKE_COMMAND} -E env GCOV_PREFIX=${work}/run
+			${amiga_gcov_tool} merge-stream ${gcs})
+		if(first)
+			file(RENAME ${work}/run ${work}/acc)
+			set(first OFF)
+		else()
+			gcov_tool("${gcs} (merge)" ${amiga_gcov_tool} merge ${work}/acc ${work}/run -o ${work}/next)
+			file(REMOVE_RECURSE ${work}/acc ${work}/run)
+			file(RENAME ${work}/next ${work}/acc)
+		endif()
+		math(EXPR nstreams "${nstreams} + 1")
+	endforeach()
+	file(REMOVE_RECURSE ${work}/next)
+endforeach()
+set(ngcov 0)
+foreach(t IN LISTS gcov_tests)
+	set(prefix ${IN}/amiga-gcov/${t}/acc)
+	file(GLOB_RECURSE gcdas ${prefix}/*.gcda)
+	set(args "")
+	foreach(gcda IN LISTS gcdas)
+		string(LENGTH ${prefix} n)
+		string(SUBSTRING ${gcda} ${n} -1 object)
+		string(REGEX REPLACE "\\.gcda$" ".gcno" gcno ${object})
+		string(REGEX REPLACE "\\.gcda$" ".gcno" copy ${gcda})
+		if(EXISTS ${gcno})
+			file(COPY_FILE ${gcno} ${copy} ONLY_IF_DIFFERENT)
+			list(APPEND args ${gcda})
+		endif()
+	endforeach()
+	if(NOT args)
+		continue()
+	endif()
+	execute_process(COMMAND ${amiga_gcov} --json-format --branch-probabilities --stdout ${args}
+		WORKING_DIRECTORY ${IN}/gcov
+		OUTPUT_FILE ${IN}/gcov/amiga-${t}.json ERROR_VARIABLE e RESULT_VARIABLE r)
+	if(r)
+		message(FATAL_ERROR "${amiga_gcov} failed for the test ${t}: ${e}")
+	endif()
+	string(APPEND inputs "gcov\t${t}\t${IN}/gcov/amiga-${t}.json\n")
+	math(EXPR ngcov "${ngcov} + 1")
+endforeach()
 
 # Amiga: the coverage files, and per program its link map and objects
 cache_value(${BUILD} CMAKE_NM nm)
@@ -234,4 +340,5 @@ if(r)
 	message(FATAL_ERROR "testinfo map failed")
 endif()
 message(STATUS "${OUT}/lcov/ (commit ${commit}): ${nhost} host tests, "
-	"${namiga} coverage files of ${programs}; all tests in ${OUT}/lcov/all.info")
+	"${namiga} coverage files of ${programs}, ${nstreams} gcov streams of ${ngcov} tests; "
+	"all tests in ${OUT}/lcov/all.info")

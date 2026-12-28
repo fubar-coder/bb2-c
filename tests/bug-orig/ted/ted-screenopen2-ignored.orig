@@ -2,6 +2,6 @@
 [state]
 CRASH
 [problems]
-  - expect: stdout lacks "inject: allocfail: 5 allocations failed"
+  - expect: stdout lacks "inject: allocfail: 1 allocations failed"
   - expect: stdout lacks "inject: rc=-1"
   - expect: stdout lacks "inject: track: 2 allocations left, 302 bytes"

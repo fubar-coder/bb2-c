@@ -1,0 +1,93 @@
+; 40-vprop with the 6 pixel font (L/blitzeditor.opts, as 23-font6): the
+; vertical scrollbar moved by fewer rows than the text area has (#1386,
+; an extension of the port; TED-C scrolls and draws the new rows, the
+; original TED draws the whole text), the same picture.  38 rows: the
+; knob down by 1, 2, 11 and 37 rows, up by the same, a move of 38 rows (a
+; full redraw in both); BOTTOM and Shift+cursor up and down at the end
+; of the text (7 rows); a block from column 5 of line 3 to line 53 moved
+; across both edges of the screen.  Nothing saved.
+; @source K bui7/marbles/source/cathwheel.bb2
+; @opts fonthite=6,fonthite2=5,fontmul=960
+; @font 6
+; @expect same cathwheel.bb2
+; @expect absent cathwheel.bb2.bak
+; @expect opts blitzeditor.opts fonthite=6,fonthite2=5,fontmul=960
+; @est 14
+timeout 10
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+vprop 7 189
+dump down1
+vprop 9 189
+dump down2
+vprop 20 189
+dump down11
+vprop 57 189
+dump down37
+vprop 56 189
+dump up1
+vprop 54 189
+dump up2
+vprop 43 189
+dump up11
+vprop 6 189
+dump up37
+vprop 44 189
+dump far38
+vprop 150 189
+menu 2 1
+dump bottom7
+key 4c 1
+dump pageup7
+key 4d 1
+dump pagedown7
+menu 2 0
+key 4d
+key 4d
+key 4d
+key 4e
+key 4e
+key 4e
+key 4e
+key 4e
+key 50
+key 4d 1
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 4d
+key 51
+menu 2 0
+dump blocktop
+vprop 7 189
+dump blockdown1
+vprop 9 189
+dump blockdown2
+vprop 30 189
+dump blockdown21
+vprop 31 189
+dump blockdown1b
+vprop 57 189
+dump blockdown26
+vprop 56 189
+dump blockup1
+vprop 54 189
+dump blockup2
+vprop 20 189
+dump blockup34
+vprop 8 189
+dump blockup12
+vprop 0 189
+dump blockup2b
+menu 1 4
+menu 0 9
+wait exit

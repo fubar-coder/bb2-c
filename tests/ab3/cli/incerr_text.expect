@@ -1,5 +1,0 @@
-[compile]
-TEST:src/incerr_text_inc.ab3:3: Syntax Error
-rc=10
-[run]
-no executable

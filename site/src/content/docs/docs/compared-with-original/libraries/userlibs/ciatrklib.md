@@ -38,7 +38,7 @@ stayed silent.
 This program loads a module whose first row holds the tracker event
 `805`, lets it play in CIA mode for one second and reads the event:
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 NPrint "loaded ",r
@@ -54,14 +54,14 @@ End
 **With the original** (in the emulator, an A1200 with Zorro III fast
 memory), the module never played its first row:
 
-```
+```text
 loaded -1
 event 0
 ```
 
 **With the port**
 
-```
+```text
 loaded -1
 event 5
 ```
@@ -93,7 +93,7 @@ stopped. This program loads a module with one sample of eight bytes,
 `$11` to `$88`, without a loop, starts it and reads the sample's first
 two longs:
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 If r<>-1 Then End
@@ -112,14 +112,14 @@ pattern, so `a` is the address of the sample.
 
 **With the original**
 
-```
+```text
 first long 11223344
 second long 55667788
 ```
 
 **With the port**
 
-```
+```text
 first long 00000000
 second long 55667788
 ```
@@ -227,9 +227,6 @@ does.
 * `LoadTrackerModule` loaded a file whose size ends in the byte $FD, $FE
   or $FF 253 bytes short; it loads the whole file
   ([#442](https://github.com/fubar-coder/bb2-c/issues/442)).
-* After a read error `LoadTrackerModule` released the file's lock a
-  second time; it releases it once
-  ([#444](https://github.com/fubar-coder/bb2-c/issues/444)).
 * `LoadTrackerModule` opened the file with a function of Kickstart 2.0,
   so a program crashed at it on Kickstart 1.x, and on any Kickstart it
   went on reading when the file could not be opened, such as a
@@ -290,7 +287,7 @@ library went on reading its notes and samples from the freed memory,
 which other parts of the program or the system could already be using,
 also with runtime error checking.
 
-```
+```basic
 DEFTYPE .l
 r=LoadTrackerModule(0,"mod.tune")
 If r<>-1 Then End

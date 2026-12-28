@@ -24,6 +24,10 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
 endif()
 
 project(blitzbasic2 VERSION 1.95 LANGUAGES C CXX)
+# the release version (change first-release, Q8; project() takes numbers
+# only): the names of the packages (cmake/release.cmake), their ReadMe and
+# the $VER: strings of blitz2, ted and blitz2-compiler (BB2C_VERSION)
+set(BB2C_RELEASE_VERSION 2.10-c2)
 include(cmake/emulation-queue.cmake)
 include(cmake/warnings.cmake)          # own_warnings()
 include(cmake/bug-orig-order.cmake)
@@ -36,10 +40,10 @@ if(NOT AMIGAOS)
 	message(FATAL_ERROR "Wrong toolchain file ${CMAKE_TOOLCHAIN_FILE}: only AmigaOS (cmake/m68k-amigaos.cmake)")
 endif()
 
-# m68k-amigaos-gcc 16.2-rc28 or later, by what the build relies on
-# (cmake/check-toolchain.cmake: __saveds, the NDK's inline varargs wrappers,
-# no identical code folding of an __entrypoint routine, __far on an object
-# of a struct type defined before)
+# m68k-amigaos-gcc 16.2-rc29 or later by its --version, then what the
+# build relies on (cmake/check-toolchain.cmake: __saveds, the NDK's inline
+# varargs wrappers, no identical code folding of an __entrypoint routine,
+# __far on an object of a struct type defined before)
 include(cmake/check-toolchain.cmake)
 amiga_check_toolchain(${CMAKE_C_COMPILER} ${PROJECT_SOURCE_DIR}/cmake/toolchain)
 
@@ -55,15 +59,6 @@ if(BLITZ2_CLANGD AND NOT EXISTS ${PROJECT_SOURCE_DIR}/.clangd)
 	string(REGEX MATCH "^[0-9]+" AMIGA_GCC_MAJOR ${CMAKE_C_COMPILER_VERSION})
 	file(RELATIVE_PATH CLANGD_DATABASE ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR})
 	configure_file(cmake/clangd.in ${PROJECT_SOURCE_DIR}/.clangd @ONLY)
-endif()
-
-# AB3 mode (docs/ab3/): the programs blitz2-ab3 and tedstub-ab3 and the
-# tests of AB3 mode (tests/ab3 and the others that need blitz2-ab3) are
-# configured only with this option; their sources stay in the tree
-option(BLITZ2_AB3 "blitz2-ab3, tedstub-ab3 and the AB3 tests; AB3 mode is suspended until it is taken up again, not maintained, may not build" OFF)
-if(BLITZ2_AB3)
-	message(STATUS "BLITZ2_AB3: blitz2-ab3, tedstub-ab3 and the AB3 tests; AB3 mode is suspended "
-		"until it is taken up again, not maintained, may not build")
 endif()
 
 # build/<preset>/blitz2/ is the result: blitz2, ted, acidlibs, deflibs as
@@ -116,7 +111,6 @@ ExternalProject_Add(host_tools
 		-DAMIGA_EMULATION_VASM=${VASM}
 		-DHOST_SANITIZE=${HOST_SANITIZE}
 		-DHOST_COVERAGE=${HOST_COVERAGE}
-		-DBLITZ2_AB3=${BLITZ2_AB3}
 		-DAMIGA_EMULATION_OWNER=${CMAKE_BINARY_DIR}
 		-DFETCHCONTENT_SOURCE_DIR_SNITCH=$<TARGET_PROPERTY:snitch,SOURCE_DIR>
 		-DFETCHCONTENT_SOURCE_DIR_CLI11=${cli11_SOURCE_DIR}
@@ -154,9 +148,16 @@ add_test(NAME host COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
 # the emulator tests of the host side three at a time (each holds its own
 # emulator slots and waits for free ones)
 add_test(NAME host_emulator COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
-	--output-on-failure -L emulator -j 3)
+	--output-on-failure -L emulator -E "^amiga_emulation_snapshot$" -j 3)
 math(EXPR limit "300 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(host_emulator PROPERTIES LABELS emulator TIMEOUT ${limit})
+# the test of the snapshot mode on its own (about 30 s): it starts sessions
+# from a snapshot, and one that has not started within the 15 s grace fails
+# it; next to the other emulator sessions of a full run that happened
+add_test(NAME host_emulator_snapshot COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${HOST_DIR}
+	--output-on-failure --no-tests=error -R "^amiga_emulation_snapshot$")
+set_tests_properties(host_emulator_snapshot PROPERTIES LABELS emulator TIMEOUT ${limit}
+	RUN_SERIAL TRUE)
 # the toolchain check of the configure step with broken input: a function
 # without __saveds; a varargs wrapper of the NDK's older form (static
 # __stdargs, not inline) that nothing calls; two plain functions of the
@@ -187,6 +188,32 @@ add_test(NAME toolchain_far_near_broken COMMAND ${CMAKE_COMMAND} -DCC=${CMAKE_C_
 	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
 set_tests_properties(toolchain_far_near_broken PROPERTIES
 	PASS_REGULAR_EXPRESSION "does[ \n]+not[ \n]+put[ \n]+it[ \n]+into[ \n]+\\.bssfar")  # CMake wraps long messages
+# the version check on a given first line of --version, by SemVer
+# precedence against 16.2.0-rc.29: refused an older rc (rc3 too: the rc
+# compares as a number), an earlier core even with a higher rc (16.1-rc40)
+# and a line in another form (bebbo's gcc 6); accepted rc29, a later rc
+# (rc100), the final 16.2, a later patch (16.2.1), a pre-release of a later
+# core (16.3-rc1) and a later major (17.0)
+foreach(v rc28_broken:16.2-rc28 rc3_broken:16.2-rc3 16_1_rc40_broken:16.1-rc40
+		rc29:16.2-rc29 rc100:16.2-rc100 final:16.2 16_2_1:16.2.1 16_3_rc1:16.3-rc1
+		17_0:17.0)
+	string(REPLACE ":" ";" v "${v}")
+	list(GET v 0 t)
+	list(GET v 1 version)
+	add_test(NAME toolchain_version_${t} COMMAND ${CMAKE_COMMAND} -DCHECK=version
+		"-DVERSION_LINE=m68k-amigaos-gcc (AmigaDev ${version}) 16.2.1b 20261010182711"
+		-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+	if(t MATCHES "_broken$")
+		string(REPLACE "." "\\." version "${version}")
+		set_tests_properties(toolchain_version_${t} PROPERTIES
+			PASS_REGULAR_EXPRESSION "the[ \n]+compiler[ \n]+is[ \n]+${version}[ \n]+\\(--version:[^)]*\\)[^)]*\\);[ \n]+m68k-amigaos-gcc[ \n]+16\\.2-rc29[ \n]+or[ \n]+later[ \n]+is[ \n]+needed")  # CMake wraps long messages
+	endif()
+endforeach()
+add_test(NAME toolchain_version_format_broken COMMAND ${CMAKE_COMMAND} -DCHECK=version
+	"-DVERSION_LINE=m68k-amigaos-gcc (GCC) 6.5.0b 221002201010"
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-toolchain.cmake)
+set_tests_properties(toolchain_version_format_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "is[ \n]+not[ \n]+in[ \n]+the[ \n]+form[^\"]*\"m68k-amigaos-gcc[ \n]+\\(GCC\\)[ \n]+6\\.5\\.0b[ \n]+221002201010\"\\);[ \n]+m68k-amigaos-gcc[ \n]+16\\.2-rc29[ \n]+or[ \n]+later[ \n]+is[ \n]+needed")  # CMake wraps long messages
 
 # ccache and #embed (cmake/ccache.cmake): with this build's compiler
 # launcher, a changed embedded file gives a new object, never a cache hit
@@ -352,6 +379,18 @@ add_custom_target(fetch-originals
 	COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/fetch-originals.cmake
 	USES_TERMINAL
 	COMMENT "Downloading the original material (archive/README.md)")
+# the sources in git from amibl2src.lha (archive/sources/ted-1.1, blitz2-1.95,
+# dhandler-2.10) equal to the fetched archive (cmake/archive-sources.cmake, also
+# run by fetch-originals); the broken twin: one byte of dhandler.bb2 changed
+# must fail.  Skipped (77) without the fetched archive.
+add_test(NAME archive_sources COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/cmake/archive-sources.cmake)
+add_test(NAME archive_sources_broken COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}
+	-DBYTEPATCH=${BYTEPATCH} -DWANT_FAIL=ON -DWORK=${CMAKE_CURRENT_BINARY_DIR}/archive-sources-broken
+	-DTEST_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/archive-sources-broken.cmake
+	-P ${WITH_WORKDIR})
+set_tests_properties(archive_sources archive_sources_broken PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(archive_sources_broken PROPERTIES
+	PASS_REGULAR_EXPRESSION "archive/sources/dhandler-2.10/dhandler.bb2 differs from the Aminet archive")
 # the coverage of each test as lcov tracefile after a coverage test run (tests/README.md
 # "Coverage"; not part of ALL)
 add_custom_target(coverage-map
@@ -374,22 +413,36 @@ add_dependencies(fix-scope host_tools)
 
 add_subdirectory(shared/edstub)
 add_subdirectory(shared/xtra)
-add_subdirectory(shared/tokenizer)
 add_subdirectory(shared/basictest)
 add_subdirectory(libs)
 add_subdirectory(programs/blitz2)
 add_subdirectory(programs/ted)
+# the debugger module blitz2:defaultdbug (change debugger-c-port)
+add_subdirectory(programs/defaultdbug)
+# the $VER: strings of the programs with the release version (change
+# first-release, Q8; cmake/check-version-strings.cmake); the broken twin:
+# tedstub-c, a program without one, must fail
+add_test(NAME version_strings COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_VERSION}
+	"-DFILES=${BLITZ2_DIR}/blitz2;${BLITZ2_DIR}/ted;${BLITZ2_DIR}/blitz2-compiler"
+	-P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
+add_test(NAME version_strings_broken COMMAND ${CMAKE_COMMAND} -DVERSION=${BB2C_RELEASE_VERSION}
+	-DFILES=${BLITZ2_DIR}/tedstub-c -P ${PROJECT_SOURCE_DIR}/cmake/check-version-strings.cmake)
+set_tests_properties(version_strings_broken PROPERTIES PASS_REGULAR_EXPRESSION "no[ \n]+\"\\$VER:[ \n]+tedstub-c")  # CMake wraps the message where the path length puts it
+# the example programs of the release (tokenised; their test: tests/examples)
+add_subdirectory(examples)
+# the release packages: the target release-packages (not ALL), cmake/release.cmake
+include(cmake/release.cmake)
+add_subdirectory(tests/release)
 add_subdirectory(tests/corpus)
 add_subdirectory(tests/site-examples)
+add_subdirectory(tests/examples)
 add_subdirectory(tests/perf)
 add_subdirectory(tests/bug-orig)
 add_subdirectory(tests/bug-port)
 add_subdirectory(tests/memory)
 add_subdirectory(tests/blitz2)
-if(BLITZ2_AB3)
-	add_subdirectory(tests/ab3)
-endif()
 add_subdirectory(tests/ted-ab)
+add_subdirectory(tests/debugger)
 add_subdirectory(site/tests)
 # the generator of the mathffp reference data (m68k; the target ffp-rom-reference) and the test of the port's library against it
 add_subdirectory(tools/ffpref/amiga)
@@ -417,15 +470,12 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 endif()
 install(PROGRAMS ${BLITZ2_DIR}/blitz2 ${BLITZ2_DIR}/ted
 	${BLITZ2_DIR}/blitz2-compiler DESTINATION blitz2)
-if(BLITZ2_AB3)
-	install(PROGRAMS ${BLITZ2_DIR}/blitz2-ab3 DESTINATION blitz2)
-endif()
 install(FILES ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs DESTINATION blitz2)
 
 # -h / --help of the Amiga test tools, in Amiberry
 add_test(NAME help_amiga COMMAND ${CMAKE_COMMAND} -DAMIGA_RUN=${AMIGA_RUN}
 	-DWORK=${CMAKE_BINARY_DIR}/help-amiga
-	"-DPROGRAMS=$<TARGET_FILE:reqtrap>;$<TARGET_FILE:reqclose>;$<TARGET_FILE:reqclosetest>;$<TARGET_FILE:inject>;$<TARGET_FILE:wbrun>;$<TARGET_FILE:teddrive>;$<TARGET_FILE:teddrivetest>;$<TARGET_FILE:tedprobe>"
+	"-DPROGRAMS=$<TARGET_FILE:reqtrap>;$<TARGET_FILE:reqclose>;$<TARGET_FILE:reqclosetest>;$<TARGET_FILE:flushlibs>;$<TARGET_FILE:inject>;$<TARGET_FILE:wbrun>;$<TARGET_FILE:wbmode>;$<TARGET_FILE:teddrive>;$<TARGET_FILE:teddrivetest>;$<TARGET_FILE:tedprobe>"
 	-DTEST_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/check-help-amiga.cmake -P ${WITH_WORKDIR})
 math(EXPR limit "120 + ${EMULATION_QUEUE_WAIT}")
 set_tests_properties(help_amiga PROPERTIES LABELS emulator SKIP_RETURN_CODE 77 TIMEOUT ${limit})

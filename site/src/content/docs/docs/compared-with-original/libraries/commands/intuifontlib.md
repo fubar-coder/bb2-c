@@ -23,7 +23,7 @@ loaded with a style came out without it.
 
 **What happened**
 
-```
+```basic
 DEFTYPE .l
 LoadFont 1,"topaz.font",9,1
 a=Addr IntuiFont(1)
@@ -34,7 +34,7 @@ End
 The program loads topaz 9 underlined and reads the style and flags bytes
 of the font object. The original prints
 
-```
+```text
 style 0 flags 1
 ```
 
@@ -42,25 +42,12 @@ style 0 flags 1
 
 The style is set and the flags are 0:
 
-```
+```text
 style 1 flags 0
 ```
 
 A style above 255 counts only with its low byte.
 
 Issue: [LoadFont wrote the style into the font flags (#197)](https://github.com/fubar-coder/bb2-c/issues/197).
-
-## Other fixes {#other-fixes}
-
-In the lists of this part, each point says first what the original did
-and then what the port does, unless the introduction of a list says
-otherwise.
-
-### Fonts
-
-* Every `LoadFont` on the same IntuiFont object lost the memory of the
-  copy of the previous font name; the old copy is freed. See also
-  [`LoadFont` lost the style](#loadfont-style)
-  ([#198](https://github.com/fubar-coder/bb2-c/issues/198)).
 
 ::fixed-bugs-library{part="elsewhere"}

@@ -7,17 +7,22 @@ compile a few library calls as inline code (the intrinsics): the program
 prints and writes the same, only its executable differs from the
 original's. The one exception is a branch of the inline assembler with
 the size `.b`, which the original accepts and compiles as a word branch
-(below). Some extensions are not about the language but about the library
+(below). A program with runtime error checking has frames and a list of
+the Gosubs that the original does not make ([call-frames.md](call-frames.md)), which
+changes its executable and, for a few sources, its behaviour ("RunErrsOff
+and RunErrsOn switch only the checks"). Some extensions are not about the language but about the library
 files: blitz2 reads the code of `blitz2:acidlibs` when a compile uses it,
 checks that the file is still the one loaded, RELOAD ALL LIBS reloads every
 library file, TED's Help key gets a help text of `acidlibs` and `deflibs`
 from the file, and `blitz2:defaultdbug` is loaded at the first compile
-that needs it.
+that needs it. !PANIC! first asks a program with the debugger to end
+itself. The launcher `blitz2` assigns `Blitz2:` itself when it is
+missing.
 
 ## `#__debug`
 
 `#__debug` is a constant the compiler defines itself (AmiBlitz3's name and
-values; in `blitz2-ab3` in both modes). Its value is −1 when the program
+values). Its value is −1 when the program
 is compiled with runtime error checking and 0 without it. The option is
 the one given at the start of the compile; `RunErrsOff` in the source does
 not change it (#1226). The original compiler says "Constant Not Found" for it.
@@ -80,9 +85,7 @@ The functions are found by their library token (library and function
 number), so a user library with a function of the same name is called,
 and only when the loaded library has the form the inline code was
 written for: the CD's vallib takes a Float for `Frac`, so the compile with
-the CD's libraries keeps that call; in AB3 mode AmiBlitz3's vallib does
-the same, and `Len` and `Asc` are in AmiBlitz3's library 6, so all three
-stay calls there (`Int` is an intrinsic in both modes). Not in constant
+the CD's libraries keeps that call. Not in constant
 expressions and not in direct mode.
 
 The cost (A500, cycles per call of `tests/perf`): `Int` 188.7 -> 63.2,
@@ -101,7 +104,7 @@ Blitz Basic 2's inline assembler knows the sizes `.b`, `.w` and `.l`;
 (4 bytes): a `Bcc` takes any size and ignores it, `BRA` and `BSR` take
 none ("Illegal Assembler Instruction Size"). Sources written for other
 assemblers or for AmiBlitz3 use `.s` (#1075, user decision of
-2026-11-16). blitz2, and blitz2-ab3 in BB2 mode, take:
+2026-11-16). blitz2 takes:
 
 | Size | On `Bcc`, `BRA`, `BSR` | On any other instruction |
 |---|---|---|
@@ -118,9 +121,8 @@ the next instruction as target (the displacement 0 marks a word branch on
 the 68000), is "Illegal Displacement" at the line of the branch. `DBcc`
 is unchanged.
 
-In AB3 mode the branches stay word branches whatever their size, as in
-AmiBlitz3 v3.14.0 (`.s` is `.b` there too; #1068,
-`docs/blitz2/deviations.md`).
+AmiBlitz3 v3.14.0 keeps the branches word branches whatever their size
+(`.s` is `.b` there too).
 
 `Bcc.b` changes the executable of a source that the original compiles:
 the branch is 2 bytes shorter. Of the CD's sources only
@@ -141,7 +143,10 @@ editor keeps the original's rules.
   the statement), and its line: `inc.bb2:3: Syntax Error`. In a nested
   include the innermost one that has a line read is named (up to 16 open
   includes; a deeper one is placed at the next outer one). Out of memory
-  inside an include is placed the same way.
+  inside an include is placed the same way. The messages about a jump or a
+  Pop For that the compiler finds further down ([for-loops.md](for-loops.md),
+  "Jumps into and out of loops") name the include and line too, also when
+  the include is closed (`host_place`).
 * **An `INCLUDE` of a text file** (#1281). The original reads every
   include as tokenised lines ("ascii files may not be INCLUDE'd",
   `docs/documentation.md`); a text file stops the compile with an error
@@ -205,6 +210,152 @@ debugger and the next such compile tries again. A module renamed away
 after the start and before that compile is therefore missing (declared in
 `docs/blitz2/deviations.md`, `loaddbug`).
 
+## !PANIC! asks a program with the debugger to end
+
+The original's !PANIC! (the gadget of the window "EXECUTING" while a
+program runs from the editor) removes the program's process at once:
+nothing the program opened is closed, its screens and windows stay, its
+files stay locked, its memory stays allocated (#24, not fixed). blitz2
+first asks a program that runs with the debugger (runtime error checking)
+to end itself (#1437; `shared/progrun/progrun.c` `askend`): the program
+ends at its next statement as after Esc in the debugger's window, with its
+normal end, also when it is stopped in the port's debugger module. The
+window shows "QUITTING!" in place of "EXECUTING" while the editor waits.
+
+* A program that has not begun to end after about two seconds (it waits
+  in one statement that does not return, such as `WaitEvent` without an
+  event or `VWait 500`) is removed as by the original.
+* A program that has begun to end (its debugger has ended) is not
+  removed: the editor waits for its end.
+* A second !PANIC! while the editor waits removes the program at once.
+* A program without the debugger is removed at once, as by the original.
+* With the CD's debugger module a running program ends politely; a
+  program stopped in that module does not notice the request and is
+  removed after the wait.
+
+The debugger library, `dhandlerlib` and the debugger module are not
+changed: the editor calls dhandlerlib's service `l6` (debuglib's
+`doquit`, what Esc calls) from its own task.
+
+## The launcher assigns `Blitz2:`
+
+The original needs `Blitz2:` assigned before it is started. The launcher
+`blitz2` (`programs/blitz2/launcher/launcher.c`), when `Blitz2:` does not
+exist (no assign, volume or device of that name), assigns it to the
+directory it was started from, before it loads `Blitz2:ted` or
+`Blitz2:blitz2-compiler` (#1376): so blitz2 starts from the work disk
+with a double-click. The directory is
+
+* from the Workbench, the lock of the first argument of the WBStartup
+  message (Kickstart 1.3 too);
+* from a CLI on 2.0 and later, `GetProgramDir()`;
+* from a CLI on 1.3 (or when `GetProgramDir()` gives none), the
+  directory of the command name (`cli_CommandName` locked, its
+  `ParentDir()`): `BB2C:blitz2`, `df0:blitz2`, or `blitz2` in the
+  current directory.
+
+On 2.0 and later the assign is made with `AssignLock()`, on 1.3 by
+`C:Assign` through `Execute()` with the directory's full path (from
+`Examine()` and `ParentDir()`, the volume name first), its output to
+`NIL:`. It lasts until the next reboot, like one made by hand. An
+existing `Blitz2:` is never changed, also when it points to a directory
+without `ted`. When no directory is found (on 1.3 a `blitz2` found
+through the command path) or the assign fails, the launcher does not
+try the load: from a CLI it prints `blitz2: cannot load Blitz2:ted` (or
+`Blitz2:blitz2-compiler`) and the hint `blitz2: Assign Blitz2: to the
+drawer of blitz2`, return code 20; from the Workbench it replies the
+message. `ted` and `blitz2-compiler` are unchanged.
+
+## RunErrsOff and RunErrsOn switch only the checks
+
+With runtime error checking the layout of the calls (the frames and the
+list of the active Gosubs, [call-frames.md](call-frames.md)) is decided by
+the option at the start of the compile, once for the whole program.
+The same option (`chklayout` in `compile.c`) decides what Data, For, the
+mode statements and SetInt routines leave in the program or on the
+stack ([below](#the-layout-beside-the-calls), #1438).
+`RunErrsOff` and `RunErrsOn` switch only the checks. For a call these are the stack
+check in front of a Gosub and On..Gosub, and the check of Return and
+Pop Gosub (OpenSpec spec `compiler/call-frames`, #1439).
+
+A Gosub and its Return, or its Pop Gosub, can lie on different sides of the
+directives, and a procedure defined between them has the same frame as any
+other. The program does the same as without the directives, with the
+stack balanced:
+
+```
+Goto start
+RunErrsOff
+.hello
+  NPrint "in the subroutine"
+  Return
+RunErrsOn
+.start
+Gosub hello                 ; checked Gosub, unchecked Return
+NPrint "back"
+```
+
+**The original** makes the Gosub itself depend on the directive: the word
+`gS` is pushed only in a checked section. From a checked Gosub to an
+unchecked Return or Pop Gosub that word stays on the stack,
+a7 is 2 too low afterwards; from an unchecked Gosub to a checked Return,
+or from an unchecked one to a checked Pop Gosub, the check finds no marker
+and the runtime error "Return without Gosub" is raised (also at the inner
+Return of a checked Gosub that contains an unchecked one). A procedure
+without parameters and locals has no frame there whatever the directives
+say. These sources give wrong stacks or an error in the original and work
+with the port. The executables of programs with runtime error checking
+differ from the original's in every Gosub and every procedure
+([deviations.md](deviations.md), kind **B** row "chklayout").
+
+Assembler that changes A4 must restore it before the next Basic statement
+with runtime error checking; the rule and the libraries that break it:
+[call-frames.md](call-frames.md), "The rule for A4".
+
+The test `tests/blitz2/runerrs-calls` (`extension = 1439`) runs each case
+with the port's compiler and declares the original's values.
+
+### The layout beside the calls
+
+Spec `compiler/runtime-check-directives`. In a program compiled with
+runtime error checking, on either side of the directives:
+
+| Statement | Always there | Only in a checked section | The original behind `RunErrsOff` |
+|---|---|---|---|
+| Data | the type word `D`, type in front of each value (`pdt`) | | no type word |
+| Read | takes the type word | compares it (`datachk`) | reads the type word of a checked Data as the value; a checked Read of unchecked Data: "Data type mismatch" |
+| For, Next, Pop For | the entry of the loop in the list of open loops ([for-loops.md](for-loops.md)) | Next and Pop For check it, the stack check of For | the word `fO`, which For pushes and Next compares in a checked section, is missing: from a checked For to an unchecked Next a7 is 2 too low; the reverse: "Next without For" |
+| Select, Case, Default, End Select, Pop Select | nothing: the layout is the same in every program, and there is no check (#1441, [deviations.md](deviations.md)) | | the word `sE`, which Select pushes and the others compare in a checked section, is missing: from a checked Select to an unchecked End Select a7 is 2 too low; the reverse: "End Select/Case/Default without Select" |
+| BLITZ, AMIGA, QAMIGA | the mode is written to the mode flag | commands for one mode test the flag | the flag keeps the old mode: "Command only available in BLITZ mode!" (or AMIGA) at a checked command further down |
+| SetInt | `gosup`, TRAP #2 and TRAP #3, `gouse` | | none of them |
+
+SetInt routines are prepared in unchecked sections too because `RunErrsOn`
+in the routine, or a procedure it calls, can bring traps, which come in
+supervisor mode there. It costs two calls per interrupt.
+
+A Statement or Function has the debugger's records (TRAP #4 with two longs,
+TRAP #5) when it starts in a checked section (`proctraps`, `tokens2.c`),
+wherever it ends. The original asks at the end again: for a procedure that
+starts unchecked and ends checked the compiler writes two longs to the
+address of an earlier procedure, or to 0 and 4, and the machine halts.
+
+Unchanged: no TRAP #1 per statement in an unchecked section, so it runs
+without the debugger's stops and can run in supervisor mode; `Stop` is a
+compile error there. The executable of a program without the directives, and
+of one compiled without runtime error checking, is the same as before.
+The bytes of Data are for Read and Restore only; a program that reads them
+through the address of a label finds the type words in both kinds of section.
+
+The tests: `runerrs-layout`, `runerrs-modes`, `runerrs-procedures`
+(`extension = 1438`), `runerrs-setint`, `runerrs-inline` and `runerrs-off`
+in `tests/blitz2`.
+
+A library whose first command stands in an unchecked section is linked with
+its error checks all the same, in a program compiled with runtime error
+checking; they are called in the checked sections. The original leaves them
+out, and a checked command of the library crashes (fixed, #1446;
+[deviations.md](deviations.md)).
+
 ## Tests
 
 * the library file: `blitz2_libfile_renamed__renamed` (renamed after the
@@ -223,6 +374,11 @@ after the start and before that compile is therefore missing (declared in
 * `defaultdbug-unloaded`, `defaultdbug-restored` and `defaultdbug-kept`
   (`tests/blitz2/`): the module removed before the first compile that needs
   it, restored for the next, and kept once loaded;
+* !PANIC! with the debugger: `debugger_politerun`, `debugger_politestop`,
+  `debugger_panicwait`, `debugger_panictwice`, `debugger_panicnodbg`,
+  `debugger_politecd` (the CD's module) and `debugger_polite_ks13`
+  (Kickstart 1.3), each with a twin (`tests/debugger/`; `tests/README.md`,
+  "The debugger");
 * the help text from the file: `helptext-file`, `helptext-kept` and
   `helptext-readfail` (`tests/blitz2/`), the `ted_ab` script
   `36-help-libfile` and the host test `programs/ted/tests/host/test_help.cpp`
@@ -230,28 +386,19 @@ after the start and before that compile is therefore missing (declared in
 * `blitz2_debug_on__debug`, `blitz2_debug_off__release`, `blitz2_stop_off__stop_off`
   (`tests/blitz2/`; the section "emulator tests" of `tests/README.md`
   describes how they run);
-* in AB3 mode `debugconst_on`, `debugconst_off`, `debugconst_r`,
-  `debugconst_res`, `debugconst_res_r` of `ab3_cli`;
-* `ab3_cli_ref` confirms `debugconst_off` (also the replacing definition)
-  with AmiBlitz3, whose command line has no debugger, so `debugconst_on`
-  and `debugconst_res` give 0 there (`docs/ab3/variant.md`);
 * the intrinsics: `blitz2_intrinsic_int__CASE`, `_frac__CASE`,
   `_len__CASE`, `_asc__CASE` (the values and no call) and
   `_int_lib__CASE`, `_frac_lib__CASE`, `_len_lib__CASE` (where the call
   stays), each without and with runtime error checking (`tests/blitz2/`,
   tests of the BASIC test model: the programs count the JSRs between two
   labels around the statement and check the count; the self test
-  `blitz2_selftest_intrinsic_selftest_wrong` must come out FAILED); in AB3 mode `intrinsic_int` and
-  `intrinsic_frac` of `ab3_cli`, confirmed by `ab3_cli_ref`; the cycles
+  `blitz2_selftest_intrinsic_selftest_wrong` must come out FAILED); the cycles
   in `tests/perf/budgets.txt` (`bmath.int`, `.intn`, `.frac`, `.fracn`,
   `bstr.len`, `.asc` and their lines at 10, 100 and 1000 characters);
 * the short branches: `blitz2_asm_short_branch__branches` (short branches forward
   and backward, taken and run, their opcode words and sizes, the limits
   +126 and -128, `.w`, no suffix, `Bcc.l`, `MOVE.s`),
-  `blitz2_asm_short_range_fwd__range_fwd`, `blitz2_asm_short_range_back__range_back` and `blitz2_asm_short_zero__zero` (the errors); in
-  BB2 mode `asm_short_s_bb2`, `asm_short_range_bb2`, `asm_short_zero_bb2`
-  and `asm_bra_l_bb2` of `ab3_cli`; AB3 mode's word branches:
-  `asm_short_s` of `ab3_cli`, confirmed by `ab3_cli_ref`.
+  `blitz2_asm_short_range_fwd__range_fwd`, `blitz2_asm_short_range_back__range_back` and `blitz2_asm_short_zero__zero` (the errors).
 * the includes of `blitz2-compiler`: the cases `incerr`, `incwarn`,
   `incnest`, `incnest_out` (#1276) and `inctext_err`, `inctext_warn`
   (#1281; `inctext_warn` gives the executable of `incwarn`) of
@@ -259,3 +406,9 @@ after the start and before that compile is therefore missing (declared in
   `blitz2_compiler_cli_broken_NAME` (`tests/blitz2/compiler-cli/`; the
   original's behaviour is named in each source's header, the harness has
   no cell of the original).
+* the launcher's assign of `Blitz2:` (#1376): `release_autoassign_a500`,
+  `release_autoassign_a1200` and the twin `release_autoassign_broken`
+  (`tests/release/autoassign.cmake`, label `release`): blitz2 started
+  from the work disk without `Blitz2:` from a CLI, through the path
+  (A1200) and from its icon, an existing `Blitz2:` left as it is, the
+  hint on 1.3.

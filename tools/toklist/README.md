@@ -46,14 +46,12 @@ line N: ...), or a file that cannot be read or written, 2 usage error.
 ```
 
 The list is an X-macro list (its head comment): `TK` a BASIC keyword,
-`TA` an assembler mnemonic, `TKLAST` the last node of blitz2's list,
-`TK3`/`TK3LAST` the nodes only AmiBlitz3's list has; a name or help is a
-string literal or `M("blitz2's", "AmiBlitz3's")`. The export holds
-blitz2's keywords: the `TK` entries and the `TKLAST` one, in the order of
-the list, with blitz2's name and help. The `TA` mnemonics are left out
+`TA` an assembler mnemonic, `TKLAST` the last node of the list; a name
+or help is a string literal. The export holds blitz2's keywords: the `TK`
+entries and the `TKLAST` one, in the order of the list, with their name
+and help. The `TA` mnemonics are left out
 (the operators `AND`, `OR`, `EOR`, `NOT`, `LSL`, `LSR`, `ASL`, `ASR` of
-an expression are such nodes; the grammar names them itself), and so are
-AmiBlitz3's nodes. A list that does not have this form fails with
+an expression are such nodes; the grammar names them itself). A list that does not have this form fails with
 `TOKLIST: line N: ...` (an unknown entry, a wrong number of arguments, a
 name or help that is no string, an empty name, an unsupported escape, an
 unclosed comment, string or entry, the entries in another order).

@@ -1,6 +1,6 @@
 # Architecture of Blitz Basic 2: blitz2, TED and the way to the executable
 
-> As of 26.10.2026; the structure of the port (1.2) as of 06.12.2026. Audience: developers who compare BB2 with AmiBlitz3
+> As of 26.10.2026; the structure of the port (1.2) as of 16.12.2026. Audience: developers who compare BB2 with AmiBlitz3
 > and know 68k/AmigaOS, but not the internals of BB2.
 >
 > Basis: compiler `blitz2.s` v1.95 and editor `ted.s` (TED 1.1) from
@@ -81,7 +81,7 @@ the services between them are C calls.
 | Program | Contents | Source |
 |---|---|---|
 | `blitz2` | the launcher: loads `Blitz2:ted`, or `Blitz2:blitz2-compiler` when the first argument of a CLI command line begins with `-`, with `LoadSeg`, calls it in its own process with the argument line and the stack size unchanged, and returns its return code. A program that cannot be loaded: the message "blitz2: cannot load NAME" on the console (CLI), return code 20. No startup code of libnix (its own entry, `-nostartfiles`), only calls that Kickstart 1.3 has. From the Workbench it runs `Blitz2:ted`: it takes the Workbench message from its port before `LoadSeg` (DOS waits for packets there) and puts it back after the load, so the started program's startup finds it as if it had been started itself and replies it at its end | `programs/blitz2/launcher/` |
-| `ted` | the editor TED (the translation of `ted.s`), the compiler library and the start of the compiler (`progmain.c`); the program BB2 is | `programs/ted/src/` (services: `host.c`, the session: `main.c`), `programs/blitz2/src/progmain.c` |
+| `ted` | the editor TED (the translation of `ted.s`), the compiler library and the start of the compiler (`progmain.c`); the program BB2 is | `programs/ted/src/` (the host's calls: `host.c`, the session: `main.c`, the COMPILER menu and the compiler's dialogs: `compui/`), `programs/blitz2/src/progmain.c` |
 | `blitz2-compiler` | `blitz2-compiler -s SOURCE -e EXE [-r] [-w LIST] [-werr LIST]`: the compiler on a headless editor (TED's core without a screen, `shared/edstub/`), the same executable as CREATE EXECUTABLE writes | `programs/blitz2/src/climain.c`, `clirun.c`, `compargs.c`, `clijob.c` |
 
 The tests use one more program of the same shape, `tedstub-c`
@@ -95,30 +95,55 @@ under the name `blitz2` in the test directory ([../tests/README.md](../tests/REA
 
 * `b2api.h`, what the program calls, with the handle of a compiler
   instance (`struct b2 *`; one instance at a time, a static object of the
-  library): `b2_create(stack)`, `b2_load`, `b2_ready(debugger)` and
-  `b2_destroy` (the compiler's `begin` before the editor's init, between
-  it and the main loop, and the cleanup after it),
-  `b2_menu(item, firstline, numlines, &menuret)` (the callback `menu`),
-  `b2_loadxtra(fh)`, `b2_savextra(fh)`, the token list `b2_toklist`,
-  the help text of a library token `b2_helptext(token, buf, size)` (the
-  compiler keeps the headers of `acidlibs` and `deflibs` without their
-  help texts, so the token list has the empty text for their tokens;
-  TED's Help key asks for it there and shows the token's name alone when
-  the call returns 0, change acidlibs-on-demand) and the test option
-  `b2_keephelp` of the headless editor (the headers as in the file);
-  outside an instance `b2_runonstack` (runs the session on a compiler
-  stack of 32 KB when the start stack is smaller, #1080), the menu texts
-  `b2_menus` and the four separator characters `b2_chars` (the contents
-  of the original's `edstruct`). Out of memory is a status the calls
-  return (`B2_NOMEM`); the library shows nothing of its own (D-040).
-* `b2host.h`, what the program implements: the services of the original's
-  `comdata` table as C functions with C arguments (`ed_openreq`,
-  `ed_getinput`, `ed_error`, `ed_ezfreq`, `ed_tokone`, `ed_openio`,
-  `ed_progress` ...), plus the editor's data
-  (`IntuitionBase`, `ed_screen`, `ed_window`, `ed_reqwindow`). TED
-  implements them in `programs/ted/src/host.c`, the headless editor in
-  `shared/edstub/services.c`. The correspondence to the offsets of the
-  original's table: [ted/comdata.md](ted/comdata.md), section 2.
+  library), one call per action:
+
+  | Calls | |
+  |---|---|
+  | `b2_runonstack(fn, arg, fromcli)` | outside an instance: runs the session on a compiler stack of 32 KB when the start stack is smaller (#1080) |
+  | `b2_create`, `b2_load`, `b2_destroy` | the compiler's `begin` before the editor's init, between it and the main loop, and the cleanup after it |
+  | `b2_compile(firstline, numlines, columns, &stop, &debugger, &menuret)` | the compile for running; `columns`: the width of the host's progress bar; `stop`: the host's variable that stops the compile (3.8); `debugger`: the host's variable with the debug module (3.7) |
+  | `b2_writeexe(name, firstline, numlines, columns, &stop, &menuret)` | compiles and writes the executable |
+  | `b2_hasresident`, `b2_writeresident(name)` | writes a resident (3.3) |
+  | `b2_reloadlibs` | loads all libraries again |
+  | `b2_eval(line, &value)` | the value of a constant expression |
+  | `b2_firsttype`, `b2_nexttype`, `b2_findtype`, `b2_firstfield`, `b2_nextfield` | the types (3.3) |
+  | `b2_options`, `b2_setoptions`, `b2_libmaxs`, `b2_libmax`, `b2_setlibmax` | the options and the library maximums (3.4) |
+  | `b2_loadxtra(fh)`, `b2_savextra(fh)` | the `.xtra` file (3.4) |
+  | `b2_program(&prog)`, `b2_directbegin`, `b2_direct(&line)`, `b2_directend` | a run of the program and direct mode (3.7) |
+  | `b2_toklist`, `b2_chars`, `b2_version` | the token list, the four separator characters and the version |
+  | `b2_helptext(token, buf, size)` | the help text of a library token: the compiler keeps the headers of `acidlibs` and `deflibs` without their help texts, so the token list has the empty text for their tokens; TED's Help key asks for it there and shows the token's name alone when the call returns 0 (change acidlibs-on-demand) |
+  | `b2_keephelp` | a test option of the headless editor: the headers as in the file |
+
+  Out of memory is a status the calls return (`B2_NOMEM`); the library
+  shows nothing of its own (D-040).
+* `b2host.h`, what the program (the host) implements; the calls pass data, no
+  type of Intuition (of the compiler's own only the node of an include, which
+  names it):
+
+  | Call | Kind | |
+  |---|---|---|
+  | `host_message(kind, text, detail, line)` | event | an error or a warning (3.6) |
+  | `host_phase(phase)` | event | the compiler works with files, a pass begins, it has ended: the mouse pointer and the STOP window |
+  | `host_progress(bar, column)` | event | a cell of the progress bar |
+  | `host_stopped()` | request | was it the STOP gadget? (3.8) |
+  | `host_buffers()` | request | the object buffers are too small: enlarge, fit or give up (5.1) |
+  | `host_tokenise(line)` | request | tokenise a line of direct mode (3.7) |
+  | `host_warnsets(&enabled, &errors)` | request | change the enabled warnings, e.g. by a command line (3.6) |
+  | `host_incopen`, `host_incread`, `host_incline`, `host_incdone` | event, request | the includes: a host may count their lines and give them itself (an include of text) |
+
+  TED implements them in `programs/ted/src/host.c` and
+  `src/compui/` (`stopreq.c`, `buffers.c`), the headless editor in
+  `shared/edstub/services.c` and `direct.c`; the messages, the warnings and
+  the includes are in `incmsg_ed.c` for both and in `compargs.c` and
+  `cliinc.c` for `blitz2-compiler`.
+
+**The library has no user interface** (spec `compiler/host-interface`): no
+window, requester, menu or screen and none of their texts. The build checks
+it: after the library is built, `cmake/check-core-ui.cmake` lists its
+undefined symbols, and a reference to `IntuitionBase`, `GfxBase` or a
+service named `ed_...` stops the build ([development.md](development.md),
+"Checks in the build"). The dialogs and the COMPILER menu are TED's
+(`programs/ted/src/compui/`).
 
 **The host is the master.** The program creates the compiler, runs its
 editor and ends the compiler: TED (`prog_session` in
@@ -139,15 +164,21 @@ replaced by TED's init: the launcher runs `ted`, libnix13's startup calls
 `main` (`progmain.c`), which runs `blitz2main` on the compiler's stack
 (`b2_runonstack`: the CLI argument or the Workbench project, the stack of
 the compiled programs from the CLI or the tool's `.info`, `progfile`);
-`blitz2main` calls TED's `prog_session`, which calls `b2_create` (the
+`blitz2main` calls TED's `prog_session`, which copies the arrow images of
+the Compiler Options into chip memory (`optreqprep`, the first allocation
+of the start, as in the original), calls `b2_create` (the
 compiler's first allocations, `mathffp.library`, the constant and macro
-buffers), TED's init (`outside`: screen, window and fonts), `b2_load`
-(the version requester, `makelibs`, `loadlibs`, `makeiallox`),
-`b2_ready` ("OKEE DOKEE", the panic signal; `defaultdbug` is loaded at
-the first compile that runs the program with the debugger), TED's main
-loop with `progfile` and its teardown (`.tomain`; the main loop calls
-`b2_menu`, `b2_loadxtra` and `b2_savextra`) and `b2_destroy` (the
-compiler's cleanup in the original's order). The return code is TED's
+buffers), TED's init (`outside`: screen, window and fonts), the version
+requester (`compui/verreq.c`, with the compiler's version `b2_version`),
+`b2_load` (`makelibs`, `loadlibs`, `makeiallox`), the wait for "OKEE
+DOKEE", `progrun_open` (`shared/progrun`: the panic signal; `defaultdbug`
+is loaded before the first compile that runs the program with the
+debugger), TED's main
+loop with `progfile` and its teardown (`.tomain`; the COMPILER menu calls
+the compiler, 3.3, loading and saving a source `b2_loadxtra` and
+`b2_savextra`), `progrun_close` and `b2_destroy` (the compiler's cleanup in
+the original's order) and frees the arrow images.
+The return code is TED's
 failure code (-1, #357) when the editor fails, the compiler's otherwise
 (#22). The order is the original's so that the tests that make
 allocations fail by size and count (`tools/inject`) still hit the same
@@ -161,8 +192,7 @@ allocation.
 
 **Other checks and test forms.** Every program is linked with libnix13
 and libgcc in front of libnix20 (`cmake/checklink-ks13.cmake`: it runs on
-Kickstart 1.3), the library's sources contain no AB3 code
-(`programs/blitz2/checkcore.cmake`); the launcher has checks of its own
+Kickstart 1.3), the launcher has checks of its own
 (development.md). The tests of the compiler run through `tedstub-c`;
 TED's tests start `ted` (`tests/README.md`, "TED A/B").
 
@@ -214,9 +244,10 @@ blitz2  wbheader/mainbit (blitz2.s:253)          progmain.c main()
   (table of the editor services, section 3.2) and Z=1 (`moveq #0,d0`).
 * C port: no load and no register calls: TED is the master and calls its
   init (`outside`) at this point, between `b2_create` and `b2_load`
-  (`b2api.h`, 1.2); TED's main loop calls
-  `b2_menu`, `b2_loadxtra` and `b2_savextra` (`b2api.h`); `stopcode` is
-  the Exec exception handler (`glue.c`) as in the original. The register
+  (`b2api.h`, 1.2); TED's main loop makes the
+  calls of the COMPILER menu (3.3), `b2_loadxtra` and `b2_savextra`;
+  `stopcode` is an Exec exception handler as in the original, but the host's
+  (`shared/progrun/stopexc.c`, 3.8). The register
   interface of the original exists only between the original compilers
   and `tedstub` ([ted/comdata.md](ted/comdata.md)).
 
@@ -227,13 +258,13 @@ The column "C port" gives the function that does the step in the port
 
 | Step | blitz2.s | C port | Contents |
 |---|---|---|---|
-| 0 | – | `progmain.c main()`, `main.c b2_runonstack()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB, which the C evaluator's recursion at the limits of the original's tables fits; the stack check refuses what goes beyond it, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,616 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
+| 0 | – | `progmain.c main()`, `main.c b2_runonstack()` | port only (#1080): if the stack of the start (CLI: `cli_DefaultStack`, WB: the process's) is smaller than `COMPILERSTACK` (32 KB, which the C evaluator's recursion at the limits of the original's tables fits; the stack check refuses what goes beyond it, #1267), allocate one and run the rest on it (`glue.c stackcall`, StackSwap done by hand: Kickstart 1.x has none); the editor runs on it too. The evaluator's recursions check the stack in use (#1267, `stackcheck.h`): `stacklimit` is its lower bound (`tc_SPLower`, which `stackcall` sets) plus a reserve of 3,952 bytes (`STACKRESERVE`: the deepest path below a check and TED's error requester), set here; an expression that would go below it ends with "Expression too Complex". While a program runs from the editor, the part of this stack the waiting compiler task does not use is lent to direct mode (#1268, 3.7) |
 | 1 | `wbheader` (include), `mainbit` 253 | `progmain.c blitz2main()` | CLI: stack size from `4(a7)`, file name from the argument line; WB: WBStartup message, stack size from `.info`, file name from argument 2 → `progfile`, `stackfuck` (the stack of the start, not the compiler's) |
-| 2 | `begin` 1357 | `main.c b2_create()` (called by TED's `prog_session`) | walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
+| 2 | `begin` 1357 | TED `optreqprep()`, then `main.c b2_create()` (called by TED's `prog_session`) | the arrow images of the options requester into chip memory; walk the token list, remember `lasttoken` (this is where the libs append their tokens), `makeasmtab` (table of the 119 assembler mnemonics), open `mathffp.library` |
 | 3 | 1376–1390 | | buffers for constant evaluation (`constpcat`, 1024 bytes) and macro buffer (`macrolen`, default 8192) |
 | 4 | 1392 | TED `outside()` (the host's init) | `LoadSeg("blitz2:ted")`, init call (2.1); in the port TED is linked in and the master: its `prog_session` calls its init (screen, window, fonts) |
-| 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; port: `IntuitionBase` of `b2host.h`), version requester via `comdata+0` (port: `ed_openreq`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
-| 6 | 1418–1440 | `main.c b2_ready()` | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg`; the port loads it at the first compile that runs the program with the debugger (`main.c loaddbug()`, from `compile.c`) |
+| 5 | 1405–1416 | `main.c b2_load()` | `int` = IntuitionBase of the editor (`comdata+44`; not in the port, whose compiler calls nothing of Intuition), version requester via `comdata+0` (port: TED's `veropenreq()`, directly before `b2_load`); `makelibs` (sizes of `deflibs`/`acidlibs`, list of `userlibs/`), `loadlibs` (4.7), `makeiallox` (object buffer, 5.2) |
+| 6 | 1418–1440 | TED `verwait()`, then `progrun.c progrun_open()` (`shared/progrun`) | wait for "OKEE DOKEE" (`getinput`), signal bit for the PANIC mechanism (`AllocSignal`), `LoadSeg("blitz2:defaultdbug")` → `dseg`; the port loads it before the first compile that runs the program with the debugger (`progrun.c progrun_wantdbug()`, `progrun_loaddbug()`, called by TED's `needdbug()`) |
 | 7 | 1441 | TED `.tomain` (`prog_session`) | `jsr (a0)` = editor main loop with a0 = `progfile` |
 
 The `.xtra` file is **not** read by blitz2 at startup, but by TED when loading
@@ -243,11 +274,11 @@ along with it.
 ### 2.3 End [S]
 
 When the editor main loop returns (`blitz2.s:1448 .skip`):
-`FreeSignal`, `UnLoadSeg(dseg)`, `freeemup` (compiler lists), `freeres`
+`FreeSignal`, `UnLoadSeg(dseg)` (port: `progrun_close()`, before `b2_destroy`), `freeemup` (compiler lists), `freeres`
 (residents), `freelibs`, then the failure chain `fail3` … `fail0`
 (`UnLoadSeg` TED (port: TED's teardown, before `b2_destroy`), object buffer, macro buffer, dos, constant buffer,
-mathffp), `flushlibs` (AllocMem of more than 256 MB, so that Exec removes unused
-libraries). In the original the return value set in `returncode`
+mathffp); the original then asks for 256 MB, so that Exec removes unused
+libraries (`flushlibs`; not in the port, #1429). In the original the return value set in `returncode`
 is lost in `wb_exit` (d0 is overwritten, survey-01); the port returns
 it (fixed, #22).
 
@@ -256,7 +287,7 @@ it (fixed, #22).
 | Code | Task | Remark |
 |---|---|---|
 | TED, compiler, `savefile` | process of blitz2 | the compiler runs only within the callbacks `menu`, `loadxtra`, `savextra` |
-| Compiled program on "RUN"/"COMPILE AND RUN" | own process "Blitz ][ Program Proc" (`CreateProc`, `blitz2.s:1605 menu10`) | code runs directly in the object buffer of the compiler |
+| Compiled program on "RUN"/"COMPILE AND RUN" | own process "Blitz ][ Program Proc" (`CreateProc`, `blitz2.s:1605 menu10`; port: the host's, `shared/progrun`) | code runs directly in the object buffer of the compiler |
 | `directtrap`/`directdo` (direct mode of the debugger, evaluate expression) | in the **program** process | the debugger triggers `trap #15`, the compiler compiles the input in the context of the program, on the idle part of the compiler's own stack (port, #1268; 3.7) |
 | `stopcode` | Exec exception of the blitz2 process | STOP/PANIC button (3.8) |
 | Constant evaluation `evalconst2` | process of blitz2 | generated code is executed **in the compiler** (5.4) |
@@ -277,7 +308,7 @@ blitz2, table of the editor services).
 
 ### 3.1 `edstruct` [S]
 
-`blitz2.s:274 edstruct`, C: the contents are `b2_toklist()`, `b2_menus`, `b2_chars` of `b2api.h`, which TED reads. TED copies the 28 bytes into
+`blitz2.s:274 edstruct`, C: the contents are `b2_toklist()` and `b2_chars` of `b2api.h`, which TED reads; the menu is TED's own (`compmenus`, 3.3). TED copies the 28 bytes into
 its variables from `tokens` on (`ted.s:6269`).
 
 | Offset | Contents | Use in TED |
@@ -301,8 +332,10 @@ for them.
 
 ### 3.2 `comdata`: services of the editor [S]
 
-`ted.s:6030 comdata`; the services `ed_*()` of `b2host.h`, implemented
-for the original's comdata table (`shared/edstub/comdata.c` for `tedstub`; the port's TED has no table, its services are linked). Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
+`ted.s:6030 comdata`. The port has the table only for the original
+compilers (`shared/edstub/comdata.c`, for `tedstub`); what its own compiler
+still needs of an editor are the calls of `b2host.h` (1.2; which one
+replaces which entry: [ted/comdata.md](ted/comdata.md)). Call always `move.l comdata,aX / move.l off(aX),aX / jsr (aX)`.
 
 | Off. | TED | Purpose for blitz2 |
 |---|---|---|
@@ -330,38 +363,103 @@ For an item of the menu "COMPILER", TED calls `extmenu` (`ted.s:1542`):
 
 ```
 d6 = menu item (0 …)         a5 = firstitem (first source line)
-d7 = number of lines         jsr menu   (blitz2.s:1498, C: `b2_menu()`, main.c)
+d7 = number of lines         jsr menu   (blitz2.s:1498)
 → d0.w = -1  cursor stays
          -2  redraw everything
          n   cursor to line n (error line, counted from 0)
 ```
 
 `menu` stores `firstitem`/`numlines`, sets `menuret = -1` and jumps
-via the table `menuadds` (`blitz2.s:741`):
+via the table `menuadds` (`blitz2.s:741`). In the port the menu is TED's:
+`extmenu` calls `compmenu()` (`compui/compmenu.c`, with the texts
+`compmenus`), which shows the dialogs and calls the compiler (`b2api.h`) or
+the program's runner (3.7):
 
 | d6 | Menu item | Routine (blitz2.s) | C |
 |---|---|---|---|
-| 0 | COMPILE AND RUN | `menu0` 1595 → `compile`, then `menu10` | `main.c menu0()` |
-| 1 | RUN | `menu10` 1605 | `main.c menu10()` |
-| 2 | CREATE EXECUTABLE | `menu1` 1556 → `compile`, `savefile` | `main.c b2menu1()` |
-| 3 | COMPILER OPTIONS | `menu4` 15456 | `data.c b2menu4()` |
-| 4 | CREATE RESIDENT | `menu5` 4105 | `stmts.c menu5()` |
-| 5 | VIEW NEWTYPES | `menu6` 15165 | `data.c menu6()` |
-| 6 | CLI ARGUMENT | `menu9` 15979 | `data.c menu9()` |
-| 7 | CALCULATOR | `menu7` 15739 | `data.c menu7()` |
-| 8 | RELOAD ALL LIBS | `menu8` 1778 | `main.c menu8()` |
-| 9 | LOAD DEBUG MODULE | `menu_d` 1518 | `main.c menu_d()` |
+| 0 | COMPILE AND RUN | `menu0` 1595 → `compile`, then `menu10` | TED `compmenu.c compilerun()`, `main.c b2_compile()`, then `progrun.c progrun_run()` |
+| 1 | RUN | `menu10` 1605 | `progrun.c progrun_run()` |
+| 2 | CREATE EXECUTABLE | `menu1` 1556 → `compile`, `savefile` | TED `compui/create.c createexe()`, `main.c b2_writeexe()` |
+| 3 | COMPILER OPTIONS | `menu4` 15456 | TED `compui/compopts.c compopts()` |
+| 4 | CREATE RESIDENT | `menu5` 4105 | TED `compui/create.c createres()`, `stmts.c b2_writeresident()` |
+| 5 | VIEW NEWTYPES | `menu6` 15165 | TED `compui/newtypes.c newtypes()` |
+| 6 | CLI ARGUMENT | `menu9` 15979 | TED `compui/cliarg.c cliarg()` |
+| 7 | CALCULATOR | `menu7` 15739 | TED `compui/calc.c calc()`, `data.c b2_eval()` |
+| 8 | RELOAD ALL LIBS | `menu8` 1778 | `main.c b2_reloadlibs()` |
+| 9 | LOAD DEBUG MODULE | `menu_d` 1518 | TED `compui/run.c debugmodule()`, `progrun.c progrun_loaddbug()` |
+
+The Compiler Options go on with item 0 or 2 when the user leaves them with
+COMPILE/RUN or CREATE EXECUTABLE. The calls of `b2api.h` the dialogs use
+(those of the options: 3.4):
+
+* CREATE EXECUTABLE: TED's file requester asks for the name with the
+  options `exepath` and `exename` as its start and hands both back with
+  `b2_setoptions()`; `b2_writeexe()` compiles and writes the file.
+* CREATE RESIDENT: the requester opens only when `b2_hasresident()` says
+  that there is a macro, a type or a constant; `b2_writeresident()` writes
+  the file.
+* VIEW NEWTYPES: `b2_firsttype()`, `b2_nexttype()` and `b2_findtype()` give
+  a type as data (`struct b2type`), `b2_firstfield()` and `b2_nextfield()`
+  its fields (`struct b2field`: name, type, pointer or array); the text of
+  the list is TED's.
+* CALCULATOR: TED tokenises the expression, `b2_eval()` gives its value as
+  a Long, or `B2_ERROR` after an error, which it has shown; TED writes the
+  value in the number base chosen.
+
+The headless editor has no menu. The jobs of `tedstub-c` name an item by its
+number (`menu=`, `run=`), which `edstub_menu()` (`shared/edstub/direct.c`)
+maps to the same calls; the file names are the jobs', the items 3 and 5 to 7
+do nothing. `blitz2-compiler` calls `b2_writeexe()` with the name of its
+command line (`edstub_writeexe()`).
 
 ### 3.4 Loading and saving `.xtra` [S]
 
 After loading a source, TED opens `NAME.xtra` and calls `loadxtra` with
 **d7 = file handle, a6 = DOSBase** (`ted.s:710`), after saving
-correspondingly `savextra` (`ted.s:795`). `loadxtra` (`blitz2.s:15345`,
-C: `data.c b2_loadxtra()`) reads the options directly into the
-gadget structures of the options requester (the flags of the gadgets *are* the
-option storage), the CLI argument, the maximum values per object library,
-reallocates the object buffer (`makeiallox`) and loads the residents
-(`loadres`, 4.5). Format of the file: [formats.md](formats.md).
+correspondingly `savextra` (`ted.s:795`). `loadxtra` (`blitz2.s:15345`)
+reads the options directly into the gadget structures of the options
+requester (the flags of the gadgets *are* the option storage), the CLI
+argument, the maximum values per object library, reallocates the object
+buffer (`makeiallox`) and loads the residents (`loadres`, 4.5). Format of
+the file: [formats.md](formats.md).
+
+In the C port the options are data, `struct b2options` (`b2api.h`); the
+compiler has one, `b2opts` (`data.c`). It is the fixed part of an `.xtra`
+file byte by byte:
+
+| Offset | Fields | |
+|---:|---|---|
+| 0 | `version`, `icon` | one byte each |
+| 2 | `runerrors` to `oldovfcheck` | fourteen switches, the 16-bit words of the file |
+| 30 | `bufsize[]` | six buffer sizes, index `B2BUF_*` |
+| 54 | `residents[]` | eight times name and segment; the segment is the compiler's own |
+| 598 | `exepath`, `exename` | the executable's directory and name |
+| 982 | `cliarg` | the CLI argument (no part of a version 0 file) |
+
+A switch is on when bit 7 (`B2OPT_ON`) of its word is set; `warnings` also
+uses bit 8 (`WARNOPT_*`). The other bits have no meaning but are kept, so
+that an `.xtra` is saved with the words it was loaded with.
+
+* `optsdefault()` sets the options of the start (called by `b2_create`).
+* `b2_loadxtra()` reads the file into `b2opts`, then the library maximums,
+  and calls `makeiallox()`, `makemacbuff()` and `loadres()`, in this order;
+  `b2_savextra()` writes it.
+* The code generator reads `b2opts` (`b2opts.smallest & B2OPT_ON`), the
+  buffer sizes under the original's names (`maxpc` to `stringwork`,
+  `data.h`).
+* A dialog copies `b2_options()`, changes the copy and hands it over with
+  `b2_setoptions()`; `B2SET_BUFFERS` and `B2SET_RESIDENTS` say what else
+  has changed, for `makeiallox()` and `makemacbuff()`, then `loadres()`.
+  CANCEL drops the copy. The Compiler Options, the runtime options and the
+  CLI argument of TED (`compopts()`, `runerropts()`, `cliarg()` in
+  `programs/ted/src/compui/`, the copy is on the dialog's stack) work
+  this way; they fill their gadgets from the copy before they open and read
+  them back at the end.
+* The library maximums are no part of the structure (they are kept in the
+  libraries, and follow the fixed part in the file): `b2_libmaxs()`,
+  `b2_libmax()` and `b2_setlibmax()`. A change takes effect at once and
+  stays after CANCEL.
+
 The format as one structure with loader and writers, meant for blitz2
 and TED once they are reworked (not used by them yet): `shared/xtra`
 ([formats.md](formats.md) §1.4). The caller does the I/O (source and
@@ -402,8 +500,9 @@ Every error location calls `jsr err` with the text as an inline string
 (`blitz2.s:7641 err`, C: `parse.c err()`). `err`:
 
 1. sets `anyerrs = -1` and **`menuret = linenumat`** (line number from 0),
-2. closes the progress requester (`endstop`),
-3. shows the text via `comdata+12`,
+2. closes the progress requester (`endstop`; port: the host does, at the
+   event `B2PHASE_END`, which comes first),
+3. shows the text via `comdata+12` (C: the event `host_message`, below),
 4. jumps back: `a7 = errstack`, `jmp (errcont)` – a longjmp. When
    compiling, `errcont = freeemup` (`compile` sets it, `blitz2.s:1917`),
    i.e. the whole compilation is aborted and cleaned up.
@@ -415,22 +514,36 @@ Every error location calls `jsr err` with the text as an inline string
 include file therefore lands on the `INCLUDE` line [Schluss from the
 code, not tried out].
 
+In the port the compiler reports every message when it occurs, with one
+event of `b2host.h`, and shows nothing itself:
+`host_message(kind, text, detail, line)`. The kind is an error
+(`B2MSG_ERROR`), a warning (`B2MSG_WARNING`) or a warning that is an error
+(`B2MSG_WARNERROR`), with the warning's number in its low byte; the line
+is the one `menuret` gets, -1 without one. An editor shows it in its
+error requester (`incmsg_ed.c`, `prog_error`); `blitz2-compiler` prints
+it with the file and the line (`compargs.c`), inside an include with the
+include's name and line, which it takes while the includes are open:
+`cli_errplace` at the event `B2PHASE_END`. Out of memory is no
+message: `err` only notes it and the call returns `B2_NOMEM`.
+
 **Warnings** (C port, OpenSpec change `compiler-warnings`): `warn(w,
 msg, detail)` (`parse.c`) beside `err`. Every warning has a number
-(`W_*`, `parse.h`) and a name (`ab3args_warnings`,
-`shared/ab3job/ab3job.h`: `resclash`, a constant of the residents with
-two values, `stmts.c checkconstclash`; the type warnings below). `warnsets` gives
+(`W_*`, `parse.h`) and a name (`cmdline_warnings`,
+`shared/cmdline/cmdline.h`: `resclash`, a constant of the residents with
+two values, `stmts.c checkconstclash`; the type warnings below; the warnings of
+the For loops, `forenter`, `popforstay` and `forleave`, `blitz2/for-loops.md`). `warnsets` gives
 the enabled warnings and the ones that are errors: from the editor's
-setting `warnopt` (`.xtra` word +24: off, on, errors; the button
-"WARNINGS:" of the second options requester, `runerropts`, steps it
-off -> on -> errors), changed by `ext_warnsets` (the `-w`/`-werr` lists
-of a `blitz2-compiler` command line run); a disabled warning is never an
+setting `b2opts.warnings` (`.xtra` word +24: off, on, errors; the button
+"WARNINGS:" of the second options requester, TED's `runerropts`, steps it
+off -> on -> errors), changed by the host's
+`host_warnsets` (the `-w`/`-werr` lists of a `blitz2-compiler` command line
+run); a disabled warning is never an
 error. `warn` is silent in direct mode and for a disabled warning; for
-a warning that is an error it calls `err(msg)` (all of the above);
-otherwise it shows `Warning: MSG` through the same editor service
-`comdata+12` (in a command line run `ext_warning` prints
+a warning that is an error it does all that `err(msg)` does;
+otherwise it reports it, the editor shows `Warning: MSG` in its error
+requester (a command line run prints
 `SOURCE: warning: MSG (DETAIL) [NAME]` instead and counts it: the run
-ends with return code 5 instead of 0) and returns: the compile or the
+ends with return code 5 instead of 0), and returns: the compile or the
 load goes on and the executable is unchanged. The type warnings
 (OpenSpec change `type-system-rework`: `divfrac` .. `datafrac`) come
 during a compile, at a line: `typewarn(w)` (`parse.c`) at `linenumat`.
@@ -442,27 +555,26 @@ under its progress requester; a non-blocking display is an open item,
 a compile reports (`typewarnstart`, `typewarnpass` in
 `compile`/`dopass`); a warning that is an error stops the compile at
 its place. The names of all warnings come from one list,
-`shared/ab3job/warnlist.h`.
+`shared/cmdline/warnlist.h`.
 
 ### 3.7 Run, Create Executable and debugger
 
-**CREATE EXECUTABLE** (`menu1`) [S]: file requester, `makeexec = -1`,
+**CREATE EXECUTABLE** (`menu1`, C: `b2_writeexe()` behind TED's file requester) [S]: file requester, `makeexec = -1`,
 option "Make smallest code" forced on (section 5.1), `compile`,
 on success `savefile` (5.10).
 
-**RUN / COMPILE AND RUN** (`menu0`/`menu10`) [S]:
+**RUN / COMPILE AND RUN** (`menu0`/`menu10`) [S], in the original:
 
 ```
 blitz2 process                              child process "Blitz ][ Program Proc"
 menu10 (1605)
   STOP requester "EXECUTING"/"!PANIC!"
-  CreateProc(procstart, stack=stackfuck) ──► runtheprog (1688, main.c runtheprog())
+  CreateProc(procstart, stack=stackfuck) ──► runtheprog (1688)
   Wait(panicmask)                              comdata+60 openio (console of TED)
-     │                                         tc_UserData     = &tokens   (for debuglib)
+     │                                         trap #1 vector  = &tokens   (for debuglib)
      │                                         trap #15 vector = directtrap (VBR table)
      │                                         d2 = stack, d7 = 'bLtZ', a0 = CLI arg.
      │                                         jsr pcat   ← program in the object buffer
-     │                                         trap #15 vector back
      │                                         comdata+64 closeio
      │◄──────────── Signal(us, panicmask) ──── stopit = 1, end of the process
   stopit = -1 (PANIC)? → RemTask(child)
@@ -473,12 +585,41 @@ compiled** (the object buffer contains absolute addresses, 5.2).
 `procstart` is a fake segment list in the data area of blitz2
 (`blitz2.s:1683`).
 
+In the port the host runs the program, the compiler only describes it:
+`b2_program(h, &prog)` (`b2api.h`) gives its address, its length, its entry
+and whether the source has `CloseEd` or `NoCli`, or FALSE when there is no
+valid program: the last compile ended with an error or the buffers were
+replaced since (`anyerrs`, as the original tests it). COMPILE AND RUN is two
+steps of the host, the compile (`b2_compile`) and the run; RUN is the
+second alone.
+
+The run is `shared/progrun`, linked by TED and `tedstub-c`, not by
+`blitz2-compiler`; it knows the compiler by `b2api.h` only:
+
+| `shared/progrun` | Contents |
+|---|---|
+| `progrun.c progrun_open()`, `progrun_close()` | the signal `panicmask` and the stack size of the programs at the start of the session; at its end the signal and the debug module are released |
+| `progrun.c progrun_run()` (`menu10`) | `b2_program`, `b2_directbegin`, the window, `CreateProc`, the wait, at PANIC the request to end (`askend`, 3.8) or `RemTask`, `b2_directend` |
+| `progrun.c runtheprog()` | in the child process: the current directory and the console, the token list into `tc_UserData` (#1069: the original puts it into the TRAP #1 vector), `directtrap` into the TRAP #15 vector, the cache flush, the program, the vector back, the signal |
+| `runglue.c run_enter()` | the registers at the program's start: d2 = the stack size, d7 = 'bLtZ', a0 = the CLI argument, a1 = the entry, a6 = exec, the others 0 |
+| `directtrap.c` | the trap of direct mode, below |
+| `stopexc.c` | the exception of the STOP window, 3.8 |
+| `progrun.c progrun_wantdbug()`, `progrun_loaddbug()` | the debug module, below |
+
+What differs between the hosts they implement as functions of `progrun.h`:
+`run_show()` opens the window "EXECUTING" (or closes the screen, `CloseEd`)
+and gives its port, `run_panic()` looks for the gadget, `run_waiting()` shows
+that PANIC waits for the program's end (TED: "QUITTING!"), `run_hide()` closes
+the window (or opens the screen again), `run_openio()` and `run_closeio()`
+are the console, in the child process. TED's are in `compui/run.c` and
+`compui/stopreq.c`, those of the headless editor in `shared/edstub/run.c`.
+
 **Debugger** [S, lib part from libs/acidlibs]: if the option "Runtime Errors"
-(`optreqga10`, internally `debugga`) is on, `dopass` additionally links in:
+(`b2opts.runerrors`, internally `debugga`) is on, `dopass` additionally links in:
 
 | Target | Libs | Function |
 |---|---|---|
-| RUN from the editor | `runerrlib` 65500, `debuglib` 64060, `dhandlerlib` 1 | full debugger runtime: `debuglib` takes TRAP #0–#5 as the task's trap handler (tc_TrapCode; the token list from the task's tc_UserData), `dhandlerlib` gets the address of `dseg` (loaded `defaultdbug`) in its init and connects the runtime with this UI |
+| RUN from the editor | `runerrlib` 65500, `debuglib` 64060, `dhandlerlib` 1 | full debugger runtime: `debuglib` takes TRAP #0–#5 as the task's trap handler (tc_TrapCode; the token list from the task's tc_UserData), `dhandlerlib` gets the content of `dseg` (the BPTR of the loaded `defaultdbug`) in its init and connects the runtime with this UI |
 | CREATE EXECUTABLE | `runerrlib` 65500, `rundebuglib` 64050 | minimal: TRAP #0 → AutoRequest with error text and program end; TRAP #1/#2/#4 only skip their parameters (also through the task's trap handler) |
 
 The CPU's trap vectors stay the system's: exec hands a trap of user mode to
@@ -486,6 +627,16 @@ the task's trap handler. A SetInt routine runs in supervisor mode, where
 exec does not: `runerrlib`'s gosuper at its start points the TRAP #0–#5
 vectors at stubs that do what exec does, gouser at its end puts them back
 (#1069, `docs/blitz2/deviations.md`).
+
+In the port the debug module is the host's (`progrun_dbug` in
+`shared/progrun`): `blitz2:defaultdbug` is loaded before the first compile
+that runs the program with the debugger (the original: at the start) and
+kept from then on; LOAD DEBUG MODULE replaces it. The host gives the address
+of the variable with the compile (`b2_compile`), and the compiler writes the
+BPTR it finds there into the program (`libcall.c makeinits`), 0 without a
+module: the program then runs without the debugger's window. After a LOAD
+DEBUG MODULE that failed RUN does nothing until the next compile, as in the
+original, whose error counts as one of a compile.
 
 For this the compiler generates:
 
@@ -509,29 +660,47 @@ Lib code reports runtime errors with `move.l #text,d0 : trap #0`
 **Direct mode, `trap #15`** [S]: evaluating/executing in the debugger
 (`debuglib` `doevaluate`/`doexecute`) triggers `trap #15` in the child process with
 18 bytes of parameters (line, locals, globals, result, Blitz mode).
-`directtrap` (`blitz2.s:3805`, assembler in `glue_direct.c`) bends the
-return address to `directdo` (3819, `stmts.c directdo_c()`): the
+`directtrap` (`blitz2.s:3805`, assembler in `shared/progrun/directtrap.c`) bends the
+return address to `directdo` (3819): the
 **compiler** now runs in the program process, tokenises the input via
 `comdata+56`, compiles it with `doline` behind the program (`dirpcat`),
 appends `jmp ret15add` and jumps into it. Errors go back to the program as text via
 `errcont = dircont`.
 
+In the port direct mode is a service of the compiler (`b2api.h`), which
+knows neither the trap nor its parameters. The host, `progrun_run()`, calls
+`b2_directbegin(h)` before the program starts (FALSE without a valid program: `anyerrs`),
+`b2_direct(h, &d)` per line, which has the host tokenise the line
+(`host_tokenise`) and returns the code's address or the error's text,
+`b2_directend(h)` when the program has ended or PANIC has
+removed it. `directdo_c` (`directtrap.c`) reads the 18 bytes, calls
+`b2_direct` and writes the error's text back; the assembler around it jumps
+into the code. Between begin and end the calls that would change the
+program, its symbols, its buffers or the options return `B2_BUSY` and do
+nothing (`b2_compile`, `b2_writeexe`, `b2_writeresident`, `b2_reloadlibs`,
+`b2_setoptions`, `b2_setlibmax`, `b2_loadxtra`, `b2_eval`); outside of it `b2_direct` gives
+an error text. `b2_directend` gives the compiler its stack limit and its
+error exit back and, after a PANIC while a line was compiled, frees what
+the line held, as at the line's error.
+
 The stack of direct mode (port only, #1268): the original compiles the
 line on the program's stack (4000 bytes from a default shell), which its
 evaluator's 40-50 bytes per level always fit. The port's C evaluator needs
-several hundred per level, so `directdo_c` compiles the line through
+several hundred per level, so `b2_direct` compiles the line through
 `stackcall` on the idle part of the compiler's own stack (main.c
-`dirmodestack`): `menu10` records its stack pointer before `CreateProc`,
+`dirmodestack`): `b2_directbegin` records its stack pointer before `CreateProc`,
 and the block from the compiler stack's lower end up to that pointer less
 `DIRWAITRESERVE` (2048 bytes: what the waiting compiler task still uses
-there - its Wait, the stop requester's exception, `chkrealstop` with TED's
-getinput2, RemTask at !PANIC!; measured at most 728) is lent to the
+there - its Wait, the stop requester's exception, `run_panic` with TED's
+getinput2, the wait of !PANIC! for the program's end and RemTask; measured
+at most 728 before that wait, whose timer request and reply port take about
+80 bytes more) is lent to the
 program's task while it runs. The stack check (#1267) takes that block's
 bounds, which `stackcall` sets as the task's; the generated code runs on
 the program's stack after the switch back. Nothing is switched when the
 compiler runs on the stack of its start (one of `COMPILERSTACK` or more)
 or when the program's stack has more room. With 32 KB the line gets about
-28 KB (the compiler task waits about 1.2 KB deep); `menu10` restores the
+28 KB (the compiler task waits about 1.2 KB deep); `b2_directend` restores the
 compiler's stack limit and error exit after the run, also when !PANIC!
 removed the program in the middle of a line.
 
@@ -542,14 +711,57 @@ runs ("EXECUTING"/"!PANIC!") a requester is open. `openstopreq`
 (`blitz2.s:2526`) installs `stopcode` as the **Exec exception handler** of the
 blitz2 process (`tc_ExceptCode`, `tc_SigExcept` = signal bit of the
 UserPort of the requester window). When a message arrives at this window,
-`stopcode` (`blitz2.s:2453`, `compile.c stopcode_c()`) sets `stopit = -1`
-and signals `panicmask`.
+`stopcode` (`blitz2.s:2453`, C: `shared/progrun/stopexc.c stopexc()`) sets
+`stopit = -1` and signals `panicmask`.
 
 * When compiling, `chkstop` (`blitz2.s:2847`) checks before every statement;
   `chkrealstop` asks via `getinput2` whether it really was the STOP button,
   then aborts like an error.
 * When executing, the signal wakes `menu10`; on a real PANIC the
-  child process is removed with `RemTask` **without cleanup**.
+  original removes the child process with `RemTask` **without cleanup**.
+  The port first asks a program with the debugger to end itself
+  (`progrun.c askend()`, an extension, #1437): it calls dhandlerlib's
+  service `l6` (the process "Blitz ][ Debug Proc" has dhandlerlib's
+  `ltable` in its `tc_UserData`), which is debuglib's `doquit`: a flag that
+  the program takes at its next statement, where it ends as after Esc in
+  the debugger's window, with all its finits. The host shows that it waits
+  (`run_waiting()`); a timer request of 2 s (timer.device, `UNIT_VBLANK`,
+  its reply port built on the signal of `panicmask`) limits the wait. When
+  it is done and the debugger's process is still there, the program has not
+  taken the request (it sits in one statement, such as `VWait 500` or
+  `WaitEvent`) and is removed; once that process is gone (dhandlerlib's
+  finit ends it) the program is ending and is waited for without a limit,
+  since removing it in its finits breaks the system. A second PANIC during
+  the wait removes it at once. A program without the debugger is removed at
+  once. The debug module of the CD does not look at debuglib's flags while
+  the program is stopped in it, so such a program is removed after the
+  wait.
+* The removal: the port empties the process's `tc_MemEntry` before
+  `RemTask`, so that the process and its stack stay allocated: the system
+  can still wake the task (#1436). Then it removes the interrupt servers
+  whose code lies in the program and ends the debugger's process
+  (`removeints`, `enddebug`, #1431): both use code that the next compile
+  overwrites. Nothing else of what the program holds is freed (#24).
+* In the port the window and the exception are the host's, and the compiler
+  has no flag of its own. The host gives a compile a pointer to its stop
+  variable (`b2_compile`, `b2_writeexe`; NULL: the compile cannot be stopped);
+  the compiler only reads it, in `chkstop`, and asks `host_stopped()` when
+  it is set. TED (`compui/stopreq.c`) opens the window at `B2PHASE_PASS` and
+  closes it at `B2PHASE_END`; the handler (`shared/progrun/stopexc.c`) sets
+  the variable at every message of the window and calls nothing of the
+  compiler. `host_stopped` clears the variable first and looks for the
+  gadget then, so that a click during the look is not lost. Each pass clears
+  the variable when it opens its window: as in the original, a STOP behind
+  the last statement of the first pass does not stop the second. The
+  headless editor's compiles cannot be stopped.
+* During a run the compiler has no part in it: `progrun_run()` has a variable
+  of its own for the exception (`panicvar`), which also signals `panicmask`
+  then. Woken by it, it clears the variable, asks the host's `run_panic()`
+  whether it was the gadget, asks the program to end or removes the
+  process; after a removal the TRAP #15 vector is put back, and
+  `b2_directend` restores the compiler. The end of the program
+  by itself is another variable (`runended`). It is the same in TED and in
+  the headless editor (the `run=` jobs with PANIC).
 * blitz2 does not evaluate Ctrl-C. In `rundebuglib` the TRAP #1 handler
   tests a word that the original never set for it
   (`libs/acidlibs/rundebuglib.c`); since #1073 the word marks a pending
@@ -692,7 +904,8 @@ a6 only in Amiga mode). Additionally important for linking:
 ### 4.7 Loading the libraries [S]
 
 `loadlibs` (`blitz2.s:6374`, `asmlibs.c loadlibs()`) reads at startup
-`acidlibs`, then `deflibs`, each in one piece (`loadlibgroup`), after that every
+`acidlibs`, then `deflibs`, each library of the file loaded on its own
+(`loadlibfile`; `compilerlib` is linked by `linklibgroup`), after that every
 enabled file under `userlibs/<verzeichnis>/` (`loadblitzlibs`,
 `loadalib`). `fixlibs` (6525) chains everything in `firstlib`, sets for
 normal libs `first token = lib·128+1`, links the entries and appends
@@ -731,6 +944,12 @@ compile
  └─ [buffer overflowed (nomemleft)]: requester "Not Enough Object Memory":
         1 = +50 % and again, 2 = smallest, 3 = abort
 ```
+
+In the port the requester is the host's: `compile` asks `host_buffers()`
+(`b2host.h`), whose answer is one of the three (`B2BUFFERS_ENLARGE`,
+`B2BUFFERS_FIT`, `B2BUFFERS_GIVEUP`). TED shows the requester
+(`compui/buffers.c`), the headless editor enlarges up to four times and
+then gives up (`edstub_buffers`, `shared/edstub/services.c`).
 
 `dopass` compiles the **whole program in one pass**: labels used before
 their definition are collected as a reference list and filled in at the definition
@@ -921,7 +1140,7 @@ inits:  <inits>                      makeinits (11140): descending lib number
   `varslib` size of the globals, `strings1lib` size of the string buffer
   (option "String Buffer", 10240), `exitslib` the address `endop`,
   `datalib` the start of data2, `debuglib` auto-run flag, `dhandlerlib`
-  `&dseg`.
+  the BPTR of the debug module (`dseg`).
 * The result of every init routine is written into its global variable
   (`move.l d0,off(a5)`).
 * `End` is `jsr endjmp` (`exitslib`, `blitz2.s:13876 doend`): back to the
@@ -1166,12 +1385,12 @@ debug block:
 
 ## 8 Open points
 
-* `defaultdbug` is the compiled `bblibsrc/dhandler.bb2` of the Aminet
-  sources (the debugger window: END, STOP, RUN, STEP, TRACE, SHOW ALL,
-  EVALUATE); the port's compiler compiles it to a working
-  module (TODO.md, "`defaultdbug` built by the port"). `dhandlerlib`
+* `defaultdbug` is the port's C module `programs/defaultdbug/`
+  (`docs/defaultdbug/README.md`; TODO.md, "`defaultdbug` built by the
+  port"); `bblibsrc/dhandler.bb2` of the Aminet sources is only compiled
+  by the test `dhandler_bb2_compile`. `dhandlerlib`
   (lib 1) is ported and described in `docs/libs/cmdlibs-port.md`: it
-  starts the program at `dseg` as the debugger process and connects it
+  starts the module (`dseg`) as the debugger process and connects it
   with debuglib.
 * Order `acidlibs`/`deflibs` when loading in v2.10: as in v1.95,
   acidlibs first (checked statically, `docs/v2.10/blitz2.md`).

@@ -50,13 +50,6 @@ The result of a comparison SHALL be true (-1) or false (0) in the type of the de
 - **WHEN** a program evaluates `r.l=l+(q>1)` with `q=1.5`, `l=10`
 - **THEN** `r` is 9
 
-### Requirement: Comparisons follow the same rule in both compiler modes
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule for comparisons; AmiBlitz3 v3.14.0 keeps the old one.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=(q>1)` with `q=1.5`
-- **THEN** `r` is -1
-
 ### Requirement: Negation and conversion round down
 Unary minus of a Quick under a whole-number type so far SHALL negate the value with its fraction and round it down; the conversion of a Quick to a Byte, Word or Long (an assignment, a parameter, the end of an expression) SHALL round down as before. `Int(q)` SHALL truncate towards zero as before.
 
@@ -74,17 +67,6 @@ A Quick that meets a Float operand or `^` under a whole-number type so far SHALL
 #### Scenario: Float and power
 - **WHEN** a program evaluates `r.l=q+f` and `r.l=q^2` with `q=1.5`, `f=0.5`
 - **THEN** it gets 2 and 2
-
-### Requirement: The rule is the same in both compiler modes
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply the same rule; AmiBlitz3 v3.14.0 keeps the old one.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=q*2` with `q=1.5`
-- **THEN** `r` is 3
-
-#### Scenario: Any library set
-- **WHEN** the port compiles `r.l=l*q`, `r.l=q*p` or `r.l=l/q` with its own libraries, with the CD's libraries, or in AB3 mode with AmiBlitz3's libraries
-- **THEN** the program compiles and gives the same results: the routines of these operations come with the compiler (its internal library), not from the library set
 
 ### Requirement: A mixed product beyond 32 bits wraps
 A Long times a Quick whose result does not fit a Long SHALL give the result modulo 2^32, as the Long multiplication does.
@@ -201,13 +183,6 @@ In BB2 mode `x^y` with a negative `x` and a `y` whose value is a whole number SH
 - **WHEN** a program evaluates `rl.l=(-3)^3.5`
 - **THEN** it gets 46, as before
 
-### Requirement: AB3 mode keeps AmiBlitz3's power
-In AB3 mode `^` SHALL give the result of AmiBlitz3's math library, also for a negative base.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3-mode program evaluates `rf.f=vf^3` with `vf=-2.5`
-- **THEN** it gets AmiBlitz3's result (15.625 with v3.14.0)
-
 ### Requirement: NOT, AND, OR and EOR under a Quick type take the whole part
 `NOT`, `AND`, `OR`, `EOR`, `&` and `|` under a Quick type so far (a Quick or default-typed variable as an operand, a Quick destination or parameter) SHALL take the whole part of a Quick operand, its 16 fraction bits dropped and rounded down (`-1.5` is `-2`), and give a Quick. The shifts SHALL keep the 16.16 value and its fraction. Whole operands give the same values as before.
 
@@ -249,45 +224,6 @@ A whole-number constant read under a Quick type so far (`On`, a `#` constant, a 
 #### Scenario: Flag toggle with On
 - **WHEN** a program sets `flag=On` and then evaluates `flag=NOT flag`, once and twice
 - **THEN** `If flag` is false after one `NOT` and true after two
-
-### Requirement: The type and format of an operation do not depend on the order of its operands
-The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps. The rule SHALL be the same in AB3 mode.
-
-#### Scenario: Base plus scaled Quick
-- **WHEN** a program evaluates `adr.l=base+q*4` and `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5`
-- **THEN** adr and adr2 are both 2097158
-
-#### Scenario: Chain of Words and a Quick under a Word destination
-- **WHEN** a program evaluates `x.w=w+v+q*2` and `y.w=q*2+w+v` with `q=1.5`, `w=3`, `v=4`
-- **THEN** x and y are both 10
-
-#### Scenario: Comparison of a chain
-- **WHEN** a program evaluates `If l+q*2>12` and `If q*2+l>12` with `l=10`, `q=1.5`
-- **THEN** both conditions are true
-
-#### Scenario: Chain of a Long and Quicks
-- **WHEN** a program evaluates `r.l=l+q+p` and `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75`
-- **THEN** both give 14
-
-#### Scenario: Bit operator, shift and Not of a mixed chain
-- **WHEN** a program evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255`, `r.l=(l+q+p) LSL 1` and `r.l=(q+p+l) LSL 1`, `r.l=Not (l+q+p)` and `r.l=Not (q+p+l)` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** they give 13 and 13, 26 and 26, -14 and -14
-
-#### Scenario: A Float in the chain
-- **WHEN** a program evaluates `r.l=l+q+f` and `r.l=f+q+l` with `l=10`, `q=1.5`, `f.f=0.5`
-- **THEN** both give 12
-
-#### Scenario: Overflow of a Word sum in both orders
-- **WHEN** a program executes `NPrint w+v+q` and `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5`
-- **THEN** both print 40000.5 (before: -25535.5)
-
-#### Scenario: The limit: an intermediate leaves its format
-- **WHEN** a program evaluates `x.q=q*q2*r` and `x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25`
-- **THEN** both give 22500 (before: 6116 and 22500); only a 48.16 intermediate beyond 48 bits wraps
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255` with `l=10`, `q=1.5`, `p=1.5`
-- **THEN** both give 13, as in blitz2
 
 ### Requirement: The left operand of a comparison is compared with its own value whatever its shape
 The left operand of a comparison SHALL be typed by its own operands, not by the type the expression is wanted in, also when it is an expression, a negation or a constant, and the comparison SHALL be exact for the two operand types. A whole-number operation inside the operands of a comparison SHALL be computed at least as a Long.
@@ -538,7 +474,7 @@ A constant written without a point SHALL be a Byte from -128 to 127, a Word from
 - **THEN** x is 3
 
 ### Requirement: A constant with a point is read by its operands
-A constant with a point or an exponent SHALL be read by its operands. Beside a whole operand (a Byte, Word or Long value) in a comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`, and the `Case` of a `Select`), a constant whose value is whole and lies from -(2^47-1) to 2^47-1 SHALL be the whole constant of that value (`w=36864.0` compares as `w=36864`, `3.6864E4` as `36864`, `l=4294967294.0` as `l=4294967294`), and so SHALL a calculation of decimal numbers with a point (literals with a point or an exponent, decimal whole literals and decimal `#` constants; no number written with `$` or `%`, no `Pi`; the operators `+`, `-`, `*`, `/`, `Mod` and the minus sign) whose exact value after the fold has the denominator 1 (`w=36864.0+0`, `w=73728.0/2` and `w=36863.5+0.5` compare as `w=36864`). `=`, `<>` and `Case` then take the bit pattern of the width as D-057 says: of a Byte or Word value as the requirements "A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for" and "A whole constant from 32768 to 65535 compared with a Word variable is the word it stands for" say, beside a Long a value from 2147483648 to 4294967295 as the Long of its bit pattern (requirement "A lone decimal whole constant beyond the Long range compared with a Byte, Word or Long is compared with its written value"), and a value outside the unsigned range of the width SHALL be compared exactly (`=` and `Case` never match, `<>` is always true); each such constant read as a bit pattern gives the warning of requirement "A decimal constant compared as a bit pattern warns" of `compiler/warnings`. `<`, `>`, `<=` and `>=` stay mathematical, comparing the value without a Float (`w<36864.0` is true for every word, as `w<36864`). Everywhere else (arithmetic, assignments, a Quick or Float operand, a constant that is not whole), except where requirements "A whole number written with a point is its whole value where a whole value is taken" and "A decimal calculation with a point whose exact value is whole keeps its low 32 bits where a whole value is needed" take its whole value, a constant with a point SHALL never be whole: it SHALL be a Quick when its value is exact in 16.16 or when a Quick is the other operand of the same operator, also with a unary minus before the constant; else the Float of the written value. Read as a Quick, it SHALL be its written value read from its digits, the magnitude cut down to 1/65536, a minus before it an operator (the original cuts its FFP value: kind F, #1250). A calculation and a value from 2147483648 up compared as a whole constant are task 3.6 of decimal-constant-intent (`#1334`), an intended deviation from the originals, which compare them as Floats and refuse a literal with a point from 8388608 up (D-057).
+A constant with a point or an exponent SHALL be read by its operands. Beside a whole operand (a Byte, Word or Long value) in a comparison (`=`, `<>`, `<`, `>`, `<=`, `>=`, and the `Case` of a `Select`), a constant whose value is whole and lies from -(2^47-1) to 2^47-1 SHALL be the whole constant of that value (`w=36864.0` compares as `w=36864`, `3.6864E4` as `36864`, `l=4294967294.0` as `l=4294967294`), and so SHALL a calculation of decimal numbers with a point (literals with a point or an exponent, decimal whole literals and decimal `#` constants; no number written with `$` or `%`, no `Pi`; the operators `+`, `-`, `*`, `/`, `Mod` and the minus sign) whose exact value after the fold has the denominator 1 (`w=36864.0+0`, `w=73728.0/2` and `w=36863.5+0.5` compare as `w=36864`). `=`, `<>` and `Case` then take the bit pattern of the width as D-057 says: of a Byte or Word value as the requirements "A whole constant from 128 to 255 compared with a Byte variable is the byte it stands for" and "A whole constant from 32768 to 65535 compared with a Word variable is the word it stands for" say, beside a Long a value from 2147483648 to 4294967295 as the Long of its bit pattern (requirement "A lone decimal whole constant beyond the Long range compared with a Byte, Word or Long is compared with its written value"), and a value outside the unsigned range of the width SHALL be compared exactly (`=` and `Case` never match, `<>` is always true); each such constant read as a bit pattern gives the warning of requirement "A decimal constant compared as a bit pattern warns" of `compiler/warnings`. `<`, `>`, `<=` and `>=` stay mathematical, comparing the value without a Float (`w<36864.0` is true for every word, as `w<36864`). Everywhere else (arithmetic, assignments, a Quick or Float operand, a constant that is not whole), except where requirements "A whole number written with a point is its whole value where a whole value is taken" and "A decimal calculation with a point whose exact value is whole keeps its low 32 bits where a whole value is needed" take its whole value, a constant with a point SHALL never be whole: it SHALL be a Quick when its value is exact in 16.16 or when a Quick is the other operand of the same operator, also with a unary minus before the constant; else the Float of the written value. Read as a Quick, it SHALL be its written value read from its digits, the magnitude cut down to 1/65536, a minus before it an operator (the original cuts its FFP value: kind F, #1250). A calculation and a value from 2147483648 up compared as a whole constant are task 3.6 of decimal-constant-intent (`#1334`), an intended deviation from the originals, which compare them as Floats and refuse a literal with a point from 8388608 up (decided: `36863.5+0.5` is to behave as `36864.0`; planned as task 3.6, the smaller gaps done along with it; D-057).
 
 #### Scenario: A point and no fraction
 - **WHEN** a program executes `NPrint 3/2.0` and `NPrint 7/2.0+0.5`
@@ -1059,7 +995,7 @@ Folding SHALL type a constant expression by the same rules as its variable form 
 - **THEN** rf is 1E10 (the exact product, the originals' value) and sf is 1410065408 (the Long product wrapped, as before)
 
 ### Requirement: Mod takes the sign of the divisor
-`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. In AB3 mode a `Mod` of two whole operands calls AmiBlitz3's modlib when AmiBlitz3's modlib is linked, and SHALL then keep its value (as `^` keeps AmiBlitz3's library 44, #1189; D-030). A Word `Mod` of -32768 by -1 SHALL give 0 (the one overflow of `DIVS.W`; an intended deviation from the original, which gives -2: kind F, #1237). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
+`Mod` SHALL give `a-b*floor(a/b)`: the remainder has the divisor's sign, computed exactly with the fractions of its operands, also for two constants. A Word `Mod` of -32768 by -1 SHALL give 0 (the one overflow of `DIVS.W`; an intended deviation from the original, which gives -2: kind F, #1237). A divisor 0 at run time SHALL give the value or the trap of requirement "A division or Mod by a run-time 0 gives the originals' values".
 
 #### Scenario: Signs
 - **WHEN** a program evaluates `r1.l=-7 Mod 3`, `r2.l=7 Mod -3`, `r3.l=-7 Mod -3` and `r4.l=q Mod 2` with `q=-7`
@@ -1114,13 +1050,6 @@ The compiler SHALL use narrower code or another order of operations only where t
 #### Scenario: A Byte sum under a Byte destination
 - **WHEN** a program evaluates `x.b=b1+b2+b3` and executes `NPrint b1+b2+b3` with `b1.b=100`, `b2.b=100`, `b3.b=100`
 - **THEN** x is 44 and it prints 300
-
-### Requirement: Both compiler modes follow the rework's rules
-blitz2 and blitz2-ab3 (AB3 mode) SHALL apply these rules alike; where AmiBlitz3 v3.14.0 differs, `docs/ab3/variant.md` SHALL have a row.
-
-#### Scenario: AB3 mode
-- **WHEN** an AB3 source evaluates `x.q=(7/2=3)` and `r.l=q LSL 2` with `q=1.5`
-- **THEN** x is -1 and r is 6, as in blitz2
 
 ### Requirement: A constant is converted to its consumer when the program is compiled
 A constant, a negated constant or a folded constant expression whose value goes to a destination, a parameter or an operand of another type SHALL be written as the value of that type when the program is compiled; the compiled program SHALL NOT convert or negate it at run time. The value SHALL be the one the run-time conversion of the previous compiler gave: a constant read by its digits (a Quick or 48.16 reading) converted from its digits, a constant read as a Float converted from its FFP value; a constant with a point whose written value is whole SHALL go to a whole destination or parameter as that whole value (requirement "A whole number written with a point is its whole value where a whole value is taken").
@@ -1361,7 +1290,7 @@ A constant expression of Quick class whose 48.16 value goes to a Float SHALL be 
 - **THEN** both give $80000049 (before: the folded form $80000149, rounded up from the midpoint)
 
 ### Requirement: A decimal constant calculation beyond the Long range keeps its exact value
-A calculation of whole constants (`+`, `-`, `*`, `/`, `Mod` and the minus sign) in which every number is written in decimal or is a decimal `#` constant (requirement "The notation of a whole constant decides only its type"; no number written with `$` or `%`), and whose value or the value of a part of it is beyond the Long range (-2147483648 to 2147483647), SHALL be computed with its exact values: `/` and `Mod` SHALL be folded exactly as whole operations in 64 bits (a quotient rounded towards zero, a remainder with the divisor's sign; where a rule of whole division keeps the fraction, the fraction of the exact operands), and a result inside the Long range SHALL be a whole constant of that value. A result beyond the Long range SHALL be a 48.16 constant of its exact value in every consumer that does not need a whole value: beside a Quick or a Float; in an ordering comparison (`<`, `>`, `<=`, `=<`, `>=`, `=>`), also beside a Byte, Word or Long operand (compared exactly); under a Float destination; where no type is wanted (`NPrint`, `Str$`, untyped parameters; requirement "Without a destination a 48.16 value is a Quick, a Long or a Float"); as the condition of `If`, `While` or `Until` (the 48.16 value tested). In an equality (`=`, `<>`) with a Long operand and as the `Case` of a Long `Select`, a result from 2147483648 to 4294967295 SHALL be the Long of its bit pattern, the value of the originals (`l=2147483647+1` is true for `l.l=-2147483648`; D-057: `=`, `<>` and `Case` compare the bit pattern of the value's width). A result outside the unsigned range of the width (beside a Long below -2147483648 or beyond 4294967295, beside a Word or a Byte every result beyond the Long range) SHALL be compared exactly there too: `=` and the `Case` never match, `<>` is always true (`l=65536*65536` is false for every Long). The warning that such a comparison is always false or true is #1309's, not this requirement's; until it is fixed the comparison is computed at run time. An equality or a `Case` that takes such a result as the bit pattern SHALL give the warning of requirement "A decimal constant compared as a bit pattern warns" of `compiler/warnings`, not the warning of requirement "A decimal constant that wraps to 32 bits warns". Under a Quick destination it SHALL wrap as every whole value (requirement "The conversion of a whole value to a Quick wraps": the whole number modulo 65536), with the warning `quickwrap`, as before. Where a whole value is needed (a Long, Word or Byte destination or typed parameter, a `#` constant at its definition, the value of a `CNIF` condition, a `Dc` value, the count of `Dcb`, an operand of the inline assembler, a `~` constant, an array index, an array or field size, an operand of a shift or a bit operator, an operand beside a Byte, Word or Long under a whole destination) it SHALL keep its low 32 bits, the value of the originals, and SHALL give the warning of requirement "A decimal constant that wraps to 32 bits warns" of `compiler/warnings`. A calculation with at least one number written with `$` or `%`, or with a `#` constant whose definition has at least one such number or such a `#` constant (also a mixed definition such as `#x=$8000+12`), SHALL be a Long: it SHALL wrap to 32 bits as in the originals, without that warning, also when its other numbers are decimal (`#tag+11`, `#x*100000`). A decimal calculation whose value or the value of any part of it is beyond -(2^47-1) to 2^47-1 SHALL be refused with "Numeric Over Flow" at its line, in every consumer. An intended deviation from the originals, which wrap every such calculation silently (kind F, #1321; D-057).
+A calculation of whole constants (`+`, `-`, `*`, `/`, `Mod` and the minus sign) in which every number is written in decimal or is a decimal `#` constant (requirement "The notation of a whole constant decides only its type"; no number written with `$` or `%`), and whose value or the value of a part of it is beyond the Long range (-2147483648 to 2147483647), SHALL be computed with its exact values: `/` and `Mod` SHALL be folded exactly as whole operations in 64 bits (a quotient rounded towards zero, a remainder with the divisor's sign; where a rule of whole division keeps the fraction, the fraction of the exact operands), and a result inside the Long range SHALL be a whole constant of that value. A result beyond the Long range SHALL be a 48.16 constant of its exact value in every consumer that does not need a whole value: beside a Quick or a Float; in an ordering comparison (`<`, `>`, `<=`, `=<`, `>=`, `=>`), also beside a Byte, Word or Long operand (compared exactly); under a Float destination; where no type is wanted (`NPrint`, `Str$`, untyped parameters; requirement "Without a destination a 48.16 value is a Quick, a Long or a Float"); as the condition of `If`, `While` or `Until` (the 48.16 value tested). In an equality (`=`, `<>`) with a Long operand and as the `Case` of a Long `Select`, a result from 2147483648 to 4294967295 SHALL be the Long of its bit pattern, the value of the originals (`l=2147483647+1` is true for `l.l=-2147483648`; D-057: `=`, `<>` and `Case` compare the bit pattern of the value's width). A result outside the unsigned range of the width (beside a Long below -2147483648 or beyond 4294967295, beside a Word or a Byte every result beyond the Long range) SHALL be compared exactly there too: `=` and the `Case` never match, `<>` is always true (`l=65536*65536` is false for every Long). The warning that such a comparison is always false or true is #1309's, not this requirement's; until it is fixed the comparison is computed at run time. An equality or a `Case` that takes such a result as the bit pattern SHALL give the warning of requirement "A decimal constant compared as a bit pattern warns" of `compiler/warnings`, not the warning of requirement "A decimal constant that wraps to 32 bits warns". Under a Quick destination it SHALL wrap as every whole value (requirement "The conversion of a whole value to a Quick wraps": the whole number modulo 65536), with the warning `quickwrap`, as before. Where a whole value is needed (a Long, Word or Byte destination or typed parameter, a `#` constant at its definition, the value of a `CNIF` condition, a `Dc` value, the count of `Dcb`, an operand of the inline assembler, a `~` constant, an array index, an array or field size, an operand of a shift or a bit operator, an operand beside a Byte, Word or Long under a whole destination) it SHALL keep its low 32 bits, the value of the originals, and SHALL give the warning of requirement "A decimal constant that wraps to 32 bits warns" of `compiler/warnings`. A calculation with at least one number written with `$` or `%`, or with a `#` constant whose definition has at least one such number or such a `#` constant (also a mixed definition such as `#x=$8000+12`), SHALL be a Long: it SHALL wrap to 32 bits as in the originals, without that warning, also when its other numbers are decimal (`#tag+11`, `#x*100000`). A decimal calculation whose value or the value of any part of it is beyond -(2^47-1) to 2^47-1 SHALL be refused with "Numeric Over Flow" at its line, in every consumer. An intended deviation from the originals, which wrap every such calculation silently (kind F, #1321; D-057; the round rule on the notation; for a `#` constant from a mixed definition design Q20).
 
 #### Scenario: Beside a Quick
 - **WHEN** a program evaluates `If q<2147483648+0` and `If q<2147483647+1` with `q.q=1`, `If q=65536*65536` with `q=0` and `r.l=q*(2147483647+1)` with `q=0.25`
@@ -1466,7 +1395,7 @@ The notation of a whole constant SHALL decide only its type: a constant written 
 - **THEN** the first is true (the decimal constant is its exact value, requirement "A lone decimal whole constant beyond the Long range compared with a Byte, Word or Long is compared with its written value") and the second false (the Long -2147483648)
 
 ### Requirement: A whole number written with a point is its whole value where a whole value is taken
-A constant with a point or an exponent whose written value is whole SHALL be that whole value wherever a whole value is taken from it: in a constant evaluation (a `#` constant, a `CNIF` condition, the count of `Dcb` or `Ds`, a `Dcb` value, an operand of the inline assembler, a `~` constant), in the `Case` of a Byte, Word or Long `Select`, under a Long, Word or Byte destination or parameter, and in the Long range check of a constant evaluation; the Float of the literal SHALL NOT decide its value there. Beyond the Long range such a lone constant SHALL keep the low 32 bits of its written value there (requirement "A whole number with a point beyond the Long range keeps the low 32 bits of its written value where a whole value is needed", #1328). Under a Word or Byte destination it SHALL keep the low 16 or 8 bits of that value. A Float destination, a Float operation and every place that reads it as a Float SHALL keep its Float. A fix of a bug of the port (#1325; decided, option 1: a number written with ".0" can also be taken as a whole number).
+A constant with a point or an exponent whose written value is whole SHALL be that whole value wherever a whole value is taken from it: in a constant evaluation (a `#` constant, a `CNIF` condition, the count of `Dcb` or `Ds`, a `Dcb` value, an operand of the inline assembler, a `~` constant), in the `Case` of a Byte, Word or Long `Select`, under a Long, Word or Byte destination or parameter, and in the Long range check of a constant evaluation; the Float of the literal SHALL NOT decide its value there. Beyond the Long range such a lone constant SHALL keep the low 32 bits of its written value there (requirement "A whole number with a point beyond the Long range keeps the low 32 bits of its written value where a whole value is needed", #1328). Under a Word or Byte destination it SHALL keep the low 16 or 8 bits of that value. A Float destination, a Float operation and every place that reads it as a Float SHALL keep its Float. A fix of a bug of the port (#1325; decided: option 1, as a number with `.0` can also be regarded as a whole number).
 
 #### Scenario: A constant evaluation
 - **WHEN** a source has `#c=16777217.0`, `#d=-16777217.0`, `#e=100000001.0`, `MOVE.l #16777217.0,d0`, `Dcb.l 1,16777217.0` and `r.l=~33554435.0~`
@@ -1512,7 +1441,7 @@ A lone constant with a point or an exponent whose written value is whole and bey
 
 #### Scenario: A constant evaluation and the inline assembler
 - **WHEN** a source has `#c=1e10`, `Dc.l 1e10`, `MOVE.l #1e10,d0` and `Data.l 1e10` read into a Long variable
-- **THEN** the constant, the `Dc.l` value, the operand and the `Data.l` value are 1410065408, each line with `decwrap` (before: "Numeric Over Flow", "Bad Data" for `Data.l`; decision of 2026-12-11: `Data.l` with a point as `Dc.l 1e10`)
+- **THEN** the constant, the `Dc.l` value, the operand and the `Data.l` value are 1410065408, each line with `decwrap` (before: "Numeric Over Flow", "Bad Data" for `Data.l`; decision of 2026-12-11, Q3: (a) for both, `Data.l` with a point as `Dc.l 1e10`)
 
 #### Scenario: A shift and a bit operand
 - **WHEN** a program evaluates `t.l=1e10 LSR 1` and `u.l=k AND 1e10` with `k.l=-1`
@@ -1525,3 +1454,45 @@ A lone constant with a point or an exponent whose written value is whole and bey
 #### Scenario: Beyond 2^47
 - **WHEN** a program evaluates `r.l=1e15`, and a source has `#c=1e15`
 - **THEN** r is -1543503872, the Float's conversion, with `longwrap`, and compiling the other gives "Numeric Over Flow" at its line, as before and as the calculation `1e15*1` (design Q2)
+
+### Requirement: An operation's type and format do not depend on the order of its operands
+The compiler SHALL give each operation its type and its format (whole number, 48.16, Float) from its operator and its operands' types, never from the order of its operands, the place of a subexpression in a chain or the destination. The values in both orders SHALL agree unless a Long or 48.16 intermediate wraps.
+
+#### Scenario: Base plus scaled Quick
+- **WHEN** a program evaluates `adr.l=base+q*4` and `adr2.l=q*4+base` with `base.l=2097152`, `q=1.5`
+- **THEN** adr and adr2 are both 2097158
+
+#### Scenario: Chain of Words and a Quick under a Word destination
+- **WHEN** a program evaluates `x.w=w+v+q*2` and `y.w=q*2+w+v` with `q=1.5`, `w=3`, `v=4`
+- **THEN** x and y are both 10
+
+#### Scenario: Comparison of a chain
+- **WHEN** a program evaluates `If l+q*2>12` and `If q*2+l>12` with `l=10`, `q=1.5`
+- **THEN** both conditions are true
+
+#### Scenario: Chain of a Long and Quicks
+- **WHEN** a program evaluates `r.l=l+q+p` and `r.l=q+p+l` with `l=10`, `q=1.5`, `p=2.75`
+- **THEN** both give 14
+
+#### Scenario: Bit operator, shift and Not of a mixed chain
+- **WHEN** a program evaluates `r.l=(l+q+p) AND 255` and `r.l=(q+p+l) AND 255`, `r.l=(l+q+p) LSL 1` and `r.l=(q+p+l) LSL 1`, `r.l=Not (l+q+p)` and `r.l=Not (q+p+l)` with `l=10`, `q=1.5`, `p=1.5`
+- **THEN** they give 13 and 13, 26 and 26, -14 and -14
+
+#### Scenario: A Float in the chain
+- **WHEN** a program evaluates `r.l=l+q+f` and `r.l=f+q+l` with `l=10`, `q=1.5`, `f.f=0.5`
+- **THEN** both give 12
+
+#### Scenario: Overflow of a Word sum in both orders
+- **WHEN** a program executes `NPrint w+v+q` and `NPrint q+w+v` with `w=20000`, `v=20000`, `q=0.5`
+- **THEN** both print 40000.5 (before: -25535.5)
+
+#### Scenario: The limit: an intermediate leaves its format
+- **WHEN** a program evaluates `x.q=q*q2*r` and `x.q=r*q*q2` with `q=300`, `q2=300`, `r=0.25`
+- **THEN** both give 22500 (before: 6116 and 22500); only a 48.16 intermediate beyond 48 bits wraps
+
+### Requirement: The mixed rule does not depend on the library set
+The port SHALL compile `r.l=l*q`, `r.l=q*p` and `r.l=l/q` with the same results with its own libraries and with the CD's libraries: the routines of these operations come with the compiler (its internal library), not from the library set.
+
+#### Scenario: Any library set
+- **WHEN** the port compiles `r.l=l*q`, `r.l=q*p` or `r.l=l/q` with its own libraries or with the CD's libraries
+- **THEN** the program compiles and gives the same results

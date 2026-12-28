@@ -43,7 +43,6 @@ session does, as volamos has no shell:
 | the volume `CORPUS:` of the run | `-V CORPUS:WORK/TAG/vol` |
 | the volume `TEST:` with `TEST:cov` (only with `AMIGA_EMULATION_COVERAGE`) | `-V TEST:WORK/TAG/emu/volamos-test` (`test_dir`), after `CORPUS:`: the first `-V` is volamos' default current directory |
 | `Assign blitz2: CORPUS:blitz2` | `-a blitz2:CORPUS:blitz2` |
-| `Assign Blitz3: CORPUS:Blitz3`, `Cd CORPUS:src` (`cli=ab3`) | `-a Blitz3:CORPUS:Blitz3 --cwd CORPUS:src` |
 | `Stack N` | `--stack N` |
 | the session's time limit | `--timeout T` |
 | `blitz2:blitz2 CORPUS:jobs >CORPUS:out/blitz2.out` | `WORK/TAG/vol/blitz2/blitz2 CORPUS:jobs`, standard output to `out/blitz2.out` |
@@ -60,6 +59,14 @@ a Float value the compiler computes through mathffp (a constant fold, a
 literal's reading) is the one the emulator's compile writes; the port's
 library gives the ROM's results and condition codes. No `--cpu` and no `--jit`: the 68000 interpreter, as in the spike
 whose compiles were byte-identical to the emulator's.
+
+`--jit` (volamos 0.27.0, measured 2026-12-20; the executables are the
+same) does not pay for the tests. It is slower for a source below about
+15 KB (5 KB: 0.51 s against 0.47 s) and faster above (96 KB: 4.4 s against
+11.2 s), but there the emulator is faster still: the comparisons with the
+prev build of the 47 sources above the size limit of the host compiles
+(`CORPUS_HOST_MAX_BYTES`) took 29 s in the emulator and 84 s under volamos
+with `--jit` (`ctest -j 4`).
 
 ## How a call ends
 
@@ -113,8 +120,8 @@ emulator slots of this machine, 12 processes run at most.
 its behaviour set by environment variables `FAKE_VOLAMOS_*`): finding it,
 the switch, a version below the minimum, at it, above it and an
 unreadable one, the port's `mathffp.library` built and missing, the
-argument lists of a plain compile, a `build=` part, a `cli=ab3` compile
-and `--libs-dir`, the second volume `TEST:` with and without
+argument lists of a plain compile, a `build=` part, a command line with
+a second assign and a current directory and `--libs-dir`, the second volume `TEST:` with and without
 `--libs-dir` and `--cwd`, the ends of a call (a fake that waits for the
 host limit included). The corpus runner's tests use the same fake for the
 coverage of the host compiles (`FAKE_VOLAMOS_COV` writes a coverage file
