@@ -1137,6 +1137,12 @@
 # bstr.asglit to bstr.asclist (new loops of string-direct-paths task 1.2:
 # the forms before the change) from two runs of ctest -R perf_bstr on main
 # a49e3ce5e (2026-12-28), the targets from perf-original.
+# Len and Asc of string elements and fields read in the string's memory
+# (string-direct-paths task 6.1): from two runs of ctest -R perf_bstr,
+# bstr.lenel 108.6 (724 -> 113), ascel 142.9 (793 -> 148), lenfld 82.8
+# (700 -> 87), ascfld 118.7 (766 -> 123), lenptr 82.9 (700 -> 87), ascptr
+# 118.8 (767 -> 123), lenaf 155.1 (772 -> 160), ascaf 190.9 (839 -> 196),
+# lenlist 108.6 (724 -> 113) and asclist 143.1 (792 -> 148).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1507,10 +1513,10 @@ bstr.len1000                   67    15071.1  c=Len(s3$) (s3$ 1000 characters)
 bstr.asc10                    102      611.1  c=Asc(s1$)
 bstr.asc100                   102     1951.2  c=Asc(s2$)
 bstr.asc1000                  104    15135.1  c=Asc(s3$)
-bstr.lenel                    724      770.5  c=Len(s$(3)) (an array element, 21 characters)
-bstr.ascel                    793      838.5  c=Asc(s$(3))
-bstr.lenfld                   700      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
-bstr.ascfld                   766      812.5  c=Asc(rr\name)
+bstr.lenel                    113      770.5  c=Len(s$(3)) (an array element, 21 characters)
+bstr.ascel                    148      838.5  c=Asc(s$(3))
+bstr.lenfld                    87      746.5  c=Len(rr\name) (a field of a NewType variable, 21 characters)
+bstr.ascfld                   123      812.5  c=Asc(rr\name)
 bstr.instrv                  2044     3571.1  c=Instr(a$,f$) (f$="Blitz")
 bstr.cvi                      497      469.1  c=Cvi(m$) (m$=Mki$(1234))
 bstr.replace                 5691     5671.2  r$=Replace$(a$,"World","Earth")
@@ -1536,12 +1542,12 @@ bstr.concatlit                1946     1930.0  r$="Greetings: "+a$
 bstr.concatptr                2185     2337.1  *pc\name=a$+b$
 bstr.strcmplit                2099     2874.3  If a$="Hello, World of Blitz" Then c=1
 bstr.strcmpel                 2220     2989.8  If s$(k)<s$(m) Then c=1 (equal strings, 21 characters)
-bstr.lenptr                    700      747.3  c=Len(*pt\name)
-bstr.ascptr                    767      814.3  c=Asc(*pt\name)
-bstr.lenaf                     772      821.3  c=Len(va(k)\name) (a field of a NewType array element)
-bstr.ascaf                     839      885.5  c=Asc(va(k)\name)
-bstr.lenlist                   724      773.4  c=Len(nl()\name) (the current List element)
-bstr.asclist                   792      837.6  c=Asc(nl()\name)
+bstr.lenptr                     87      747.3  c=Len(*pt\name)
+bstr.ascptr                    123      814.3  c=Asc(*pt\name)
+bstr.lenaf                     160      821.3  c=Len(va(k)\name) (a field of a NewType array element)
+bstr.ascaf                     196      885.5  c=Asc(va(k)\name)
+bstr.lenlist                   113      773.4  c=Len(nl()\name) (the current List element)
+bstr.asclist                   148      837.6  c=Asc(nl()\name)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
 btrk.ciaint                2984~6     3175.3  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init

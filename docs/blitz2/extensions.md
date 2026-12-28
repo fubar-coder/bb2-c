@@ -71,15 +71,15 @@ compiles exactly as before.
 |---|---|---|
 | `Int` | the argument has the type Quick (a variable, an element, a field, any Quick expression) | the integer part truncated towards zero as a Long, 5 instructions; no type word, no call, no `intchk` |
 | `Frac` | the argument has the type Quick, and the call is the whole right side of an assignment to a Quick (nothing but `:`, `;` or the end of the line behind it) | the fraction with the sign of the value as a Quick, 11 instructions; no Float, no `qutofl`, `Frac` or `fltoqu` |
-| `Len` | the argument is a plain string variable: a name with `$` and nothing else (global, local, `Shared`, a parameter) | the length from the header at -4 of the characters, 0 without memory; no copy into the string work area |
+| `Len` | the argument is a single string in memory: a plain string variable (a name with `$`: global, local, `Shared`, a parameter), an array element (`a$(i)`), the current element of a List (`l$()`) or a string field (`v\s`, `*p\s`, `v(i)\s`, `ll()\s`, nested, in a field array, through pointers, `\s` with `UsePath`) | the length from the header at -4 of the characters, 0 without memory; no copy into the string work area. The address is computed as for any read of that element, with its runtime checks (the subscripts, the current element); an index can be any expression |
 | `Asc` | as `Len` | the first character (0 to 255), -1 for "" and a variable without memory; no copy |
 
 Not intrinsics, compiled with the call as before: `Frac` in an
 expression, a condition, an argument or with a Float or Long target (its
 Float result is the library's job); `Len` and `Asc` of an expression, a
-function result, a literal, an array element, a List's current element,
-a field (`t\name`, `\name`) or a string variable named without `$`
-(`v.s` used as `v`).
+function result, a literal, an argument in further brackets
+(`Len((a$))`) or a string variable named without `$` (`v.s` used as
+`v`).
 
 The functions are found by their library token (library and function
 number), so a user library with a function of the same name is called,
@@ -90,7 +90,8 @@ expressions and not in direct mode.
 
 The cost (A500, cycles per call of `tests/perf`): `Int` 188.7 -> 63.2,
 `Frac` 1316 -> 61.5, `Len` 679 -> 63 and `Asc` 745 -> 99 (and the same at
-1000 characters, where the copy cost 8261 and 8327).
+1000 characters, where the copy cost 8261 and 8327); of an array
+element `Len` 713 -> 109, of a field `Len` 687 -> 83 and `Asc` 758 -> 119.
 
 An executable of a program that uses an intrinsic differs from the one of
 the build before this change (`tests/README.md`, "The prev build": named
@@ -387,14 +388,19 @@ out, and a checked command of the library crashes (fixed, #1446;
   (`tests/blitz2/`; the section "emulator tests" of `tests/README.md`
   describes how they run);
 * the intrinsics: `blitz2_intrinsic_int__CASE`, `_frac__CASE`,
-  `_len__CASE`, `_asc__CASE` (the values and no call) and
+  `_len__CASE`, `_asc__CASE`, `_len_path__CASE` (the values and no call;
+  `_len_path`: `Len` and `Asc` of elements and fields, at every depth of
+  an expression and inside string expressions), `blitz2_expr_string_len__CASE`
+  and `_len_error__CASE` (the values and the runtime errors of each kind of
+  argument) and
   `_int_lib__CASE`, `_frac_lib__CASE`, `_len_lib__CASE` (where the call
   stays), each without and with runtime error checking (`tests/blitz2/`,
   tests of the BASIC test model: the programs count the JSRs between two
   labels around the statement and check the count; the self test
   `blitz2_selftest_intrinsic_selftest_wrong` must come out FAILED); the cycles
   in `tests/perf/budgets.txt` (`bmath.int`, `.intn`, `.frac`, `.fracn`,
-  `bstr.len`, `.asc` and their lines at 10, 100 and 1000 characters);
+  `bstr.len`, `.asc` and their lines at 10, 100 and 1000 characters, `bstr.lenel` to
+  `.ascfld` and `.lenptr` to `.asclist`);
 * the short branches: `blitz2_asm_short_branch__branches` (short branches forward
   and backward, taken and run, their opcode words and sizes, the limits
   +126 and -128, `.w`, no suffix, `Bcc.l`, `MOVE.s`),

@@ -1,0 +1,19 @@
+# intrinsic-len-path.test.bas: without and with runtime error checking, with
+# the C libraries and the CD's; the data sources: a path of another type is
+# the error of the library's argument, and a name with a _ in front stays
+# refused in an expression
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"wordfield.bas" = "basic-compile"
+"longelement.bas" = "basic-compile"
+"record.bas" = "basic-compile"
+"underscore.bas" = "basic-compile"
+
+[asserts]
+"data.wordfield.bas" = "== \"error 6 Can't Convert Types\""
+"data.longelement.bas" = "== \"error 6 Can't Convert Types\""
+"data.record.bas" = "== \"error 6 Can't Convert Types\""
+"data.underscore.bas" = "== \"error 2 Syntax Error\""

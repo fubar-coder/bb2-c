@@ -32,7 +32,7 @@ and get a commit each.
 
 ## 6. Len and Asc
 
-- [ ] 6.1 The intrinsics for fields and elements. Verify: the scenarios pass, with the runtime errors as before; `bstr.lenel`, `lenfld`, `ascfld` and the new loops are faster.
+- [x] 6.1 The intrinsics for fields and elements. Verify: the scenarios pass, with the runtime errors as before; `bstr.lenel`, `lenfld`, `ascfld` and the new loops are faster.
 
 ## 7. Documentation
 

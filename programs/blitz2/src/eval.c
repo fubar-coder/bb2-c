@@ -3806,8 +3806,8 @@ static BOOL liba3(const UBYTE *sub)
 /* ================================================================ intrinsics
    No asm counterpart (change compiler-intrinsics; the requirements:
    openspec/specs/compiler/intrinsics, the list: docs/blitz2/extensions.md).
-   A library function whose argument is a Quick, or a plain string
-   variable, is compiled as inline code instead of the call when its
+   A library function whose argument is a Quick, or a string variable,
+   element or field, is compiled as inline code instead of the call when its
    entry in intrinsics[] says so; the value, the registers the compiler
    relies on and the error behaviour equal the call, only the executable
    differs.  An entry is keyed by its library token (library number << 7
@@ -3818,7 +3818,8 @@ static BOOL liba3(const UBYTE *sub)
    another form (the original vallib's Frac takes a Float) is called as
    before.  A string entry does not take the way below: libfunction asks
    intrstrvar before libcallnode, which compiles the argument and the call
-   as the original does unless it is a plain string variable.
+   as the original does unless it is a string in memory (a variable, an
+   element, a field).
 
    The way through the shared code: libfunction arms the entry (its
    call node holds it) before libcallnode; libparams compiles the
@@ -3840,8 +3841,8 @@ struct intrinsic {
     UWORD argtype;                  /* the parameter of the library's first
                                        form: 8 (BL_UNKNOWN, the type word
                                        pushed: the argument a Quick) or
-                                       T_STRING (the argument a plain
-                                       string variable, intrstrvar) */
+                                       T_STRING (the argument a string
+                                       in memory, intrstrvar) */
     UWORD restype;                  /* the type of the inline result */
     BOOL (*here)(UWORD oldtype);    /* used here? (before the argument;
                                        NULL = always) */
@@ -3850,10 +3851,11 @@ struct intrinsic {
                                        its closing parenthesis; NULL =
                                        always) */
     void (*emit)(void);             /* the code: d0 the Quick argument (a
-                                       string: the long of the variable,
-                                       its address of the characters or 0,
-                                       the flags set by its move), the
-                                       result in d0; changes nothing else
+                                       string: the long of its variable,
+                                       element or field, the address of
+                                       the characters or 0, the flags
+                                       set by its move), the result in
+                                       d0; changes nothing else
                                        but the flags (a string: and a0) */
 };
 
@@ -3917,9 +3919,9 @@ static void fracquick(void)
     pokewd(0x4840);                 /* swap d0 */
 }                                   /* 2: */
 
-/* Len(a$) of a plain string variable (stringfunclib lenstring): the
-   length from the header in front of the characters (-4, struct
-   bb_strmem, libs/include/blitzobj.h), 0 for a variable without memory
+/* Len of a string in memory (stringfunclib lenstring): the length
+   from the header in front of the characters (-4, struct bb_strmem,
+   libs/include/blitzobj.h), 0 for a variable without memory
    (its long is 0) - the length the call gets, which the compiler pushes
    from -4 too (stvarget2) before it copies the characters.  No string
    is copied: the work area, a3 and sbasegot stay as they were.  The
@@ -3940,8 +3942,8 @@ static void lenvar(void)
     pokewd(0xfffc);
 }                                   /* 1: */
 
-/* Asc(a$) of a plain string variable (stringfunclib ascii): the first
-   character zero-extended, -1 for the length 0 and for a variable without
+/* Asc of a string in memory (stringfunclib ascii): the first character
+   zero-extended, -1 for the length 0 and for a variable without
    memory - the library's long; a3 (untouched, unlike the original's
    call, see lenvar) and a0 as Len's */
 static void ascvar(void)
@@ -3989,54 +3991,146 @@ static const struct intrinsic *intrfind(UWORD tok, const UBYTE *sub, UWORD np,
     return NULL;
 }
 
-/* the argument of a string intrinsic (Len, Asc): a plain string variable,
-   a name with '$' and nothing behind it but the closing parenthesis
-   (spaces aside).  Read from srcptr, behind the '(' (countpees), without
-   getchar_ as fracend.  If it is one, the variable is fetched as variable
-   does (getvname, fetchvar, calcvar: a name with '$' and no '(' is never
-   an array or a pointer, so calcvar emits nothing) and the entry's code
-   is emitted on its long; TRUE, *c the ')' (as dolibtoke's reget).
-   Else FALSE: nothing is read, the call is compiled as the original does. */
-/* no asm counterpart: the code of a string intrinsic on a plain string
-   variable (the intrinsic a->p, the variable's offset a->x): its long
-   into d0, the entry's code */
+/* no asm counterpart: the code of a string intrinsic on a string in memory
+   (the intrinsic a->p, calcvar's type a->y): the string's long into d0,
+   from the address in a2 the path left (TF_ADDRINA2) or from the plain
+   variable's offset a->x; then the entry's code */
 static void strvaremit(struct expract *a)
 {
-    pokewda5s(0x202d);              /* move.l off(a5),d0 (a local: a4) */
-    pokewd((UWORD)a->x);
+    if (a->y & TF_ADDRINA2)
+        pokewd(*movea2dn);          /* move.l (a2),d0 */
+    else {
+        pokewda5s(0x202d);          /* move.l off(a5),d0 (a local: a4) */
+        pokewd((UWORD)a->x);
+    }
     ((const struct intrinsic *)a->p)->emit();
 }
 
-static BOOL intrstrvar(const struct intrinsic *in, UWORD *c)
+/* p behind the bracket that closes the one before p; NULL: the line ends
+   before it, or a byte that getchar_ acts on (a CNIF, CSIF, CELSE or CEND,
+   the markers 1 and 2) is in between */
+static const UBYTE *strpathclose(const UBYTE *p)
 {
-    const UBYTE *p = srcptr;
+    UWORD depth = 1, c;
+    BOOL quoted = FALSE;
+
+    while ((c = *p++) > 2) {
+        if (c & 0x80) {
+            c = (c << 8) | *p++;
+            if (c == TOK_CNIF || c == TOK_CSIF || c == TOK_CELSE || c == TOK_CEND)
+                return NULL;
+        } else if (c == '"')
+            quoted = !quoted;
+        else if (quoted)
+            ;
+        else if (c == ';')
+            return NULL;
+        else if (c == '(' || c == '[' || c == '{')
+            depth++;
+        else if ((c == ')' || c == ']' || c == '}') && !--depth)
+            return p;
+    }
+    return NULL;
+}
+
+/* p behind the spaces, or behind the name and the spaces after it (p
+   itself: no name there) */
+static const UBYTE *skipspc(const UBYTE *p)
+{
+    while (*p == ' ')
+        p++;
+    return p;
+}
+
+static const UBYTE *skipname(const UBYTE *p)
+{
+    if (!tstnum2(*p))
+        while (*p == '_' || tstalpha(*p) || tstnum2(*p))
+            p++;
+    return skipspc(p);
+}
+
+/* is the argument at p, behind the '(' (countpees), a single variable or
+   path and nothing else before the closing parenthesis?  A plain variable
+   (a name with '$'), or a name, also a pointer's (*) and with a type, or
+   the '\' of a UsePath, with an index or a field behind it: an array's
+   element, the current element of a List, fields and field arrays.  By
+   the text only (spaces aside); the type is known when the path is read.
+   A name with a _ in front is no element with a path (element0). */
+static BOOL strpath(const UBYTE *p)
+{
+    const UBYTE *q;
+    UWORD path = 0;                 /* 1: a plain variable, 2: an index or a field */
+    BOOL underscore;
+
+    p = skipspc(p);
+    underscore = *p == '_';
+    if (*p != '\\') {
+        BOOL ptr = *p == '*';
+
+        if (ptr)
+            p = skipspc(p + 1);
+        q = skipname(p);
+        if (q == p)
+            return FALSE;
+        p = q;
+        if (*p == '$') {
+            path = !ptr;            /* 1 */
+            p = skipspc(p + 1);
+        } else if (*p == '.')
+            p = skipname(p + 1);
+        if (*p == '(')
+            goto index;
+    }
+    for (;;) {
+        if (*p == '\\') {
+            path = 2;
+            q = skipspc(p + 1);
+            p = skipname(q);
+            if (p == q)
+                return FALSE;
+        } else if (*p == '[') {
+index:
+            path = 2;
+            p = strpathclose(p + 1);
+            if (!p)
+                return FALSE;
+            p = skipspc(p);
+        } else
+            return *p == ')' && (path == 1 || (path && !underscore));
+    }
+}
+
+static UWORD vartypeof(UWORD vartype);
+
+/* the argument of a string intrinsic (Len, Asc): a plain string variable,
+   a string element of an array or List or a string field (strpath: read
+   from srcptr without getchar_, as fracend).  If it is one, the variable
+   is fetched as variable does (getvname, fetchvar) and its path read with
+   varparse (the code of the indexes, with regat 0 as the call's
+   parameter, the pointers and the runtime checks, as for any read of the
+   element), and the entry's code is emitted on its long; TRUE, *c the ')'
+   (as dolibtoke's reget).  A path of another type is the call's error
+   ("Can't Convert Types").  Else FALSE: nothing is read, the call is
+   compiled as the original does.  Not inline: its locals would be in the
+   frame of every nested element (stackcheck). */
+static __attribute__((noinline)) BOOL intrstrvar(const struct intrinsic *in, UWORD *c)
+{
     UWORD ch, namelen, vartype;
     struct var *v;
     struct type *t;
     WORD off = 0;
 
-    while (*p == ' ')
-        p++;
-    if (*p != '_' && !tstalpha(*p))
-        return FALSE;
-    while (*p == '_' || tstalpha(*p) || tstnum2(*p))
-        p++;
-    if (*p++ != '$')
-        return FALSE;
-    while (*p == ' ')
-        p++;
-    if (*p != ')')
+    if (!strpath(srcptr))
         return FALSE;
     ch = getvname(getchar3(), &namelen);
     v = fetchvar(namelen, &t, &ch);
-    if ((v->flags & 3) || t->u.code != T_STRING)
-        syntaxerr();                /* never: fvarback matches a name with
-                                       '$' (flagmask 8) only with a plain
-                                       string variable */
     vartype = calcvar(&v, &t, &ch, &off);
-    if (vartype != T_STRING || ch != ')')
+    if ((vartype & 0xff) != T_STRING)
+        convprep(vartypeof(vartype), T_STRING);     /* Can't Convert Types */
+    if ((vartype & 0xff) != T_STRING || ch != ')')
         syntaxerr();
-    emitact(strvaremit, (void *)in, (UWORD)off, 0);
+    emitact(strvaremit, (void *)in, (UWORD)off, vartype);
     *c = reget();
     return TRUE;
 }

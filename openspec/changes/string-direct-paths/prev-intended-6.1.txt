@@ -1,0 +1,17 @@
+bug_orig_compiler_let_left_string_prev:compiler-let-left-string
+bug_orig_compiler_let_left_string_prev:compiler-let-left-string-runerrs
+blitz2_expr_string_assign_prev:expr-string-assign
+blitz2_expr_string_assign_prev:expr-string-assign-runerrs
+blitz2_expr_string_len_error_prev:expr-string-len-error-runerrs
+blitz2_expr_string_len_prev:expr-string-len
+blitz2_expr_string_len_prev:expr-string-len-runerrs
+blitz2_expr_string_order_prev:expr-string-order
+blitz2_expr_string_order_prev:expr-string-order-runerrs
+blitz2_intrinsic_len_path_prev:intrinsic-len-path
+blitz2_intrinsic_len_path_prev:intrinsic-len-path-runerrs
+corpus_cd_prev:BUI6/PACKHAMEXPLAINSSOURCE/AREXXEXAMPLE.BB2
+corpus_cd_prev:BUI7/MARBLES/SOURCE/SCROLL.BB2
+corpus_cd_prev:BUM9B/BUM9EXAMPLES1/USERCODE/DYNALIST.BB2
+corpus_cd_prev:EXAMPLES/AMIGAMODE/STICKERS.BB
+corpus_cd_prev:EXAMPLES/AMIGAMODE/TEXTVIEW.BB2
+corpus_cd_prev:EXAMPLES/TOOLS/INTUITOOLS2.BB
