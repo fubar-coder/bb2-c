@@ -11,7 +11,7 @@ Memory layouts the fast paths rely on:
 
 compilerlib (library 64030) is the port's own library.
 
-The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets ("reading A"), the routines rather than inline code (the function first), copy rather than move, the Select string copied once, function operands left out.
+The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets and new memory for a target through a pointer, the routines rather than inline code (the function first), copy rather than move, the Select string copied once, function operands left out.
 
 ## Goals / Non-Goals
 
@@ -27,15 +27,15 @@ The new routines are entries of compilerlib from `$D61C` on (its header ends at 
 
 Planned entries (names for the design; the exact registers in the tasks):
 
-- **assign** (local and global form, as `lastring`/`astring`): a2 = the target variable or field, a0 = the source characters, d0 = the length. The same reuse rule as `stringass`; when the string does not fit, it allocates first, copies, and frees the old block last (the order `stringass` reverses). The order costs nothing and keeps a source safe that lies in the target's old memory (a length poked by a program above the allocated length).
-- **concat2** (local and global form): a2 = the target, a0/d0 = the first part, a1/d1 = the second part. Allocation as assign; the target is never an operand (proposal), so the parts cannot lie in the target's memory except through a pointer field, which reading A excludes.
+- **assign** (local and global form, as `lastring`/`astring`): a2 = the target variable or field, a0 = the source characters, d0 = the length. The rule of `stringass`: the target's memory is reused when the string fits, else it is freed first and new memory allocated (the user, 2026-12-28: free first). On out of memory memlib frees every string and does not return, so no order would keep the target's value; freeing first needs the least memory. A source in the target's own memory (`*p\name=rr\name` with `*p` at `rr`) always fits and is copied onto itself.
+- **concat2** (local and global form): a2 = the target, a0/d0 = the first part, a1/d1 = the second part. Allocation as assign. A second entry always allocates: new memory, both copies, then the old memory freed (decision 3).
 - **compare**: a0/d0 and a1/d1, the result in the CCR as `strcomp` leaves it (-1/0/1 by `MOVEQ`), so the condition code branches of `compiler/fast-paths` ("A comparison as the last operation of a condition") stay as they are. `strcomp2` ($CE02) has this interface but is a thunk around C and does not keep the registers the compiler needs live; compilerlib gets an assembler entry with `strcomp`'s loop (`CMPM.b`/`DBNE`) and its register contract.
 
 For `=` and `<>` with a literal operand the compiler may compare the lengths first (the literal's length is a constant): different lengths give the result without a call. Whether this is inline code or the routine's first test is decided by measurement in the tasks.
 
 ### 2. Where the compiler decides
 
-The decision is taken on the expression tree (`docs/blitz2/expression-tree.md`): the right-hand side of a string assignment, the operands of a string comparison, the expression of a `Case`. A node qualifies when it is a string literal leaf (`ELK_STRING`) or a string variable leaf (`ELK_VAR` of a String: a plain variable or a field path without an index and without a call). Anything else (a call node, a concatenation of more than two parts, an array element) takes the present code unchanged. The literal is still written to the literal area as today; only its copy into the work area goes.
+The decision is taken on the expression tree (`docs/blitz2/expression-tree.md`): the right-hand side of a string assignment, the operands of a string comparison, the expression of a `Case`. A node qualifies when it can be read without a call: a string literal, a variable, a field (through a pointer too), an array element, a field of an element of a NewType array or of the current element of a List; an index may be any expression without a call. Decision of the user, 2026-12-28: the rule is generalised, so that everything that needs no function call counts in this context the same as a direct variable access. Without a call nothing changes a variable between the operands. Anything else (a call, also in an index, or a concatenation of more than two parts) takes the present code unchanged. The literal is still written to the literal area as today; only its copy into the work area goes.
 
 When a node qualifies but the work area was already used by the same evaluation (`sbgot`, a string expression around it), the fast path is not taken: a fast path never mixes with the work area protocol of an enclosing expression. This keeps the stack and a3 bookkeeping of step 3e unchanged for every case that is not one of the new forms.
 
@@ -51,9 +51,14 @@ The user, 2026-12-28: the rule holds for string comparisons too, where `v\s$` is
 - An index can call a Function too (`a$(f{})="x"`): the index counts as part of its operand, so the rule above covers it.
 - `Case`: the Select string is a copy of its own that nothing changes, so the order does not matter there.
 
-### 3. Targets and aliasing (reading A)
+### 3. Targets and aliasing
 
-Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. For a pointer field target, the new path is taken only when no operand is a pointer field (a pointer field operand could be the target at run time); `*p\name=*p\name+x$` is not concat2 anyway (the target is an operand). For a plain assignment `*p\name=*q\name` the user's rule is applied as written, although the copy onto itself would be harmless: the pointer field operand keeps the present path.
+Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. Not: array elements, the current element of a List, a field with an index.
+
+- *A target named in the source as an operand* (`a$=a$+b$`, `a$=b$+a$`, the same field also with an index) keeps the present code in a concatenation.
+- *A target through a pointer* can be an operand at run time (`*p\name=x$+rr\name` with `*p` at `rr`; a pointer can also point to a plain string variable). There is no check at run time: concat2 always allocates new memory for it, copies and then frees the old memory. The user, 2026-12-28: if the target is a pointer, always allocate new memory first and only then assign, with no special cases here This replaces "reading A" of 2026-12-14.
+- *An operand through a pointer and another target* (`rr\name=x$+*p\name`) is the same case the other way round and takes the same entry (proposed, to be confirmed by the user).
+- *A plain assignment* through a pointer (`*p\name=b$`) reuses the memory as assign does: a source that is the target always fits, and allocating each time would cost an `AllocMem` and a `FreeMem` that today's code does not need (proposed, to be confirmed by the user).
 
 ### 4. `Select` and `Case`
 
@@ -65,14 +70,14 @@ The intrinsics of `Len` and `Asc` (`compiler/intrinsics`) take, besides a plain 
 
 The address is emitted as for any read of that element, with its runtime checks (the array subscript, the current element of a List); the length or first character is read from there. There is one argument only, so nothing is evaluated between the address and the read, and the order of decision 2a does not come up. An index can be any expression, also one with a call.
 
-### 6. Both modes
+### 6. Linking
 
-A literal's bytes are final when the fast path uses them: the literal characters are resolved when the literal is read.
+compilerlib is linked by units (`compiler/routine-linking`): a program holds only the string routines it calls. Each new routine is a unit of its own, or shares one only with routines it shares code with.
 
 ## Risks / Trade-offs
 
 - [The work area overflow of the original is no longer reproduced: a string longer than the work area copied by `copstring` overwrote the memory behind it; the direct paths do not use the work area] → a deviation of kind F in `docs/blitz2/deviations.md`, no bug-orig test needed (the old path is gone only for these forms).
-- [A fast path changes the code of nearly every program: a mistake shows up everywhere] → the host model of each routine against the general path (`compiler/fast-paths`), `tests/blitz2/expr-strings.test.bas` for every form and target in both modes, and the corpus and CD passes in the prev comparison with `-DPREV_INTENDED`.
+- [A fast path changes the code of nearly every program: a mistake shows up everywhere] → the host model of each routine against the general path (`compiler/fast-paths`), `tests/blitz2/expr-strings.test.bas` for every form and target, and the corpus and CD passes in the prev comparison with `-DPREV_INTENDED`.
 - [Register contracts: a routine called in the middle of an expression must keep what the compiler holds live (d0..d(regat-1), a2 in a comma list of assignments)] → assembler entries with the contract checked by a `KEEPS` case in the library tests, as for `strcomp`.
 - [Code size: a call with a2/a0/d0 loaded can be longer than today's sequence for a short literal] → measured with the corpus; the bench loops decide (a fast path that is not faster is not kept, `compiler/fast-paths`).
 
