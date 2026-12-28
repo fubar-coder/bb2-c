@@ -17,7 +17,7 @@ and get a commit each.
 
 ## 3. Assignment
 
-- [ ] 3.1 The test "read without a call" on the expression tree, shared by groups 3 to 6, with host tests for each kind of node, for a call in an index and for a pointer anywhere in a path. Verify: they pass.
+- [x] 3.1 The test "read without a call" on the expression tree, shared by groups 3 to 6, with host tests for each kind of node, for a call in an index and for a pointer anywhere in a path. Verify: they pass.
 - [ ] 3.2 Assignment with one copy. Verify: its scenarios pass; `bstr.asg_s` and the new loops are faster, their budgets tightened.
 - [ ] 3.3 Concatenation of two strings, new memory where a pointer is in a path, the present code where the target is named as an operand and, inside a procedure, where the target goes through a pointer (#1455). Verify: its scenarios pass, also with the CD's `acidlibs`; the bench before and after.
 

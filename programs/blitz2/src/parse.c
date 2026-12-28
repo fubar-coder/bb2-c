@@ -1739,14 +1739,18 @@ static void stepdone(struct exprnode *s)
    the variable or the last field, aux its type, vtype the asm's d2 (if
    bit 15 then code has been generated for address of thing in a2, else
    off = offset from a5 for simple variable; d2 & ff = type, 0 = struct
-   address; bit 14 = 1 if result is a pointer), ELF_LOCAL.  Also sets
-   lastoffset. */
+   address; bit 14 = 1 if result is a pointer), ELF_LOCAL; right, prec
+   and reg: which variable and field it is, a pointer on the way, a call in
+   an index (exprtree.h, EXR_*).  Also sets lastoffset. */
 struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
 {
     UWORD ch = *pc0;
     UWORD rtype;
     WORD off;
     struct exprnode *s, *n;
+    struct var *base = v;           /* the variable of the path */
+    UWORD fsum = 0;                 /* the sum of its fields' offsets */
+    UBYTE facts = 0, outer = (UBYTE)exprtree_readbegin();   /* EXR_* */
 
     lastoffset = 0;
     if (v->flags & 2) {                     /* btst #1,7(a3): array */
@@ -1832,8 +1836,10 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
         if ((v->flags & 1) && ch != '\\')
             rtype = 0xc000;                 /* .pmskip */
         else {
-            if (v->flags & 1)
+            if (v->flags & 1) {
                 stepdone(newstep(VST_PFIX));
+                facts = EXR_PTR;
+            }
             rtype = 0x8000;                 /* .noppnt */
         }
     } else {
@@ -1851,6 +1857,8 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
             goto simpvar2;
         }
         /* .notap */
+        if (v->flags & 1)
+            facts = EXR_PTR;
         rtype = 0x8000;
         s = newstep(VST_BASE);
         s->value = (UWORD)v->offset;
@@ -1878,6 +1886,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
             v = f;                          /* pointer to offset */
             t = v->type;                    /* pointer to type */
             off += v->offset;
+            fsum += v->offset;
             lastoffset = (ULONG)v;
         }
         if (ch == '[') {
@@ -1926,6 +1935,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
                 rtype |= TF_PTRNOAT;
             break;
         }
+        facts = EXR_PTR;
         s = newstep(VST_DEREF);
         s->off = off;
         if (v->flags & 4)
@@ -1954,6 +1964,11 @@ out:
     n->off = off;
     if (varmode)
         n->lflags |= ELF_LOCAL;
+    n->right = (struct exprnode *)base;
+    n->prec = fsum;
+    if ((UBYTE)rtype == T_STRING && !(rtype & TF_POINTER))
+        facts |= EXR_STRING;
+    n->reg = facts | (UBYTE)exprtree_readend(outer);
     *pc0 = ch;
     return n;
 }

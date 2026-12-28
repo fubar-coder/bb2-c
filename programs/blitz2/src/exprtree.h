@@ -212,6 +212,28 @@ enum {
                                    to Long without its ext.l (#1179, arrevalchk) */
 };
 
+/** @brief What the source read for a node holds (exprnode.reg of a LEAF, a
+ *         RESULT, a VAR and an EVAL), for the string read in its own
+ *         memory (exprtree_direct and the functions beside it).
+ *
+ * EXR_CALL and EXR_FUNCTION count at any depth: in a parameter and in an
+ * index too, and in the index of an index.  A call is what the source
+ * writes as one (an EXN_CALL): a Function of the program, a library
+ * function (also one compiled inline: Len, Asc, Int, Frac) or an OS call.
+ * An operator, a conversion, a runtime error check or ErrNum that is
+ * compiled as a jsr of a library routine (a Float or Quick operation in an
+ * index, a comparison of strings there) is none: it changes no variable of
+ * the program, which is the reason why a call counts at all. */
+enum {
+    EXR_CALL = 1,               /* a call */
+    EXR_FUNCTION = 2,           /* a call of a Function of the program (CLK_PROC) */
+    EXR_PTR = 4,                /* VAR and its element's leaf: the path follows a pointer
+                                   (*p\s, a pointer array's element, a pointer field on
+                                   the way); a pointer in an index of it is not meant */
+    EXR_STRING = 8              /* VAR and its element's leaf: the path ends in a string
+                                   (not in a pointer to one) */
+};
+
 /** @brief The limit of the counted nodes (the original's precstack: 64
  *         entries). */
 #define EXPRTREE_PENDING 64
@@ -251,7 +273,15 @@ enum {
  *         (VSF_*, ELF_LOCAL) what its kind needs, start..end the code
  *         stepemit wrote.  EVAL (eval.c, maineval2): tbefore the type got,
  *         tafter the type of the result, lflags its EVF_*, value, aux and
- *         off what its enter action kept.  CALL (op its CLK_*): tbefore
+ *         off what its enter action kept.  What was read for a string
+ *         (exprtree_direct): a LEAF of the walk has in left the leaf of
+ *         the element it is (brackets around it left out; NULL: behind a
+ *         minus sign or NOT), a RESULT its BINOP (in a unit; else NULL), an
+ *         EVAL in right the one of its whole expression; LEAF, RESULT,
+ *         VAR and EVAL in reg their EXR_*; a VAR, and the leaf it becomes,
+ *         in right the variable its path begins with (a struct var *, to
+ *         compare only) and in prec the sum of the offsets of the path's
+ *         fields.  CALL (op its CLK_*): tbefore
  *         the type so far it was read under, own the type of its value;
  *         a PROC's value the procedure (struct proc *), aux the movem mask
  *         its enter action saved (savem), reg regat before the
@@ -454,6 +484,52 @@ struct expract *exprtree_act(exprtree_actfn *fn);
 
 /** @brief The last action of the unit being built (NULL: none yet). */
 struct expract *exprtree_lastact(void);
+
+/** @brief Facts of the source being read (EXR_CALL, EXR_FUNCTION).
+ *
+ * exprtree_readfact notes one; exprtree_readbegin begins a part of the
+ * source (an operand, an evaluation, a variable's path) and returns the
+ * facts noted before it, exprtree_readend ends it: it returns the part's
+ * facts, which are the enclosing part's from then on as well. */
+void exprtree_readfact(unsigned facts);
+unsigned exprtree_readbegin(void);
+unsigned exprtree_readend(unsigned outer);
+
+/** @brief The strings that are read in their own memory (OpenSpec change
+ *         string-direct-paths, design decisions 2 to 5): questions to the
+ *         tree without a side effect.
+ *
+ * n is an operand (BINOP's left or right), an evaluation (EVAL: its whole
+ * expression), or a variable node or its element's leaf (the target of an
+ * assignment: varparse, parse.c).  They are answered as soon as n is
+ * read, before its code is written, inside the unit that n belongs to
+ * (outside one a released node is gone).  For any other node, and where
+ * the tree does not know, the answer is the one that keeps the general
+ * code.
+ *
+ * exprtree_strleaf: the leaf of the string n is, when n is one string
+ *   literal (op ELK_STRING: value its place in the literal area, aux its
+ *   length) or one string variable, field or element (op ELK_VAR, or a VAR:
+ *   vtype and off say where its address is), brackets around it or not; an
+ *   index may hold calls.  NULL: anything else (an operator, a call, a
+ *   number, a pointer to a string).
+ * exprtree_direct: the same leaf when n is also read without a call (no
+ *   EXR_CALL), else NULL.
+ * exprtree_function: n holds a call of a Function of the program, at any
+ *   depth; n may be any operand, a string or not.
+ * exprtree_pointer: the path of the string n follows a pointer; 0 for a
+ *   literal, 1 where exprtree_strleaf has no leaf.
+ * exprtree_samevar: the strings a and b name the same variable or field in
+ *   the source.  Indexes are not compared (a$(1) and a$(2) are the same),
+ *   nor is what a pointer points to (*p\s and rr\s differ:
+ *   exprtree_pointer).  1 also when a or b has no leaf, and for two
+ *   fields behind the same pointer variable whose offsets have the same
+ *   sum; 0 when one is a literal. */
+const struct exprnode *exprtree_strleaf(const struct exprnode *n);
+const struct exprnode *exprtree_direct(const struct exprnode *n);
+int exprtree_function(const struct exprnode *n);
+int exprtree_pointer(const struct exprnode *n);
+int exprtree_samevar(const struct exprnode *a, const struct exprnode *b);
 
 #ifdef __cplusplus
 }

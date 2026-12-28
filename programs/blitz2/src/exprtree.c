@@ -31,6 +31,7 @@ static struct exprnode *pend = NULL;            /* the pending node on top */
 static unsigned npend = 0;                      /* the pending nodes */
 static struct exprunit unit = { NULL, NULL, 0 }; /* the unit being built */
 static int replaying = 0;                       /* its actions are run */
+static unsigned readfacts = 0;                  /* EXR_* of the part being read */
 
 /* no asm counterpart; replaces blitz2.s:2824 prepstack's move.l
    #precstack,precsp - every node free, none pending, the further blocks
@@ -54,6 +55,7 @@ void exprtree_reset(void)
     unit.tail = &unit.first;
     unit.building = 0;
     replaying = 0;
+    readfacts = 0;
 }
 
 /* no asm counterpart - size bytes of the arena: from the block in use, or
@@ -290,6 +292,92 @@ struct expract *exprtree_act(exprtree_actfn *fn)
     return a;
 }
 
+/* no asm counterpart - the facts of the source being read (exprtree.h) */
+void exprtree_readfact(unsigned facts)
+{
+    readfacts |= facts;
+}
+
+unsigned exprtree_readbegin(void)
+{
+    unsigned outer = readfacts;
+
+    readfacts = 0;
+    return outer;
+}
+
+unsigned exprtree_readend(unsigned outer)
+{
+    unsigned facts = readfacts;
+
+    readfacts |= outer;
+    return facts;
+}
+
+/* no asm counterpart - the string n read in its own memory (exprtree.h):
+   its leaf, whether it is read without a call */
+const struct exprnode *exprtree_strleaf(const struct exprnode *n)
+{
+    if (n && n->kind == EXN_EVAL)
+        n = n->right;
+    else if (n && n->kind == EXN_LEAF && !n->op)
+        n = n->left;
+    if (!n)
+        return NULL;
+    if (n->kind == EXN_LEAF && n->op == ELK_STRING)
+        return n;
+    if ((n->kind == EXN_VAR || (n->kind == EXN_LEAF && n->op == ELK_VAR)) && (n->reg & EXR_STRING))
+        return n;
+    return NULL;
+}
+
+const struct exprnode *exprtree_direct(const struct exprnode *n)
+{
+    const struct exprnode *l = exprtree_strleaf(n);
+
+    return l && l->op != ELK_STRING && (l->reg & EXR_CALL) ? NULL : l;
+}
+
+/* no asm counterpart - a call of a Function of the program in n */
+int exprtree_function(const struct exprnode *n)
+{
+    if (!n)
+        return 1;
+    switch (n->kind) {
+    case EXN_LEAF:
+    case EXN_RESULT:
+    case EXN_VAR:
+    case EXN_EVAL:
+        return (n->reg & EXR_FUNCTION) != 0;
+    default:
+        return 1;
+    }
+}
+
+/* no asm counterpart - a pointer in the path of the string n */
+int exprtree_pointer(const struct exprnode *n)
+{
+    n = exprtree_strleaf(n);
+    if (!n)
+        return 1;
+    return n->op != ELK_STRING && (n->reg & EXR_PTR);
+}
+
+/* no asm counterpart - the strings a and b the same variable or field:
+   the variable their paths begin with, and the fields by the sum of their
+   offsets, which is the same for the same fields, and without a pointer
+   for no others */
+int exprtree_samevar(const struct exprnode *a, const struct exprnode *b)
+{
+    a = exprtree_strleaf(a);
+    b = exprtree_strleaf(b);
+    if (!a || !b)
+        return 1;
+    if (a->op == ELK_STRING || b->op == ELK_STRING)
+        return 0;
+    return a->right == b->right && a->prec == b->prec;
+}
+
 /* no asm counterpart; replaces blitz2.s:8983-9006 eval5's control (bsr
    eval2; .more: cmp -(a1),d1 / bhi .higher; .higher: bsr pushprec, bsr
    eval5 for the right operand, popprec, bsr doop) - one level of the
@@ -303,8 +391,11 @@ struct expract *exprtree_act(exprtree_actfn *fn)
 unsigned exprtree_climb(void *ctx, unsigned *op, struct exprnode **last)
 {
     struct exprnode *l = exprtree_new(EXN_LEAF);
-    unsigned prec = exprtree_operand(ctx, l, op);
+    unsigned prec;
 
+    l->reg = (unsigned char)exprtree_readbegin();
+    prec = exprtree_operand(ctx, l, op);
+    l->reg = (unsigned char)exprtree_readend(l->reg);
     exprtree_left(ctx, l, prec > pend->prec ? *op : pend->op);
     while (prec > pend->prec) {
         struct exprnode *n = exprtree_new(EXN_BINOP), *r;
@@ -327,6 +418,11 @@ unsigned exprtree_climb(void *ctx, unsigned *op, struct exprnode **last)
         exprtree_release(n);
         r = exprtree_new(EXN_RESULT);
         r->flags = flags;
+        r->reg = EXR_CALL | EXR_FUNCTION;
+        if (unit.building) {        /* else n is free */
+            r->left = n;
+            r->reg = l->reg | n->right->reg;
+        }
         r->tbefore = t;
         r->value = start;           /* the caller's: where its left operand began */
         l = r;

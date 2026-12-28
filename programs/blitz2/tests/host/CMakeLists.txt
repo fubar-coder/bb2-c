@@ -45,6 +45,18 @@ own_warnings(test_exprtree)
 set_target_properties(test_exprtree PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_exprtree COMMAND test_exprtree)
 
+#   exprread the strings that are read in their own memory
+#            (src/exprtree.c, exprtree_strleaf to exprtree_samevar; OpenSpec
+#            change string-direct-paths): each kind of node, calls in
+#            indexes, pointers in paths.  The hooks of the walk are the
+#            test's own reader of Blitz expressions.
+add_executable(test_exprread test_exprread.cpp)
+target_link_libraries(test_exprread PRIVATE blitz2_exprtree_host snitch::snitch)
+target_compile_options(test_exprread PRIVATE -Wall -Wextra)
+own_warnings(test_exprread)
+set_target_properties(test_exprread PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_exprread COMMAND test_exprread)
+
 #   exprarith the arithmetic of the formats blitz2 computes in
 #            (src/exprarith.c): whole numbers, 16.16 and 48.16 bit for bit
 #            against the values of the expression matrix's model

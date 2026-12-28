@@ -51,6 +51,17 @@ The user decided on 2026-12-28 that the rule holds for string comparisons too, w
 - An index can call a Function too (`a$(f{})="x"`): the index counts as part of its operand, so the rule above covers it.
 - `Case`: the Select string is a copy of its own that nothing changes, so the order does not matter there.
 
+### 2b. The questions to the tree (task 3.1)
+
+`exprtree.h` ("The strings that are read in their own memory") has them, all without a side effect: `exprtree_strleaf` (the leaf of a literal or a path, calls in an index allowed: decision 5), `exprtree_direct` (the same without a call: decision 2), `exprtree_function` (a Function of the program at any depth, for any operand: decision 2a), `exprtree_pointer` and `exprtree_samevar` (decision 3). They take an operand (a BINOP's `left`, `right`), an evaluation (EVAL) or a variable node (the target).
+
+- *What the tree did not hold:* the steps of a path and the evaluations of its indexes are not linked to the variable, nor the leaf of an element to the operand. The facts (`EXR_*`: a call, a Function, a pointer in the path, the path ends in a string) are noted while the source is read and kept in the nodes' unused fields, so no question walks the tree and the node keeps its size. An operand has its element's leaf in `left`, a RESULT its BINOP, an EVAL what its whole expression is in `right`.
+- *What counts as a call:* what the source writes as one, also `Len`, `Asc`, `Int` and `Frac` compiled inline. An operation that becomes a jsr of a library routine (Float, Quick, a comparison of strings in an index, a runtime check, `ErrNum`) does not: it changes no variable.
+- *Brackets* make no difference: `(a$)` is `a$`.
+- *The same variable or field:* the variable the path begins with and the sum of its fields' offsets. Without a pointer in the path equal sums are the same fields; behind a pointer other fields can have the same sum and count as the same (the present code). Indexes are not compared.
+- *A pointer to a string* (`*p.s`) is no string here: it keeps the present code.
+- *The target of an assignment:* `dolet2` builds its path in a unit of its own that lives until the address code is written, but reads the node through `calcvar`, which gives back only its values; with `varparse` it has the node. The further targets of a comma list (`rr\a$="x","y"`) have no node: they are the next field of the type (`lastoffset`).
+
 ### 3. Targets and aliasing
 
 Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. Not: array elements, the current element of a List, a field with an index.

@@ -234,6 +234,9 @@ static BOOL bsbase = FALSE, bstrwork = FALSE;
    runs of minus signs right after that constant (the action of the last
    one, the last run), for cmpconst */
 static ULONG bbyte = 0;
+/* what the element read last is: its leaf, the BINOP of a bracket around
+   an operator, NULL behind a minus sign or NOT (exprtree_strleaf) */
+static struct exprnode *elemnode = NULL;
 static struct {
     ULONG seq, before, last;
     struct exprnode *leaf, *neg;
@@ -264,6 +267,7 @@ void exprbuildreset(void)
 {
     nbforth = 0;
     bconv.seq = blit.seq = bcst.seq = bbyte = 0;
+    elemnode = NULL;
     p5reset();
     idxnext = FALSE;
     negnext = FALSE;
@@ -1113,7 +1117,10 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     evaldepth++;
     rawq = FALSE;
     p5begin();
+    e->reg = (UBYTE)exprtree_readbegin();
     c = eval3(&t);
+    e->reg = (UBYTE)exprtree_readend(e->reg);
+    e->right = elemnode;            /* what the expression is */
     /* the typing pass (#1216, #1183): its decisions written into the
        actions, t the type it gives, or the code as built (strings, the
        assembler's operands: neither has a raw Quick, #1178, nor a later
@@ -1281,6 +1288,7 @@ void exprsuspend(struct exprunit *s)
 void exprresume(struct exprunit *s)
 {
     exprtree_end(s);
+    elemnode = NULL;                /* the constant's leaf is gone */
     if (!exprtree_building())
         return;
     bconv.seq = blit.seq = bcst.seq = bbyte = 0;
@@ -1783,6 +1791,7 @@ void exprtree_left(void *x, struct exprnode *l, unsigned consumer)
     struct evalctx *e = x;
 
     stateact(endmark, l, 0, 0);
+    l->left = elemnode;             /* exprtree_strleaf */
     l->tbefore = *e->type;
     if (rawq)                       /* Fixed (#1178): the left operand raw */
         l->flags |= EXF_RAW;
@@ -1816,6 +1825,7 @@ void exprtree_left(void *x, struct exprnode *l, unsigned consumer)
 void exprtree_done(void *x, struct exprnode *l)
 {
     (void)x;
+    elemnode = l->left;             /* a bracket is what is in it */
     rawq = (l->flags & EXF_RAW) != 0;
     cmpres = (l->flags & EXF_CMP) != 0;
 }
@@ -2984,11 +2994,13 @@ static UWORD element0(UWORD c, UWORD *type)
     if (c == '-') {
         negnext = !neg;
         c = negate(type);
+        elemnode = NULL;
         bforth[nbforth - 1].wordval = 0;    /* Fixed (#1179): -(-32768) */
         return c;
     }
     if (c == TOK_ASM_NOT) {
         c = notit(type);
+        elemnode = NULL;
         bforth[nbforth - 1].wordval = 0;    /* Fixed (#1179): a result */
         return c;
     }
@@ -3616,6 +3628,7 @@ static struct exprnode *callnode(unsigned kind, UWORD tsf)
 
     n->op = (UWORD)kind;
     n->tbefore = tsf;
+    exprtree_readfact(kind == CLK_PROC ? EXR_CALL | EXR_FUNCTION : EXR_CALL);
     return n;
 }
 
@@ -3628,6 +3641,7 @@ static UWORD callcont(struct exprnode *n, UWORD *type)
     struct exprnode *l = newleaf(0, n->tbefore);
 
     l->own = n->own;
+    l->reg = EXR_CALL | EXR_FUNCTION;   /* the most it can be; exactly: its operand */
     contleaf(l);
     contrecord(l, contemit);
     leafdone(l, type);
@@ -5183,6 +5197,7 @@ static void p5begin(void)
 /* the leaf l of kind kind (NULL: an element begins) */
 static void p5leaf(struct exprnode *l, unsigned kind)
 {
+    elemnode = l;
     if (!p5active())
         return;
     p5leafx = l;
