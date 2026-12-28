@@ -126,8 +126,9 @@ and presets".
    tests/perf, only the site), the tests that cover it can take its place.
    `ctest --preset host` leaves out the site tests; a change to the site or
    to what it reads (`site/`, `cmake/site-*.cmake`, `tests/site-examples/`,
-   `tools/siteexamples/`) also runs `ctest --preset site`. When something
-   looks wrong, run more and say so. Why: a full run takes 20 to 25
+   `tools/siteexamples/`) also runs `ctest --preset site`. A change of texts
+   only (`site/src/content/`) runs `site_starlight`, and the `site_examples`
+   tests when an example changed. When something looks wrong, run more and say so. Why: a full run takes 20 to 25
    minutes; once per batch is enough to catch what the targeted tests miss.
 6. **Only C/C++ and CMake** in the project infrastructure (build, tests,
    tools): what compiler and linker can do themselves without a tool
