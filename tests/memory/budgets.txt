@@ -15,15 +15,15 @@
 # lowest of its runs where they differ. A change that frees memory raises
 # the values it frees in the same commit; a change that costs more memory
 # than the tolerance lowers them, a decision named in the commit message.
-# Measured with the Select of #1441 (2026-12-28), two runs (memsrc loaded 239256
-# and 239280 bytes, the other values the same); lowered by 920, 616, 920 and 920
-# bytes from those of the For loops (#1440): TED is 908 bytes longer, by the
-# comparison in registers (684) and by the errors about a Case and a second
-# Default (224).
+# Measured with the linking of compilerlib by units (#1330, 2026-12-28), two
+# runs with the same values; against those of the Select (#1441) 2376, 2400 and
+# 1056 bytes lower and memsrc compiled 168 higher: the compiler and TED hold the
+# code that places the units and compilerlib's unit table, the executables are
+# smaller.
 
 tolerance 256
 
-memsrc   loaded    239256
-memsrc   compiled  154360
-zombies  loaded    230624
-zombies  compiled  191936
+memsrc   loaded    236880
+memsrc   compiled  154528
+zombies  loaded    228224
+zombies  compiled  190880
