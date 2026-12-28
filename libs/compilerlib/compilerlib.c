@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D623), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D621), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list,
@@ -155,11 +155,8 @@
  *   $D61E strcat2   two strings to a variable      a0 then a1 to a2, which
  *   $D61F gstrcat2  (local, global memory)         is neither; memory as
  *                                                  strasg
- *   $D620 strcatn   the same, always new memory    a2's old memory is freed
- *   $D621 gstrcatn  (local, global memory)         last, so a0 and a1 can
- *                                                  be the target's string
- *   $D622 strcmph   a0 compared with a1            the CCR as strcomp's
- *   $D623 strcmpl   the string at a0 of length d0  ($CE00): MOVEQ or TST of
+ *   $D620 strcmph   a0 compared with a1            the CCR as strcomp's
+ *   $D621 strcmpl   the string at a0 of length d0  ($CE00): MOVEQ or TST of
  *                   (the work area) with a1        -1/0/1
  *
  * Registers: d0, d1, a0 and a1 changed, d2-d7 and a2-a5 kept.  a6 (the
@@ -178,12 +175,12 @@ void l2q48(void), q2q48(void), q48floor(void), q48trunc(void);
 void q16mod(void), q48mull(void), q48mulf(void);
 void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
 void qmxns(void), qmwns(void), qqmultns(void), q16modns(void), q48tof(void);
-void strasg(void), gstrasg(void), strcat2(void), gstrcat2(void), strcatn(void), gstrcatn(void);
+void strasg(void), gstrasg(void), strcat2(void), gstrcat2(void);
 void strcmph(void), strcmpl(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d624,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd624, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d622,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd622, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -216,10 +213,8 @@ BLITZ_NULLSUB(strasg, 0, 0, LIB_memlib, BL_LA6);    /* $D61C strasg */
 BLITZ_NULLSUB(gstrasg, 0, 0, LIB_memlib, BL_LA6);   /* $D61D gstrasg */
 BLITZ_NULLSUB(strcat2, 0, 0, LIB_memlib, BL_LA6);   /* $D61E strcat2 */
 BLITZ_NULLSUB(gstrcat2, 0, 0, LIB_memlib, BL_LA6);  /* $D61F gstrcat2 */
-BLITZ_NULLSUB(strcatn, 0, 0, LIB_memlib, BL_LA6);   /* $D620 strcatn */
-BLITZ_NULLSUB(gstrcatn, 0, 0, LIB_memlib, BL_LA6);  /* $D621 gstrcatn */
-BLITZ_NULLSUB(strcmph, 0, 0);           /* $D622 strcmph */
-BLITZ_NULLSUB(strcmpl, 0, 0);           /* $D623 strcmpl */
+BLITZ_NULLSUB(strcmph, 0, 0);           /* $D620 strcmph */
+BLITZ_NULLSUB(strcmpl, 0, 0);           /* $D621 strcmpl */
 BLITZ_LIBFIN();
 
 /**
@@ -1454,11 +1449,11 @@ _Static_assert(sizeof(struct bb_strmem) == 8, "the string routines: the header a
         "   move.l  a1,(a2)\n"
 
 /* frees the string memory a1 (the characters); d0 and a1 changed */
-#define CL_STRFREE(JUMP) \
+#define CL_STRFREE \
         "   subq.l  #8,a1\n" \
         "   moveq   #9,d0\n" \
         "   add.l   (a1),d0\n" \
-        "   " JUMP "     " BL_STR(MEMBASE_locfree) "(a6)\n"
+        "   jsr     " BL_STR(MEMBASE_locfree) "(a6)\n"
 
 /* stringass's rule for the d1 characters of the variable a2: they fit into
    its memory: a1 = its characters, the length set; else on to CL_STRGROW,
@@ -1473,7 +1468,7 @@ _Static_assert(sizeof(struct bb_strmem) == 8, "the string routines: the header a
         "   move.l  d1,-4(a1)\n"
 #define CL_STRGROW \
         "71:\n" \
-        CL_STRFREE("jsr") \
+        CL_STRFREE \
         "72:\n" \
         CL_STRNEW
 
@@ -1601,34 +1596,7 @@ BLITZ_ASM_BLOCK(strcat2,
         "   rts");
 
 /**
- * @brief strcatn ($D620) and gstrcatn ($D621): strcat2 and gstrcat2 with
- * new memory in every case: allocated, both parts copied, then the old
- * memory freed.  For a target or a part through a pointer, where a part
- * can be the target's own string at run time (if the target is a
- * pointer, always allocate new memory
- * first and only then assign, the user, 2026-12-28).
- *
- * Registers and arguments as strcat2; a0 and a1 can be the string of a2.
- */
-BLITZ_ASM_BLOCK(strcatn,
-        "   .globl  _gstrcatn\n"
-        "_gstrcatn:\n"
-        "   addq.w  #8,a6\n"
-        "   .globl  _strcatn\n"
-        "_strcatn:\n"
-        "   move.l  (a2),-(sp)\n"           /* the old memory */
-        "   move.l  a1,-(sp)\n"
-        CL_STRSUM
-        CL_STRNEW
-        CL_STRPARTS
-        "   move.l  (sp)+,d0\n"
-        "   beq.s   1f\n"                   /* there was none */
-        "   move.l  d0,a1\n"
-        CL_STRFREE("jmp")
-        "1: rts");
-
-/**
- * @brief strcmph ($D622) and strcmpl ($D623): two strings compared, the
+ * @brief strcmph ($D620) and strcmpl ($D621): two strings compared, the
  * first one a string in its own memory (strcmph) or given by its address
  * and length (strcmpl: a string in the work area, at any address).
  *

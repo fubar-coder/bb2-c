@@ -14,7 +14,7 @@
 #                        rule (exprarith_q48_ffp, programs/blitz2/src/
 #                        exprarith.c): the chosen Quick values against both
 #                        models, wide values against a reference of the rule
-#   libs_strdirect       compilerlib's string routines ($D61C-$D623): a
+#   libs_strdirect       compilerlib's string routines ($D61C-$D621): a
 #                        model of each sequence against a model of the
 #                        general path through the string work area
 set(LIBS_TESTS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)

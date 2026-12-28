@@ -205,7 +205,7 @@ TEST_CASE("systest_mathstr: strings2lib ffplib strcomplib floatquicklib modlib m
 
 // compilerlib's string routines (string-direct-paths): its C build in both
 // runs, with the memlib, strings2lib and strcomplib of the run's set
-TEST_CASE("systest_strdirect: compilerlib strasg strcat2 strcatn strcmph strcmpl", "[strdirect]")
+TEST_CASE("systest_strdirect: compilerlib strasg strcat2 strcmph strcmpl", "[strdirect]")
 {
     CHECK(run_systest("systest_strdirect", systest_strdirect_main) == 0);
 }

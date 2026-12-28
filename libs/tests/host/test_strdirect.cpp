@@ -1,4 +1,4 @@
-// test_strdirect - the string routines of compilerlib ($D61C-$D623,
+// test_strdirect - the string routines of compilerlib ($D61C-$D621,
 // libs/compilerlib/compilerlib.c; OpenSpec change string-direct-paths,
 // task 2.1): the model of each 68000 sequence, register by register,
 // against a model of the general path, the string protocol through the work
@@ -15,8 +15,6 @@
 //
 //   asg   strasg/gstrasg    the target's memory reused or freed first
 //   cat2  strcat2/gstrcat2  two parts, allocation as asg
-//   catn  strcatn/gstrcatn  two parts, always new memory, the old memory
-//                           freed last; the target can be an operand
 //   cmp   strcmph, strcmpl  the CCR as strcomp leaves it
 //
 // The Amiga side, the assembler itself on the same cases:
@@ -271,16 +269,6 @@ void cat2(memory &m, regs r)
     parts(m, r, second);
 }
 
-void catn(memory &m, regs r)
-{
-    u32 old = m.rl(r.a2), second = r.a1;
-    r.d1 = strlen_(m, r.a1) + strlen_(m, r.a0);
-    strnew(m, r);
-    parts(m, r, second);
-    if (old)
-        m.free(old - 8);
-}
-
 // strcmpl: a0/d0 the left string, a1 the right one's characters
 int cmpl(memory &m, regs r)
 {
@@ -346,8 +334,7 @@ result state(memory &m, u32 var)
 // one assignment of one or two parts: `op` (a model) against the general
 // path; `alias` 1: the first part is the target, 2: the second, 3: both.
 // Checks the operands that are not the target, too.
-enum class rule { reuse, always };
-bool same(void (*op)(memory &, regs), rule how, int nparts, u32 target, u32 room, u32 l0, u32 l1, int alias)
+bool same(void (*op)(memory &, regs), int nparts, u32 target, u32 room, u32 l0, u32 l1, int alias)
 {
     result res[2];
     for (int general = 0; general < 2; general++) {
@@ -380,15 +367,6 @@ bool same(void (*op)(memory &, regs), rule how, int nparts, u32 target, u32 room
         if (m.fault)
             return false;
     }
-    if (how == rule::always) {
-        // its own allocation: always one, the old memory freed
-        if (res[0].allocs != 1 || res[0].frees != (target != NOMEM)
-            || res[0].allocated != res[0].text.size())
-            return false;
-        res[0].allocs = res[1].allocs;
-        res[0].frees = res[1].frees;
-        res[0].allocated = res[1].allocated;
-    }
     return res[0] == res[1];
 }
 
@@ -400,18 +378,18 @@ TEST_CASE("assign: the general path's target for every length", "[strdirect]")
         for (u32 room : {0u, 1u, 6u})
             for (u32 l : lens) {
                 CAPTURE(t, room, l);
-                CHECK(same(asg, rule::reuse, 1, t, room, l, 0, 0));
+                CHECK(same(asg, 1, t, room, l, 0, 0));
             }
     // around the allocated length
     for (u32 l = 18; l <= 25; l++)
-        CHECK(same(asg, rule::reuse, 1, 10, 12, l, 0, 0));
+        CHECK(same(asg, 1, 10, 12, l, 0, 0));
 }
 
 TEST_CASE("assign: a source in the target's own memory", "[strdirect]")
 {
     for (u32 t : lens)
         for (u32 room : {0u, 5u})
-            CHECK(same(asg, rule::reuse, 1, t, room, 0, 0, 1));
+            CHECK(same(asg, 1, t, room, 0, 0, 1));
 }
 
 TEST_CASE("concat2: the general path's target for every pair of lengths", "[strdirect]")
@@ -421,37 +399,24 @@ TEST_CASE("concat2: the general path's target for every pair of lengths", "[strd
             for (u32 a : lens)
                 for (u32 b : lens) {
                     CAPTURE(t, room, a, b);
-                    CHECK(same(cat2, rule::reuse, 2, t, room, a, b, 0));
+                    CHECK(same(cat2, 2, t, room, a, b, 0));
                 }
 }
 
-TEST_CASE("concat2 with new memory: also with the target as an operand", "[strdirect]")
+// why a target that can be a part keeps the general path; it also shows
+// that the checks above see a string read after it was overwritten or freed
+TEST_CASE("concat2 is wrong for the target as an operand", "[strdirect]")
 {
-    for (u32 t : lens)
-        for (u32 room : {0u, 3u, 40u})
-            for (u32 a : lens)
-                for (int alias = 0; alias < 4; alias++) {
-                    CAPTURE(t, room, a, alias);
-                    CHECK(same(catn, rule::always, 2, t, room, a, a == NOMEM ? 4 : a + 1, alias));
-                    CHECK(same(catn, rule::always, 2, t, room, 6, a, alias));
-                }
-}
-
-// what the always-allocating entry is for; it also shows that the checks
-// above see a string read after it was overwritten or freed
-TEST_CASE("concat2 that reuses the memory is wrong for the target as an operand", "[strdirect]")
-{
-    CHECK_FALSE(same(cat2, rule::reuse, 2, 5, 20, 7, 0, 2));    // x$+a$, fits
-    CHECK_FALSE(same(cat2, rule::reuse, 2, 5, 0, 7, 0, 2));     // does not fit
-    CHECK_FALSE(same(cat2, rule::reuse, 2, 5, 0, 0, 7, 1));     // a$+x$
+    CHECK_FALSE(same(cat2, 2, 5, 20, 7, 0, 2));    // x$+a$, fits
+    CHECK_FALSE(same(cat2, 2, 5, 0, 7, 0, 2));     // does not fit
+    CHECK_FALSE(same(cat2, 2, 5, 0, 0, 7, 1));     // a$+x$
 }
 
 TEST_CASE("more than 64K longs", "[strdirect]")
 {
-    CHECK(same(asg, rule::reuse, 1, 3, 0, 0x40000, 0, 0));
-    CHECK(same(asg, rule::reuse, 1, NOMEM, 0, 0x40007, 0, 0));
-    CHECK(same(cat2, rule::reuse, 2, NOMEM, 0, 3, 0x40006, 0));
-    CHECK(same(catn, rule::always, 2, 0x40005, 0, 1, 0, 2));
+    CHECK(same(asg, 1, 3, 0, 0x40000, 0, 0));
+    CHECK(same(asg, 1, NOMEM, 0, 0x40007, 0, 0));
+    CHECK(same(cat2, 2, NOMEM, 0, 3, 0x40006, 0));
 }
 
 TEST_CASE("compare: strcomp's result", "[strdirect]")

@@ -1,7 +1,7 @@
 /*
- * systest_strdirect - the string routines of compilerlib ($D61C-$D623,
- * OpenSpec change string-direct-paths: strasg, strcat2, strcatn with their
- * global entries, strcmph, strcmpl) on the Amiga, observed as cases
+ * systest_strdirect - the string routines of compilerlib ($D61C-$D621,
+ * OpenSpec change string-direct-paths: strasg and strcat2 with their global
+ * entries, strcmph, strcmpl) on the Amiga, observed as cases
  * (sysload.h; the expected data libs/tests/expected/systest_strdirect.txt).
  *
  *   systest_strdirect DIR
@@ -23,7 +23,7 @@
 #include "rwe/rwemem.h"
 
 /* the entries' indexes from $D600 */
-enum { STRASG = 0x1c, STRCAT2 = 0x1e, STRCATN = 0x20, STRCMPH = 0x22, STRCMPL = 0x23 };
+enum { STRASG = 0x1c, STRCAT2 = 0x1e, STRCMPH = 0x20, STRCMPL = 0x21 };
 
 #define NOMEM 0xffffffffUL              /* never assigned: the variable is 0 */
 #define BIG 0x40006UL                   /* more than 64K longs */
@@ -102,12 +102,12 @@ static ULONG put(UBYTE *d, ULONG p)
 }
 
 /* one call of the assignment `idx` (and its global entry): a target of tl
-   characters (its memory room more), the parts of l0 and l1; alias bit 0:
-   the first part is the target, bit 1: the second.  parts 1: strasg */
+   characters (its memory room more), the parts of l0 and l1; alias 1: the
+   (first) part is the target.  parts 1: strasg */
 static void assign(int idx, int global, ULONG tl, ULONG room, ULONG l0, ULONG l1, int alias, int parts)
 {
-    static const char *const names[2][3] = {
-        { "strasg", "strcat2", "strcatn" }, { "gstrasg", "gstrcat2", "gstrcatn" } };
+    static const char *const names[2][2] = {
+        { "strasg", "strcat2" }, { "gstrasg", "gstrcat2" } };
     ULONG n, old, cap, a, b, sum0, sum1, i;
     int same;
 
@@ -117,8 +117,8 @@ static void assign(int idx, int global, ULONG tl, ULONG room, ULONG l0, ULONG l1
     set(&var[3], global, tl, room, 200);
     set(&var[1], global, l0, 0, 1);
     set(&var[2], global, l1, 0, 90);
-    a = alias & 1 ? var[0] : var[1];
-    b = alias & 2 ? var[0] : var[2];
+    a = alias ? var[0] : var[1];
+    b = var[2];
     /* the general path, on the variable 3, first: the operands as they are */
     n = put(work, a);
     if (parts == 2)
@@ -141,10 +141,8 @@ static void assign(int idx, int global, ULONG tl, ULONG room, ULONG l0, ULONG l1
     check("the general path's string, the operands unchanged", same);
     OBS("alloc'd", hdr(var[0], -2));
     OBSBYTES("characters and 0", (APTR)var[0], slen(var[0]) + 1);
-    if (idx != STRCATN) {
-        check("the general path's allocated length", hdr(var[0], -2) == hdr(var[3], -2));
-        OBS("reused", old && n <= cap && var[0] == old);
-    }
+    check("the general path's allocated length", hdr(var[0], -2) == hdr(var[3], -2));
+    OBS("reused", old && n <= cap && var[0] == old);
     OBS("a6", R.a[6] - membase);
 }
 
@@ -153,17 +151,12 @@ static void test_assign(int global)
     static const ULONG lens[] = { NOMEM, 0, 1, 3, 4, 5, 9 };
     static const ULONG tgt[][2] = { { NOMEM, 0 }, { 0, 0 }, { 5, 4 }, { 30, 10 } };
     unsigned i, k, t;
-    int alias;
 
     for (t = 0; t < sizeof tgt / sizeof tgt[0]; t++)
         for (i = 0; i < sizeof lens / sizeof lens[0]; i++) {
             assign(STRASG, global, tgt[t][0], tgt[t][1], lens[i], 0, 0, 1);
-            for (k = 0; k < sizeof lens / sizeof lens[0]; k++) {
+            for (k = 0; k < sizeof lens / sizeof lens[0]; k++)
                 assign(STRCAT2, global, tgt[t][0], tgt[t][1], lens[i], lens[k], 0, 2);
-                assign(STRCATN, global, tgt[t][0], tgt[t][1], lens[i], lens[k], 0, 2);
-            }
-            for (alias = 1; alias < 4; alias++)
-                assign(STRCATN, global, tgt[t][0], tgt[t][1], lens[i], 6, alias, 2);
         }
     for (t = 0; t < sizeof tgt / sizeof tgt[0]; t++)
         assign(STRASG, global, tgt[t][0], tgt[t][1], 1, 0, 1, 1);
@@ -171,7 +164,6 @@ static void test_assign(int global)
     assign(STRASG, global, 3, 0, BIG, 0, 0, 1);
     assign(STRCAT2, global, 3, 0, 4, BIG, 0, 2);
     assign(STRCAT2, global, 3, 0, 3, BIG, 0, 2);
-    assign(STRCATN, global, 3, 0, 3, BIG, 0, 2);
 }
 
 /* strcomp on the two strings behind each other in the work area */
@@ -287,10 +279,8 @@ int main(int argc, char **argv)
        saved around the call (design.md, "Register contracts") */
     KEEPS("strasg", d2-d7|a2|a3|a6);
     KEEPS("strcat2", d2-d7|a2|a3|a6);
-    KEEPS("strcatn", d2-d7|a2|a3|a6);
     KEEPS("gstrasg", d2-d7|a2|a3);
     KEEPS("gstrcat2", d2-d7|a2|a3);
-    KEEPS("gstrcatn", d2-d7|a2|a3);
     KEEPS("strcmph", d2-d7|a2|a3|a6);
     KEEPS("strcmpl", d2-d7|a2|a3|a6);
 

@@ -106,8 +106,8 @@ All entries take addresses of characters. 0 is a string that was never assigned:
 |---|---|---|---|---|
 | `$D61C` / `$D61D` | assign, local / global | `a0` = source, `a2` = target variable, `a6` = memlib | the variable at `(a2)` | kept / +8 |
 | `$D61E` / `$D61F` | concat2, memory reused, local / global | `a0`, `a1` = parts, neither of them the target's string; `a2`, `a6` as assign | as assign | kept / +8 |
-| `$D622` | compare | `a0`, `a1` = both strings by their header | CCR as `strcomp` | kept |
-| `$D623` | compare, left string by address and length | `a0`, `d0` = left characters (any address, also an odd one) and length; `a1` = right string by its header | CCR as `strcomp` | kept |
+| `$D620` | compare | `a0`, `a1` = both strings by their header | CCR as `strcomp` | kept |
+| `$D621` | compare, left string by address and length | `a0`, `d0` = left characters (any address, also an odd one) and length; `a1` = right string by its header | CCR as `strcomp` | kept |
 
 The local entry comes first and the global one is +1, as `lastring`/`lastring + 1` (tokens2.c:1879). The second compare entry is for an operand in the work area, which has no header. With the evaluated operand on the right the caller exchanges the operands and mirrors the condition (`a$<f${}` is `f${}>a$`). Two operands in the work area keep `strcomp`.
 
