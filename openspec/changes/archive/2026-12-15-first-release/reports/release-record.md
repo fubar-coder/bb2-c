@@ -200,9 +200,9 @@ and is not repeated here.
   the scroll shadows (fixed).
 * The checks of the repository (`docs/release.md`, steps 3 and 5) on
   2026-12-15:
-  - on `43b6ff2d0` (the tag): `release` 28 of 28, and the 16 memory and
+  - on `4a3295b24` (the tag): `release` 28 of 28, and the 16 memory and
     debugger tests.
-  - on `1cd967a96`, the commit before it, which differs only in the test
+  - on `e8f7568da`, the commit before it, which differs only in the test
     driver `memdrv`: a clean rebuild without warnings, `all` 3337 of 3338, `originals` 1953 of 1957, `site`
     24 of 24; in `bug-orig` 19 of 26 fail on purpose (open bugs of the
     original and behaviour by design).
