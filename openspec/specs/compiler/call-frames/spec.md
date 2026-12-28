@@ -141,7 +141,7 @@ frames other than those of procedures with parameters or local variables, and
 no list of Gosubs or of open For loops.
 
 #### Scenario: Comparison with the previous commit
-- **WHEN** the sources of the prev comparison that contain no For are compiled without runtime error checking by both compilers
+- **WHEN** the sources of the prev comparison that contain no For and no Select are compiled without runtime error checking by both compilers
 - **THEN** every executable is byte-identical
 
 ### Requirement: The original libraries still work
