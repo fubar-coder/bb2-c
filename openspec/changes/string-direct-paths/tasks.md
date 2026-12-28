@@ -40,9 +40,9 @@ and get a commit each.
 
 ## 8. Acceptance
 
-- [ ] 8.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; every output unchanged; a change of `memory_a500` is shown to the user.
-- [ ] 8.2 A report: cycles before and after for each form, the sizes of the corpus and CD executables (smaller, larger, the largest growth). Verify: in this directory, shown to the user.
-- [ ] 8.3 `openspec validate string-direct-paths --strict`. Verify: passes.
+- [x] 8.1 Clean rebuild without warnings; `ctest` presets `all`, `bug-orig`, `originals`, `perf`, `site`. Verify: no failure beyond the known ones; every output unchanged; a change of `memory_a500` is shown to the user.
+- [x] 8.2 A report: cycles before and after for each form, the sizes of the corpus and CD executables (smaller, larger, the largest growth). Verify: in this directory, shown to the user.
+- [x] 8.3 `openspec validate string-direct-paths --strict`. Verify: passes.
 
 ## Workflow follow-up
 
