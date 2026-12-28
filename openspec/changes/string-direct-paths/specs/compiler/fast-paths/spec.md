@@ -44,7 +44,9 @@ freed before new memory is allocated.
 ### Requirement: A concatenation with a pointer always gets new memory
 Where the path of the target or of an operand of such a concatenation goes
 through a pointer, the result SHALL always get new memory, and the target's
-old memory SHALL be freed only after both parts are copied.
+old memory SHALL be freed only after both parts are copied. Inside a
+procedure, a concatenation whose target's path goes through a pointer SHALL
+be compiled as before this change (#1455).
 
 #### Scenario: The target is an operand through a pointer
 - **WHEN** `*p` points to `rr` and a program runs `*p\name=rr\name+x$`, `*p\name=x$+rr\name`, `rr\name=*p\name+x$` and `rr\name=x$+*p\name`, also with a pointer field in the path (`rr\next\name`), with a result that fits the old memory and one that does not
@@ -53,6 +55,10 @@ old memory SHALL be freed only after both parts are copied.
 #### Scenario: No memory is lost
 - **WHEN** a loop runs `*p\name=a$+b$` 1000 times
 - **THEN** the free memory after the loop is that after its first pass
+
+#### Scenario: A pointer to a global variable in a procedure
+- **WHEN** a Statement with a pointer parameter `*p`, called with the address of a global variable, runs `*p\name=a$+b$` with a result that fits the old memory
+- **THEN** the global variable's field holds the two parts, and the compiled code is the same as before this change
 
 ### Requirement: A comparison reads each string without a call in its own memory
 In `=`, `<>`, `<`, `<=`, `>` and `>=` of two strings, as a condition and as a
