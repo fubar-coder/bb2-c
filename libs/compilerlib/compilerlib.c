@@ -1,5 +1,5 @@
 /*
- * compilerlib - system library 64030 ($D600-$D61B), the port's, not in
+ * compilerlib - system library 64030 ($D600-$D623), the port's, not in
  * the original: the routines of the code the compiler generates that no
  * library set has.  The compiler embeds it (programs/blitz2, asmlibs.c
  * loadlibs) and links it first in its library list,
@@ -139,8 +139,36 @@
  *                                         in, d0 out, d1 changed, every
  *                                         other register kept; no mathffp
  *                                         call
+ *
+ * The strings that are read in their own memory (OpenSpec change
+ * string-direct-paths; the user's decisions of 2026-12-14 and 2026-12-28,
+ * round strings; the call sites and the reasons for the registers: its
+ * design.md, "Register contracts").  A string is given by the address of
+ * its characters, the value of a string variable: 0 for one that was
+ * never assigned (length 0; the routines test it, no caller has to), else
+ * even, with its length at -4 (a variable, a field, an element, a
+ * literal).
+ *
+ *   $D61C strasg    a string to a variable         a0 to the variable a2;
+ *   $D61D gstrasg   (local, global memory)         the memory reused, or
+ *                                                  freed and new allocated
+ *   $D61E strcat2   two strings to a variable      a0 then a1 to a2, which
+ *   $D61F gstrcat2  (local, global memory)         is neither; memory as
+ *                                                  strasg
+ *   $D620 strcatn   the same, always new memory    a2's old memory is freed
+ *   $D621 gstrcatn  (local, global memory)         last, so a0 and a1 can
+ *                                                  be the target's string
+ *   $D622 strcmph   a0 compared with a1            the CCR as strcomp's
+ *   $D623 strcmpl   the string at a0 of length d0  ($CE00): MOVEQ or TST of
+ *                   (the work area) with a1        -1/0/1
+ *
+ * Registers: d0, d1, a0 and a1 changed, d2-d7 and a2-a5 kept.  a6 (the
+ * assignments: memlib's membase, loaded by the compiler from the entry's
+ * register list) is kept by the local entries; the global ones leave it 8
+ * higher, as astring ($C701).  strcmph and strcmpl need no a6 and keep it.
  */
 #include "blitzlib.h"
+#include "blitzobj.h"
 #include "compilerlib_bodies.h"
 
 void mixmult(void), qqmult(void), lqdivide(void);
@@ -150,10 +178,12 @@ void l2q48(void), q2q48(void), q48floor(void), q48trunc(void);
 void q16mod(void), q48mull(void), q48mulf(void);
 void q48sat(void), f2l(void), f2q(void), qmx(void), qmw(void);
 void qmxns(void), qmwns(void), qqmultns(void), q16modns(void), q48tof(void);
+void strasg(void), gstrasg(void), strcat2(void), gstrcat2(void), strcatn(void), gstrcatn(void);
+void strcmph(void), strcmpl(void);
 void lqdivchk(void), q48divchk(void);
 
-/* !syslibheader{64030,$d600,$d61c,0,0,0,errors,$4000} */
-BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd61c, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
+/* !syslibheader{64030,$d600,$d624,0,0,0,errors,$4000} */
+BLITZ_SYSLIBHEADER(64030, 0xd600, 0xd624, 0, 0, 0, BLITZ_ERROR_AREA, 0x4000);
 BLITZ_NULLSUB(mixmult, 0, 0);           /* $D600 mixmult */
 BLITZ_NULLSUB(qqmult, 0, 0);            /* $D601 qqmult */
 BLITZ_NULLSUB(lqdivide, lqdivchk, 0);   /* $D602 lqdiv */
@@ -182,6 +212,14 @@ BLITZ_NULLSUB(qmwns, 0, 0);             /* $D618 qmwns */
 BLITZ_NULLSUB(qqmultns, 0, 0);          /* $D619 qqmultns */
 BLITZ_NULLSUB(q16modns, 0, 0);          /* $D61A q16modns */
 BLITZ_NULLSUB(q48tof, 0, 0);            /* $D61B q48tof */
+BLITZ_NULLSUB(strasg, 0, 0, LIB_memlib, BL_LA6);    /* $D61C strasg */
+BLITZ_NULLSUB(gstrasg, 0, 0, LIB_memlib, BL_LA6);   /* $D61D gstrasg */
+BLITZ_NULLSUB(strcat2, 0, 0, LIB_memlib, BL_LA6);   /* $D61E strcat2 */
+BLITZ_NULLSUB(gstrcat2, 0, 0, LIB_memlib, BL_LA6);  /* $D61F gstrcat2 */
+BLITZ_NULLSUB(strcatn, 0, 0, LIB_memlib, BL_LA6);   /* $D620 strcatn */
+BLITZ_NULLSUB(gstrcatn, 0, 0, LIB_memlib, BL_LA6);  /* $D621 gstrcatn */
+BLITZ_NULLSUB(strcmph, 0, 0);           /* $D622 strcmph */
+BLITZ_NULLSUB(strcmpl, 0, 0);           /* $D623 strcmpl */
 BLITZ_LIBFIN();
 
 /**
@@ -1379,6 +1417,262 @@ BLITZ_ASM_BLOCK(q16modns,
         "   .globl  _q16modns\n"
         "_q16modns:\n"
         CL_Q16MOD_BODY("n", CL_EXIT_NS));
+
+/* ------------------------------------------------------------- strings
+   (string-direct-paths; the models of the sequences against the general
+   path: libs/tests/host/test_strdirect.cpp; the routines on the Amiga:
+   libs/tests/systest_strdirect.c) */
+
+/* memlib's membase table (blitzhelp.h MEMBASE_xxx): JSR (a6) alloc, d0 the
+   size, d1 the flags, the memory in d0; JSR 4(a6) free, a1 the memory; the
+   global ones at +8.  By the tested contract of the port's and the
+   original's memlib (KEEPS in libs/tests/systest.c) alloc keeps
+   d2-d7/a0-a3/a6 and free d1-d7/a0/a2/a3/a6.  Out of memory: memlib raises
+   the runtime error and does not return. */
+_Static_assert(MEMBASE_localloc == 0 && MEMBASE_locfree == 4,
+               "the string routines: JSR (a6) alloc, JSR 4(a6) free");
+_Static_assert(sizeof(struct bb_strmem) == 8, "the string routines: the header at -8/-4");
+
+/* D = the length of the string A (0: never assigned, length 0) */
+#define CL_STRLEN(A, D) \
+        "   move.l  " A "," D "\n" \
+        "   beq.s   70f\n" \
+        "   move.l  -4(" A ")," D "\n" \
+        "70:\n"
+
+/* new memory for the d1 characters of the variable a2, both lengths and
+   the variable set: a1 = the characters, d0 = the length; d1 changed */
+#define CL_STRNEW \
+        "   move.l  d1,a1\n"                /* alloc keeps a1 */ \
+        "   moveq   #9,d0\n" \
+        "   add.l   a1,d0\n" \
+        "   moveq   #1,d1\n"                /* MEMF_PUBLIC */ \
+        "   jsr     (a6)\n" \
+        "   exg     d0,a1\n" \
+        "   move.l  d0,(a1)+\n"             /* alloc'd len */ \
+        "   move.l  d0,(a1)+\n"             /* string len */ \
+        "   move.l  a1,(a2)\n"
+
+/* frees the string memory a1 (the characters); d0 and a1 changed */
+#define CL_STRFREE(JUMP) \
+        "   subq.l  #8,a1\n" \
+        "   moveq   #9,d0\n" \
+        "   add.l   (a1),d0\n" \
+        "   " JUMP "     " BL_STR(MEMBASE_locfree) "(a6)\n"
+
+/* stringass's rule for the d1 characters of the variable a2: they fit into
+   its memory: a1 = its characters, the length set; else on to CL_STRGROW,
+   which stands in front of the entry, so that the common case falls
+   through */
+#define CL_STRFITS \
+        "   move.l  (a2),d0\n" \
+        "   beq.s   72b\n"                  /* no memory yet */ \
+        "   move.l  d0,a1\n" \
+        "   cmp.l   -8(a1),d1\n" \
+        "   bhi.s   71b\n" \
+        "   move.l  d1,-4(a1)\n"
+#define CL_STRGROW \
+        "71:\n" \
+        CL_STRFREE("jsr") \
+        "72:\n" \
+        CL_STRNEW
+
+/* the loop of a copy of D characters from a0 to a1, 4 at a time by MOVE4,
+   the 0 to 3 left over in T, to be copied behind DONE (CL_STRREST) */
+#define CL_STRLOOP(D, T, MOVE4, DONE) \
+        "   moveq   #3,"T"\n" \
+        "   and.w   " D "," T "\n" \
+        "   lsr.l   #2," D "\n" \
+        "   beq.s   " DONE "\n" \
+        "   subq.l  #1," D "\n" \
+        "73:\n" \
+        MOVE4 \
+        "   dbf     " D ",73b\n" \
+        "   sub.l   #0x10000," D "\n"       /* the next 64K longs */ \
+        "   bcc.s   73b\n"
+#define CL_STRREST(T) \
+        "   subq.w  #1," T "\n" \
+        "   bmi.s   75f\n" \
+        "74: move.b (a0)+,(a1)+\n" \
+        "   dbf     " T ",74b\n" \
+        "75:\n"
+
+/* D characters from a0 to a1, both even (the characters of a string in
+   its own memory are: memlib's blocks and the literals begin at even
+   addresses, and every reader takes the length at -4 as a long) */
+#define CL_STRCPYL(D, T) \
+        CL_STRLOOP(D, T, "   move.l  (a0)+,(a1)+\n", "76f") \
+        "76:\n" \
+        CL_STRREST(T)
+
+/* d0 characters from a0 (even) to a1 (any address: behind the first part
+   of a concatenation); d1 changed.  An odd a1 gets its bytes one by one */
+#define CL_STRCPY \
+        "   move.l  a1,d1\n" \
+        "   lsr.w   #1,d1\n" \
+        "   bcs.s   77f\n" \
+        CL_STRLOOP("d0", "d1", "   move.l  (a0)+,(a1)+\n", "78f") \
+        "   bra.s   78f\n" \
+        "77:\n" \
+        CL_STRLOOP("d0", "d1", \
+            "   move.b  (a0)+,(a1)+\n   move.b  (a0)+,(a1)+\n" \
+            "   move.b  (a0)+,(a1)+\n   move.b  (a0)+,(a1)+\n", "78f") \
+        "78:\n" \
+        CL_STRREST("d1")
+
+/* the two parts of a concatenation to the new characters a1 (even): the
+   first one a0, the second one's address on the stack (removed); then the
+   0 */
+#define CL_STRPARTS \
+        CL_STRLEN("a0", "d0") \
+        CL_STRCPYL("d0", "d1") \
+        "   move.l  (sp)+,d0\n" \
+        "   beq.s   79f\n" \
+        "   move.l  d0,a0\n" \
+        "   move.l  -4(a0),d0\n" \
+        CL_STRCPY \
+        "79: clr.b  (a1)\n"
+
+/* d1 = the length of both parts, a0 and a1; d0 changed */
+#define CL_STRSUM \
+        CL_STRLEN("a1", "d1") \
+        CL_STRLEN("a0", "d0") \
+        "   add.l   d0,d1\n"
+
+/**
+ * @brief strasg ($D61C) and gstrasg ($D61D): the string a0 assigned to
+ * the variable a2, in local and global memory, with one copy.
+ *
+ * What lastring and astring (strings2lib, stringass) do with the string
+ * at the end of the work area: the variable's memory is reused when the
+ * string fits its allocated length, else it is freed and len+9 bytes are
+ * allocated (free first: the user, 2026-12-28).  A source in the
+ * variable's own memory always fits and is copied onto itself.
+ *
+ * Registers: d0, d1, a0 and a1 changed, d2-d7 and a2-a5 kept (a2: a comma
+ * list of assignments goes on from it); a6 kept, gstrasg leaves it 8
+ * higher.
+ *
+ * @arg a0 src, the characters (0: never assigned)
+ * @arg a2 var, the address of the string variable or field
+ * @arg a6 mem, memlib's membase table
+ */
+BLITZ_ASM_BLOCK(strasg,
+        CL_STRGROW
+        "   move.l  d0,d1\n"
+        "   bra.s   1f\n"
+        "   .globl  _gstrasg\n"
+        "_gstrasg:\n"
+        "   addq.w  #8,a6\n"
+        "   .globl  _strasg\n"
+        "_strasg:\n"
+        CL_STRLEN("a0", "d1")
+        CL_STRFITS
+        "1:\n"
+        CL_STRCPYL("d1", "d0")
+        "   clr.b   (a1)\n"
+        "   rts");
+
+/**
+ * @brief strcat2 ($D61E) and gstrcat2 ($D61F): the strings a0 and a1
+ * behind each other assigned to the variable a2, which is neither of
+ * them, in local and global memory.  The memory as strasg.
+ *
+ * Registers as strasg.
+ *
+ * @arg a0 first, the characters of the first part (0: never assigned)
+ * @arg a1 second, those of the second part (0: never assigned)
+ * @arg a2 var, the address of the string variable or field
+ * @arg a6 mem, memlib's membase table
+ */
+BLITZ_ASM_BLOCK(strcat2,
+        CL_STRGROW
+        "   bra.s   1f\n"
+        "   .globl  _gstrcat2\n"
+        "_gstrcat2:\n"
+        "   addq.w  #8,a6\n"
+        "   .globl  _strcat2\n"
+        "_strcat2:\n"
+        "   move.l  a1,-(sp)\n"
+        CL_STRSUM
+        CL_STRFITS
+        "1:\n"
+        CL_STRPARTS
+        "   rts");
+
+/**
+ * @brief strcatn ($D620) and gstrcatn ($D621): strcat2 and gstrcat2 with
+ * new memory in every case: allocated, both parts copied, then the old
+ * memory freed.  For a target or a part through a pointer, where a part
+ * can be the target's own string at run time (if the target is a
+ * pointer, always allocate new memory
+ * first and only then assign, the user, 2026-12-28).
+ *
+ * Registers and arguments as strcat2; a0 and a1 can be the string of a2.
+ */
+BLITZ_ASM_BLOCK(strcatn,
+        "   .globl  _gstrcatn\n"
+        "_gstrcatn:\n"
+        "   addq.w  #8,a6\n"
+        "   .globl  _strcatn\n"
+        "_strcatn:\n"
+        "   move.l  (a2),-(sp)\n"           /* the old memory */
+        "   move.l  a1,-(sp)\n"
+        CL_STRSUM
+        CL_STRNEW
+        CL_STRPARTS
+        "   move.l  (sp)+,d0\n"
+        "   beq.s   1f\n"                   /* there was none */
+        "   move.l  d0,a1\n"
+        CL_STRFREE("jmp")
+        "1: rts");
+
+/**
+ * @brief strcmph ($D622) and strcmpl ($D623): two strings compared, the
+ * first one a string in its own memory (strcmph) or given by its address
+ * and length (strcmpl: a string in the work area, at any address).
+ *
+ * The loop of strcomp (strcomplib, $CE00) and its result, only in the CCR:
+ * -1, 0 or 1 (left <, =, > right) as a MOVEQ or TST sets it, V = C = 0.
+ * Bytes compare unsigned; a prefix is less.  For lengths below 2^31 (every
+ * string).
+ *
+ * Registers: d0, d1, a0 and a1 changed, d2-d7 and a2-a6 kept.  strcomp
+ * keeps d0 and d1; the caller of these saves them where they are live
+ * (regat > 0, eval.c savereg), as around every routine of an operator, so
+ * that the condition of an If does not pay for it.
+ *
+ * @arg a0 left, the left characters (strcmph: 0 = never assigned)
+ * @arg d0 len, strcmpl only: the left string's length
+ * @arg a1 right, the right characters (0: never assigned)
+ * @par Result
+ * the CCR
+ */
+BLITZ_ASM_BLOCK(strcmph,
+        "   .globl  _strcmph\n"
+        "_strcmph:\n"
+        CL_STRLEN("a0", "d0")
+        "   .globl  _strcmpl\n"
+        "_strcmpl:\n"
+        CL_STRLEN("a1", "d1")
+        "   sub.l   d0,d1\n"                /* right - left length */
+        "   bpl.s   1f\n"
+        "   add.l   d1,d0\n"                /* the shorter one */
+        "1: subq.l  #1,d0\n"
+        "   bcs.s   3f\n"
+        "2: cmpm.b  (a1)+,(a0)+\n"
+        "   dbne    d0,2b\n"
+        "   bne.s   4f\n"
+        "   sub.l   #0x10000,d0\n"          /* the next 64K characters */
+        "   bcc.s   2b\n"
+        "3: neg.l   d1\n"                   /* equal up to the shorter: */
+        "   tst.l   d1\n"                   /* left - right length, V = C = 0 */
+        "   rts\n"
+        "4: bhi.s   5f\n"                   /* CMPM: left byte > right */
+        "   moveq   #-1,d0\n"
+        "   rts\n"
+        "5: moveq   #1,d0\n"
+        "   rts");
 
 /*
  * lqdivchk - the check of lqdiv, d1 the divisor, as ldivlib's divchk: a

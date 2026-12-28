@@ -33,6 +33,7 @@ extern "C" {
 int libtest_main(int argc, char **argv);
 int systest_main(int argc, char **argv);
 int systest_mathstr_main(int argc, char **argv);
+int systest_strdirect_main(int argc, char **argv);
 int systest_runtime_main(int argc, char **argv);
 int systest_system_main(int argc, char **argv);
 int systest_cmdlibs_main(int argc, char **argv);
@@ -200,6 +201,13 @@ TEST_CASE("systest: memlib datalib chipbaselib strings1lib staticslib varslib ex
 TEST_CASE("systest_mathstr: strings2lib ffplib strcomplib floatquicklib modlib maxlenlib", "[mathstr]")
 {
     CHECK(run_systest("systest_mathstr", systest_mathstr_main) == 0);
+}
+
+// compilerlib's string routines (string-direct-paths): its C build in both
+// runs, with the memlib, strings2lib and strcomplib of the run's set
+TEST_CASE("systest_strdirect: compilerlib strasg strcat2 strcatn strcmph strcmpl", "[strdirect]")
+{
+    CHECK(run_systest("systest_strdirect", systest_strdirect_main) == 0);
 }
 
 TEST_CASE("systest_runtime: arrayslib maxslib errtraplib rundebuglib", "[runtime]")

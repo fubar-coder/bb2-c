@@ -1547,7 +1547,7 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
 
 The test program `libs/tests/libs_tests` (snitch, m68k) runs the test
 programs of the libraries: `libtest` (`ldivlib`, `lmullib`; `compilerlib`
-and `bb2mullib`, which have no original, in the C set only), the six
+and `bb2mullib`, which have no original, in the C set only), the
 `systest*` programs and one program per RWE userlib (`libs/tests/rwe/`).
 `libtest bb2mullib` (#1036) names its routines `$CA00` and `$CA01` like
 lmullib's quickmult and longmult, whose original code they are, so its
