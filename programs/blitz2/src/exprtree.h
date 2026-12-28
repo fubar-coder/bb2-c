@@ -216,7 +216,7 @@ enum {
  *         RESULT, a VAR and an EVAL), for the string read in its own
  *         memory (exprtree_direct and the functions beside it).
  *
- * EXR_CALL and EXR_FUNCTION count at any depth: in a parameter and in an
+ * EXR_CALL and EXR_CANWRITE count at any depth: in a parameter and in an
  * index too, and in the index of an index.  A call is what the source
  * writes as one (an EXN_CALL): a Function of the program, a library
  * function (also one compiled inline: Len, Asc, Int, Frac) or an OS call.
@@ -226,7 +226,12 @@ enum {
  * the program, which is the reason why a call counts at all. */
 enum {
     EXR_CALL = 1,               /* a call */
-    EXR_FUNCTION = 2,           /* a call of a Function of the program (CLK_PROC) */
+    EXR_CANWRITE = 2,           /* a call that can write a variable of the program: a
+                                   Function of the program, an OS call (it can get any
+                                   address), a library function with a parameter that
+                                   takes a variable by its address (BL_VARPTR:
+                                   FileRequest$); a library function that writes to an
+                                   address it gets as a number is not recognised */
     EXR_PTR = 4,                /* VAR and its element's leaf: the path follows a pointer
                                    (*p\s, a pointer array's element, a pointer field on
                                    the way); a pointer in an index of it is not meant */
@@ -485,7 +490,7 @@ struct expract *exprtree_act(exprtree_actfn *fn);
 /** @brief The last action of the unit being built (NULL: none yet). */
 struct expract *exprtree_lastact(void);
 
-/** @brief Facts of the source being read (EXR_CALL, EXR_FUNCTION).
+/** @brief Facts of the source being read (EXR_CALL, EXR_CANWRITE).
  *
  * exprtree_readfact notes one; exprtree_readbegin begins a part of the
  * source (an operand, an evaluation, a variable's path) and returns the
@@ -515,8 +520,9 @@ unsigned exprtree_readend(unsigned outer);
  *   number, a pointer to a string).
  * exprtree_direct: the same leaf when n is also read without a call (no
  *   EXR_CALL), else NULL.
- * exprtree_function: n holds a call of a Function of the program, at any
- *   depth; n may be any operand, a string or not.
+ * exprtree_canwrite: n holds a call that can write a variable of the
+ *   program (EXR_CANWRITE), at any depth; n may be any operand, a string or
+ *   not.
  * exprtree_pointer: the path of the string n follows a pointer; 0 for a
  *   literal, 1 where exprtree_strleaf has no leaf.
  * exprtree_samevar: the strings a and b name the same variable or field in
@@ -527,7 +533,7 @@ unsigned exprtree_readend(unsigned outer);
  *   sum; 0 when one is a literal. */
 const struct exprnode *exprtree_strleaf(const struct exprnode *n);
 const struct exprnode *exprtree_direct(const struct exprnode *n);
-int exprtree_function(const struct exprnode *n);
+int exprtree_canwrite(const struct exprnode *n);
 int exprtree_pointer(const struct exprnode *n);
 int exprtree_samevar(const struct exprnode *a, const struct exprnode *b);
 

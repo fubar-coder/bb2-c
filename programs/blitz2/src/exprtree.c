@@ -338,8 +338,8 @@ const struct exprnode *exprtree_direct(const struct exprnode *n)
     return l && l->op != ELK_STRING && (l->reg & EXR_CALL) ? NULL : l;
 }
 
-/* no asm counterpart - a call of a Function of the program in n */
-int exprtree_function(const struct exprnode *n)
+/* no asm counterpart - a call in n that can write a variable */
+int exprtree_canwrite(const struct exprnode *n)
 {
     if (!n)
         return 1;
@@ -348,7 +348,7 @@ int exprtree_function(const struct exprnode *n)
     case EXN_RESULT:
     case EXN_VAR:
     case EXN_EVAL:
-        return (n->reg & EXR_FUNCTION) != 0;
+        return (n->reg & EXR_CANWRITE) != 0;
     default:
         return 1;
     }
@@ -418,7 +418,7 @@ unsigned exprtree_climb(void *ctx, unsigned *op, struct exprnode **last)
         exprtree_release(n);
         r = exprtree_new(EXN_RESULT);
         r->flags = flags;
-        r->reg = EXR_CALL | EXR_FUNCTION;
+        r->reg = EXR_CALL | EXR_CANWRITE;
         if (unit.building) {        /* else n is free */
             r->left = n;
             r->reg = l->reg | n->right->reg;

@@ -757,6 +757,7 @@ UWORD handlevara(UWORD type, UWORD pmode)
     UWORD vtype = exp;
     UWORD c = ampersand2(&vtype);
 
+    exprtree_readfact(EXR_CANWRITE);    /* the function can write it */
     if ((UBYTE)vtype != 7) {            /* ignore pnt to $ */
         if (vtype & 0x4000)
             vtype = (vtype & 0xff00) | 3; /* pointer to long */

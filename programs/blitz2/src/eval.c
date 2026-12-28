@@ -3634,7 +3634,9 @@ static struct exprnode *callnode(unsigned kind, UWORD tsf)
 
     n->op = (UWORD)kind;
     n->tbefore = tsf;
-    exprtree_readfact(kind == CLK_PROC ? EXR_CALL | EXR_FUNCTION : EXR_CALL);
+    /* a library function: handlevara notes the variable it can write; an
+       OS call is made one behind this (function) */
+    exprtree_readfact(kind == CLK_PROC ? EXR_CALL | EXR_CANWRITE : EXR_CALL);
     return n;
 }
 
@@ -3647,7 +3649,7 @@ static UWORD callcont(struct exprnode *n, UWORD *type)
     struct exprnode *l = newleaf(0, n->tbefore);
 
     l->own = n->own;
-    l->reg = EXR_CALL | EXR_FUNCTION;   /* the most it can be; exactly: its operand */
+    l->reg = EXR_CALL | EXR_CANWRITE;   /* the most it can be; exactly: its operand */
     contleaf(l);
     contrecord(l, contemit);
     leafdone(l, type);
@@ -4455,6 +4457,7 @@ static UWORD function(UWORD c, UWORD *type)
         syntaxerr();
     if (fl & 4) {
         n->op = CLK_OS;
+        exprtree_readfact(EXR_CANWRITE);
         return amigalib(n, type);
     }
     return libfunction(n, c & 0x7fff, type);

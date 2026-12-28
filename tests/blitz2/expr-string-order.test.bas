@@ -3,7 +3,11 @@
 ; element (change string-direct-paths, specs/compiler/fast-paths): a left
 ; operand is what it was before the call of the right one, a right operand
 ; what it is after the call of the left one, an index and the current
-; element of a List are evaluated in their place.
+; element of a List are evaluated in their place.  The same for the other
+; calls that can write a variable: an AmigaOS call, and a library function
+; that takes a variable by its address (FileRequest$ needs a user: compiled
+; behind "If never" and not run, its code is compared with the previous
+; commit's).
 DEFTYPE .l
 NEWTYPE .rec
   n.w
@@ -300,4 +304,30 @@ End Statement
     c=1
   EndIf
   !CheckEq{c,1,"if_behind"}
+!EndTestCase
+
+; an AmigaOS call that writes into the characters of an operand: CopyMem_
+; returns a value of no meaning, which AND 0 makes 0
+!TestCase{os_call}
+  z$=Str$(0) : x$=Right$("zzzz",Len(z$)) : l=Len(z$)
+  a$=z$ : r=(a$=Str$(CopyMem_(&x$,&a$,l) AND 0)) : !CheckEq{r,-1,"var_left"}
+  !CheckStrEq{a$,x$,"var_written"}
+  a$=z$ : r=(Str$(CopyMem_(&x$,&a$,l) AND 0)=a$) : !CheckEq{r,0,"var_right"}
+  a$=z$ : c=0
+  If a$=Str$(CopyMem_(&x$,&a$,l) AND 0) Then c=1
+  !CheckEq{c,1,"var_if"}
+  sa$(1)=z$ : r=(sa$(1)=Str$(CopyMem_(&x$,&sa$(1),l) AND 0)) : !CheckEq{r,-1,"element_left"}
+  !CheckStrEq{sa$(1),x$,"element_written"}
+  sa$(1)=z$ : r=(Str$(CopyMem_(&x$,&sa$(1),l) AND 0)=sa$(1)) : !CheckEq{r,0,"element_right"}
+  fv\s=z$ : r=(fv\s=Str$(CopyMem_(&x$,&fv\s,l) AND 0)) : !CheckEq{r,-1,"field_left"}
+  fv\s=z$ : r=(Str$(CopyMem_(&x$,&fv\s,l) AND 0)=fv\s) : !CheckEq{r,0,"field_right"}
+!EndTestCase
+
+!TestCase{var_address}
+  MaxLen pa$=192 : MaxLen fi$=192
+  pa$="ab" : r=7
+  If never=1 Then r=(pa$=FileRequest$("title",pa$,fi$))
+  If never=1 Then r=(FileRequest$("title",pa$,fi$)=pa$)
+  If never=1 Then r=(pa$=UCase$(FileRequest$("title",pa$,fi$)))
+  !CheckEq{r,7,"compiled"}
 !EndTestCase

@@ -1,6 +1,6 @@
 // test_exprread - the strings an expression reads in their own memory
 // (programs/blitz2/src/exprtree.c: exprtree_strleaf, exprtree_direct,
-// exprtree_function, exprtree_pointer, exprtree_samevar; OpenSpec change
+// exprtree_canwrite, exprtree_pointer, exprtree_samevar; OpenSpec change
 // string-direct-paths).  The hooks of the walk are a reader of Blitz
 // expressions that makes the nodes and notes the facts as eval.c and
 // parse.c do, without any code:
@@ -12,6 +12,7 @@
 //   f{a,b}  L(a,b)  a call of a Function of the program, of a library
 //                   function (a name in capital letters)
 //   O_(a)           an OS call
+//   L(@a$)          a parameter that takes a variable by its address
 //   12              a number
 //   + * =           operators, ( ) brackets, - a minus sign, ~ NOT
 #include <cctype>
@@ -30,6 +31,7 @@ const char *src;                    // the text not read yet
 exprnode *elem;                     // eval.c's elemnode
 
 exprnode *evaluation();
+exprnode *path(std::string n, bool ptr);
 
 [[noreturn]] void bad()
 {
@@ -71,7 +73,12 @@ void parameters(char end)
 {
     if (*src != end)
         for (;;) {
-            evaluation();
+            if (*src == '@') {          // asmlibs.c handlevara
+                src++;
+                path(name(), false);
+                exprtree_readfact(EXR_CANWRITE);
+            } else
+                evaluation();
             if (*src != ',')
                 break;
             src++;
@@ -129,10 +136,10 @@ void call(unsigned kind, char end)
     exprnode *n = exprtree_new(EXN_CALL);
 
     n->op = static_cast<unsigned short>(kind);
-    exprtree_readfact(kind == CLK_PROC ? EXR_CALL | EXR_FUNCTION : EXR_CALL);
+    exprtree_readfact(kind != CLK_LIB ? EXR_CALL | EXR_CANWRITE : EXR_CALL);
     src++;
     parameters(end);
-    leaf(0)->reg = EXR_CALL | EXR_FUNCTION;
+    leaf(0)->reg = EXR_CALL | EXR_CANWRITE;
 }
 
 void subexpression(unsigned kind)
@@ -303,7 +310,8 @@ struct reader {
 };
 
 // what the tree says of an expression, in letters: L a literal, P a path,
-// - no such string; d read directly; f a Function in it; p a pointer
+// - no such string; d read directly; f a call in it that can write a
+// variable; p a pointer
 std::string facts(const exprnode *n)
 {
     const exprnode *l = exprtree_strleaf(n), *d = exprtree_direct(n);
@@ -313,7 +321,7 @@ std::string facts(const exprnode *n)
         CHECK(d == l);
         s += 'd';
     }
-    if (exprtree_function(n))
+    if (exprtree_canwrite(n))
         s += 'f';
     if (exprtree_pointer(n))
         s += 'p';
@@ -386,7 +394,7 @@ TEST_CASE("exprread: what is no string of its own", "[exprread]")
     CHECK(facts("a$+b$+c$") == "-p");
     CHECK(facts("U$(a$)") == "-p");
     CHECK(facts("U$(\"x\")") == "-p");
-    CHECK(facts("O_(1)") == "-p");
+    CHECK(facts("O_(1)") == "-fp");
     CHECK(facts("f${}") == "-fp");
     CHECK(facts("(f${})") == "-fp");
     CHECK(facts("12") == "-p");
@@ -404,7 +412,8 @@ TEST_CASE("exprread: a call in an index", "[exprread]")
 {
     CHECK(facts("a$(f{})") == "Pf");
     CHECK(facts("a$(L(1))") == "P");
-    CHECK(facts("a$(O_(1))") == "P");
+    CHECK(facts("a$(O_(1))") == "Pf");
+    CHECK(facts("a$(L(@n))") == "Pf");
     CHECK(facts("a$(i,f{})") == "Pf");
     CHECK(facts("a$(f{},i)") == "Pf");
     CHECK(facts("a$(1+f{}*2)") == "Pf");
@@ -425,7 +434,7 @@ TEST_CASE("exprread: a call in an index", "[exprread]")
     CHECK(facts("a$(b$=c$)") == "Pd");
 }
 
-TEST_CASE("exprread: a Function of the program at any depth", "[exprread]")
+TEST_CASE("exprread: a call that can write a variable, at any depth", "[exprread]")
 {
     CHECK(facts("U$(f${})") == "-fp");
     CHECK(facts("U$(L(1,V$(f${})))") == "-fp");
@@ -436,7 +445,14 @@ TEST_CASE("exprread: a Function of the program at any depth", "[exprread]")
     CHECK(facts("f${}+a$") == "-fp");
     CHECK(facts("a$+b$+U$(f${})+c$") == "-fp");
     CHECK(facts("a$+(b$+f${})") == "-fp");
+    CHECK(facts("U$(O_(1))") == "-fp");
+    CHECK(facts("a$=U$(O_(a$))") == "-fp");
     CHECK(facts("a$+U$(b$)") == "-p");
+    // FileRequest$("",p$,f$) and its value in another call
+    CHECK(facts("R$(\"\",@p$,@f$)") == "-fp");
+    CHECK(facts("U$(R$(\"\",@p$,@f$))") == "-fp");
+    CHECK(facts("p$=R$(\"\",@p$,@f$)") == "-fp");
+    CHECK(facts("U$(\"\",p$)") == "-p");
 }
 
 TEST_CASE("exprread: each operand on its own", "[exprread]")
@@ -453,6 +469,9 @@ TEST_CASE("exprread: each operand on its own", "[exprread]")
     n = r.eval("f${}=a$")->right;
     CHECK(facts(n->left) == "-fp");
     CHECK(facts(n->right) == "Pd");
+    n = r.eval("p$=R$(\"\",@p$,@f$)")->right;
+    CHECK(facts(n->left) == "Pd");
+    CHECK(facts(n->right) == "-fp");
     n = r.eval("a$(f{})=\"x\"")->right;
     CHECK(facts(n->left) == "Pf");
     CHECK(facts(n->right) == "Ld");
@@ -526,7 +545,7 @@ TEST_CASE("exprread: the nodes the questions are not meant for", "[exprread]")
 {
     CHECK(exprtree_strleaf(nullptr) == nullptr);
     CHECK(exprtree_direct(nullptr) == nullptr);
-    CHECK(exprtree_function(nullptr));
+    CHECK(exprtree_canwrite(nullptr));
     CHECK(exprtree_pointer(nullptr));
     CHECK(exprtree_samevar(nullptr, nullptr));
 
@@ -552,14 +571,14 @@ TEST_CASE("exprread: the nodes the questions are not meant for", "[exprread]")
 TEST_CASE("exprread: a statement left by an error leaves no facts", "[exprread]")
 {
     exprtree_reset();
-    exprtree_readfact(EXR_CALL | EXR_FUNCTION);
+    exprtree_readfact(EXR_CALL | EXR_CANWRITE);
     exprtree_reset();
     CHECK(exprtree_readbegin() == 0u);
     // the facts of a part are the enclosing part's as well
     exprtree_readfact(EXR_CALL);
     unsigned outer = exprtree_readbegin();
-    exprtree_readfact(EXR_FUNCTION);
-    CHECK(exprtree_readend(outer) == static_cast<unsigned>(EXR_FUNCTION));
-    CHECK(exprtree_readend(0) == static_cast<unsigned>(EXR_CALL | EXR_FUNCTION));
+    exprtree_readfact(EXR_CANWRITE);
+    CHECK(exprtree_readend(outer) == static_cast<unsigned>(EXR_CANWRITE));
+    CHECK(exprtree_readend(0) == static_cast<unsigned>(EXR_CALL | EXR_CANWRITE));
     exprtree_reset();
 }
