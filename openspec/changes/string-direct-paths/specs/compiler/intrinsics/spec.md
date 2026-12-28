@@ -22,8 +22,10 @@ subscript or the current element as before.
 - **THEN** it stops with the same error as before
 
 ### Requirement: Len and Asc of an expression, a function result or a literal call the library
-An expression (`Len(a$+b$)`), a function result (`Len(Left$(a$,2))`) and a
-literal SHALL be compiled as before.
+An expression (`Len(a$+b$)`), a function result (`Len(Left$(a$,2))`), a
+literal, an argument in further brackets (`Len((a$(i)))`) and a path whose
+name begins with `_` SHALL be compiled as before, and so SHALL every argument
+in direct mode and in a constant expression.
 
 #### Scenario: Expression argument
 - **WHEN** a program has `c=Len(a$+b$)`

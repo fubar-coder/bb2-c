@@ -15,7 +15,8 @@ an index SHALL count as a call.
 ### Requirement: A string that is read without a call is assigned with one copy
 An assignment of a single string read without a call to a string variable or
 to a string field without an index, also through a pointer, SHALL copy the
-characters directly into the target, without the string work area. The
+characters directly into the target, without the string work area. This holds
+for each further target of a comma list (`rr\a$="x","y"`) too. The
 target's memory SHALL be reused when the string fits; otherwise it SHALL be
 freed before new memory is allocated.
 
