@@ -246,9 +246,10 @@ static struct {
    the decision, the uses held back */
 enum { SLP_COPY = 1, SLP_START = 2 };   /* copstring; workstart before it */
 static struct {
-    BOOL armed, direct;
-    UWORD depth;
+    BOOL armed;
+    UWORD depth, direct;
     UBYTE pend;
+    const struct exprnode *target;
 } slet;
 
 /* no asm counterpart (#1441): the Case being read (selcase) is tried with
@@ -269,7 +270,8 @@ static void regsout(void)
    leaves set (the next index, the next element's minus sign, the armed
    intrinsic), so that they do not reach the next statement or compile. */
 static void p5reset(void);
-/* the unit being built has code of the typing pass (#1216, unitwrite) */
+/* the unit being built has code of the typing pass (#1216, unitwrite), or
+   may use a library without a call of it (strletdecide) */
 static BOOL p5unit = FALSE;
 
 void exprbuildreset(void)
@@ -277,7 +279,8 @@ void exprbuildreset(void)
     nbforth = 0;
     bconv.seq = blit.seq = bcst.seq = bbyte = 0;
     elemnode = NULL;
-    slet.armed = slet.direct = FALSE;
+    slet.armed = FALSE;
+    slet.direct = 0;
     slet.pend = 0;
     p5reset();
     idxnext = FALSE;
@@ -1112,6 +1115,7 @@ static void evalexit(struct expract *a)
    expression (eval3), its exit action.  The type asked for (unk: none)
    and the push flag are decided here; *type is the type got. */
 static __attribute__((noinline)) void strletdecide(struct exprnode *e);
+static void strjoinemit(const struct exprnode *n);
 static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
 {
     struct exprnode *e = exprtree_new(EXN_EVAL);
@@ -1432,7 +1436,9 @@ static void binopact(struct expract *a)
 {
     struct exprnode *n = a->p;
 
-    if (operate(n) != n->tafter)
+    if (n->lflags & BNF_DIRECT)
+        strjoinemit(n);
+    else if (operate(n) != n->tafter)
         internalerr();           /* not reached: typed when it was built */
 }
 
@@ -4278,7 +4284,7 @@ void strletflush(void)
 }
 
 /* see eval.h */
-void strletarm(void)
+void strletarm(const struct exprnode *target)
 {
     struct blitzlib *bl;
 
@@ -4290,48 +4296,93 @@ void strletarm(void)
     }
     slet.armed = TRUE;
     slet.depth = evaldepth + 1;
+    slet.target = target;
 }
 
 /* see eval.h */
-BOOL strletdone(void)
+UWORD strletdone(void)
 {
-    BOOL direct = slet.direct;
+    UWORD direct = slet.direct;
 
-    slet.direct = FALSE;            /* an assignment that arms nothing */
+    slet.direct = 0;                /* an assignment that arms nothing */
     return direct;
 }
 
+#define MOVEL_A0 0x2040                 /* move.l ?,a0 */
+#define MOVEL_A1 0x2240                 /* move.l ?,a1 */
+
 /* no asm counterpart: the right side e of a string assignment is built:
-   one string read without a call is not copied into the work area */
+   one string read without a call, or two of them joined, are not copied
+   into the work area.  The target named as a part keeps the general code,
+   as does a pointer in a path (the target can be one of the parts) */
 static __attribute__((noinline)) void strletdecide(struct exprnode *e)
 {
-    struct exprnode *l = (struct exprnode *)exprtree_direct(e);
+    struct exprnode *n = e->right, *l = (struct exprnode *)exprtree_direct(e), *r;
+    const struct exprnode *t = slet.target;
 
     slet.armed = FALSE;
-    if (!l) {
+    if (l) {
+        l->tbefore = MOVEL_A0;
+        slet.direct = strasg;
+    } else if (t && n && n->kind == EXN_BINOP && n->op == ETO_ADD
+               && (l = (struct exprnode *)exprtree_direct(n->left)) != NULL
+               && (r = (struct exprnode *)exprtree_direct(n->right)) != NULL
+               && !exprtree_samevar(t, l) && !exprtree_samevar(t, r)
+               && !exprtree_pointer(t) && !exprtree_pointer(l) && !exprtree_pointer(r)) {
+        /* a path's code ends with the address in a2; the second one's can
+           hold an index, which keeps D(regat) only.  What needs no code of
+           its own is loaded behind both */
+        BOOL rpath = r->op != ELK_STRING && (r->vtype & TF_ADDRINA2);
+
+        l->tbefore = l->op == ELK_STRING || !(l->vtype & TF_ADDRINA2) ? 0
+                     : rpath ? 0x2000 | (regat << 9) : MOVEL_A0;
+        r->tbefore = rpath ? MOVEL_A1 : 0;
+        r->lflags |= ELF_DIRECT;
+        n->lflags |= BNF_DIRECT;
+        slet.direct = strcat2;
+        p5unit = TRUE;              /* strletflush in the second one (a new variable): a
+                                       library used and not called (unitwrite) */
+    } else {
         strletflush();
         return;
     }
     slet.pend = 0;
-    slet.direct = TRUE;
     l->lflags |= ELF_DIRECT;
     e->lflags |= EVF_DIRECT;
 }
 
 /* no asm counterpart: the address of the characters of the string leaf l
-   into a0; 0 in a variable never assigned */
-static void strload(const struct exprnode *l)
+   loaded by op, a move.l without its source (0: its operator loads it);
+   0 in a variable never assigned */
+static void strload(const struct exprnode *l, UWORD op)
 {
+    if (!op)
+        return;
     if (l->op == ELK_STRING) {
-        pokewd(0x207c);                 /* move.l #text,a0 */
+        pokewd(op | 0x3c);              /* move.l #text,? */
         addoff();
         pokel(l->value + 4);            /* behind its length */
     } else if (l->vtype & TF_ADDRINA2)
-        pokewd(0x2052);                 /* move.l (a2),a0 */
+        pokewd(op | 0x12);              /* move.l (a2),? */
     else {
-        pokewda5s(0x206d);              /* move.l off(a5),a0 */
+        varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;
+        pokewda5s(op | 0x2d);           /* move.l off(a5),? */
         pokewd(l->off);
     }
+}
+
+/* no asm counterpart: the + n of two strings read in their own memory: the
+   addresses not loaded yet, the first one into a0, the second one into a1 */
+static void strjoinemit(const struct exprnode *n)
+{
+    const struct exprnode *l = exprtree_strleaf(n->left), *r = exprtree_strleaf(n->right);
+
+    if (!l->tbefore)
+        strload(l, MOVEL_A0);
+    else if (l->tbefore != MOVEL_A0)
+        pokewd(MOVEL_A0 | regat);       /* move.l D(regat),a0 */
+    if (!r->tbefore)
+        strload(r, MOVEL_A1);
 }
 
 /* no asm counterpart; replaces blitz2.s:10121-10128 libfunction's .no0
@@ -4632,7 +4683,7 @@ static void litemit(struct expract *a)
     struct exprnode *l = a->p;
 
     if (l->lflags & ELF_DIRECT) {
-        strload(l);
+        strload(l, l->tbefore);
         l->end = pc;
         return;
     }
@@ -5000,7 +5051,7 @@ static void varemit(struct expract *a)
     l->start = pc;
     varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;   /* pokewda5s: a4 or a5 */
     if (l->lflags & ELF_DIRECT)
-        strload(l);
+        strload(l, l->tbefore);
     else {
         variable2(l);
         contcode(l);

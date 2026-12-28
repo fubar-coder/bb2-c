@@ -7,3 +7,4 @@ runtime-errors = ["off", "on"]
 [data]
 "direct.bas" = "basic-compile"
 "three.bas" = "basic-compile"
+"newvar.bas" = "basic-compile"

@@ -57,3 +57,50 @@ values (tolerance 256):
 | memsrc compiled | -1392 | -2136 |
 | zombies loaded | -1512 | -2160 |
 | zombies compiled | -1512 | -2184 |
+
+# Two strings joined (task 3.3)
+
+Compared with the commit before it, which removes the concatenation that
+always allocates (`strcatn`, `gstrcatn`).
+
+## Cycles
+
+Measured as for task 3.2, "before" with the compiler of task 3.2.
+
+| Loop | Statement | before | after | original | budget |
+|---|---|---:|---:|---:|---:|
+| `bstr.concat` | `r$=a$+b$` | 2141.5 | 1019.6 | 2318.5 | 2165 -> 1030 |
+| `bstr.concatlit` | `r$="Greetings: "+a$` | 1922.9 | 967.7 | 1930.0 | 1946 -> 978 |
+| `bstr.concatptr` | `*pc\name=a$+b$` | - | 2158.1 | 2337.1 | 2185 |
+
+`concatptr` has a pointer in the target's path and keeps the present code
+(design decision 3).
+
+## Executables
+
+The list for `-DPREV_INTENDED`: `prev-intended-3.3.txt`. Only executables
+differ, no output of a program does.
+
+| Sources | changed | larger | smaller | same size | sum |
+|---|---:|---:|---:|---:|---:|
+| the CD's programs (`corpus_cd_prev`) | 7 | 7 | 0 | 0 | +904 |
+| the other comparisons but the self tests | 26 | 15 | 9 | 2 | -3144 |
+
+- The largest growth is 144 bytes: the routine as a new unit of
+  compilerlib in a program that needs the string library for its other
+  strings. It is paid once.
+- The largest gain is 1052 bytes (`expr-string-assign`).
+
+## The compiler
+
+TED with the compiler, and the free memory of `memory_a500` less than the
+reference values (tolerance 256; the criterion is missed before the change
+already):
+
+| | task 3.2 | entries removed | task 3.3 |
+|---|---:|---:|---:|
+| TED with the compiler, bytes | 281768 | 281508 | 282132 |
+| memsrc loaded | -2184 | -1968 | -2552 |
+| memsrc compiled | -2136 | -1920 | -2504 |
+| zombies loaded | -2160 | -1872 | -2528 |
+| zombies compiled | -2184 | -1920 | -2552 |

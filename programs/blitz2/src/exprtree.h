@@ -84,9 +84,11 @@ enum {
     BNF_FOLD = 16,              /* both operands constants: folded */
     BNF_OWNLEFT = 32,           /* a comparison's left operand gets its own type back (#1177) */
     BNF_NOFOLD = 64,            /* the result is no constant (^: nocando) */
-    BNF_P5 = 128                /* the build's typing refused it, the typing pass may take it (a fraction
+    BNF_P5 = 128,               /* the build's typing refused it, the typing pass may take it (a fraction
                                    under a bit operator, a shifted constant with a point): its
                                    code is the typing pass's or "Illegal Operator for Type" */
+    BNF_DIRECT = 256            /* + of two strings read in their own memory: the addresses of
+                                   their characters into a0 and a1 (eval.c strletdecide) */
 };
 
 /** @brief The facts of an EVAL (exprnode.lflags). */
@@ -212,7 +214,8 @@ enum {
                                    its low word built: a constant's move.w, a conversion
                                    to Long without its ext.l (#1179, arrevalchk) */
     ELF_DIRECT = 8192           /* STRING, VAR of a string: the address of its characters
-                                   into a0, no copy in the work area */
+                                   loaded, no copy in the work area; tbefore: the move.l that
+                                   loads it without its source, 0: written by its operator */
 };
 
 /** @brief What the source read for a node holds (exprnode.reg of a LEAF, a

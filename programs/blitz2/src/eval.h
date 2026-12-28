@@ -243,19 +243,23 @@ void pokeact(struct expract *a);
    libfunction itself, without these points.) */
 void intrinsic_let(void);
 /* The strings assigned from their own memory (OpenSpec change
-   string-direct-paths, design decision 2).  dolet2 calls strletarm before
+   string-direct-paths, design decisions 2 and 3).  dolet2 calls strletarm before
    it evaluates the right side of an assignment to a string without an
-   index in its path.  When the right side is built, the evaluation
-   decides, and strletdone tells: TRUE, it is one string read without a
-   call, the address of its characters is in a0, nothing is in the work
-   area and on the stack; else the string is in the work area as always.
+   index in its path; target: its variable node, NULL for a further target
+   of a comma list, which has none (then only one string).  When the right
+   side is built, the evaluation decides, and strletdone gives the routine
+   of compilerlib for the target a2: strasg, it is one string read without
+   a call, the address of its characters is in a0; strcat2, it is two of
+   them joined, the second one's in a1.  Then nothing is in the work area
+   and on the stack; 0: the string is in the work area as always.
    The uses of workstart and copstring for the elements of the right side
    are held back until then, so that a program without a string in the
    work area does not link them: strletflush makes them, before anything
    whose place in the program or among the variables depends on their
    order (the first use of another library, a new variable). */
-void strletarm(void);
-BOOL strletdone(void);
+struct exprnode;
+void strletarm(const struct exprnode *target);
+UWORD strletdone(void);
 void strletflush(void);
 WORD intrinsic_argpush(void);
 BOOL intrinsic_code(void);

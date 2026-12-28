@@ -1855,7 +1855,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
     for (;;) {              /* .nextcom */
         ULONG svoff;
         WORD svmode;
-        BOOL direct;        /* the source's address in a0 (strletdone) */
+        UWORD direct;       /* the routine for the target (strletdone) */
 
         if ((UBYTE)vartype == T_STRING) {
             /* string get! */
@@ -1866,7 +1866,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
             /* OpenSpec change string-direct-paths (eval.h): the code of an
                index in the target's path would need the source's register */
             if (commode || (target->reg & (EXR_STRING | EXR_INDEX)) == EXR_STRING)
-                strletarm();
+                strletarm(commode ? NULL : target);
             c = eval(&et);
             direct = strletdone();
             varmode = svmode;
@@ -1891,7 +1891,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
                "Unable to Free Memory", when the new one does not fit (test
                compiler-ptr-string-list) */
             if (direct)
-                tokejsr(varmode ? strasg : strasg + 1);
+                tokejsr(varmode ? direct : direct + 1);
             else {
                 uselib(65135);
                 tokejsr(varmode ? lastring : lastring + 1);  /* +1: global allocmem */

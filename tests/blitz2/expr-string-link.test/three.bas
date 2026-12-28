@@ -1,4 +1,4 @@
 a$="one"
 b$=a$
-c$=b$
+c$=a$+b$
 d$="two"+a$+b$
