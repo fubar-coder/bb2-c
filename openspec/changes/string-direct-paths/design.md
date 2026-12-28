@@ -11,7 +11,7 @@ Memory layouts the fast paths rely on:
 
 compilerlib (library 64030) is the port's own library.
 
-The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets and new memory for a target through a pointer, the routines rather than inline code (the function first), copy rather than move, the Select string copied once, function operands left out.
+The decisions are the user's (round `strings`, `~/.local/share/bb2-c-work/decisions/rounds/strings/decisions.md`): the forms, the targets, the routines rather than inline code (for now), copy rather than move, the Select string copied once, function operands left out.
 
 ## Goals / Non-Goals
 
@@ -28,7 +28,7 @@ The new routines are entries of compilerlib from `$D61C` on (its header ends at 
 Planned entries (names for the design; the exact registers in the tasks):
 
 - **assign** (local and global form, as `lastring`/`astring`): a2 = the target variable or field, a0 = the source characters, d0 = the length. The rule of `stringass`: the target's memory is reused when the string fits, else it is freed first and new memory allocated (the user, 2026-12-28: free first). On out of memory memlib frees every string and does not return, so no order would keep the target's value; freeing first needs the least memory. A source in the target's own memory (`*p\name=rr\name` with `*p` at `rr`) always fits and is copied onto itself.
-- **concat2** (local and global form): a2 = the target, a0/d0 = the first part, a1/d1 = the second part. Allocation as assign. A second entry always allocates: new memory, both copies, then the old memory freed (decision 3).
+- **concat2** (local and global form): a2 = the target, a0/d0 = the first part, a1/d1 = the second part. Allocation as assign. Neither part may be the target's string (decision 3).
 - **compare**: a0/d0 and a1/d1, the result in the CCR as `strcomp` leaves it (-1/0/1 by `MOVEQ`), so the condition code branches of `compiler/fast-paths` ("A comparison as the last operation of a condition") stay as they are. `strcomp2` ($CE02) has this interface but is a thunk around C and does not keep the registers the compiler needs live; compilerlib gets an assembler entry with `strcomp`'s loop (`CMPM.b`/`DBNE`) and its register contract.
 
 For `=` and `<>` with a literal operand the compiler may compare the lengths first (the literal's length is a constant): different lengths give the result without a call. Whether this is inline code or the routine's first test is decided by measurement in the tasks.
@@ -77,10 +77,8 @@ The user decided on 2026-12-28 that the rule holds for string comparisons too, w
 Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. Not: array elements, the current element of a List, a field with an index.
 
 - *A target named in the source as an operand* (`a$=a$+b$`, `a$=b$+a$`, the same field also with an index) keeps the present code in a concatenation.
-- *A target through a pointer* can be an operand at run time (`*p\name=x$+rr\name` with `*p` at `rr`; a pointer can also point to a plain string variable). There is no check at run time: concat2 always allocates new memory for it, copies and then frees the old memory. The user, 2026-12-28: if the target is a pointer, always allocate new memory first and only then assign, with no special cases here, and: if the target is a pointer or the target expression uses one So it holds for a pointer anywhere in the path of the target (`rr\next\name` with a pointer field `next`). This replaces "reading A" of 2026-12-14.
-- *Inside a procedure* a concatenation into a target through a pointer keeps the present code, until #1455 is fixed: the compiler takes the memory list from where the pointer is stored, so always freeing the old memory would stop a program with "Unable to Free Memory" also where the string fits and the program works today. The user, 2026-12-28: the rule exists for a good reason, so the old behaviour stays in this situation. The fix of #1455 extends the rule to procedures.
-- *An operand through a pointer and another target* (`rr\name=x$+*p\name`) is the same case the other way round and takes the same entry; without it the first copy could overwrite the operand. Here too a pointer anywhere in the path counts.
-- *A plain assignment* through a pointer (`*p\name=b$`) reuses the memory as assign does: a source that is the target always fits, and allocating each time would cost an `AllocMem` and a `FreeMem` that today's code does not need. The user, 2026-12-28: a simple assignment keeps using the memory as today.
+- *A concatenation with a pointer keeps the present code*, wherever the pointer is: in the path of the target (`*p\name`, `rr\next\name`) or of an operand (`rr\name=x$+*p\name`). The target can be an operand at run time there (`*p\name=x$+rr\name` with `*p` at `rr`), and the work area gives the right result for it. Always allocating new memory (the user's first choice) was built and measured: `*p\name=a$+b$` took 5374 cycles instead of 2160, for the `AllocMem` and the `FreeMem` of each assignment. The user, 2026-12-28, chose option A for the case `*p\name=a$+b$`: the present code. A check at run time is not wanted. The rule can come back with a fast allocator (change `string-memory-management`).
+- *A plain assignment* through a pointer (`*p\name=b$`) reuses the memory as assign does: a source that is the target always fits, and allocating each time would cost an `AllocMem` and a `FreeMem` that today's code does not need. Decided by the user on 2026-12-28.
 
 ### 4. `Select` and `Case`
 
@@ -108,7 +106,6 @@ All entries take addresses of characters. 0 is a string that was never assigned:
 |---|---|---|---|---|
 | `$D61C` / `$D61D` | assign, local / global | `a0` = source, `a2` = target variable, `a6` = memlib | the variable at `(a2)` | kept / +8 |
 | `$D61E` / `$D61F` | concat2, memory reused, local / global | `a0`, `a1` = parts, neither of them the target's string; `a2`, `a6` as assign | as assign | kept / +8 |
-| `$D620` / `$D621` | concat2, always new memory, local / global | as above; a part may be the target's string | as assign | kept / +8 |
 | `$D622` | compare | `a0`, `a1` = both strings by their header | CCR as `strcomp` | kept |
 | `$D623` | compare, left string by address and length | `a0`, `d0` = left characters (any address, also an odd one) and length; `a1` = right string by its header | CCR as `strcomp` | kept |
 
@@ -147,7 +144,7 @@ The address to keep is that of the variable (the element or field), not that of 
 
 The compiler chooses the local or global entry by where the pointer variable is stored (`varmode`, tokens2.c:1879), not by where the string is. A procedure that gets a pointer to a global NewType variable therefore uses the local list for a string of the global one. Today this works as long as the string fits its memory, because nothing is freed; when it does not fit, memlib stops the program with "Unable to Free Memory" (an original bug, test `compiler-ptr-string-list`).
 
-Decision 3 lets a concatenation into a target through a pointer always allocate and then free the old memory. In that procedure `*p\name=a$+b$` would then stop also when the string fits, where it works today. Group 3 needs a decision for this case before the entry that always allocates is used for a target through a pointer. An operand through a pointer with a target outside a pointer is not affected: the target's list is known.
+Decision 3 keeps the present code for a concatenation with a pointer, and a plain assignment frees memory in the same cases as before, so nothing changes for such a procedure. The bug is #1455.
 
 ## Risks / Trade-offs
 

@@ -13,7 +13,7 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
 - **Parameters are not local variables:**
   - What a pointer parameter points to does not belong to the procedure. It is not freed at the end, and a string assigned through the pointer stays valid behind the call.
   - A string parameter (`Statement s{a$}`) gets a copy of its own, as today. That copy belongs to the call and is freed at its end.
-- **"Always new memory" also in procedures:** the rule of `string-direct-paths` for a concatenation into a target through a pointer (new memory, copy, then free the old memory) is suspended inside procedures because of #1455. It is extended to them here.
+- **Always new memory for a concatenation through a pointer:** the user's rule for `*p\name=a$+b$` (new memory, copy, then free the old memory) is not used in `string-direct-paths`, which keeps the copy through the work area there: with exec's `AllocMem` and `FreeMem` the rule took 5374 cycles instead of 2160. With a faster way to get memory it is taken up again here, in procedures too.
 - **A base for String v2:** the pool and the string format are designed so that a library command can later get a string parameter ByVal (a pointer to the string, read without a copy) or ByRef (a pointer to the string variable, which the command can change). With one pool a ByRef command does not have to know where the variable is stored. For ByVal the format has to say what a command can rely on, for example a 0 behind the characters, which a literal does not always have today.
 - The executables of programs with strings in procedures change (an intended change, `-DPREV_INTENDED`). What a correct program prints and writes stays the same.
 
@@ -45,7 +45,7 @@ For the design; none is decided.
 
 ### Modified Capabilities
 
-- `compiler/fast-paths`: the exception for procedures in "A concatenation with a pointer always gets new memory" (added by `string-direct-paths`) goes.
+- `compiler/fast-paths`: "A concatenation with a pointer uses the work area" (added by `string-direct-paths`), if the rule of new memory is taken up again.
 - `libs/local-memory`: to be checked in the design; its requirements describe the lists of a procedure, from which the strings are taken out.
 
 ## Impact
