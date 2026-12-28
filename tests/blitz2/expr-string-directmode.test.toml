@@ -1,0 +1,13 @@
+# expr-string-directmode.test.bas: the port only, whose compiled code it
+# tests; direct.bas runs from the editor in the compile phase of the cell
+# (the end line has the lengths and the error text)
+jobline = ["run=direct|@DATA:direct.bas@|RAM:direct.con"]
+
+[matrix]
+libs = ["cd", "clib"]
+
+[data]
+"direct.bas" = "basic-compile"
+
+[asserts]
+"compile.log.direct" = "contains \"OUTPUT\tdirect\t1\nOUTPUT\tdirect\t3\nOUTPUT\tdirect\t3\nOUTPUT\tdirect\ttokone (not implemented, line left as is): \\\"!third\\\"\nOUTPUT\tdirect\ttokone (not implemented, line left as is): \\\"!fourth\\\"\nOUTPUT\tdirect\t1281974898\nOUTPUT\tdirect\t2\nOUTPUT\tdirect\t7\nREQUESTERS\tdirect\t0\n\""

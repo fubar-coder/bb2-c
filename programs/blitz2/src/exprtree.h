@@ -102,8 +102,9 @@ enum {
                                    top, type-system-rework's ETX_SHIFTWRAP), not saturated */
     EVF_INTINT = 64,            /* the 48.16 argument of the intrinsic Int, compiled inline:
                                    p5exit writes its value towards zero as a Long */
-    EVF_INTFRAC = 128           /* the 48.16 argument of the intrinsic Frac, compiled inline:
+    EVF_INTFRAC = 128,          /* the 48.16 argument of the intrinsic Frac, compiled inline:
                                    p5exit writes its fraction as a Quick */
+    EVF_DIRECT = 256            /* a string left in its own memory: no value, nothing pushed */
 };
 
 /** @brief The kinds of call (exprnode.op of a CALL).
@@ -207,9 +208,11 @@ enum {
                                    written, its own type kept (#1177) */
     ELF_FFP = 2048,             /* CONST: a comparison's left operand made a whole number:
                                    its FFP value (aux) written (#1186) */
-    ELF_NARROW = 4096           /* CONST, VAR: the last code of a later array index, only
+    ELF_NARROW = 4096,          /* CONST, VAR: the last code of a later array index, only
                                    its low word built: a constant's move.w, a conversion
                                    to Long without its ext.l (#1179, arrevalchk) */
+    ELF_DIRECT = 8192           /* STRING, VAR of a string: the address of its characters
+                                   into a0, no copy in the work area */
 };
 
 /** @brief What the source read for a node holds (exprnode.reg of a LEAF, a
@@ -235,8 +238,10 @@ enum {
     EXR_PTR = 4,                /* VAR and its element's leaf: the path follows a pointer
                                    (*p\s, a pointer array's element, a pointer field on
                                    the way); a pointer in an index of it is not meant */
-    EXR_STRING = 8              /* VAR and its element's leaf: the path ends in a string
+    EXR_STRING = 8,             /* VAR and its element's leaf: the path ends in a string
                                    (not in a pointer to one) */
+    EXR_INDEX = 16              /* VAR and its element's leaf: an array element, a List's
+                                   current element, an index of a field on the way */
 };
 
 /** @brief The limit of the counted nodes (the original's precstack: 64

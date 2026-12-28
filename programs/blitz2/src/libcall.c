@@ -1362,6 +1362,7 @@ static void makebtst(UWORD tok)
 WORD getbbase(void)
 {
     if (blitzoff == -1) {
+        strletflush();                  /* the libraries before it (eval.h) */
         varoff = (varoff + 1) & ~1;
         blitzoff = varoff;
         varoff += 2;

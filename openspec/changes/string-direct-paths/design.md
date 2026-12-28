@@ -63,6 +63,15 @@ The user decided on 2026-12-28 that the rule holds for string comparisons too, w
 - *A pointer to a string* (`*p.s`) is no string here: it keeps the present code.
 - *The target of an assignment:* `dolet2` builds its path in a unit of its own that lives until the address code is written, but reads the node through `calcvar`, which gives back only its values; with `varparse` it has the node. The further targets of a comma list (`rr\a$="x","y"`) have no node: they are the next field of the type (`lastoffset`).
 
+### 2c. The assignment in the compiler (task 3.2)
+
+`dolet2` arms the decision before it evaluates the right side (`strletarm`), `evalbuild` takes it when that side is built and nothing of it is written (`strletdecide`), and `dolet2` asks for it behind the evaluation (`strletdone`). The nodes are marked (`EVF_DIRECT`, `ELF_DIRECT`): the leaf loads the address of the characters into a0, `evalexit` leaves no length on the stack, no `sbtolong` and no change of `stackuse`.
+
+- *The target* comes last. Its path uses a2 only, because a target with an index (`EXR_INDEX`) takes the present code.
+- *A comma list:* a further target has no node and needs none; the source goes directly into it (`pulla2` instead of `pulla2st`).
+- *The libraries:* the uses of `workstart` and `copstring` are noted while the right side is read and held back until the decision, so a program whose strings are all direct does not contain them. A program that needs them has them in the place they had before: the first use of another library and a new variable make the held back uses first (`strletflush`).
+- *Direct mode* has only the libraries of the program. A line takes the direct path when the program contains compilerlib, else the present code. A program that contains neither a string in the work area nor its library gives "Library not Available in Direct Mode" for a line that needs it (`a$=Str$(n)+a$`), as for every library a program does not use.
+
 ### 3. Targets and aliasing
 
 Targets: a plain string variable (global, local, Shared, procedure parameter), a string field of a NewType variable, a string field through a pointer. Not: array elements, the current element of a List, a field with an index.

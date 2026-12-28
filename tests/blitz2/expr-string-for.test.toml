@@ -1,0 +1,15 @@
+# expr-string-for.test.bas: the data sources end with the error of the For
+# variable, not with another one
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"literal.bas" = "basic-compile"
+"local.bas" = "basic-compile"
+"joined.bas" = "basic-compile"
+
+[asserts]
+"data.literal.bas" = "== \"error 2 Bad Type for For...Next\""
+"data.local.bas" = "== \"error 3 Bad Type for For...Next\""
+"data.joined.bas" = "== \"error 2 Bad Type for For...Next\""

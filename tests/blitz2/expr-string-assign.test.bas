@@ -14,6 +14,12 @@ NEWTYPE .box
   n.w
   in.rec
 End NEWTYPE
+NEWTYPE .two
+  a$
+  b$
+  n.w
+  c$
+End NEWTYPE
 NEWTYPE .node
   s$
   *nx.node
@@ -103,6 +109,48 @@ Statement procedure_targets{p$}
   ex$="0123456789ABCDEFGHIJ" : !asg{p$,"0123456789ABCDEFGHIJ",ex$,163}
 End Statement
 
+; assignments through a pointer parameter, which points to a global variable:
+; the memory list is chosen as for any target in a procedure (#1455), so the
+; results fit the memory the field has
+Statement pointer_target{*q.rec,x$,y$}
+  Shared sg$,bad
+  *q\s=x$ : flag{differs{*q\s,x$},171}
+  *q\s=*q\s : flag{differs{*q\s,x$},172}
+  *q\s=x$+y$ : flag{differs{*q\s,"abcd"},173}
+  *q\s=*q\s+y$ : flag{differs{*q\s,"abcdcd"},174}
+  *q\s=x$+*q\s : flag{differs{*q\s,"ababcdcd"},175}
+  *q\s="q"+y$ : flag{differs{*q\s,"qcd"},176}
+End Statement
+; an operand through a pointer, the target is none: local, Shared, parameter
+Statement pointer_operand{*q.rec,x$}
+  Shared sg$,bad
+  For k=1 To 3
+    l$=*q\s+x$ : flag{differs{l$,"PQab"},181}
+    l$=x$+*q\s : flag{differs{l$,"abPQ"},182}
+    sg$=*q\s+x$ : flag{differs{sg$,"PQab"},183}
+    sg$=x$+*q\s : flag{differs{sg$,"abPQ"},184}
+    x$=*q\s+"ab" : flag{differs{x$,"PQab"},185}
+    x$="a"+l$ : flag{differs{x$,"aabPQ"},186}
+    x$="ab"
+  Next
+End Statement
+; the target of a Shared name is the global one, also as an operand
+Statement shared_operand{y$}
+  Shared sg$,bad
+  sg$="g" : sg$=sg$+y$ : flag{differs{sg$,"gy"},191}
+  sg$=y$+sg$ : flag{differs{sg$,"ygy"},192}
+End Statement
+; a comma list whose variable is local, and through a pointer parameter
+Statement comma_target{*q.two,x$}
+  Shared bad
+  lt.two\a=x$,"b",7,x$+"c"
+  flag{differs{lt\a+lt\b+lt\c,"xbxc"},195}
+  flag{lt\n<>7,196}
+  *q\a=x$,"b",8
+  flag{differs{*q\a+*q\b,"xb"},197}
+  flag{*q\n<>8,198}
+End Statement
+
 ; the sources of the cases: s* are set to the value under test, z* are
 ; never assigned; the pointers point at variables of their own
 !TestBatchInit
@@ -161,6 +209,45 @@ End Statement
 !TestCase{procedure}                   ; local, Shared and parameter targets
   procedure_targets{"start"}
   !CheckEq{bad,0,"values"}
+!EndTestCase
+
+!TestCase{procedure_pointer}           ; a pointer in a path in a procedure
+  gp.rec\s="0123456789"
+  pointer_target{&gp,"ab","cd"}
+  !CheckEq{bad,0,"target"}
+  !CheckStrEq{gp\s,"qcd","target_value"}
+  gp\s="PQ"
+  pointer_operand{&gp,"ab"}
+  !CheckEq{bad,0,"operand"}
+  !CheckStrEq{gp\s,"PQ","operand_unchanged"}
+  shared_operand{"y"}
+  !CheckEq{bad,0,"shared"}
+!EndTestCase
+
+!TestCase{comma}                       ; the further targets of a comma list
+  sv$="src" : sa$(1)="elem" : va(2)\s="fld"
+  c1.two\a="lit",sv$,5,sa$(1)
+  !CheckStrEq{c1\a,"lit","literal"}
+  !CheckStrEq{c1\b,"src","variable"}
+  !CheckEq{c1\n,5,"number_between"}
+  !CheckStrEq{c1\c,"elem","element"}
+  *c2.two=&c1
+  *c2\a=va(2)\s,*c2\a,6,"last"      ; the second reads the first
+  !CheckStrEq{c1\a,"fld","pointer_first"}
+  !CheckStrEq{c1\b,"fld","pointer_second"}
+  !CheckEq{c1\n,6,"pointer_number"}
+  !CheckStrEq{c1\c,"last","pointer_last"}
+  c1\a=sv$+"1",sv$+"2",7,sv$+sv$+"3"  ; joined: the first and the others
+  !CheckStrEq{c1\a,"src1","joined_first"}
+  !CheckStrEq{c1\b,"src2","joined_second"}
+  !CheckStrEq{c1\c,"srcsrc3","joined_three"}
+  c1\a=UCase$(sv$),sv$,8,UCase$(sv$)  ; a call beside a direct one
+  !CheckStrEq{c1\a+c1\b+c1\c,"SRCsrcSRC","with_calls"}
+  c1\a="" : c1\a=c1\b,zv$
+  !CheckStrEq{c1\a,"src","from_field"}
+  !CheckEq{Len(c1\b),0,"never_assigned"}
+  comma_target{&c1,"x"}
+  !CheckEq{bad,0,"procedure"}
 !EndTestCase
 
 !TestCase{new_targets}                 ; a target without memory yet

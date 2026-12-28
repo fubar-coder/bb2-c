@@ -15,6 +15,7 @@
 #include <string.h>
 #include <proto/exec.h>
 #include "blitz2.h"
+#include "exprtree.h"
 
 /* ================================================================ data */
 
@@ -1830,6 +1831,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
     struct var *v;
     struct type *t;
     struct stmtunit left;   /* the left side's address */
+    const struct exprnode *target;  /* its node, until the address is written */
     UWORD vartype, et;
     UWORD pcodd;            /* asm: global pcodd (14509), add 1 for bytes */
     WORD voff;
@@ -1840,7 +1842,9 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
     sb = sbasegot;
     sg = sbgot;
     unitbegin(&left);
-    vartype = calcvar(&v, &t, &c, &voff);   /* get offset stuff */
+    target = varparse(v, t, &c);            /* calcvar: get offset stuff */
+    vartype = target->vtype;
+    voff = target->off;
     unitbuilt(&left);
     regat = 0;
     commode = 0;
@@ -1851,6 +1855,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
     for (;;) {              /* .nextcom */
         ULONG svoff;
         WORD svmode;
+        BOOL direct;        /* the source's address in a0 (strletdone) */
 
         if ((UBYTE)vartype == T_STRING) {
             /* string get! */
@@ -1858,10 +1863,20 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
             svmode = varmode;
             stmtvars();     /* !@! setsvars, the left side's unit kept */
             et = T_STRING;
+            /* OpenSpec change string-direct-paths (eval.h): the code of an
+               index in the target's path would need the source's register */
+            if (commode || (target->reg & (EXR_STRING | EXR_INDEX)) == EXR_STRING)
+                strletarm();
             c = eval(&et);
+            direct = strletdone();
             varmode = svmode;
             lastoffset = svoff;
-            if (commode) {
+            if (direct) {
+                if (commode)
+                    pokewd(pulla2[0]);
+                else
+                    letaddr(&left, sb, sg);
+            } else if (commode) {
                 pokewd(moved0a3[0]);
                 pokecode(pulla2st, pulla2stf);
             } else
@@ -1875,8 +1890,12 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
                a string of a global variable is freed from the local list,
                "Unable to Free Memory", when the new one does not fit (test
                compiler-ptr-string-list) */
-            uselib(65135);
-            tokejsr(varmode ? lastring : lastring + 1);  /* +1: global allocmem */
+            if (direct)
+                tokejsr(varmode ? strasg : strasg + 1);
+            else {
+                uselib(65135);
+                tokejsr(varmode ? lastring : lastring + 1);  /* +1: global allocmem */
+            }
             /* Fixed (#39): the type returned stays the string type; the
                asm's `move varmode,d2` (14389) returned varmode (0 for a
                global, $ffff for a local), so `For a$=..` passed dofor's

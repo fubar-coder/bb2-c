@@ -104,6 +104,7 @@
 #define longdiv     0xcb01
 #define clrloc      0xcc00     /* 64635 clrlib */
 #define getdstart   0xcd00     /* 64535 datalib */
+#define strasg      0xd61c     /* 64030 compilerlib: a string assigned (+1: global) */
 #define strcomp     0xce00     /* 64435 strcomplib */
 #define casestrcomp 0xce01
 #define setmaxs     0xcf00     /* 64335 maxslib */

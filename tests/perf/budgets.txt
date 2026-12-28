@@ -1143,6 +1143,11 @@
 # (700 -> 87), ascfld 118.7 (766 -> 123), lenptr 82.9 (700 -> 87), ascptr
 # 118.8 (767 -> 123), lenaf 155.1 (772 -> 160), ascaf 190.9 (839 -> 196),
 # lenlist 108.6 (724 -> 113) and asclist 143.1 (792 -> 148).
+# A string assigned without the work area (string-direct-paths task 3.2):
+# from two runs of ctest -R perf_bstr and perf_bproc, one before (main
+# cf8a2f237): bstr.asg_s 1211.3 -> 459.0, asglit 1152.9 -> 451.4, asgel
+# 1255.5 -> 505.0, bproc.pstr 8026.4 -> 7269.9, fstr 8094.6 -> 7344.7,
+# pgrow 11027.3 -> 9958.0.
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1433,9 +1438,9 @@ bpoly.bitmappoly4          207051   213305.7  BitMapPoly 4,&qd(0),3 (a quadrangl
 bpoly.renderpoly           229914   237177.9  RenderPoly 3,&tr(0),6 after RenderToBitmap 0
 bpoly.chunkypoly            24843    24870.9  ChunkyPoly 3,&ct(0),7 (a triangle in a 64 x 48 copper chunky area)
 bproc.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bproc.pstr                    8102     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
-bproc.fstr                    8175     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
-bproc.pgrow                  11141     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
+bproc.pstr                    7343     10038.3  pstr{a$} (a Statement with a string parameter and a local string)
+bproc.fstr                    7419     10114.7  c=fstr{a$} (the same as a Function.l, Function Return Len(u$))
+bproc.pgrow                  10058     13322.6  pgrow{a$} (u$="a" : u$=s$, the second assignment frees and allocates)
 bq48.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 bq48.lmulq                    318          -  r=l*q (l=100, q=2.5: a Long times a Quick under a Long)
 bq48.lxmulq                   477          -  r=lx*q (lx=100000: the product beyond 32 bits)
@@ -1484,7 +1489,7 @@ bstc.emptylong                  3          -  the empty loop again, 150000 itera
 bstc.c1pack410           11472466 11836874.2  c=STCDecrunch(f,d) (test_C1.pack410: 152089 bytes of text, efficiency 14)
 bstc.onebyte                  475      504.7  c=STCDecrunch(s,s+32) (a file of one literal byte)
 bstr.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
-bstr.asg_s                   1227     1367.5  r$=a$
+bstr.asg_s                    464     1367.5  r$=a$
 bstr.mid                     1464     1553.5  r$=Mid$(a$,3,5)
 bstr.left                    1255     1299.0  r$=Left$(a$,5)
 bstr.right                   1425     1495.5  r$=Right$(a$,5)
@@ -1536,8 +1541,8 @@ bstr.lastitem                 167      179.1  LastItem ll()
 bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()
 bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
 bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
-bstr.asglit                   1168     1310.3  r$="Hello, World of Blitz"
-bstr.asgel                    1272     1413.9  r$=s$(k) (an array element, 21 characters)
+bstr.asglit                    456     1310.3  r$="Hello, World of Blitz"
+bstr.asgel                     511     1413.9  r$=s$(k) (an array element, 21 characters)
 bstr.concatlit                1946     1930.0  r$="Greetings: "+a$
 bstr.concatptr                2185     2337.1  *pc\name=a$+b$
 bstr.strcmplit                2099     2874.3  If a$="Hello, World of Blitz" Then c=1

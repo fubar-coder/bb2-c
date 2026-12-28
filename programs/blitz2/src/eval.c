@@ -242,6 +242,15 @@ static struct {
     struct exprnode *leaf, *neg;
 } bcst;
 
+/* the right side of a string assignment (eval.h strletarm): its evaldepth,
+   the decision, the uses held back */
+enum { SLP_COPY = 1, SLP_START = 2 };   /* copstring; workstart before it */
+static struct {
+    BOOL armed, direct;
+    UWORD depth;
+    UBYTE pend;
+} slet;
+
 /* no asm counterpart (#1441): the Case being read (selcase) is tried with
    the value of its Select kept below its registers; regfull: they do not
    suffice, so its code is not written and it is read again with d0 free */
@@ -268,6 +277,8 @@ void exprbuildreset(void)
     nbforth = 0;
     bconv.seq = blit.seq = bcst.seq = bbyte = 0;
     elemnode = NULL;
+    slet.armed = slet.direct = FALSE;
+    slet.pend = 0;
     p5reset();
     idxnext = FALSE;
     negnext = FALSE;
@@ -1075,7 +1086,9 @@ static void evalexit(struct expract *a)
         if (t == T_STRING)
             pokewd(*putstlen | regat);
     }
-    if (t == T_STRING) {                            /* .skipme */
+    if (e->lflags & EVF_DIRECT)
+        ;                       /* the string stayed in its own memory */
+    else if (t == T_STRING) {                       /* .skipme */
         stackuse += 4;      /* a length on da stack..... */
         sbtolong();
     } else if ((UWORD)sbgot >= 2)                   /* .notst */
@@ -1098,6 +1111,7 @@ static void evalexit(struct expract *a)
    the evaluation built: its node (EVAL) with its enter action, the
    expression (eval3), its exit action.  The type asked for (unk: none)
    and the push flag are decided here; *type is the type got. */
+static __attribute__((noinline)) void strletdecide(struct exprnode *e);
 static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
 {
     struct exprnode *e = exprtree_new(EXN_EVAL);
@@ -1121,6 +1135,8 @@ static UWORD evalbuild(WORD push, UWORD *type, WORD unk)
     c = eval3(&t);
     e->reg = (UBYTE)exprtree_readend(e->reg);
     e->right = elemnode;            /* what the expression is */
+    if (slet.armed && evaldepth == slet.depth)
+        strletdecide(e);
     /* the typing pass (#1216, #1183): its decisions written into the
        actions, t the type it gives, or the code as built (strings, the
        assembler's operands: neither has a raw Quick, #1178, nor a later
@@ -4225,10 +4241,97 @@ static void calluse(struct exprnode *n)
    of a statement) used while the expression is built; its code follows */
 static void sbaseuse(void)
 {
+    strletflush();
     bstrwork = TRUE;
     if (!bsbase)
         tokuse(workstart);
     bsbase = TRUE;
+}
+
+/* no asm counterpart: the libraries of a string element's code used (a
+   literal, a variable): the work area (sbaseuse) and copstring.  Those of
+   an element of the right side of a string assignment are held back until
+   it is decided whether its text is copied at all (strletdecide) */
+static void strelemuse(void)
+{
+    if (slet.armed && evaldepth == slet.depth) {
+        bstrwork = TRUE;
+        if (!slet.pend)
+            slet.pend = bsbase ? SLP_COPY : SLP_COPY | SLP_START;
+        bsbase = TRUE;
+        return;
+    }
+    sbaseuse();
+    tokuse(copstring);
+}
+
+/* see eval.h */
+void strletflush(void)
+{
+    UBYTE p = slet.pend;
+
+    slet.pend = 0;
+    if (p & SLP_START)
+        tokuse(workstart);
+    if (p)
+        tokuse(copstring);
+}
+
+/* see eval.h */
+void strletarm(void)
+{
+    struct blitzlib *bl;
+
+    if (dirmode) {
+        /* a direct mode line has only the libraries of the program */
+        looktoke(strasg, &bl);
+        if (bl->varoff == -1)
+            return;
+    }
+    slet.armed = TRUE;
+    slet.depth = evaldepth + 1;
+}
+
+/* see eval.h */
+BOOL strletdone(void)
+{
+    BOOL direct = slet.direct;
+
+    slet.direct = FALSE;            /* an assignment that arms nothing */
+    return direct;
+}
+
+/* no asm counterpart: the right side e of a string assignment is built:
+   one string read without a call is not copied into the work area */
+static __attribute__((noinline)) void strletdecide(struct exprnode *e)
+{
+    struct exprnode *l = (struct exprnode *)exprtree_direct(e);
+
+    slet.armed = FALSE;
+    if (!l) {
+        strletflush();
+        return;
+    }
+    slet.pend = 0;
+    slet.direct = TRUE;
+    l->lflags |= ELF_DIRECT;
+    e->lflags |= EVF_DIRECT;
+}
+
+/* no asm counterpart: the address of the characters of the string leaf l
+   into a0; 0 in a variable never assigned */
+static void strload(const struct exprnode *l)
+{
+    if (l->op == ELK_STRING) {
+        pokewd(0x207c);                 /* move.l #text,a0 */
+        addoff();
+        pokel(l->value + 4);            /* behind its length */
+    } else if (l->vtype & TF_ADDRINA2)
+        pokewd(0x2052);                 /* move.l (a2),a0 */
+    else {
+        pokewda5s(0x206d);              /* move.l off(a5),a0 */
+        pokewd(l->off);
+    }
 }
 
 /* no asm counterpart; replaces blitz2.s:10121-10128 libfunction's .no0
@@ -4516,7 +4619,8 @@ static void makesbase(void)
 static void litbase(struct expract *a)
 {
     ((struct exprnode *)a->p)->start = pc;
-    makesbase();
+    if (!(((struct exprnode *)a->p)->lflags & ELF_DIRECT))
+        makesbase();
 }
 
 /* no asm counterpart; replaces blitz2.s:10391 makelit - the rest of the
@@ -4527,6 +4631,11 @@ static void litemit(struct expract *a)
 {
     struct exprnode *l = a->p;
 
+    if (l->lflags & ELF_DIRECT) {
+        strload(l);
+        l->end = pc;
+        return;
+    }
     pokewd(*numtoa0);
     addoff();
     pokel(l->value);
@@ -4545,7 +4654,7 @@ static UWORD litstring(UWORD *type)
     struct exprnode *l = newleaf(ELK_STRING, *type);
     UWORD len = 0, c;
 
-    sbaseuse();
+    strelemuse();
     emitact(litbase, l, 0, 0);
     l->value = litdata1 = data1;
     /* placeholder for the length long (asm pokes whatever d1 holds) */
@@ -4572,7 +4681,6 @@ static UWORD litstring(UWORD *type)
         pokedata1b(0);
     l->aux = len;
     l->own = l->tafter = T_STRING;
-    tokuse(copstring);
     emitact(litemit, l, 0, 0);
     leafdone(l, type);
     return getchar3();
@@ -4891,8 +4999,12 @@ static void varemit(struct expract *a)
 
     l->start = pc;
     varmode = (l->lflags & ELF_LOCAL) ? -1 : 0;   /* pokewda5s: a4 or a5 */
-    variable2(l);
-    contcode(l);
+    if (l->lflags & ELF_DIRECT)
+        strload(l);
+    else {
+        variable2(l);
+        contcode(l);
+    }
     l->end = pc;
 }
 
@@ -4920,10 +5032,8 @@ static UWORD variable(UWORD c, UWORD *type)
     varleaf(l, ELK_VAR, old);
     l->own = (UBYTE)vartypeof(l->vtype);
     contleaf(l);
-    if ((l->vtype & 0xff) == T_STRING) {
-        sbaseuse();
-        tokuse(copstring);
-    }
+    if ((l->vtype & 0xff) == T_STRING)
+        strelemuse();
     contrecord(l, varemit);
     leafdone(l, type);
     return reget();                 /* varcont .done */

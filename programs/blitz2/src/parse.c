@@ -1466,6 +1466,7 @@ static struct var *fvaradd(struct node *last, UWORD len, struct type **type,
 
     if (nonew)
         nonewerr();
+    strletflush();                          /* the libraries before it (eval.h) */
     v = (struct var *)addhere(last, NAMEOFF_VAR, len);   /* create var */
     added = ~added;                         /* set added flag */
     ch = reget();
@@ -1766,6 +1767,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
             if (debugga)
                 s->lflags |= VSF_CHECK;
             stepdone(s);
+            facts = EXR_INDEX;
         } else {
             /* .notalist */
             struct type *ftype;
@@ -1824,6 +1826,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
             /* .ardone */
             if (ch != ')')
                 syntaxerr();
+            facts = EXR_INDEX;
             s = newstep(VST_ARRAY);
             s->value = (UWORD)v->offset;
             if (v->flags & 0x100)
@@ -1838,7 +1841,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
         else {
             if (v->flags & 1) {
                 stepdone(newstep(VST_PFIX));
-                facts = EXR_PTR;
+                facts |= EXR_PTR;
             }
             rtype = 0x8000;                 /* .noppnt */
         }
@@ -1920,6 +1923,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
             s = newstep(VST_BRSCALE);
             s->value = elsize;
             stepdone(s);
+            facts |= EXR_INDEX;
             ch = getchar3();
             off = 0;
             rtype = 0x8000;
@@ -1935,7 +1939,7 @@ struct exprnode *varparse(struct var *v, struct type *t, UWORD *pc0)
                 rtype |= TF_PTRNOAT;
             break;
         }
-        facts = EXR_PTR;
+        facts |= EXR_PTR;
         s = newstep(VST_DEREF);
         s->off = off;
         if (v->flags & 4)

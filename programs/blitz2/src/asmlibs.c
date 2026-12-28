@@ -1216,6 +1216,9 @@ struct blitzlib *uselib3(struct blitzlib *l, UWORD libnum)
     }
     if (!exprtree_building() || capturing || cfetchmode || (l->flags & LIBF_USED))
         return uselib3a(l, libnum);
+    strletflush();                  /* the string libraries first (eval.h) */
+    if (l->flags & LIBF_USED)
+        return l;
     pendgrow();                     /* before capturing: nothing to lose */
     capturing = TRUE;
     capfirst = NULL;
