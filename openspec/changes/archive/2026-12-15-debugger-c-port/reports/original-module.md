@@ -1,7 +1,7 @@
 # The CD's debugger module in the emulator (task 1.1)
 
 2026-12-14, a one-off session in Amiberry (`amiga_run`, machine `a1200`,
-worktree of `debugger-c-port` at `c5cca75f3`): the port's `blitz2`,
+worktree of `debugger-c-port` at `778665741`): the port's `blitz2`,
 `ted`, `acidlibs` and `deflibs` in `Blitz2:`, and as `blitz2:defaultdbug`
 the CD's module `BLITZ2/DEFAULTDBUG` (32032 bytes, Ultimate Blitz Basic
 2.1). TED was driven by `teddrive` with commands that address a window by

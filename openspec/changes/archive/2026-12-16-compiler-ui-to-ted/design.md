@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md, "Why". State on 12011592b:
+See proposal.md, "Why". State on c9c9b5e42:
 
 - The library calls 19 `ed_*` services at about 60 places. Eight requesters:
   `optreq`, `argreq`, `calcreq`, `typereq` (`data.c`), `optreq2` (layout in

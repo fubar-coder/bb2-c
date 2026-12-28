@@ -179,7 +179,7 @@ Keep allocation, assignment, `MaxLen`, compilerlib's direct paths and
 cleanup in the same allocation family for each buffer. Never pass a
 pooled block to a legacy free routine.
 
-The updated `string-direct-paths` decision (commit `8d84eb236`) keeps the
+The updated `string-direct-paths` decision (commit `e52c9383d`) keeps the
 work area wherever a concatenation has a pointer in an operand or target.
 With Exec, `*p\name=a$+b$` took 5,374 cycles with fresh storage versus
 2,160 with the work area. Re-evaluate allocation, copy, then release

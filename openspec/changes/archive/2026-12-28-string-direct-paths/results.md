@@ -1,13 +1,13 @@
 # string-direct-paths: the results
 
 The acceptance run on 2026-12-28, compared with the state before the change
-(a49e3ce5e). The steps on their own are in `results-3.md`, `results-4-5.md`
+(6536f2322). The steps on their own are in `results-3.md`, `results-4-5.md`
 and `results-6.1.md`.
 
 ## Tests
 
-A clean rebuild without a warning, then the presets on main 3784bc2ff
-(`-DBLITZ2_PREV=a49e3ce5e`, `PREV_INTENDED` from the `prev-intended-*.txt`
+A clean rebuild without a warning, then the presets on main b63a87226
+(`-DBLITZ2_PREV=6536f2322`, `PREV_INTENDED` from the `prev-intended-*.txt`
 lists and `libs/compilerlib/compilerlib.obj`):
 
 | Preset | Tests | Failed | |

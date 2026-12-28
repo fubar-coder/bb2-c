@@ -1,6 +1,6 @@
 # Acceptance of compiler-ui-to-ted
 
-On 257a16103, a clean rebuild without warnings, compared with 2b5fc2afc
+On b893bfcf7, a clean rebuild without warnings, compared with 65745ba3a
 (release 2.10-c2, before the change began), no `PREV_INTENDED`:
 
 | Preset | Result |
@@ -15,7 +15,7 @@ The two of `originals` run the CD's libraries: `utillib-taskname-a6` (#1337),
 and `palettelib-stopcycle-cycon`, where the original is expected to hang at
 the end of the program and ended normally; repeated, its result varies.
 
-| Bytes | 2b5fc2afc | 20d2e448f |
+| Bytes | 65745ba3a | b627da8b8 |
 |---|---|---|
 | `ted`, file / a4 area | 270,532 / 52,752 | 271,728 / 50,808 |
 | `blitz2-compiler`, file / a4 area | 235,480 / 33,376 | 215,172 / 22,176 |

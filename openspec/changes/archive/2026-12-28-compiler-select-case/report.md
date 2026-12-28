@@ -1,6 +1,6 @@
 # Report: Select before and after (task 4.2)
 
-Before: the merge base 748ff8723. After: 6bd544965. Cycles: `bselect` and
+Before: the merge base ef71de2e9. After: c8df57668. Cycles: `bselect` and
 `bselectchk` on the cycle-exact A500 (68000, Kickstart 1.3), one Select with five
 Cases and empty bodies. All forms: [design.md](design.md), decision 10.
 
@@ -52,7 +52,7 @@ are lowered.
 ## Acceptance (task 4.1)
 
 Clean rebuild without warnings. `all`, `bug-orig` and `originals` in one run of
-5871 tests, then `perf` (32) and `site` (25), with prev at 748ff8723. Beyond the
+5871 tests, then `perf` (32) and `site` (25), with prev at ef71de2e9. Beyond the
 bug-orig tests that fail on purpose, four failed:
 
 - `memory_a500`: the lower free memory above; passes with the new reference values.

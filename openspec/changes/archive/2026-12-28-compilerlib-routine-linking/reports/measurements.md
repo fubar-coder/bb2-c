@@ -160,7 +160,7 @@ The user accepted the lower free memory as necessary, also as a feasibility
 study for later function level linking of the acidlibs
 (`rounds/issues-2026-12/decisions.md`).
 
-The figures above are of 2026-12-13. The branch merged with main b8bf5001f,
+The figures above are of 2026-12-13. The branch merged with main ff445bf52,
 a clean rebuild without warnings, against that prev build
 (`PREV_NOTLARGER=ON`, `PREV_GROW` empty, the list of `prev-intended.md`):
 

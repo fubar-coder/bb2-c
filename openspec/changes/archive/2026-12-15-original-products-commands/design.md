@@ -81,7 +81,7 @@ Not in the eval.c line (no compiler file). No shared file with `console-break-op
   names (the port's list has no such tokens): "Array not yet Dim'd". With
   the CD's libraries and blitz2 1.95: "Token Not Found : $3982." (the
   declared deviation).
-- **Checks on main 042634eb8 + the two commits.** `ctest --preset host`
+- **Checks on main 599100715 + the two commits.** `ctest --preset host`
   260 of 260; `ctest --preset all -R 'blitz2_|libs_tests|libs_emulator|corpus$'`
   1012 of 1012; `ctest --preset perf` 28 of 28; `ctest --preset site` 24
   of 24; the prev comparison (`ctest --preset all -R prev`, prev = main)

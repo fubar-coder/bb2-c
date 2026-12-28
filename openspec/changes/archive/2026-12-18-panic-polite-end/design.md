@@ -128,7 +128,7 @@ of the implementing commit.
   request static and set up once in `progrun_open` (8 bytes longer).
   `debugproc` returning `ltable` instead of a second out parameter saved 4
   bytes. `tedstub-c` grows by about 590 bytes against the same build with
-  the `progrun.c` of c0b089873 (its prev build differs by another 650
+  the `progrun.c` of ab5b4365a (its prev build differs by another 650
   bytes for reasons of that build). The reference values of `memory_a500`
   are lowered by what was measured (`tests/memory/budgets.txt`).
 - **No debugger yet.** `askend` asks only when the debugger's process is

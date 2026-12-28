@@ -4,7 +4,7 @@ Working data (D-050) for the clean-up of `site/data/fixoverview.yaml` the
 user decided on 2026-12-14 (`rounds/first-release/decisions.md`,
 "2026-12-14 #1380 level, showall analysis proposals", the two follow-ups).
 Classified by the planning agent on 2026-12-14 against bb2-c `main` at
-735c93dfc. The verdicts are proposals; the borderline rows are the
+f94fbf991. The verdicts are proposals; the borderline rows are the
 user's.
 
 Status 2026-12-14 (after the user's answers, "Fix overview clean-up:

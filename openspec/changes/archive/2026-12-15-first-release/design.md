@@ -621,8 +621,8 @@ re-measurement of 2026-12-13 (decisions repository,
 
 **C. The compile time against the original:** analysed before the
 release (`tasks/compile-time-analysis.md`); five causes fixed (CREATE
-EXECUTABLE of memsrc 88 s -> 62 s, main 97b2ac32f). the release notes name
-the remaining time — the release notes name the remaining
+EXECUTABLE of memsrc 88 s -> 62 s, main 2cd432db9). Decided: the release
+notes name the remaining
 compile time against BB2 2.10. -O2 for the compiler is being measured
 again (floppy and RAM, `tasks/o2-measurement.md`); the sizes in this
 design follow the build in any case (the release target checks the fit).

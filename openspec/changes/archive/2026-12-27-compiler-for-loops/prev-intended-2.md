@@ -1,8 +1,8 @@
 # The changed results of task group 2
 
 The For loops of programs compiled without runtime error checking, and Pop
-For in both kinds of programs. Compared with afe5d3e0b
-(`-DBLITZ2_PREV=afe5d3e0b`), 171 entries of `PREV_INTENDED`; they hold for
+For in both kinds of programs. Compared with 2db51761d
+(`-DBLITZ2_PREV=2db51761d`), 171 entries of `PREV_INTENDED`; they hold for
 the commits of the tasks 2.1 to 2.4 together.
 
 ## The rule

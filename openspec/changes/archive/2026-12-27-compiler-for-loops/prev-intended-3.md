@@ -1,7 +1,7 @@
 # The changed results of task group 3
 
 The For loops of programs compiled with runtime error checking, gosublib's new
-routine and debuglib. Compared with 379edfa59 (`-DBLITZ2_PREV=379edfa59`),
+routine and debuglib. Compared with 9f8bc79ad (`-DBLITZ2_PREV=9f8bc79ad`),
 383 entries of `PREV_INTENDED`; they hold for the two commits of the tasks 3.1
 to 3.5 together. With the first one alone the library files are only
 `gosublib.obj`.

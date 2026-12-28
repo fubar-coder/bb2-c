@@ -1,7 +1,7 @@
 # Report: For loops before and after (task 5.2)
 
-Before: afe5d3e0b, the frames with the second head and the old loops. After:
-74f05f06c. Cycles: `bfor` and `bforchk` on the cycle-exact A500 (68000,
+Before: 2db51761d, the frames with the second head and the old loops. After:
+2c088e4ac. Cycles: `bfor` and `bforchk` on the cycle-exact A500 (68000,
 Kickstart 1.3), per pass of a loop with an empty body. All forms:
 [design.md](design.md), decision 7.
 

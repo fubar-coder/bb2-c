@@ -4,7 +4,7 @@
 
 See proposal.md, "Why". The spec of this change is `editor/debugger`.
 
-### The protocol as it is (main `c8e17eab2`)
+### The protocol as it is (main `fd7d238f7`)
 
 **Loading and start.** TED (the compiler linked into it) loads
 `blitz2:defaultdbug` with `LoadSeg` at the first compile that runs a

@@ -3,7 +3,7 @@
 One row per line this change added to `tests/perf/budgets.txt` (steps 1 to
 4, groups 2 to 5; the `emptylong` lines of the new programs and
 `btrk.settle` are guard lines without a target). Port: one run of `ctest
---preset perf` on main 9bf554d00 plus the change's commits (2026-12-14; the
+--preset perf` on main ea07efe53 plus the change's commits (2026-12-14; the
 values of each step's own runs are in `step1.md` to `step4.md`); Budget: the
 highest allowed value (`B + T` for a `B~T` line); Target: the original's
 value from `budgets.txt`; Ratio: port / target as `results perf` prints it.

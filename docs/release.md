@@ -17,9 +17,9 @@ Each is its own piece of work, named here and not repeated. State of
 
 | Work | Decision | State |
 |---|---|---|
-| The `BUG(orig)` markers follow the issues (round rule (5), to be cleaned up) | before | done 2026-12-05: `5ff3649cc`, `f560b41b7`, `561ae65d7` |
-| #1280 (`inject track` reports blocks another task freed as left) | before (the user, 2026-12-13: #1280 before the release) | done 2026-12-14: `fd20c71f0` |
-| `coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10: only directly before the release) | done 2026-12-15, archived (`openspec/changes/archive/2026-12-15-coverage-ted-libs`); open: #1413, #1414 (after the release) |
+| The `BUG(orig)` markers follow the issues (round rule (5)) | before | done 2026-12-05: `5ff3649cc`, `f560b41b7`, `561ae65d7` |
+| #1280 (`inject track` reports blocks another task freed as left) | before (the user, 2026-12-13) | done 2026-12-14: `c3f0911d8` |
+| `coverage-ted-libs` (coverage of TED and the Blitz libraries) | directly before the release (the user, 2026-12-10) | done 2026-12-15, archived (`openspec/changes/archive/2026-12-15-coverage-ted-libs`); open: #1413, #1414 (after the release) |
 | `perf-hot-path-coverage` and its 19 library issues #1391-#1409 (the hot-path loops at least as fast as the original) | before (the user, 2026-12-14) | done 2026-12-14/15 |
 | `original-products-commands` (#1036, bb2mullib) | before (the user, 2026-12-14) | done 2026-12-14, archived |
 | #1412 (PopOutput after Str$) | before (the user, 2026-12-14) | done 2026-12-14 |

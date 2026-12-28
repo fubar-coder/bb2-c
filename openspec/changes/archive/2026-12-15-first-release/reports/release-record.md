@@ -88,15 +88,15 @@ Of the work since 2026-12-13 (`git log` of `main`; each commit names its
 issue and its test):
 
 * TED: a click with a marked block only moves the cursor; the block stays
-  until a drag starts (#1380, `793736aed`).
+  until a drag starts (#1380, `2a92bfb64`).
 * TED: a short move of the vertical scrollbar, GOTO and Find scroll the
   text with one blit and draw only the rows that come in, instead of
-  redrawing the page (#1386, `ce47a7147`).
+  redrawing the page (#1386, `59266a1c3`).
 * TED: page draw and load are faster: a full redraw of the text area in
-  runs of cells (`815b69f8f`; `showall` about 50 ms against 130 ms before
+  runs of cells (`a3345374e`; `showall` about 50 ms against 130 ms before
   and 70 ms in TED 1.1, `refresh` about 90 ms against 320 ms and 165 ms,
   cycle-exact A1200 without fast RAM, as the commit measured) and a token
-  name table without collisions (`735c93dfc`: a page step 18 to 23 % and a
+  name table without collisions (`f94fbf991`: a page step 18 to 23 % and a
   load of 1000 lines 48 to 55 % faster).
 * Libraries: a text gadget with several parts ("a|b") no longer keeps the
   tail of a longer part (#1381); a menu item with a shortcut gets room for
@@ -109,7 +109,7 @@ issue and its test):
 * Libraries: `LMulBB2` and `QMulBB2` in the new library `bb2mullib`
   return the original's overflowing Long and Quick products; the
   operator `*` and every other library are unchanged (#1036,
-  `ec750e2fd`).
+  `8eea8615b`).
 * Libraries: `PopOutput` after `Str$` or `UStr$` goes back to the channel
   the program set (#1412, fix level 3). In the original and before this
   fix, every `Str$` left two entries on the output stack, so a `PopOutput`
@@ -119,19 +119,19 @@ issue and its test):
   stops with "No Output channel to pop!". What a program should change:
   nothing if it pairs every `WindowOutput`, `FileOutput` or
   `DefaultOutput` with one `PopOutput`; a `PopOutput` that only worked
-  because a `Str$` had pushed an entry must go (`3bbfe961a`).
+  because a `Str$` had pushed an entry must go (`f1d5831d4`).
 * Debugger: on Kickstart 1.3 the window of `defaultdbug` no longer grows
   past the bottom of the screen with TRC, and grows once, inside the
-  screen, on 2.x and 3.x (#1387, `5daff5437`).
+  screen, on 2.x and 3.x (#1387, `685ffb326`).
 * TED: its requesters (version, About, compiler options, Defaults, Print,
   "Compiling", "Executing") use the pens 0,1 below Kickstart 2.0, the
-  Workbench 1.3 look (#1390, `27d6f833e`).
+  Workbench 1.3 look (#1390, `a1963b17d`).
 * TED: the screen has an interleaved bitmap of TED's own and scrolling,
   filling and clearing the text area make one blit over both bitplanes,
-  so the dark shadows seen while the text scrolls are gone (`c45589fb4`).
+  so the dark shadows seen while the text scrolls are gone (`2fc680a20`).
 * The built-in buffer defaults are the original's: Libs Buffer 32768 and
   Object Buffer 16384. Larger defaults were tried and taken back
-  (`7d230acb9`) because they cost 80 KB of free memory at the start. A
+  (`fda960cb6`) because they cost 80 KB of free memory at the start. A
   program whose libraries do not fit still gets the original's
   requester "Not Enough Object Memory"; raise the buffers in the
   compiler options. The size of the port's libraries is tracked in #1388.
@@ -146,10 +146,10 @@ and #1409; the loops and their ratios are in
 cycles per call against the original's:
 
 * `QAngle`: 5.8 times the original's cycles before, 0.98 now (#1401,
-  `eb3a9f4d4`; `vallib.obj` 148 bytes smaller).
-* `FillMem`: 0.22 of the original's cycles (#1408, `57ec181ca`).
+  `33ab5716e`; `vallib.obj` 148 bytes smaller).
+* `FillMem`: 0.22 of the original's cycles (#1408, `70abdb2e2`).
 * `Str$` of a Quick 0.96, `Str$` of a Float under `Format` 0.95 (#1403,
-  `26d8e06d8`); `printlib.obj` 752 bytes smaller (4276 to 3524 bytes),
+  `a2b79a771`); `printlib.obj` 752 bytes smaller (4276 to 3524 bytes),
   and 68 bytes smaller again with #1412 above (3456).
 
 Every executable that links a smaller library is smaller by the same
@@ -160,7 +160,7 @@ amount; outputs are unchanged.
 The memory criterion of the release (`memory_a500`, a 1 MB A500: the
 port leaves at least as much free memory as the original) is strict after
 the start with a source loaded and tolerates 0.5 KB less after CREATE
-EXECUTABLE (`dc4dce411`).
+EXECUTABLE (`632a65b00`).
 
 ## Compile and start times
 
@@ -169,7 +169,7 @@ emulator (A500, 68000, Kickstart 1.3, cycle-exact, real speed):
 
 | Step | BB2 2.10 | Port |
 |---|---|---|
-| CREATE EXECUTABLE of an 884-line source, hard disk | 29.5 s | 61.5 s (`97b2ac32f`) |
+| CREATE EXECUTABLE of an 884-line source, hard disk | 29.5 s | 61.5 s (`2cd432db9`) |
 | start to the idle editor, hard disk | 10.0 s | 16.4 s |
 | start to the idle editor, floppy | | 71.1 s |
 | Help on a library command, floppy | 0.44 s | 2.0 s |
@@ -189,8 +189,8 @@ and is not repeated here.
   AmigaOS 3.1 only.
 * Editor and libraries (the user, 2026-12-14, Amiberry, A1200): menus, the
   cycle gadget, the mouse wheel, Backspace and Del, the debugger, the page
-  draw and #1386: accepted (the packages of ce47a7147, byte-equal
-  to those of 3492abe83).
+  draw and #1386: they look good (the packages of 59266a1c3, byte-equal
+  to those of d573e8174).
 * Kickstart 1.3 on a second emulator (design Q9; the user, vAmigaWeb): A500,
   Kickstart 1.3, 512 KB chip + 512 KB slow memory, Workbench 1.3.4 boot
   floppy plus the work disk; `blitz2` started, programs compiled and run:

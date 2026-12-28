@@ -1,7 +1,7 @@
 # The changed results of task group 3
 
 The value of a Select off the stack (tasks 3.1 to 3.3) and the count of Pop
-Select (#1453). Compared with 88bc010b8 (`-DBLITZ2_PREV=88bc010b8`), 156
+Select (#1453). Compared with f7e9fa407 (`-DBLITZ2_PREV=f7e9fa407`), 156
 entries of `PREV_INTENDED`; they hold for both commits together. With the
 one of #1453 alone they are only the entries of
 `blitz2_select_pop_prev`, `bug_orig_compiler_popselect_twice_prev` and

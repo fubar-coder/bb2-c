@@ -3,7 +3,7 @@
 ## Cycles
 
 Cycles per call (`ctest -R perf_bstr`, the larger of two runs). "before"
-from the table in `design.md` (main a49e3ce5e). The strings have 21
+from the table in `design.md` (main 6536f2322). The strings have 21
 characters; the time does not depend on the length any more.
 
 | Loop | Statement | before | after | original | budget |
@@ -21,7 +21,7 @@ characters; the time does not depend on the length any more.
 
 ## Executables
 
-Compared with the build of cbd4af506 (bytes). Every one is smaller. The
+Compared with the build of 4cf73df6f (bytes). Every one is smaller. The
 sources hold one of the forms each; no source without one changes. The
 list for `-DPREV_INTENDED`: `prev-intended-6.1.txt`.
 

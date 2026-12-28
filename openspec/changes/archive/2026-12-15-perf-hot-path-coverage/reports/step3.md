@@ -1,6 +1,6 @@
 # Step 3: measured values
 
-Per new loop: port (five runs, main 9bf554d00 plus the task's commit, the
+Per new loop: port (five runs, main ea07efe53 plus the task's commit, the
 range), target (two runs of `perf_NAME.pass` with the tag `orig`: the CD's
 libraries, or for an `@rwe` program the reference build after `ctest
 --preset originals -R '^rwe_refbuild$'`; the larger value), ratio port /
@@ -9,7 +9,7 @@ listed for the coordinator, not fixed (design.md, "Decisions of the user",
 2). No new loop spread by more than its budget margin (1 % plus 3 cycles),
 so every budget is plain: the larger value plus 1 %, rounded up, plus 3.
 The existing lines of each program were measured before (two runs of main
-9bf554d00) and after: none left its budget (design.md, P2).
+ea07efe53) and after: none left its budget (design.md, P2).
 
 ## bdisp
 

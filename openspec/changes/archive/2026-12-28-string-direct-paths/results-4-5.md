@@ -1,6 +1,6 @@
 # Results of the tasks 4.1, 4.2 and 5.1: comparisons and Case
 
-"before" is main cf8a2f237 for the cycles and main 00b9df197 (with 3.2 and
+"before" is main 8c766e043 for the cycles and main 0a5124d42 (with 3.2 and
 3.3) for the sizes. Cycles per call from `ctest -R '^perf_(bstr|bselect)$'`
 (the larger of two runs), "original" from the table in `design.md`.
 
@@ -70,7 +70,7 @@ unchanged; no source of the CD beyond those of the comparisons. The list for
 
 | Commit | `blitz2-compiler` | |
 |---|---:|---:|
-| main 00b9df197 | 225252 | |
+| main 0a5124d42 | 225252 | |
 | the uses of the string library held back in every expression | 225228 | -24 |
 | a call with a whole array or List can write a variable | 225232 | +4 |
 | comparisons (4.1, 4.2) | 226000 | +768 |

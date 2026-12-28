@@ -10,7 +10,7 @@ and 2 data objects as `static inline` BB2 bodies from `ext_bb2.h`; 7 points
 stay out of line because TED and `blitz2-compiler` implement them
 differently. Its report (`reports/switch-off.md`, "The split of the
 extension points") is the inventory this design starts from; the call
-sites below are those of main `f39b55b95`.
+sites below are those of main `3c604d475`.
 
 The user's decisions (round `temporary-ab3-mode-removal`, decisions file
 `~/.local/share/bb2-c-work/decisions/rounds/temporary-ab3-mode-removal/decisions.md`):
@@ -254,7 +254,7 @@ stays: `blitz2-compiler`'s POST_BUILD keyword check reads `src/toklist.h`
 
 The rule of the decision: code that only AB3 mode (blitz2-ab3,
 tedstub-ab3, the AB3 tests or specs) uses goes; code a remaining program,
-tool or test uses stays. Line numbers of main `f39b55b95`.
+tool or test uses stays. Line numbers of main `3c604d475`.
 
 **Removed (only AB3):**
 
@@ -803,7 +803,7 @@ Group 2 (the extension points and the AB3-only core code):
   3 (`tests/corpus/runner/bundle-selftest.cmake`); `CLAUDE.md`, the agent
   definitions, `README.md`, `TODO.md`, `tests/README.md`, `site/` and the
   specs are groups 5 to 9.  Ticked with group 3.
-- Program sizes (bytes; the prev build of 65190d11e / after group 2):
+- Program sizes (bytes; the prev build of f951925bd / after group 2):
   blitz2 1500 / 1500, blitz2-compiler 235692 / 235480, ted 270392 /
   270420, tedstub-c 204000 / 204124.  ted and tedstub-c grow (28 and 124
   bytes) against D's expectation "equal or smaller": the LTO partitions

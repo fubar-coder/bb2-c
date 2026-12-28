@@ -1,7 +1,7 @@
 # The changed results of task 1.2
 
 The frame of a program compiled with runtime error checking has a second list
-head at `-8(a4)`. Compared with 8bc6d68d7 (`-DBLITZ2_PREV=8bc6d68d7`),
+head at `-8(a4)`. Compared with d9e04c68f (`-DBLITZ2_PREV=d9e04c68f`),
 710 entries of `PREV_INTENDED`.
 
 ## The rule

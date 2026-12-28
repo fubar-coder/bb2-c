@@ -1,7 +1,7 @@
 # Two ADFs in DF0: and DF1: (task 1.3)
 
 2026-12-13, Amiberry as `tools/lib/amiga_emulation` starts it (worktree
-of `first-release` at `b38426c41`), a one-off job, not committed.
+of `first-release` at `e73000898`), a one-off job, not committed.
 
 ## The images
 

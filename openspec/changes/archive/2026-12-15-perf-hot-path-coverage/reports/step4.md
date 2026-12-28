@@ -1,6 +1,6 @@
 # Step 4 (without bcode and bunpack): measured values
 
-As in `step3.md`: port from five runs of main 9bf554d00 plus the task's
+As in `step3.md`: port from five runs of main ea07efe53 plus the task's
 commit (the range), target from two runs of `perf_NAME.pass` with the tag
 `orig` (the CD's libraries, or for an `@rwe` program the reference build
 after `ctest --preset originals -R '^rwe_refbuild$'`; the larger value),

@@ -1,7 +1,7 @@
 # The loop warnings and errors in the CD's sources
 
 The 724 rows of `tests/data/blitz2-cd.tsv`, compiled with `blitz2-compiler
--w all` of this change and of 9ea64eb7b, both with the CD's `acidlibs` and
+-w all` of this change and of 330a275bf, both with the CD's `acidlibs` and
 `deflibs`, in volamos. Each source three times:
 
 | Compile | Compiled | Refused | `forenter` | `popforstay` | `forleave` |
@@ -10,7 +10,7 @@ The 724 rows of `tests/data/blitz2-cd.tsv`, compiled with `blitz2-compiler
 | release (`-r`) | 491 | 0 | 0 | 0 | 0 |
 | its `.xtra` with runtime error checking switched on | 495 | 0 | 0 | 0 | 5 |
 
-"Refused": compiled by 9ea64eb7b and not now. No source gives one of the two
+"Refused": compiled by 330a275bf and not now. No source gives one of the two
 errors. The release executables of both compilers are byte-identical (the
 checked ones hold addresses of the compiler's memory in their trap records;
 `corpus_cd_prev` compares them with those left out). The other messages are

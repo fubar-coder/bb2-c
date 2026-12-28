@@ -1,6 +1,6 @@
 # Remaining mentions after the removal (task 10.3)
 
-State: main at 1404b3c2a (2026-12-15).
+State: main at c0620d387 (2026-12-15).
 
 ## The wide grep
 
@@ -47,7 +47,7 @@ In `openspec/`:
 
 ## The acceptance run (10.1, 10.2)
 
-Clean rebuild with the prev build of 65190d11e, no PREV_INTENDED:
+Clean rebuild with the prev build of f951925bd, no PREV_INTENDED:
 
 - Build: no warning.
 - `all`: 3337/3338; `blitz2_program_start_a1200` timed out under load and
@@ -58,5 +58,5 @@ Clean rebuild with the prev build of 65190d11e, no PREV_INTENDED:
   (#1337, known); `bug_orig_record_ted_screenopen2_ignored` and
   `bug_orig_record_ted_screenopen2_label_blitz2` differ from their
   recordings ("1 allocations failed" instead of 5) — the same on
-  65190d11e, before this change, so not caused by it.
+  f951925bd, before this change, so not caused by it.
 - `site`: 24/24. Host tests with `-DHOST_SANITIZE=ON`: 318/318.

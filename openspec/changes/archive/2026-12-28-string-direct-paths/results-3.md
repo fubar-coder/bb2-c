@@ -4,7 +4,7 @@
 
 Cycles per call (`ctest -R 'perf_bstr|perf_bproc'`, the larger of two runs),
 "before" from one run of the same machine with the compiler of main
-cf8a2f237. The strings have 21 characters.
+8c766e043. The strings have 21 characters.
 
 | Loop | Statement | before | after | original | budget |
 |---|---|---:|---:|---:|---:|
@@ -20,7 +20,7 @@ before the change too (2638.1, 3211.8 and 6536.0); their budgets stay.
 
 ## Executables (task 3.2)
 
-Compared with the build of cf8a2f237 (bytes). The list for
+Compared with the build of 8c766e043 (bytes). The list for
 `-DPREV_INTENDED`: `prev-intended-3.2.txt`. Only executables differ, no
 output of a program does.
 

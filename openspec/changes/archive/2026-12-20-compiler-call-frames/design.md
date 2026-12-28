@@ -172,7 +172,7 @@ the port's libraries, an executable on the A1200). The test is
 
 Costs on the A500 (task 6.2, 2026-12-20; 68000 cycle exact, Blitz mode, 2000
 calls each, the empty loop subtracted; an executable with runtime error
-checking compiled by dd310e3a4 and by c9766c65b). The cycles and sizes hold
+checking compiled by a33d148b6 and by 620991f53). The cycles and sizes hold
 the trap every statement has with runtime error checking; every Gosub and
 Return has one:
 

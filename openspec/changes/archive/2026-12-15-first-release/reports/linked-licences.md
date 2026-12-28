@@ -1,6 +1,6 @@
 # The licences of the code linked into the programs (task 1.4, D9)
 
-2026-12-14, build `build/amiga` of main `dc4dce411`, toolchain
+2026-12-14, build `build/amiga` of main `632a65b00`, toolchain
 `m68k-amigaos-gcc (AmigaDev 16.2-rc28) 16.2.1b` in
 `/opt/m68k-amigaos-gcc-16.2-rc28`. The programs in the release packages
 (`cmake/release/pack.cmake`, inputs `blitz2`, `ted`, `defaultdbug` on the

@@ -186,7 +186,7 @@ None: the compiler emits the new code on the next build; programs compiled befor
 
 ## Measurements
 
-Cycles per call before the change, on main a49e3ce5e (2026-12-28): `bstr`
+Cycles per call before the change, on main 6536f2322 (2026-12-28): `bstr`
 the larger of two runs of `ctest -R perf_bstr`, `bselect` one run;
 "original" from `perf-original` (the CD's compiler and libraries). The
 strings of the `bstr` loops have 21 characters ("Hello, World of Blitz",

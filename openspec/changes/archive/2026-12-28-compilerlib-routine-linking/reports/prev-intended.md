@@ -1,7 +1,7 @@
 # The results that change (task 5.2, design D8)
 
 The sections up to "The list" are of 2026-12-13, against main 4e16e9e6c.
-The branch was merged with main b8bf5001f on 2026-12-28; the list at the
+The branch was merged with main ff445bf52 on 2026-12-28; the list at the
 end is of that state ("The state of the merge").
 
 Branch `compilerlib-routine-linking` rebased onto main 4e16e9e6c; the prev
@@ -106,7 +106,7 @@ result as before.
 
 ## The state of the merge (2026-12-28)
 
-The prev build is main b8bf5001f, `PREV_NOTLARGER=ON`, `PREV_GROW` empty.
+The prev build is main ff445bf52, `PREV_NOTLARGER=ON`, `PREV_GROW` empty.
 The list was made as above (step 1 and 2). It has 531 entries: all 485
 from before and 46 of tests, examples and TED scripts that are new in main
 or compile compilerlib code since. The 525 executables with a size in the
