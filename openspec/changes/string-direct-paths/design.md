@@ -41,7 +41,7 @@ When a node qualifies but the work area was already used by the same evaluation 
 
 ### 2a. Comparisons: each operand on its own
 
-The user, 2026-12-28: the rule holds for string comparisons too, where `v\s$` is fine as well, that is, a string field of a NewType variable or of a NewType array This replaces for comparisons the decision of 2026-12-14 that both operands have to be simple and array elements stay out. Assignments and concatenation keep decision 2.
+The user decided on 2026-12-28 that the rule holds for string comparisons too, where e.g. `v\s$`, a string field of a NewType variable or of a NewType array, is fine as well. This replaces for comparisons the decision of 2026-12-14 that both operands have to be simple and array elements stay out. For assignments and concatenation decision 2 holds: there no operand may contain a call.
 
 - A simple operand here is a variable, a literal, an array element, a field of a NewType variable or of an element of a NewType array, at any depth of fields. Its characters are read in its own memory. A field through a pointer (`*p\s$`) belongs to it too (the user, 2026-12-28). So does a field of the current element of a List (`ll()\s$`; the user, 2026-12-28: into the comparisons too, with the safeguard), and `Len` and `Asc` take it as well (decision 5).
 - *The safeguard for a List:* `NextItem` and the like are library functions that change the current element, so in `ll()\s$=Str$(NextItem(ll()))` the left side means the element before `NextItem`. Its address is taken in its place in the source, like an array index, with the check for a current element (`currentchk`) there; only the characters are read later. The element stays where it is in memory. This source is a test, for both sides of the comparison.
@@ -58,7 +58,7 @@ Targets: a plain string variable (global, local, Shared, procedure parameter), a
 - *A target named in the source as an operand* (`a$=a$+b$`, `a$=b$+a$`, the same field also with an index) keeps the present code in a concatenation.
 - *A target through a pointer* can be an operand at run time (`*p\name=x$+rr\name` with `*p` at `rr`; a pointer can also point to a plain string variable). There is no check at run time: concat2 always allocates new memory for it, copies and then frees the old memory. The user, 2026-12-28: if the target is a pointer, always allocate new memory first and only then assign, with no special cases here, and: if the target is a pointer or the target expression uses one So it holds for a pointer anywhere in the path of the target (`rr\next\name` with a pointer field `next`). This replaces "reading A" of 2026-12-14.
 - *An operand through a pointer and another target* (`rr\name=x$+*p\name`) is the same case the other way round and takes the same entry; without it the first copy could overwrite the operand. Here too a pointer anywhere in the path counts.
-- *A plain assignment* through a pointer (`*p\name=b$`) reuses the memory as assign does: a source that is the target always fits, and allocating each time would cost an `AllocMem` and a `FreeMem` that today's code does not need (proposed, to be confirmed by the user).
+- *A plain assignment* through a pointer (`*p\name=b$`) reuses the memory as assign does: a source that is the target always fits, and allocating each time would cost an `AllocMem` and a `FreeMem` that today's code does not need. The user, 2026-12-28: a simple assignment keeps using the memory as today.
 
 ### 4. `Select` and `Case`
 
