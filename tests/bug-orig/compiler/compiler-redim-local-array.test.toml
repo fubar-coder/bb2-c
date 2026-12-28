@@ -1,0 +1,9 @@
+# compiler-redim-local-array.test.bas: with and without runtime error checking
+[matrix]
+runtime-errors = ["off", "on"]
+
+[ends."compiler=orig195"]
+reason = "the sizes overwrite other memory, so the end is not defined"
+abnormal = ["any", "check.again.value != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.again.value != ok"]
+stopped = ["session == done", "requester count >= 1", "end.case not exists", "check.again.value != ok"]

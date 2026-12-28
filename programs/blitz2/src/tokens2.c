@@ -2010,7 +2010,15 @@ static void dodim2(UWORD c)
             syntaxerr();
         v = fetchvar(namelen, &t, &c);
         if (!added) {
-            /* Here, an Array is being Re-Dimmed */
+            /* Here, an Array is being Re-Dimmed.
+               BUG(orig) (#1458): in a procedure a local array's sizes
+               land one long too low (dimwit counts locvaroff down before it
+               stores one), over the variable below, and the index check
+               keeps the old size (test compiler-redim-local-array).
+               BUG(orig) (#1459): procmode, not varmode, chooses the
+               base: a Shared array's sizes and pointer are stored relative
+               to a4, over the procedure's return address or the caller's
+               stack (test compiler-redim-shared-array) */
             wantdims = v->ndims;          /* move 8(a3),temp1: high word */
             if (procmode == 0) {
                 WORD save = varoff;
