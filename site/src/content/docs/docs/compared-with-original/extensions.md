@@ -28,13 +28,16 @@ The compiler of the BB2 C port follows one rule for everything it adds:
 an extension may only give a meaning to a source that the original
 refuses. A source that compiles with Blitz Basic 2 compiles to a program
 that does the same with the port, extensions or not. The port's
-executable differs on purpose in two places for speed: a few
+executable differs on purpose, in some places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
 and a branch with the size `.b` in inline assembler is a short branch
 ([Short branches in inline assembler](#short-branches-in-inline-assembler)).
-The third is the frames of a program with runtime error checking, which
-are not for speed, and the rule that assembler restores a4
+The code of `For` loops and of `Select` is the port's own as well: it is
+faster, and a `Select` can be left without `Pop Select`
+([Leaving a Select without Pop Select](#leaving-a-select)).
+Another difference is the frames of a program with runtime error checking,
+which are not for speed, and the rule that assembler restores a4
 ([RunErrsOff and RunErrsOn switch only the checks](#runerrsoff-and-runerrson-switch-only-the-checks)).
 
 The libraries add to Blitz Basic 2 in the same way: `LoadShape` loads
@@ -397,6 +400,15 @@ which a program compiled without it does not have. Assembler that changes a4 mus
 ([Assembler and runtime error checking](/docs/language/inline-assembler/#assembler-and-runtime-error-checking)).
 The executables compiled with runtime error checking differ from the
 original's for this; a program compiled without it has no such frame.
+
+## Leaving a Select without Pop Select {#leaving-a-select}
+
+In the port the part of a `Case` or of `Default` can be left with `Goto` or
+`Return` alone. The original keeps the value of the `Select` on the stack
+until `End Select`, so there the program needs a `Pop Select` first; without
+it a `Return` jumps to a wrong address. A source with the `Pop Select`
+compiles with both. Only code between `Select` and its first `Case` still
+needs it ([Leaving a Select](/docs/language/program-flow/#leaving-a-select)).
 
 ## Forms the original refused {#forms-the-original-refused}
 

@@ -269,6 +269,7 @@ details.
 | What was wrong | Now | Issue |
 |---|---|---|
 | Several `Pop For` in a row all removed the innermost loop. When the loops had variables of different types, the program could crash. | Each `Pop For` removes one more loop, from the inside out ([below](#several-pop-for)). | [#1451](https://github.com/fubar-coder/bb2-c/issues/1451) |
+| Several `Pop Select` in a row all removed the value of the innermost `Select`. When the values had different sizes, the program could crash. | Each `Pop Select` leaves one more `Select`, from the inside out ([below](#several-pop-select)). | [#1453](https://github.com/fubar-coder/bb2-c/issues/1453) |
 
 #### Several Pop For in a row {#several-pop-for}
 
@@ -319,6 +320,47 @@ remove the one too many. When two ways out of the loop stand in one block
 under different labels, end each with its own `Goto` or `Return`.
 
 Issue: [Several Pop For in a row all removed the innermost loop (#1451)](https://github.com/fubar-coder/bb2-c/issues/1451).
+
+#### Several Pop Select in a row {#several-pop-select}
+
+The original keeps the value of a `Select` on the stack until its `End
+Select`: 2 bytes for a Byte or Word, 4 for any other type. A program that
+jumps out of two nested `Select`s needs two `Pop Select` there, and both
+removed the size of the inner value:
+
+```blitzbasic
+a.l=1 : b.w=2
+Gosub choose
+NPrint "back"
+End
+
+.choose
+Select a
+  Case 1
+    Select b
+      Case 2
+        Pop Select:Pop Select:Return
+    End Select
+End Select
+Return
+```
+
+The original leaves 2 bytes too many on the stack here, and `Return` jumps
+to a wrong address. With runtime error checking the second `Pop Select`
+stops the program with "End Select/Case/Default without Select". The port
+prints `back`.
+
+A `Pop Select` for which no `Select` is left is now the compile error "End
+Select without Select". The original accepted it. The compiler counts as
+for [`Pop For`](#several-pop-for): it starts again at the end of a block
+and behind a `Goto`, a `Return` or an `End`.
+
+**What to change:** nothing in a source that has one `Pop Select` for each
+`Select` it leaves. A program only for the port needs none in the part of a
+`Case`
+([Leaving a Select](/docs/language/program-flow/#leaving-a-select)).
+
+Issue: [Several Pop Select in a row all removed the innermost Select (#1453)](https://github.com/fubar-coder/bb2-c/issues/1453).
 
 ### Runtime error checking {#runtime-error-checking}
 
