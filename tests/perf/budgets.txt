@@ -1686,6 +1686,8 @@ bforchk.popvv                 2359         -  in the While: For l=1 To e Step s 
 # Case included). The largest value of six runs plus 1 %, plus 3; the lines
 # with a tolerance differed by more than that between the runs (twice the
 # spread). No targets: the comparisons are the compiler's code (as bfor).
+# bselect.wordcalc: the same program takes 264.3 cycles in one build directory
+# and 271.7 in another, each steady over its runs; the budget is from the larger.
 bselect.bytec1                   50         -  Select bv (a Byte), five constant Cases, the first matches
 bselect.bytec5                  121         -  Select bv (a Byte), five constant Cases, the last matches
 bselect.bytecn                  111         -  Select bv (a Byte), five constant Cases, none matches
@@ -1731,7 +1733,7 @@ bselect.stringvn               9508         -  Select sv$ (5 characters), five v
 bselect.default                  20         -  Select lv (a Long), only a Default
 bselect.code                    102         -  Select lv, the statement n=1 in front of the first Case, which matches
 bselect.wordlong                230         -  Select wv (a Word), five Long variables as Cases, the last matches
-bselect.wordcalc                270         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches
+bselect.wordcalc                278         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches
 bselect.popsel                   54         -  Select lv, one Case that matches, Pop Select : Goto behind the Select
 bselectchk.bytec1              1182         -  Select bv (a Byte), five constant Cases, the first matches (checked)
 bselectchk.bytec5              1251         -  Select bv (a Byte), five constant Cases, the last matches (checked)
