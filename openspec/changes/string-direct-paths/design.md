@@ -86,6 +86,59 @@ The address is emitted as for any read of that element, with its runtime checks 
 
 compilerlib is linked by units (`compiler/routine-linking`): a program holds only the string routines it calls. Each new routine is a unit of its own, or shares one only with routines it shares code with.
 
+## Register contracts
+
+File and line references: `programs/blitz2/src` at the commit that adds this section.
+
+### The entries
+
+All entries take addresses of characters. 0 is a string that was never assigned: the routine treats it as length 0 and does not read `-4(0)`, so no caller tests for it (the test costs the same cycles in the routine as inline and is there once). The length is read from the header at -4, which a literal has too (its place in the literal area + 4, `litstring`, eval.c:4433). `d0`, `d1`, `a0` and `a1` are changed, `d2`-`d7` and `a2`-`a5` are kept.
+
+| Token | Entry | Inputs | Output | `a6` |
+|---|---|---|---|---|
+| `$D61C` / `$D61D` | assign, local / global | `a0` = source, `a2` = target variable, `a6` = memlib | the variable at `(a2)` | kept / +8 |
+| `$D61E` / `$D61F` | concat2, memory reused, local / global | `a0`, `a1` = parts, neither of them the target's string; `a2`, `a6` as assign | as assign | kept / +8 |
+| `$D620` / `$D621` | concat2, always new memory, local / global | as above; a part may be the target's string | as assign | kept / +8 |
+| `$D622` | compare | `a0`, `a1` = both strings by their header | CCR as `strcomp` | kept |
+| `$D623` | compare, left string by address and length | `a0`, `d0` = left characters (any address, also an odd one) and length; `a1` = right string by its header | CCR as `strcomp` | kept |
+
+The local entry comes first and the global one is +1, as `lastring`/`lastring + 1` (tokens2.c:1879). The second compare entry is for an operand in the work area, which has no header. With the evaluated operand on the right the caller exchanges the operands and mirrors the condition (`a$<f${}` is `f${}>a$`). Two operands in the work area keep `strcomp`.
+
+`strcomp` keeps `d0`-`d7`; compare does not. A length has to be passed in `d0` for the work area, and at regat 0 nothing is live in `d0`/`d1`; above it the caller saves what it needs (below).
+
+### What is live at each place
+
+| Place | Live registers and stack | Consequence |
+|---|---|---|
+| Assignment, plain | None of `d0`-`d7`: the target's path is read at regat 1, the source at regat 0 (`stmtvars`, compile.c:1136), and the target's address code is written behind the source's (`letaddrstr`, tokens2.c:1782). A target without an index uses only `a2` (`stepemit`, parse.c:1614, `VST_BASE`, `VST_DEREF`, `VST_END`). | Load `a0`/`a1`, then the target into `a2`, then call. |
+| Assignment, comma list | The address of the last field, pushed from `a2` in front of the next source (`pusha2`, tokens2.c:1929), and `a2` behind the call (`addq4a2`, tokens2.c:1886). | The entries keep `a2`. A direct source leaves no length on the stack, so the address comes back with `pulla2`, not `pulla2st` (tokens2.c:1866), which steps over a length. |
+| Target through a pointer | As plain: only `a2`. | No extra rule. |
+| String parameters of a procedure | The other parameters in `d1`-`d5` (tokens2.c:413). | This place keeps `lastring`, which keeps `d1`-`d7`. |
+| Comparison at regat 0 | Nothing in `d0`-`d7`. The CCR must reach the `Scc`, or the `Bcc` that replaces it (`cpoke`, eval.c:2185; `doif2`, tokens1.c:1144). | Nothing between the call and the `Scc` changes the CCR; `movem` and `movea` do not. |
+| Comparison at regat 1 to 7 | The values of the enclosing expression in `d0` to `d(regat-1)`; `d1` also at regat 0 when `fuckpos` is set (`savereg`, eval.c:4365). | `savereg`'s push in front of the call, its pull behind it, then the `Scc`. |
+| Comparison with one operand in the work area | That operand's length on the stack, `a3` behind its characters; the string base of an enclosing evaluation below it (`makesbase`, eval.c:4385; `sbgot`, eval.c:1048). | Pop the length into the free register `D(regat)`, `suba.l D(regat),a3` (so `a3` is back where it was), then `savereg`'s push, then `d0` and `a0`. |
+| `Case` | Nothing in `d0`-`d7` (regat 0, `docase`, tokens1.c:1417). The Select string's address at `(a7)`: a copy with a header, never 0 (`doselect`, tokens1.c:1461). | `a1` from `(a7)`, not popped; compare; `selbne`. |
+
+`a0`, `a1` and `a2` are never live across the evaluation of another operand.
+
+The global entries leave `a6` 8 above memlib's base, as `astring` does. The compiler remembers which library base is in `a6` (`lasta6`, `toreg`, libcall.c:1543), so a place that can load `a6` again in the same statement has to forget it (`lasta6 = -1`, as tokens1.c:482) behind a global entry. An assignment needs nothing: `stmtvars` (compile.c:1136) forgets it in front of every source, also in a comma list.
+
+### Keeping the first operand's address
+
+The address to keep is that of the variable (the element or field), not that of its characters; the characters are read behind both operands (decision 2a).
+
+- *A path without an index and without a pointer* needs nothing kept: it is loaded with `move.l x(a4/a5),a0` behind the second operand. The same holds for a literal.
+- *Any other path* (an index, a pointer, the current element of a List) ends in `a2`. `move.l a2,D(regat)` keeps it; the second operand is evaluated at regat + 1, as the right operand of every operator (`exprtree_enter`, eval.c:1912). `D(regat)` survives everything the second operand can contain: an index and its multiplication use `D(regat+1)` upwards (`makelmul`, parse.c:1592), a library function and a Function save the registers below their regat (`libenter`, eval.c:4128; `savem`, eval.c:4822), an operator's library call saves `d0`/`d1` (`savereg`). Behind it: `move.l D(regat),a0`, `move.l (a0),a0`.
+- *The current element of a List:* the step `VST_LIST` with `currentchk` (parse.c:1621) runs where the operand stands in the source, so a `NextItem` in the second operand does not change the address kept. The element does not move in memory.
+- *The stack* is not suited: the length of an operand in the work area lies on it, and at regat 7 `getelement` (eval.c:2769) saves `d6` there.
+- *Regat 6:* the second operand is at regat 7, where `getelement` pushes `d6`, evaluates into `d6` and pops `d6` behind the operand. An operand that leaves a length on the stack breaks this order. A comparison does so today (an original bug, test `compiler-strcmp-d6`). A direct right operand leaves nothing on the stack and is not affected.
+
+### The memory list of a target through a pointer
+
+The compiler chooses the local or global entry by where the pointer variable is stored (`varmode`, tokens2.c:1879), not by where the string is. A procedure that gets a pointer to a global NewType variable therefore uses the local list for a string of the global one. Today this works as long as the string fits its memory, because nothing is freed; when it does not fit, memlib stops the program with "Unable to Free Memory" (an original bug, test `compiler-ptr-string-list`).
+
+Decision 3 lets a concatenation into a target through a pointer always allocate and then free the old memory. In that procedure `*p\name=a$+b$` would then stop also when the string fits, where it works today. Group 3 needs a decision for this case before the entry that always allocates is used for a target through a pointer. An operand through a pointer with a target outside a pointer is not affected: the target's list is known.
+
 ## Risks / Trade-offs
 
 - [The work area overflow of the original is no longer reproduced: a string longer than the work area copied by `copstring` overwrote the memory behind it; the direct paths do not use the work area] → a deviation of kind F in `docs/blitz2/deviations.md`, no bug-orig test needed (the old path is gone only for these forms).
