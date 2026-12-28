@@ -36,7 +36,7 @@ and get a commit each.
 
 ## 7. Documentation
 
-- [ ] 7.1 `docs/blitz2/expression-tree.md` (step 3e), `docs/blitz2/deviations.md` (the overflow of the work area that these forms no longer have), `docs/libs/bb2-readme.md` (the entries of compilerlib). Verify: current state only.
+- [x] 7.1 `docs/blitz2/expression-tree.md` (step 3e), `docs/blitz2/deviations.md` (the overflow of the work area that these forms no longer have), `docs/libs/bb2-readme.md` (the entries of compilerlib). Verify: current state only.
 
 ## 8. Acceptance
 

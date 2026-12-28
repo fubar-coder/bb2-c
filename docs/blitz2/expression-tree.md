@@ -341,11 +341,13 @@ the table of step 3a):
 
 ## Step 3e: strings (`expr-tree-3e-strings`)
 
-A string in an expression follows a protocol of its own, which depends on
-the order of the code: the first string element of an evaluation gets the
-work area (`makesbase`: at the first one of a statement the library
-routine `workstart`, `sbasegot`; in a later evaluation of the statement
-a3 saved, `sbgot` 2), each string element copies its text behind a3 and
+A string in an expression follows a protocol of its own (the work area),
+which depends on the order of the code. Some strings do not go into the
+work area ("The strings read in their own memory", below); for all
+others the first string element of an evaluation gets the work area
+(`makesbase`: at the first one of a statement the library routine
+`workstart`, `sbasegot`; in a later evaluation of the statement a3
+saved, `sbgot` 2), each string element copies its text behind a3 and
 pushes its length (`copstring`), `+` adds the two lengths on the stack
 (`addstrings`), a comparison calls `strcomp`, and the end of the
 evaluation ends the string and makes its start the value (`maineval2`,
@@ -355,17 +357,16 @@ string Function or library function is a call node (steps 3c, 3d) whose
 enter action gets the work area. The string literal is a leaf
 (`ELK_STRING`): its work area is the first part of its code, before its
 text is read, as before; its parse part reads the text and writes it to
-the literal area (`data1`) as it reads it, its place there and its length in the leaf; the rest of
-its code (`litemit`) follows. The operators on strings are the operator
-nodes of step 2 (`EXN_BINOP` with the left type String): `operate` emits
-them as every operator, `exprtype_binop`'s handler String is
-`addstrings` or a string comparison. So every part of the protocol keeps
-its moment and the code is the same; step 4a
-(`expr-tree-4a-emit-after-build`) emits the leaves and operators in the
-same order. A literal's leaf lives while its text is read, which makes no
-node: the bound of the arena stays 161. `tests/blitz2/expr-strings.test.bas`
-compiles the forms of a string in an
-expression.
+the literal area (`data1`) as it reads it, its place there and its
+length in the leaf; the rest of its code (`litemit`) follows. The
+operators on strings are the operator nodes of step 2 (`EXN_BINOP` with
+the left type String): `exprtype_binop`'s handler String is `addstrings`
+for `+` (emitted by `operate`) or a string comparison (`strcmpemit`).
+Step 4a (`expr-tree-4a-emit-after-build`) emits the leaves and operators
+in the order of the protocol. A literal's leaf lives while its text is
+read, which makes no node: the bound of the arena stays 161.
+`tests/blitz2/expr-strings.test.bas` compiles the forms of a string in
+an expression.
 
 | Original (`blitz2.s`) | What it did | Now |
 |---|---|---|
@@ -376,7 +377,8 @@ expression.
 | 10617-10639 `stvar` | the work area, the variable's address into a2, the length pushed, `copstring`; `moveq #7,d2`, `bra reget` | `stvar` from the leaf (`vtype`, `off`); the type: `vartypeof`; the char: `variable` |
 
 What a string element and a string operator change besides their code,
-and when (the columns of the table of step 3a):
+and when (the columns of the table of step 3a), for a string that goes
+into the work area:
 
 | Kind | Elements | At parse | At emit | Children | Errors |
 |---|---|---|---|---|---|
@@ -384,6 +386,71 @@ and when (the columns of the table of step 3a):
 | `ELK_VAR` of a string | a string variable, field or array element | as `ELK_VAR` | the work area (`makesbase`), the variable's address into a2 (unless its path left it there: `TF_ADDRINA2`), `copstring` used; its length on the run-time stack; under a numeric type so far its conversion (`stringtolong`: the length dropped, `sbtolong`) | as `ELK_VAR` | as `ELK_VAR` |
 | `EXN_BINOP` of strings | `+`, `=`, `<>`, `<`, `<=`, `>`, `>=` with a String left operand | none (the operator read by `eval2`, as every one) | `+`: the right length popped and added to the left one (`addstrings`; at `regat` 6 the d6 that `getelement` saved dropped instead, #971); a comparison: the library routine `strcomp` used (`tokejsr`; at run time it removes both lengths and moves a3 back to the left string), then `Scc` (`cpoke`); the type so far String (`+`) or Word | its operands (each a string's code with its length pushed) | emit: "Illegal Operator for Type" (`doop`: any other operator on a String) |
 | `EXN_EXPR` with strings | the end of an evaluation of a String, or of one with a string in it | none | a String: `clr.b (a3)+` and the start into `D(regat)` (`sbtolong`: the a3 saved on the stack, which the length then replaces, `sbgot` 2; else the work area's start, the variable of the library 65235, used), `stackuse` 4 up (when the type is pushed, `pushflag` > 0: the length popped, the type word pushed, `stackuse` 2 more, the length pushed again); another type with a3 saved: the saved a3 dropped (`ststfix`); `sbgot` back | the expression | none |
+
+### The strings read in their own memory (`string-direct-paths`)
+
+A string is *read without a call* when it is a literal, a variable, a
+field, an array element, or a field of an element of a NewType array or of
+the current element of a List, each also through a pointer, in brackets or
+not, and nothing in its path calls a Function, a library function
+(`Len`, `Asc`, `Int` and `Frac` too) or AmigaOS. A pointer to a string
+(`*p.s`) is no such string. Where one of the forms below applies, the
+compiler reads the characters where they are and copies nothing into the
+work area; the routines are compilerlib's `$D61C`-`$D623`
+([../libs/bb2-readme.md](../libs/bb2-readme.md)). Every other string
+follows the protocol above.
+
+* **Assignment** (`dolet2`): the right side is one string read without a
+  call, the target a string variable or a string field with no index in its
+  path (not an array element, not a List's current element), also through a
+  pointer. `strasg` copies it into the target.
+* **Concatenation**: the right side is `x+y`, both read without a call, for
+  such a target (`strcat2`). The work area stays in use when the target is
+  named as `x` or `y` (`a$=a$+b$`; indexes are not compared), when the path
+  of the target, `x` or `y` follows a pointer (the target can be an operand
+  at run time), or when there are more than two parts.
+* **Comma list**: a further target (`r\a$="x",y$`) gets one string read
+  without a call directly; a concatenation for it goes through the work
+  area.
+* **Comparison** (`=`, `<>`, `<`, `<=`, `>`, `>=`): each operand on its own.
+  One read without a call is read in its own memory, the other one, if it is
+  not, is evaluated into the work area. A left operand is copied all the
+  same when the right one holds a call that *can write a variable*: a
+  Function of the program, an AmigaOS call (it can get any address), or a
+  library function with a parameter that takes a variable by its address
+  (`BL_VARPTR`: `FileRequest$`) or a whole array or List (`BL_ARRAY`:
+  `StringSort`, `NextItem`). A library function that writes to an address it
+  gets as a number is not recognised. The order: an index and the current
+  element of a List are evaluated in their place in the source (the address
+  of the variable is kept), the characters and lengths are read when both
+  operands are evaluated. With an operand read in its own memory, `=` and
+  `<>` compare the lengths first.
+* **Case**: an expression that is one string read without a call is compared
+  with the Select's string (`streqh`); any other one goes through the work
+  area (`casestrcomp`). The Select's string is copied into the work area
+  once.
+* **Len and Asc**: of a plain string variable, an element or a field the
+  length or first character is read from the string's memory, whatever the
+  index calls; not in direct mode or a constant expression
+  ([extensions.md](extensions.md)).
+
+The library uses of a string element (`workstart`, `copstring`) are held
+back while an expression is read, so that a program whose strings are all
+read in their own memory does not contain their library
+(`strelemuse` counts an element, `strmark` takes one that is read directly
+off again). `strletflush` makes the held uses: when a string ends in the
+work area, and before anything whose place in the program or among the
+variables depends on the order (the first use of another library, a new
+variable). So a program in which a new variable follows a string element
+(`b$="x"+n$`, `n$` new) contains `workstart`'s and `copstring`'s library
+although it calls neither. Direct mode has only the libraries of the
+program: a line takes these paths only when the program contains
+compilerlib, else it is compiled with the work area.
+
+Where it is decided: `strletarm` and `strletdecide` (assignment, `Case`),
+`strbuild` and `strcmpemit` (comparison), `intrstrvar` (`Len`, `Asc`) in
+`programs/blitz2/src/eval.c`; the questions to the tree in `exprtree.h`
+("The strings that are read in their own memory").
 
 ## Step 4a: built, then emitted (`expr-tree-4a-emit-after-build`)
 
@@ -439,7 +506,9 @@ calls is used where that part is recorded (`tokuse`, `userjsruse`: what
 the blitz mode flag and its check routines; `convprep`, `opprep`: the
 routines of a conversion and of an operator's handler), a function's
 library right after its lookup (`calluse`), `Used`, `Addr`, `Maximum`'s
-and an OS library at their reading (`findtokeact`, `uselibact`). A
+and an OS library at their reading (`findtokeact`, `uselibact`). The
+uses of the two libraries of a string element are held back
+("The strings read in their own memory", above). A
 library's relocations go into the program's list where its code first
 calls it (`uselib3` keeps them while the expression is built and moves
 them into the list at the library's first `uselib3` while the code is
@@ -455,7 +524,7 @@ elements start again behind it.
 |---|---|---|
 | 8879-8962 `maineval2` | the evaluation: the saves, `eval3`, the conversion, the pushes, the restores | `maineval2` (a unit outside an expression), `evalbuild`, the actions `evalenter`, `evalexit` |
 | 8968 `eval3`'s `sub.l #18,forthsp` | the expression's forthstack entry dropped | `eval3` (the build's forthstack) |
-| 8983-9083 `eval5` | the operand, the operator's conversions and handler, the fold | `exprtree_climb` with the hooks: `exprtree_operand` (`startmark`), `exprtree_left` (`endmark`, `cutact`), `exprtree_pre` (`ownleft`), `exprtree_emit` (`binopbuild`; the action `binopact`: `operate` for the operators of strings, the pass's code for every numeric one) |
+| 8983-9083 `eval5` | the operand, the operator's conversions and handler, the fold | `exprtree_climb` with the hooks: `exprtree_operand` (`startmark`), `exprtree_left` (`endmark`, `cutact`), `exprtree_pre` (`ownleft`), `exprtree_emit` (`binopbuild`; the action `binopact`: `operate` for `+` of strings, `strcmpemit` for their comparisons, `strjoinemit` for two strings joined in their own memory, the pass's code for every numeric one) |
 | 9741-9752 `getelement2`'s forthstack entry | the element's code position, relocations and `lasta6`; `constgot` | `element` (`bforth`); the position, relocations and `lasta6` of the left operand of a fold: `startmark` |
 | 9643 `getelement`'s spill | `move.x d6,-(a7)` before, `move.x d6,d7`, `move.x (a7)+,d6` after | `pokeact` actions |
 | 9667 `negate`, 9688 `notit` | the `neg`s, the `not` | the actions `negemit`, `notemit` (since step 5 the pass writes the code: `p5negact`, `p5notact`) |

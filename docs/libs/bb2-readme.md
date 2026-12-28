@@ -311,7 +311,8 @@ whatever library set it loads. It holds the routines of generated code
 that no library set has: `mixmult` (`$D600`, floor(l*q)), `qqmult`
 (`$D601`, floor(q*p)) and `lqdiv` (`$D602`, trunc(l/q), with its error
 check), the arithmetic of a Quick under a Long type so far
-(`docs/blitz2/expression-types.md`), and the 48.16 routines of the
+(`docs/blitz2/expression-types.md`), the string routines `$D61C`-`$D623`
+(below), and the 48.16 routines of the
 operations of the Quick class (OpenSpec changes `expr-tree-5-operand-typing`,
 design decision 9, and `type-system-rework`): `q48add`,
 `q48sub`, `q48mul` (`$D603`-`$D605`), the division `q48div` with a divisor 0
@@ -361,13 +362,32 @@ Gosub inline ([../blitz2/call-frames.md](../blitz2/call-frames.md), #1439,
 stay for the contract of the original's library; the port's compiler does
 not call them.
 
-Like every library it is copied into a program only when the program
-uses one of its routines, and then whole (2682 bytes, 2702 with runtime
-error checking). Register contracts:
+gosublib, unlike compilerlib (below), is copied whole into a program that
+uses one of its routines.
 
-* `$D61C`-`$D623` (strings read where they are; `$D620`-`$D623` by the comparisons): d0/d1/a0/a1
-  changed, a6 kept by the local forms and the comparisons, 8 higher behind the
-  global forms; the comparisons' result in the CCR
+The string routines assign, join and compare strings where they are,
+without the string work area
+([../blitz2/expression-tree.md](../blitz2/expression-tree.md), "The strings
+read in their own memory"). A string is passed by the address of its
+characters; 0 is a string never assigned and counts as empty; the length is
+read at -4 (a literal has it too). The first of each pair of assignment
+entries is for a variable in local memory, the second for global memory.
+
+| Token | Entry | Inputs | Result |
+|---|---|---|---|
+| `$D61C`, `$D61D` | `strasg`, `gstrasg` | a0 = source, a2 = address of the string variable or field, a6 = memlib's membase table | the source assigned to the variable: its memory reused when the string fits its allocated length, else freed and `len+9` bytes allocated |
+| `$D61E`, `$D61F` | `strcat2`, `gstrcat2` | a0 = first part, a1 = second part, neither of them the target's string; a2, a6 as above | the two parts behind each other assigned to the variable, the memory as above |
+| `$D620` | `strcmph` | a0 = left string, a1 = right string | CCR as after `strcomp` (`$CE00`): -1, 0 or 1 as a `MOVEQ` or `TST` sets it, V = C = 0; bytes unsigned, a prefix is less |
+| `$D621` | `strcmpl` | a0 = left characters at any address, d0 = their length; a1 = right string | as `$D620` |
+| `$D622` | `streqh` | as `$D620` | Z set when equal, the other flags undefined; different lengths: no character is read |
+| `$D623` | `streql` | as `$D621` | as `$D622` |
+
+The source of an assignment and the parts of a concatenation start at even
+addresses (a variable's memory, a literal). Register contracts:
+
+* `$D61C`-`$D623`: d0, d1, a0 and a1 changed, d2-d7 and a2-a5 kept; a6 kept
+  by the local forms and the comparisons, 8 higher behind the global forms
+  `$D61D` and `$D61F`;
 * `$D600`-`$D602`, `$D60F`, `$D615`, `$D616` as longmult and longdiv: d0/d1
   in, d0 out, d1 changed, d2-d7 and a0-a6 kept;
 * the 48.16 routines: a in d0 (low) and d1 (high), b in d2/d3, the result
@@ -386,8 +406,9 @@ entries it calls, not the whole library. It is built with
 `blitz_library(... UNITS)`: one section per assembler block, each a unit;
 the blocks are cut so that a block holds only entries that share code
 (`mixmult`+`qqmult`, `q48mulf`+`q48mul`, the four divisions with `q48mod`
-and their helpers, `q48add`+`q48sub`, the four casts; every other entry a
-block of its own), and each error check is a unit of its own in the
+and their helpers, `q48add`+`q48sub`, the four casts, `strasg`+`gstrasg`,
+`strcat2`+`gstrcat2`, the four comparisons; every other entry a block of
+its own), and each error check is a unit of its own in the
 error check area. `blitzlib units` writes its unit table
 `compilerlib.lunits` in the same build step ([`docs/formats.md`](../formats.md),
 "Unit tables (`NAME.lunits`)"; refused, the library is not built), and `blitz2` embeds it
