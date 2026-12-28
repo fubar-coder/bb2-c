@@ -1134,6 +1134,10 @@
 # and 0.84 of the original. btrk.settle (the idle interrupt) unchanged
 # (1218.9 to 1226.2).
 #
+# bstr.asglit to bstr.asclist (new loops of string-direct-paths task 1.2:
+# the forms before the change) from two runs of ctest -R perf_bstr on main
+# a49e3ce5e (2026-12-28), the targets from perf-original.
+#
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
 banim.anim5                198888   210123.1  c=RINextAnimFrame(0) (INTRO.ANIM: 320 x 256 x 3, ANIM5, its frames 3 to 14)
@@ -1526,6 +1530,18 @@ bstr.lastitem                 167      179.1  LastItem ll()
 bstr.addlast                  678      843.0  If AddLast(ll()) Then KillItem ll()
 bstr.pushpop                  267      261.7  PushItem ll() : PopItem ll()
 bstr.sortlist                5291     4997.7  SortList ll(),0 (50 items, sorted)
+bstr.asglit                   1168     1310.3  r$="Hello, World of Blitz"
+bstr.asgel                    1272     1413.9  r$=s$(k) (an array element, 21 characters)
+bstr.concatlit                1946     1930.0  r$="Greetings: "+a$
+bstr.concatptr                2185     2337.1  *pc\name=a$+b$
+bstr.strcmplit                2099     2874.3  If a$="Hello, World of Blitz" Then c=1
+bstr.strcmpel                 2220     2989.8  If s$(k)<s$(m) Then c=1 (equal strings, 21 characters)
+bstr.lenptr                    700      747.3  c=Len(*pt\name)
+bstr.ascptr                    767      814.3  c=Asc(*pt\name)
+bstr.lenaf                     772      821.3  c=Len(va(k)\name) (a field of a NewType array element)
+bstr.ascaf                     839      885.5  c=Asc(va(k)\name)
+bstr.lenlist                   724      773.4  c=Len(nl()\name) (the current List element)
+bstr.asclist                   792      837.6  c=Asc(nl()\name)
 btrk.emptylong                  3          -  the empty loop again, 150000 iterations (the subtraction)
 btrk.settle               1222~25          -  the guard: a loop right after the wait of 300 frames, with ciatrklib's idle CIA interrupt (the original's 1311.5 to 1318.6), cycles per frame; 70 or more above means the start-up transient of #1257 still runs
 btrk.ciaint                2984~6     3175.3  ciatrklib's CIA interrupt playing t111_song.mod (StartTracker, no ChangeTrackerVBlank), cycles per frame; target: the original with the fix of #450's init

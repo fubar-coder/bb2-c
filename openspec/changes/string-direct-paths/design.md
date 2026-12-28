@@ -89,6 +89,41 @@ None: the compiler emits the new code on the next build; programs compiled befor
 
 - The exact token numbers and register assignments of the compilerlib entries (decided in the tasks; they do not change the approach).
 
+## Measurements
+
+Cycles per call before the change, on main a49e3ce5e (2026-12-28): `bstr`
+the larger of two runs of `ctest -R perf_bstr`, `bselect` one run;
+"original" from `perf-original` (the CD's compiler and libraries). The
+strings of the `bstr` loops have 21 characters ("Hello, World of Blitz",
+both equal in the comparisons), those of `bselect` 5.
+
+| Loop | Statement | cycles | original |
+|---|---|---:|---:|
+| `bstr.asg_s` | `r$=a$` | 1214.6 | 1368.3 |
+| `bstr.asglit` | `r$="Hello, World of Blitz"` | 1153.1 | 1310.3 |
+| `bstr.asgel` | `r$=s$(k)` | 1255.7 | 1413.9 |
+| `bstr.concat` | `r$=a$+b$` | 2141.5 | 2318.9 |
+| `bstr.concatlit` | `r$="Greetings: "+a$` | 1923.0 | 1930.0 |
+| `bstr.concatptr` | `*pc\name=a$+b$` | 2160.0 | 2337.1 |
+| `bstr.strcmp` | `If a$=b$` | 2133.1 | 2930.5 |
+| `bstr.strcmplit` | `If a$="Hello, World of Blitz"` | 2074.9 | 2874.3 |
+| `bstr.strcmpel` | `If s$(k)<s$(m)` | 2194.3 | 2989.8 |
+| `bstr.lenel` | `c=Len(s$(3))` | 713.2 | 771.7 |
+| `bstr.lenfld` | `c=Len(rr\name)` | 687.3 | 747.3 |
+| `bstr.lenptr` | `c=Len(*pt\name)` | 689.2 | 747.3 |
+| `bstr.lenaf` | `c=Len(va(k)\name)` | 761.2 | 821.3 |
+| `bstr.lenlist` | `c=Len(nl()\name)` | 713.2 | 773.4 |
+| `bstr.ascfld` | `c=Asc(rr\name)` | 757.8 | 816.2 |
+| `bstr.ascptr` | `c=Asc(*pt\name)` | 755.8 | 814.3 |
+| `bstr.ascaf` | `c=Asc(va(k)\name)` | 827.4 | 885.5 |
+| `bstr.asclist` | `c=Asc(nl()\name)` | 780.5 | 837.6 |
+| `bselect.stringc1` | `Select sv$`, constant Cases, the first matches | 5013.8 | 4497.3 |
+| `bselect.stringc5` | the last matches | 9132.9 | 7764.5 |
+| `bselect.stringcn` | none matches | 9122.5 | 7707.5 |
+| `bselect.stringv1` | variable Cases, the first matches | 5058.6 | 4540.5 |
+| `bselect.stringv5` | the last matches | 9418.9 | 8030.9 |
+| `bselect.stringvn` | none matches | 9410.7 | 7988.5 |
+
 ## For a later change: Instr
 
 Not in this change (the user, 2026-12-28: it comes later). What was found and decided so far:

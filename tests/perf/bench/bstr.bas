@@ -5,6 +5,9 @@
 ; StripLead$, LSet$, Centre$, Mkl$, Cvl, Peeks$, Str$ of a Quick and of a
 ; Float under Format, Sort of a Word and a string array, PrevItem, LastItem,
 ; AddLast, PushItem/PopItem and SortList
+; Last, the forms of string-direct-paths: a literal and an element assigned
+; and joined, a comparison with a literal and of two elements, Len and Asc
+; through a pointer, of a NewType array element and of a List element
 DEFTYPE .l
 NEWTYPE .rec
   id.w
@@ -309,6 +312,72 @@ For i=1 To 200
 SortList ll(),0
 Next
 Gosub tod : t(53)=tt-t0
+; the forms without a loop of their own of string-direct-paths, after the
+; older loops and with their own set-up and times u()
+Dim u(15),va.rec(5) : Dim List nl.rec(10)
+k=3 : m=4 : s$(4)=a$ : va(3)\name=a$ : bx.rec\name=a$
+If AddItem(nl()) Then nl()\name=a$
+*pt.rec=&rr : *pc.rec=&bx
+Gosub tod : t0=tt
+For i=1 To 2000
+r$="Hello, World of Blitz"
+Next
+Gosub tod : u(0)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$=s$(k)
+Next
+Gosub tod : u(1)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+r$="Greetings: "+a$
+Next
+Gosub tod : u(2)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+*pc\name=a$+b$
+Next
+Gosub tod : u(3)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+If a$="Hello, World of Blitz" Then c=1
+Next
+Gosub tod : u(4)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+If s$(k)<s$(m) Then c=1
+Next
+Gosub tod : u(5)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Len(*pt\name)
+Next
+Gosub tod : u(6)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Asc(*pt\name)
+Next
+Gosub tod : u(7)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Len(va(k)\name)
+Next
+Gosub tod : u(8)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Asc(va(k)\name)
+Next
+Gosub tod : u(9)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Len(nl()\name)
+Next
+Gosub tod : u(10)=tt-t0
+Gosub tod : t0=tt
+For i=1 To 2000
+c=Asc(nl()\name)
+Next
+Gosub tod : u(11)=tt-t0
 Goto skipdata
 dd:
 Data.l 1,2,3,4
@@ -369,6 +438,18 @@ NPrint "lastitem ",t(50)," 2000 1"
 NPrint "addlast ",t(51)," 2000 1"
 NPrint "pushpop ",t(52)," 2000 1"
 NPrint "sortlist ",t(53)," 200 1"
+NPrint "asglit ",u(0)," 2000 1"
+NPrint "asgel ",u(1)," 2000 1"
+NPrint "concatlit ",u(2)," 2000 1"
+NPrint "concatptr ",u(3)," 2000 1"
+NPrint "strcmplit ",u(4)," 2000 1"
+NPrint "strcmpel ",u(5)," 2000 1"
+NPrint "lenptr ",u(6)," 2000 1"
+NPrint "ascptr ",u(7)," 2000 1"
+NPrint "lenaf ",u(8)," 2000 1"
+NPrint "ascaf ",u(9)," 2000 1"
+NPrint "lenlist ",u(10)," 2000 1"
+NPrint "asclist ",u(11)," 2000 1"
 End
 tod:
 th=Peek.b($bfd700)&255

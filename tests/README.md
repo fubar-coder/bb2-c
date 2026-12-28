@@ -2939,7 +2939,14 @@ cycle values do not depend on the host's load or on what else runs
   `Sort` of a Word array (`sortw`) and of a string array (`sorts`, sorted
   after the first call, as `sort201`), `PrevItem` (a walk back over the 50
   items), `LastItem`, `AddLast` with `KillItem`, `PushItem` with `PopItem`
-  and `SortList`.
+  and `SortList`. Last, with a set-up of their own, forms that blitz2 has
+  no other loop for (OpenSpec change `string-direct-paths`): a literal and
+  an array element assigned (`asglit`, `asgel`), a literal joined with a
+  variable (`concatlit`), two variables joined into a field through a
+  pointer (`concatptr`), a comparison with a literal and of two array
+  elements (`strcmplit`, `strcmpel`), and `Len` and `Asc` of a field through
+  a pointer, of a field of a NewType array element and of a List element
+  (`lenptr` to `asclist`).
   `bcmp` measures no library but the code blitz2 writes for comparisons
   with a default-typed (Quick) variable (a Long against a Quick in both
   orders, `If n/2=Int(n/2)`, a constant on the right, a `While`
