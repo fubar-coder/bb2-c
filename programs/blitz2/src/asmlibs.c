@@ -806,6 +806,19 @@ void sendtype(struct var *v, struct type *t)
     pushap(2);                          /* just a word. */
 }
 
+/* no asm counterpart: opcode of the load of an array's pointer or size into
+   D(regat).  Fixed (#1456): from a4 for an array local to a procedure
+   (varmode, of the array fetched last); the original always loaded from a5,
+   so a library command got the wrong address of a local array. */
+static UWORD basecode(void)
+{
+    UWORD opcode = (regat << 9) | fbase[0];
+
+    if (varmode)
+        opcode &= ~1;                   /* a5 -> a4 */
+    return opcode;
+}
+
 /* blitz2.s:5759 baseadd - send base on stack or in reg */
 void baseadd(struct var **v, struct type **t, UWORD pmode)
 {
@@ -821,19 +834,21 @@ void baseadd(struct var **v, struct type **t, UWORD pmode)
         syntaxerr();
     if (added)
         noarrayerr();
-    emitact(pokeact, NULL, ACT_TWO | (UWORD)((regat << 9) | fbase[0]), (UWORD)(*v)->offset);
+    emitact(pokeact, NULL, ACT_TWO | basecode(), (UWORD)(*v)->offset);
     putalp(pmode);                      /* OK, we've got da base reg. */
 }
 
 /* blitz2.s:5781 highadd - send high end of array on stack: the code (the
-   variable a->p, the push mode a->y) */
+   variable a->p, the push mode a->y; varmode as it was for this array:
+   eval.h emitact).  The last size of a global array lies ndims longs above
+   its pointer, that of a local one as many below it (dimwit). */
 static void highaddact(struct expract *a)
 {
     const struct var *v = a->p;
     WORD off;
     UWORD w;
 
-    pokewd((regat << 9) | fbase[0]);
+    pokewd(basecode());
     off = v->ndims << 2;
     if (varmode)
         off = -off;

@@ -1,0 +1,84 @@
+# compiler-local-array-arg.test.bas: a fixed bug of the original (#1456), with
+# and without runtime error checking.  The original (2.10, whose library set
+# has risortlib) loads the pointer of a local array relative to the global
+# variables: ListBase returns another address, and the commands that follow the
+# pointer read and write foreign memory, so that their end is not defined.
+fixed-orig = 1456
+rwe = ["risortlib", "riarrayslib"]
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.address.one_dimension" = "== fail"
+"check.address.more_dimensions" = "== fail"
+"check.address_shared.shared_and_local" = "== fail"
+"check.address_shared.shared_and_local.actual" = "== 28"
+
+[ends."compiler=orig210,case=items"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.items.added != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.items.added != ok"]
+not_a_list = ["session == done", "requester contains \"Array is not a List\"", "end.case not exists"]
+
+[ends."compiler=orig210,case=list_commands"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.list_commands.items != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.list_commands.items != ok"]
+not_a_list = ["session == done", "requester contains \"Array is not a List\"", "end.case not exists"]
+
+[ends."compiler=orig210,case=sort_up"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_up.issue != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_up.issue != ok"]
+
+[ends."compiler=orig210,case=sort_one"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_one.one_dimension != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_one.one_dimension != ok"]
+
+[ends."compiler=orig210,case=sort_two"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_two.two_dimensions != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_two.two_dimensions != ok"]
+
+[ends."compiler=orig210,case=sort_three"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_three.three_dimensions != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_three.three_dimensions != ok"]
+
+[ends."compiler=orig210,case=sort_strings"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_strings.words != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_strings.words != ok"]
+
+[ends."compiler=orig210,case=sort_down"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.sort_down.down != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.sort_down.down != ok"]
+
+[ends."compiler=orig210,case=recursive"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.recursive.levels != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.recursive.levels != ok"]
+not_a_list = ["session == done", "requester contains \"Array is not a List\"", "end.case not exists"]
+
+[ends."compiler=orig210,case=mixed_fill"]
+reason = "FillArray writes between two foreign addresses (#1456), so the end is not defined"
+abnormal = ["any", "check.mixed_fill.values != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.mixed_fill.values != ok"]
+
+[ends."compiler=orig210,case=mixed_sortlist"]
+reason = "the commands work on foreign memory (#1456), so the end is not defined"
+abnormal = ["any", "check.mixed_sortlist.orders != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.mixed_sortlist.orders != ok"]
+not_a_list = ["session == done", "requester contains \"Array is not a List\"", "end.case not exists"]
+
+[ends."compiler=orig210,case=pushed"]
+reason = "GadTools reads a foreign list (#1456), so the end is not defined"
+abnormal = ["any", "check.pushed.drawn != ok"]
+returns = ["session == done", "rc == 0", "requester count == 0", "end.case exists", "end.run exists", "check.pushed.drawn != ok"]
+not_a_list = ["session == done", "requester contains \"Array is not a List\"", "end.case not exists"]

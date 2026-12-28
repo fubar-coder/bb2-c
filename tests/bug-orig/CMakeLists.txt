@@ -163,7 +163,9 @@ bug_orig_fixed_orig_check(${CMAKE_CURRENT_SOURCE_DIR})
 #   compiler-wb-info-progfile, compiler-wbexit-returncode
 #                         the compiler gives up before the job, there is no result (no RESULT
 #                         line) to compare
-set(prev_not_compared compiler-maxs-libjsr compiler-wb-info-progfile compiler-wbexit-returncode)
+#   compiler-local-array-arg  a test with RWE user libraries
+set(prev_not_compared compiler-maxs-libjsr compiler-wb-info-progfile compiler-wbexit-returncode
+	compiler-local-array-arg)
 # bug_orig_test(BAS NAME [WANT RC]): tokenise, pass file, ctest NAME.
 # WANT: the test passes if corpusrun returns RC (the self test).
 set(bug_orig_sources)
