@@ -18,7 +18,6 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
 
 ## Not in scope
 
-- A string allocator with size classes or blocks kept for reuse ("No string allocator for now", the round, 2026-12-14).
 - The string format, the string work area, new kinds of string parameters for libraries (String v2).
 - Array arguments of library commands in procedures (#1456), a different cause.
 
@@ -26,6 +25,7 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
 
 For the design; none is decided.
 
+- **How the pool gets its memory.** Today every new string is an `AllocMem` of exec and every freed one a `FreeMem`. An allocator of its own for strings (size classes, freed blocks kept for reuse) is an option of this change: "No string allocator for now" (the round, 2026-12-14) does not apply here (the user, 2026-12-28: the string memory management is meant to be reworked). To be weighed: speed, memory on the A500, fragmentation, and when memory goes back to the system.
 - **The cost of freeing.** memlib looks for a block from the start of its list. With all strings in one list that search gets longer the more strings a program holds. Links in both directions would make it unnecessary, for about 4 more bytes per string; to be measured on the A500, for speed and memory.
 - **Local arrays and Lists themselves.** Their memory comes from the local list too. Does the local list stay for them, with only the strings moved out of it? Then the strings of their elements have to be freed before the list is.
 - **The end of a procedure.** Code per variable, or a table of the strings' places and one routine. The number of strings in a local array is known only at run time. A procedure without strings should cost nothing more.
