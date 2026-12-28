@@ -2328,7 +2328,7 @@ UWORD dogtf(UWORD t) { (void)t; return dofcmp(dogtcmp); }
 UWORD dogef(UWORD t) { (void)t; return dofcmp(dogecmp); }
 
 /* blitz2.s:9273-9290 string compares.
-   BUG(orig): at regat 6 (an argument from the 7th on, or a comparison
+   BUG(orig) (#1457): at regat 6 (an argument from the 7th on, or a comparison
    nested that deep) getelement's spill of d6 around the right string pops
    the right string's length into d6 and leaves the saved d6 on the stack
    (as in addstrings, #971), so strcomp takes the saved d6 for the right

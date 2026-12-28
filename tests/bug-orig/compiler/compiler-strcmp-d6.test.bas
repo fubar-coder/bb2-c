@@ -1,4 +1,4 @@
-; compiler-strcmp-d6 - a string comparison whose left string is evaluated
+; compiler-strcmp-d6 - #1457: a string comparison whose left string is evaluated
 ; at d6 (regat 6: a comparison nested that deep, or an argument from the
 ; 7th on that is passed in a register): getelement saves d6 on the stack
 ; around the right string, behind the left length, and its restore pops

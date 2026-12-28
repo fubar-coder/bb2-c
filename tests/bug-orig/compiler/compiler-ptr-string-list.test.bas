@@ -1,4 +1,4 @@
-; compiler-ptr-string-list - a string assigned in a procedure through a
+; compiler-ptr-string-list - #1455: a string assigned in a procedure through a
 ; pointer to a global variable (a field of a NewType) is taken from the
 ; procedure's list of local memory: the compiler chooses the list by where
 ; the pointer is stored (varmode), not by where the string is.  Memory of

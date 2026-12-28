@@ -1870,7 +1870,7 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
                 leaa5d3a2[1] = voff;
                 pokela5s(tl(leaa5d3a2));
             }
-            /* BUG(orig): a target through a pointer takes the memory list of
+            /* BUG(orig) (#1455): a target through a pointer takes the memory list of
                the variable that holds the pointer (varmode): in a procedure
                a string of a global variable is freed from the local list,
                "Unable to Free Memory", when the new one does not fit (test
