@@ -1870,6 +1870,11 @@ UWORD dolet2(UWORD c, UWORD len, UWORD *type, WORD *offset)
                 leaa5d3a2[1] = voff;
                 pokela5s(tl(leaa5d3a2));
             }
+            /* BUG(orig): a target through a pointer takes the memory list of
+               the variable that holds the pointer (varmode): in a procedure
+               a string of a global variable is freed from the local list,
+               "Unable to Free Memory", when the new one does not fit (test
+               compiler-ptr-string-list) */
             uselib(65135);
             tokejsr(varmode ? lastring : lastring + 1);  /* +1: global allocmem */
             /* Fixed (#39): the type returned stays the string type; the

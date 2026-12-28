@@ -1,0 +1,10 @@
+# compiler-ptr-string-list.test.bas: the longer string ends the program in
+# memlib's trap ("Unable to Free Memory", without runtime error checking a
+# Software Failure); the string that fits is copied into the old memory
+[deviations."compiler=orig195"]
+requester = "contains \"Software Failure\""
+session = "== crash"
+"check.pointer_to_global.replaced" = "== not-run"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

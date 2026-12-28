@@ -1,0 +1,8 @@
+# compiler-strcmp-d6.test.bas: the comparison at d6 takes the saved d6 (the
+# address of the left string) for the length of the right one, so equal
+# strings are not equal and a$<c$ is false
+[deviations."compiler=orig195"]
+"check.string_comparison_depth.d6_equal" = "== fail"
+"check.string_comparison_depth.d6_equal.actual" = "== 21"
+"check.string_comparison_depth.d6_less" = "== fail"
+"check.string_comparison_depth.d6_less.actual" = "== 21"
