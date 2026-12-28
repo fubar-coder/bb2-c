@@ -1688,8 +1688,11 @@ bforchk.popvv                 2359         -  in the While: For l=1 To e Step s 
 # spread). No targets: the comparisons are the compiler's code (as bfor).
 # bselect.wordcalc: the same program takes 264.3 cycles in one build directory
 # and 271.7 in another, each steady over its runs; the budget is from the larger.
+# bytec5 (116.6 or 122.8), floatv5 (178.7 or 187.5) and default (16.2 or 23.6)
+# take one of two values from run to run, also with the same executable; their
+# budgets are from the larger.
 bselect.bytec1                   50         -  Select bv (a Byte), five constant Cases, the first matches
-bselect.bytec5                  121         -  Select bv (a Byte), five constant Cases, the last matches
+bselect.bytec5                  128         -  Select bv (a Byte), five constant Cases, the last matches
 bselect.bytecn                  111         -  Select bv (a Byte), five constant Cases, none matches
 bselect.bytev1                72~11         -  Select bv (a Byte), five variable Cases, the first matches
 bselect.bytev5               183~12         -  Select bv (a Byte), five variable Cases, the last matches
@@ -1716,7 +1719,7 @@ bselect.floatc1                  65         -  Select fv (a Float), five constan
 bselect.floatc5                 143         -  Select fv (a Float), five constant Cases, the last matches
 bselect.floatcn                 150         -  Select fv (a Float), five constant Cases, none matches
 bselect.floatv1               69~16         -  Select fv (a Float), five variable Cases, the first matches
-bselect.floatv5                 185         -  Select fv (a Float), five variable Cases, the last matches
+bselect.floatv5                 193         -  Select fv (a Float), five variable Cases, the last matches
 bselect.floatvn                 190         -  Select fv (a Float), five variable Cases, none matches
 bselect.widec1                  372         -  Select xv*n (a 48.16 value), five constant Cases, the first matches
 bselect.widec5                  500         -  Select xv*n (a 48.16 value), five constant Cases, the last matches
@@ -1730,7 +1733,7 @@ bselect.stringcn               9225         -  Select sv$ (5 characters), five c
 bselect.stringv1               5113         -  Select sv$ (5 characters), five variable Cases, the first matches
 bselect.stringv5               9517         -  Select sv$ (5 characters), five variable Cases, the last matches
 bselect.stringvn               9508         -  Select sv$ (5 characters), five variable Cases, none matches
-bselect.default                  20         -  Select lv (a Long), only a Default
+bselect.default                  27         -  Select lv (a Long), only a Default
 bselect.code                    102         -  Select lv, the statement n=1 in front of the first Case, which matches
 bselect.wordlong                230         -  Select wv (a Word), five Long variables as Cases, the last matches
 bselect.wordcalc                278         -  Select wv, the Cases w1+w2, w2*w3 and al(n), the last matches
