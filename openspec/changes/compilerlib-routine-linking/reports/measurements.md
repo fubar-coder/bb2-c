@@ -153,3 +153,27 @@ Four criteria are met; the memory criterion is met against the original
 by the placement code and the unit table (about 2 KB each), more than
 the smaller executable gives back during the compile (+64 bytes after
 CREATE EXECUTABLE). Which reading D9 means is a question for the user.
+
+## The user's decision and the state of the merge (2026-12-28)
+
+The user accepted the lower free memory as necessary, also as a feasibility
+study for later function level linking of the acidlibs
+(`rounds/issues-2026-12/decisions.md`).
+
+The figures above are of 2026-12-13. The branch merged with main b8bf5001f,
+a clean rebuild without warnings, against that prev build
+(`PREV_NOTLARGER=ON`, `PREV_GROW` empty, the list of `prev-intended.md`):
+
+| Run | Result |
+|---|---|
+| `all` | 3713 of 3714 passed; `compiler_selftest_lost_intended_prev` ended by timeout under load and passes alone (three runs) |
+| `bug-orig` | the 19 open original bugs fail on purpose, 7 pass |
+| `originals` | 2179 of 2180 passed; `memory_a500` missed main's reference values by 2,376, 2,400 and 1,056 bytes, the accepted cost; its values are lowered in a commit of their own |
+| `perf` | 31 of 32 passed; `perf_bselect` over budget in `bytec5` and `default`, alone in `floatv5`: these take one of two values from run to run, main's build exceeds the budget of `floatv5` too (187.5 against 185); budgets corrected in a commit of their own |
+| the coverage configuration | builds; the tests of the units pass, `libunits_files` is left out there (gcov's counters are units too) |
+
+After the corrections `host` (278) and the affected tests (51) pass.
+
+The test `units-directmode-linked` expected that a line that failed in
+direct mode still assigns its variable; since #1445 the line ends at the
+error, in main as well.

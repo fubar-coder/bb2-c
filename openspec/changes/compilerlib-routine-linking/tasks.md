@@ -40,7 +40,7 @@ tested on the host only (the user's answer Q4, F4 (b)).
 
 - [x] 5.1 `ctest --preset all`, `bug-orig`, `originals` with a clean rebuild, with the prev build of the commit before group 1, `PREV_NOTLARGER=ON`, `PREV_GROW` empty. Verify: only executables that call compilerlib and compilerlib's file differ; no growth; every run result the same.
 - [x] 5.2 The scratch analysis of design D8 (listed executables contained compilerlib in prev, the others did not; program parts equal apart from relocated longs; units placed without a call site). Verify: `reports/prev-intended.md` holds the `PREV_INTENDED` list and the result; the commit message names it.
-- [ ] 5.3 The measurements of design D9 into `reports/measurements.md`: the five programs (CD libraries and port libraries), the corpus/CD totals, `memory_a500`, the compile times. Verify: every figure names its source run and commit.
+- [x] 5.3 The measurements of design D9 into `reports/measurements.md`: the five programs (CD libraries and port libraries), the corpus/CD totals, `memory_a500`, the compile times. Verify: every figure names its source run and commit. (The compile time from floppy was not measured: `tests/memory` has no floppy session.)
 - [x] 5.4 The benchmarks of `tests/perf` that use Quick products and divisions (D-046, D-056). Verify: within their budgets in `tests/perf/budgets.txt`.
 - [x] 5.5 Judge the trial by the criteria of design D9 (the user's answer Q2). Verify: `reports/measurements.md` states each criterion as met or not.
 
