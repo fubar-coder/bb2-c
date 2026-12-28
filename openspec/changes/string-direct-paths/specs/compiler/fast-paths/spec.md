@@ -31,7 +31,9 @@ freed before new memory is allocated.
 An assignment of `x+y`, two strings read without a call, to such a target that
 is not named as an operand SHALL, where no path goes through a pointer, copy both parts directly into the target. The
 target's memory SHALL be reused when the result fits; otherwise it SHALL be
-freed before new memory is allocated.
+freed before new memory is allocated. A concatenation for a further target of
+a comma list (the second value of `rr\a$="x",a$+b$`) SHALL be compiled as
+before this change.
 
 #### Scenario: Variables and literals
 - **WHEN** a program runs `r$=a$+b$`, `r$="x"+a$`, `r$=a$+"x"` and `rr\name=a$(i)+v(i)\s$`, with empty parts, and with a result that fits and one that does not
