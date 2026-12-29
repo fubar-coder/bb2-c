@@ -1156,6 +1156,11 @@
 # 4.1 and 4.2): from two runs of ctest -R perf_bstr, bstr.strcmp 2133.2 ->
 # 746.1 (2158 -> 755), strcmplit 2075.1 -> 739.6 (2099 -> 749) and strcmpel
 # 2192.3 -> 805.5 (2220 -> 815).
+# Two budgets raised for Amiberry 8.6.1 (2026-12-29), no change of the code:
+# bcompilerlib.load 36 -> 38 (8.6.0 33.4 to 33.5, 8.6.1 35.6 to 36.1) and
+# bmath.asg_l 36 -> 38 (8.6.0 35.6, 8.6.1 36.1); over all 604 loops the
+# median of the differences between the two versions is 0. Set to 38 by
+# decision, not by the rule above (it gives 40).
 #
 # COMMAND                BUDGET     TARGET  LOOP
 banim.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
@@ -1193,7 +1198,7 @@ bcopfx.docolsplit           21627    32253.4  CopperReset 0,0 : DoColSplit &c(0)
 bcopfx.redocolsplit         13527    25432.3  RedoColSplit &c(0),50,0 (50 lines)
 bcopfx.coppermove             172      279.7  CopperMove $180,$fff
 bcompilerlib.emptylong          3          -  the empty loop again, 150000 iterations (the subtraction)
-bcompilerlib.load              36          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
+bcompilerlib.load              38          -  MOVE.l #$18000,d0 : MOVEQ #0,d1 : MOVE.l #$28000,d2 : MOVEQ #0,d3 (the loads of the other loops alone)
 bcompilerlib.q48add            91          -  1.5+2.5: SysJsr $D603 (add.l, addx.l)
 bcompilerlib.q48mul           533          -  1.5*2.5: SysJsr $D605 (both below 2^32: four MULU)
 bcompilerlib.q48mulw          412          -  1.5*3.0: q48mul, a factor without a fraction (two MULU)
@@ -1344,7 +1349,7 @@ bmapshapes.blitms32         12244          -  BlitMapShape 0,1,200,20 (32x32, 2 
 bmapshapes.blitsize         11340          -  BlitMapShapeSize 0,0,240,20,16,8 (16x8 of the 16x16 map shape)
 bmapshapes.blitgroup4       45417          -  BlitGroup 0,160,20 (4 members of 16x16)
 bmath.emptylong                 3          -  the empty loop again, 150000 iterations (the subtraction)
-bmath.asg_l                    36       32.0  c=a
+bmath.asg_l                    38       32.0  c=a
 bmath.lmul                    291      383.0  c=a*b
 bmath.lmuls                   190      370.0  c=a4*b4 (a4=100, b4=20: both high words 0)
 bmath.ldiv                    528     2661.0  c=a/b
