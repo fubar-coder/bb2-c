@@ -290,6 +290,8 @@ TEST_CASE("testconf: unknown keys and wrong values", "[testconf]")
     refused(t, "x.test.bas", { ":2: crash-grace must be at least 1, not 0" });
     t.write("tests.toml", "root = true\nend-on-alert = \"some\"\n");
     refused(t, "x.test.bas", { ":2: end-on-alert must be one of any, not \"some\"" });
+    t.write("tests.toml", "root = true\nemulator-compile = \"yes\"\n");
+    refused(t, "x.test.bas", { ":2: emulator-compile must be one of off|on, not \"yes\"" });
     t.write("tests.toml", "root = true\ncrash-grace = \"2\"\n");
     refused(t, "x.test.bas", { ":2: crash-grace must be an integer, not a string" });
     t.write("tests.toml", "root = 1\n");

@@ -1446,6 +1446,7 @@ int main(void)
        pass per condition stays in the emulator and names its reason */
     {
         static const struct { const char *line, *why; } refused[] = {
+            { "emulator_compile=on\n", "emulator_compile=on" },
             { "machine=a600\n", "machine=a600" },
             { "machine=a500\n", "machine=a500" },
             { "uae=chipmem_size=4\n", "uae" },
@@ -1467,8 +1468,10 @@ int main(void)
         CHECK(corpus_parse(HOSTPASS "source=/s.bb2\n", &p, err, sizeof err) == 0);
         CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
         corpus_free(&p);
-        /* a jobline without a run and the default machine named are no reason */
-        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nmachine=a1200\njobline=job=j001|CORPUS:src/x.bb2|CORPUS:out/y\n"
+        CHECK(parse(HOSTPASS "emulator_compile=yes\nsource=/s.bb2\n", err, sizeof err) == -1
+              && strstr(err, "emulator_compile=on or emulator_compile=off"));
+        /* a jobline without a run, the default machine named and emulator_compile=off are no reason */
+        CHECK(corpus_parse(HOSTPASS "source=/s.bb2\nemulator_compile=off\nmachine=a1200\njobline=job=j001|CORPUS:src/x.bb2|CORPUS:out/y\n"
                            "stack=50000\ntimeout=90\nmask_traps=on\n", &p, err, sizeof err) == 0);
         CHECK(corpus_host_refusal(&p, why, sizeof why) == 0);
         /* stack=: the compiler's and the programs' Stack */

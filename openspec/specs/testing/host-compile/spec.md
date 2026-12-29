@@ -40,7 +40,8 @@ output SHALL name the reason.
 - **THEN** its cell runs in the emulator without a host compile tried and the output names the reason
 
 ### Requirement: A candidate that needs the emulator stays there
-A candidate SHALL compile in the emulator when it has a machine other
+A candidate SHALL compile in the emulator when its test asks for it
+(`emulator-compile = "on"`), or when it has a machine other
 than the default, `uae` or `rtg` settings, floppies, mounts, the serial
 port, a compiler through inject, a run from the editor, a `jobline` job
 with `run=`, a removed file or a debugger module of its compile
@@ -56,6 +57,10 @@ times; the output SHALL name the first such reason.
 #### Scenario: A large source
 - **WHEN** a `PREFIX_ID_prev` test compiles a driver of 100000 bytes with runtime error checking on (`corpus_exprmatrix_i2_i_c_agree_01_prev`)
 - **THEN** it compiles in the emulator without a host compile tried, and the output names the source's size and the limit
+
+#### Scenario: A test that asks for the emulator
+- **WHEN** a `PREFIX_ID_prev` test whose settings have `emulator-compile = "on"` runs with volamos in `PATH` (`blitz2_expr_string_compare_prev`)
+- **THEN** every configuration compiles in the emulator without a host compile tried, and the output names `emulator_compile=on` as the reason
 
 #### Scenario: A Kickstart 1.3 machine
 - **WHEN** a candidate's cell is on the machine `a500`

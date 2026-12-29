@@ -494,6 +494,7 @@ static void test_print_config(void)
                       "  pad = \"off\"    # (default)\n"
                       "  isolate = \"off\"    # (default)\n"
                       "  editor-run = \"off\"    # (default)\n"
+                      "  emulator-compile = \"off\"    # (default)\n"
                       "  labels = [\"libs\"]    # %s/h/sub/tests.toml:1\n"
                       "  root = true    # %s/h/tests.toml:1\n"
                       "  fixed-orig = 12    # %s/h/sub/deep/p.test.toml:1\n"
@@ -540,7 +541,7 @@ static void test_prev_pass(void)
     put("p/x.test.toml", "stack = 20000\nmachine = \"a600\"\nfiles = [\"data/f|/abs/f\"]\nserial = \"on\"\n"
         "runargs = \"a b\"\nlauncherargs = \"-harden\"\nfloppy = [\"1|/abs/d.adf\"]\n"
         "jobline = [\"run=r002|CORPUS:src/x.bb2|RAM:con\"]\ncrash-grace = 5\ncrash-check = \"off\"\n"
-        "end-on-alert = \"any\"\n");
+        "end-on-alert = \"any\"\nemulator-compile = \"on\"\n");
     load(&t, "p/x.test.bas", ENV_RUNNER);
     CHECK(cr_cell_pass(&t.conf, &t.m, cell(&t, "on"), &t.env, "clib", "/w/x", "/w/x.bb2", &cp, err,
                        sizeof err) == 0);
@@ -554,7 +555,8 @@ static void test_prev_pass(void)
             fprintf(stderr, "the prev pass does not parse: %s\n%s", perr, p);
             failures++;
         } else {
-            CHECK(cpp.nconfigs == 2 && !cpp.run && cpp.runtime_errors && cpp.mask_traps && cpp.host_compile);
+            CHECK(cpp.nconfigs == 2 && !cpp.run && cpp.runtime_errors && cpp.mask_traps && cpp.host_compile
+                  && cpp.emulator_compile);
             corpus_free(&cpp);
         }
     }
@@ -563,6 +565,7 @@ static void test_prev_pass(void)
     CHECK(p && has(p, "test=blitz2_x_prev"));
     CHECK(p && has(p, "run=off"));
     CHECK(p && has(p, "host_compile=on"));
+    CHECK(p && has(p, "emulator_compile=on"));
     CHECK(p && has(p, "work=/w/p/x-runerrs"));
     CHECK(p && has(p, "report=/w/p/x-runerrs.txt"));
     CHECK(p && has(p, "source=/w/p/x-runerrs.bb2"));

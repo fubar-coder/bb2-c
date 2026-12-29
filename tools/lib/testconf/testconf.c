@@ -77,6 +77,8 @@ static const struct tc_keydef keys[] = {
       "KEY=VALUE: changes of the emulator configuration", NULL },
     { "jobline", TC_V_LIST, TC_IN_BOTH, TC_RUN, NULL, 0, -1,
       "lines of tedstub's job list", NULL },
+    { "emulator-compile", TC_V_ENUM, TC_IN_BOTH, TC_RUN, "off|on", 0, -1,
+      "on: compiles that could run on the host under volamos stay in the emulator", "off" },
     { "labels", TC_V_LIST, TC_IN_BOTH, TC_REG, NULL, 0, -1,
       "further ctest labels of the registered tests", NULL },
     { "cost", TC_V_INT, TC_IN_BOTH, TC_REG, NULL, 0, -1,

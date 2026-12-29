@@ -346,6 +346,10 @@
  *                     in emulator sessions as without the key, so both sides
  *                     of a comparison come from one runtime.  The output
  *                     names the reason in one line
+ *   emulator_compile=on
+ *                     the compiles stay in the emulator although they could
+ *                     run on the host (corpus_host_refusal): for a source
+ *                     volamos does not finish within host_limit=
  *   host_limit=SEC    with host_compile=on: a volamos call still running
  *                     after SEC seconds is stopped and the pass compiles in
  *                     the emulator, as for exit 98 (default
@@ -430,6 +434,7 @@ struct corpus_pass {
     int host_compile;                   /* host_compile=on: the compiles may run under volamos */
     unsigned timeout, parallel, stack, hang_after;   /* hang_after: 0 = not given */
     unsigned run_stack;                 /* Stack of the programs (stack= sets it too) */
+    int emulator_compile;               /* emulator_compile=on: no compile under volamos */
     unsigned host_limit;                /* host_limit=: seconds of a host compile (CORPUS_HOST_LIMIT) */
     int hang_from_run;                  /* hang_from=run: the silence counts from the first run */
     unsigned crash_grace;               /* crash_grace=: 0 = the library's default */
@@ -671,7 +676,7 @@ struct amiga_emulation *corpus_session_start(const struct corpus_pass *p, size_t
 
 /* whether the compiles of the pass must stay in the emulator although they
    could run on the host under volamos (host_compile=on, a compile-only cell
-   of caserun.h): 1 = yes, the first reason in why ("machine=a600", "uae",
+   of caserun.h): 1 = yes, the first reason in why ("emulator_compile=on", "machine=a600", "uae",
    "rtg", "floppy", "mount", "serial", "wrap", "editrun", "jobline=run=..."
    (also menu=, cli= and help=),
    "remove", "defaultdbug", "originals" (a configuration

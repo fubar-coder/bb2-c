@@ -392,6 +392,8 @@ int cr_cell_pass(const struct tc_config *conf, const struct tc_matrix *m, size_t
         text_add(&t, "rtg=on\n");
     if (!strcmp(val(conf, m, cell, "serial", b2), "on"))
         text_add(&t, "serial=on\n");
+    if (!strcmp(val(conf, m, cell, "emulator-compile", b2), "on"))
+        text_add(&t, "emulator_compile=on\n");
     if (*(v = val(conf, m, cell, "wrap", b2)))
         text_add(&t, "wrap=%s\n", v);
     runwrap = val(conf, m, cell, "runwrap", b2);

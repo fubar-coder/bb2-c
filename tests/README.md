@@ -445,6 +445,7 @@ escapes) is refused with file and line.
 | `dirs`, `remove` | list | empty directories, files removed after staging |
 | `mount`, `floppy` | list of `NAME\|DIR`, `N\|SRC` | read-only volumes, disk images |
 | `uae`, `jobline` | list | changes of the emulator configuration, lines of tedstub's job list |
+| `emulator-compile` | `off`, `on` | `on`: the compiles that could run on the host under volamos stay in the emulator (default `off`): for a source volamos does not finish within the host limit ("Compiles on the host") |
 | `labels`, `fixtures` | list | further ctest labels, the ctest fixtures required |
 | `cost` | integer | the ctest `COST`; wins over a [measured COST](#the-measured-cost) |
 | `exclude` | list of selectors | the combinations of axis values that are no cell |
@@ -452,7 +453,7 @@ escapes) is refused with file and line.
 | `fixed-orig`, `fixed`, `extension` | integer | only in an `ID.test.toml`: the issue of the fix of an original bug, of another bug, of an extension of the port ([Fixed tests](#fixed-tests)); at most one |
 | `flaky` | non-empty string | only in an `ID.test.toml`: what is known of a test that fails in full runs but passes alone; its ctest tests (both sides) get the label `flaky`, the verdict stays as it is ([Writing a test source](#writing-a-test-source)) |
 
-The keys from `compiler` to `jobline` are the **run settings**; `labels`,
+The keys from `compiler` to `emulator-compile` are the **run settings**; `labels`,
 `cost`, `fixtures` and `flaky` describe the registered ctest test, which is one per
 case and side, not per cell. A key the runner does not know is an error
 naming file, line and key, and so is a key of a single test (`fixed-orig`,
@@ -1490,7 +1491,8 @@ Run in Amiberry; without Amiberry or without the data in `amiga-emulation/`
   program, or has an `!ExpectError` or `!RunProgram`, runs a program that
   stops before the end entry of its run; its cell stays in the emulator
   and the output names the reason). No program runs under volamos. A
-  candidate stays in the emulator when it needs what volamos does not
+  candidate stays in the emulator when its test sets
+  `emulator-compile = "on"` or when it needs what volamos does not
   model or the emulator gives (a machine other than the default, `uae`,
   `rtg`, floppies, mounts, the serial port, a compiler through inject, a
   run from the editor, a `jobline` with `run=`, `remove`, `defaultdbug`,

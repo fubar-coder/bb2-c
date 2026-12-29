@@ -257,7 +257,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
         }
         if (!strcmp(key, "runtime_errors") || !strcmp(key, "overflow_check") || !strcmp(key, "debug_info") || !strcmp(key, "serial")
             || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg") || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps")
-            || !strcmp(key, "notlarger") || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile")
+            || !strcmp(key, "notlarger") || !strcmp(key, "cell") || !strcmp(key, "editrun") || !strcmp(key, "host_compile") || !strcmp(key, "emulator_compile")
             || !strcmp(key, "timeout") || !strcmp(key, "parallel") || !strcmp(key, "host_limit")
             || !strcmp(key, "stack") || !strcmp(key, "fixed") || !strcmp(key, "hang_after")
             || !strcmp(key, "crash_grace")) {
@@ -268,7 +268,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                 || !strcmp(key, "regression") || !strcmp(key, "run") || !strcmp(key, "rtg")
                 || !strcmp(key, "must_compile") || !strcmp(key, "mask_traps") || !strcmp(key, "cell")
                 || !strcmp(key, "notlarger")
-                || !strcmp(key, "editrun") || !strcmp(key, "host_compile")) {
+                || !strcmp(key, "editrun") || !strcmp(key, "host_compile") || !strcmp(key, "emulator_compile")) {
                 if (strcmp(val, "on") && strcmp(val, "off")) {
                     free(val);
                     return fail(p, err, errlen, "line %u: %s=on or %s=off", no, key, key);
@@ -283,6 +283,7 @@ int corpus_parse(const char *text, struct corpus_pass *p, char *err, size_t errl
                   : !strcmp(key, "cell") ? &p->cell
                   : !strcmp(key, "editrun") ? &p->editrun
                   : !strcmp(key, "host_compile") ? &p->host_compile
+                  : !strcmp(key, "emulator_compile") ? &p->emulator_compile
                   : !strcmp(key, "notlarger") ? &p->notlarger
                   : !strcmp(key, "mask_traps") ? &p->mask_traps : &p->regression)
                     = !strcmp(val, "on");
@@ -1944,6 +1945,10 @@ int corpus_host_refusal(const struct corpus_pass *p, char *why, size_t len)
 {
     size_t i;
 
+    if (p->emulator_compile) {
+        snprintf(why, len, "emulator_compile=on");
+        return 1;
+    }
     if (p->machine && strcmp(p->machine, "a1200")) {
         snprintf(why, len, "machine=%s", p->machine);
         return 1;

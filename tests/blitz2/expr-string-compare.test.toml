@@ -1,5 +1,9 @@
 # expr-string-compare.test.bas: without and with runtime error checking, with
-# the C libraries and the CD's
+# the C libraries and the CD's.  The comparison with the prev build compiles
+# in the emulator (3 s): volamos does not finish this source within the host
+# limit of 20 s (seen with 0.28.0 and 0.29.0)
+emulator-compile = "on"
+
 [matrix]
 libs = ["cd", "clib"]
 runtime-errors = ["off", "on"]
