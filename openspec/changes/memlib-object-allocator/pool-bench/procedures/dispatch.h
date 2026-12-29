@@ -1,0 +1,52 @@
+/* Replace only the register adapters for the timed C cores. The two
+   old entries pass an existing frame. A NULL frame selects sized
+   objects. Keep the two register saves live across the dispatch. */
+_Static_assert(sizeof(Block) == 8 && sizeof(Direct) == 16, "dispatch limits");
+BLITZ_ASM_BLOCK(dispatch,
+"   .globl _localloc, _globalloc, _alloc_object\n"
+"_localloc:\n"
+"   movem.l a0-a1,-(sp)\n"
+"   move.l _top(pc),a0\n"
+"   bra.s 1f\n"
+"_globalloc:\n"
+"   movem.l a0-a1,-(sp)\n"
+"   move.l _global(pc),a0\n"
+"1: cmpa.w #0,a0\n"
+"   beq.s 2f\n"
+"   cmpi.l #-16,d0\n"
+"   bhi.s 2f\n"
+#ifdef TRAFFIC
+"   addq.l #1,_stats+4\n"
+"   add.l d0,_stats+28\n"
+"   addq.l #8,d0\n"
+"   jsr _allocate(pc)\n"
+"   move.l d0,a0\n"
+"   cmpi.l #529,-4(a0)\n"
+"   bne.s 5f\n"
+"   move.l #_stats,12(a0)\n"
+"   bra.s 5f\n"
+#else
+"   addq.l #8,d0\n"
+"   bra.s 4f\n"
+#endif
+"2: jsr _failed(pc)\n"
+"_alloc_object:\n"
+"   movem.l a0-a1,-(sp)\n"
+"   tst.l _live\n"
+"   beq.s 3f\n"
+"   tst.l d0\n"
+"   beq.s 3f\n"
+"   cmpi.l #-24,d0\n"
+"   bhi.s 3f\n"
+"   cmpi.l #96,d0\n"
+"   bcs.s 6f\n"
+"   jsr _individual(pc)\n"
+"   bra.s 5f\n"
+"3: moveq #0,d0\n"
+"   bra.s 5f\n"
+"6: suba.l a0,a0\n"
+"4: jsr _allocate(pc)\n"
+"5: tst.l d0\n"
+"   movem.l (sp)+,a0-a1\n"
+"   rts\n"
+);
