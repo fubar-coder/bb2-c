@@ -18,6 +18,11 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
   - A string parameter (`Statement s{a$}`) gets a copy of its own, as today. That copy belongs to the call and is freed at its end.
 - **Always new memory for a concatenation through a pointer:** the user's rule for `*p\name=a$+b$` (new memory, copy, then free the old memory) is not used in `string-direct-paths`, which keeps the copy through the work area there: with exec's `AllocMem` and `FreeMem` the rule took 5374 cycles instead of 2160. With a faster way to get memory it is taken up again here, in procedures too.
 - **A base for String v2:** the pool and the string format are designed so that a library command can later get a string parameter ByVal (a pointer to the string, read without a copy) or ByRef (a pointer to the string variable, which the command can change). With one pool a ByRef command does not have to know where the variable is stored. For ByVal the format has to say what a command can rely on, for example a 0 behind the characters, which a literal does not always have today.
+- First implement [#1460](https://github.com/fubar-coder/bb2-c/issues/1460)
+  for the fixed string work area. Both ported serial readers will use
+  [StringWorkRemaining](design.md#stringworkremaining) in `strings1lib`
+  to obtain the writable byte count at a3, including the terminator.
+  When the arena arrives, change the query to follow the active view.
 - Build temporary results in a shared, growable arena with a contiguous
   view per active builder. Preserve direct function returns into the
   caller's buffer and the layout expected by legacy libraries.
@@ -41,7 +46,8 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
 
 ### New Capabilities
 
-- `compiler/string-memory`: which memory a string gets, who owns it (variables, parameters, what a pointer points to), and when it is freed.
+- `compiler/string-memory` covers string ownership, release, the active
+  writable view and its extent for the two serial readers.
 
 ### Modified Capabilities
 
@@ -53,9 +59,13 @@ The direction is the user's (2026-12-28, the round `strings`, `~/.local/share/bb
 ## Impact
 
 - Integrate after `string-direct-paths` and `memlib-object-allocator`.
-- Affected code includes `programs/blitz2/src/`, `libs/compilerlib/` and
-  the string and `MaxLen` routines of `libs/acidlibs/`. Programs built
-  with the CD's original libraries must continue to work.
+  Start with `strings1lib`, `seriallib`, `riseriallib` and their tests.
+  Keep the complete CD library path working. The migrated port libraries
+  require the port's `strings1lib` with internal token `$C602`. A mixed
+  build with the CD's `strings1lib` and either migrated library is
+  unsupported.
+- The remaining changes affect `programs/blitz2/src/`, `libs/compilerlib/`
+  and the string and `MaxLen` routines of `libs/acidlibs/`.
 - Name changed library files and program executables in `PREV_INTENDED`.
   Check the fix for #1455 with `compiler-ptr-string-list`, string
   ownership across calls, nested builders, legacy calls, memory use and
