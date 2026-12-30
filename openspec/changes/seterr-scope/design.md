@@ -251,11 +251,22 @@ library's would bypass the outer handlers. Local memory is not freed there.
 
 ### D7 Start of the handler, SetInt, direct mode
 
-A string function abandoned in an expression leaves the shared base slot
-shifted. The handler starts with the base a statement of the main program
-normally has, in the slot and in A3. This is the handler's saved state that
+A Function abandoned while a statement is building a string, also one with a
+numeric result, leaves the shared base slot shifted; nested calls add up. The
+slot is the library variable of strings1lib. The program's start code stores the
+address of the work buffer in it once, and every statement of the main program
+finds that value there ([string-base.md](string-base.md)). Recovery writes this
+start value into the slot and into A3. Compiled statements load A3 themselves;
+it is set for inline assembler at the start of a handler. D0 still holds the
+message at the first statement.
+
+The runtime keeps the start value in one long, copied once at the start of the
+program, behind the init of strings1lib. *Rejected:* a copy at every `SetErr`:
+one reached from a SetInt routine can run in the middle of a string expression
+and would copy a shifted value. A program without strings1lib has no slot and
+gets no restore. This is the handler's saved state that
 `string-memory-management` asks for, as long as handlers belong to the main
-program. D0 still holds the message at the first statement.
+program.
 
 `SetErr` between `SetInt` and `End SetInt` becomes a compile error. A SetInt
 routine can still reach a `SetErr` through a Gosub. The records belong to the
@@ -335,8 +346,20 @@ End SetErr
 - [memlib grows, and `memlib-object-allocator` has a limit of 4 KiB] → Measure
   the size and record it for that change.
 
-## Open Questions
+## Inherited from the original
 
-- Which of the three symptoms in #1466 the original compiler shows too. Each of
-  those gets its own issue and fix commit (`docs/development.md`, "Fixing an
-  original bug"); #1466 keeps the extension.
+Measured with the CD's compiler and libraries, or read where noted
+([probes.md](probes.md)). All hold with and without runtime error checking:
+
+- a handler installed in a `For` runs after the loop has ended;
+- a handler installed in a subroutine runs after its `Return`;
+- an abandoned Function leaves the string base shifted. The port has one more
+  place that does, the address code of a string assignment's left side (#1213),
+  which is its own;
+- the local memory of abandoned procedures stays allocated;
+- "Out of Memory!" empties the global list although a handler takes it (read);
+- `globalloc` and `globfree` leave `firstdata` on the global list when they raise
+  an error (read).
+
+Each gets its own issue and fix commit (`docs/development.md`, "Fixing an
+original bug"); #1466 keeps the extension. Task 1.6 assigns them.
