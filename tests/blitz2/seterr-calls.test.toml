@@ -1,0 +1,38 @@
+# seterr-calls.test.bas: an extension of the port (#1466).  The original
+# keeps the handler registered last.  Only with runtime error checking
+# there: without it an error that is not taken is a crash.  running,
+# clrerr_behind_pop and in_procedure have the original's result.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.outer_again.outer_handler" = "== fail"
+"check.outer_again.handler_of_the_call" = "== fail"
+"check.outer_again.stack" = "== fail"
+"check.recursion.stack" = "== fail"
+"check.recursion.returned" = "== fail"
+"check.recursion_outer.outer_handler" = "== fail"
+"check.recursion_outer.handler_of_the_call" = "== fail"
+"check.recursion_outer.stack" = "== fail"
+"check.for_loop.outer_handler" = "== fail"
+"check.for_loop.handler_of_the_call" = "== fail"
+"check.for_loop.stack" = "== fail"
+"check.inner_loop.handler_of_the_call" = "== fail"
+"check.inner_loop.loop_handler" = "== fail"
+"check.inner_loop.stack" = "== fail"
+"check.inner_loop.gosub_and_for" = "== fail"
+"check.inner_loop.behind_the_gosub" = "== fail"
+"check.registers_return.kept" = "== fail"
+
+[deviations."compiler=orig210,case=clrerr_other_call"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=clrerr_own_call"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"

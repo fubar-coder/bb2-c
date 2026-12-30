@@ -155,7 +155,6 @@ End Macro
   End SetErr
   !other
 .fs_back
-  ClrErr
   Return
 .fs_fail
   ErrFail

@@ -1,0 +1,8 @@
+# seterr-calls-check.test.bas: only with runtime error checking, which is
+# what is tested; the original gives the same.
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
