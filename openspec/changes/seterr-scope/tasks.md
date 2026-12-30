@@ -53,3 +53,8 @@ runtime error checking.
 - [x] 6.2 Measure code size, stack bytes and 68000 cycles of `SetErr`, the block end, Return, Pop Gosub and the recovery, and record them in design.md; verify that `Return` and `Next` of a program without the tests have the cycles of the prev build
 - [x] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings, only the named results changed (25 programs of the CD among them) and `memory_a500` is within `tests/memory/budgets.txt`, whose values are set to the measured total here (the user accepted the memory this change takes, 2026-12-30; group 2 took 1776 bytes)
 - [x] 6.4 Check `memlib-object-allocator` and `string-memory-management` against the final recovery contract and list contradictions for the user ([contradictions.md](contradictions.md)); known: the places 16 and 20 of `membase` (design D6)
+
+## 7. After the acceptance run
+
+- [ ] 7.1 Rework `seterrlib` and the calls of the compiler for speed without a change of the specs' behaviour: push, pop or replace by A7 and then the depth, an early exit when nothing is to be removed, linked records, fewer saved registers, the interrupt check inline, the arguments of `SetErr` in registers (`SetErr` may change d0, a0 and a1; everything else keeps the registers); the message stays in the record. Verify the rule against the one before with the reference model (`debate/sim`) and random programs, a test that an error reaches the outer handler when the inner one has changed d0 before `ErrFail` and before `End SetErr`, and the new costs in design.md
+- [ ] 7.2 Write an in-depth article for the site: every scope of a handler and how long the handler lives, with figures; verify with `ctest --preset site`
