@@ -151,6 +151,21 @@ Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
 - **Goto** gets 14 bytes in front of its `jmp`, also behind the Pops of the same
   blocks, which have removed the handlers already: another SetErr can stand
   between them.
+- **End SetErr and ErrFail** (D5) are `$D802` `recend` and `$D803` `recfail`.
+  `recend` gets the arguments of `recset`: the handler's address, d of the `SetErr`
+  and K at the statement. End SetErr and an `ErrFail` in a handler take 16 bytes,
+  inside a block 18 (2 more when the handler begins more than 32 KB in front);
+  `ErrFail` elsewhere takes 6, as before.
+- `seterrlib` grows by 180 bytes.
+- Both first remove the records whose stack has gone (P < A7), as D2 does.
+- If the handler's own record has no message, no error led there (a `Goto` into the
+  handler), and the program goes on behind the statement.
+- On the system stack both raise the last message and leave the records alone.
+- **Until task 4.2**, a subroutine called by a handler that traps an error of its own
+  and returns without `ClrErr` leaves its record. `recfail` in a second subroutine at
+  the same height finds that one first. The scenario "ErrFail in a subroutine of the
+  handler" holds only with a `ClrErr` in the first subroutine, so the test
+  `seterr-passon-calls` has one there.
 - **Forever** gets no removal: the program does not go on behind it.
 - The first `Case`, `Default` or `End Select` removes in front of its comparison;
   the value of the `Select` is in D0 there, which `recclr` keeps.

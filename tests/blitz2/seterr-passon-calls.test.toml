@@ -1,0 +1,6 @@
+# seterr-passon-calls.test.bas: the port only.  The original starts the
+# handler of a subroutine that has ended on stack that is in use for
+# something else: its end is not defined.
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

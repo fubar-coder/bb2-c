@@ -1,5 +1,5 @@
 /*
- * seterrlib - system library 64010 ($D800-$D801), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D803), the port's, not in the
  * original: the registered SetErr handlers of a program (OpenSpec change
  * seterr-scope, #1466).  The compiler embeds it with compilerlib, so it
  * works with every library set; a program without a SetErr that contains
@@ -9,6 +9,9 @@
  *                  jsr recset : addq.l #8,a7 : jmp behind the handler
  *   $D801 recclr   ClrErr, the end of a block, Pop: move.l #d<<16|K,-(a7) :
  *                  jsr recclr : addq.l #4,a7
+ *   $D802 recend   End SetErr, and ErrFail inside a handler: as recset, with
+ *                  that handler, the d of its SetErr and K at the statement
+ *   $D803 recfail  ErrFail elsewhere: jsr recfail
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -19,6 +22,17 @@
  * its own.  Everything is kept but the CCR.  On the system stack (a SetInt
  * routine) neither does anything: the handlers are those of the
  * interrupted program.
+ *
+ * recend removes as recclr does and raises the message of the handler's own
+ * record again, the last message if that has gone already (ClrErr in the
+ * handler).  A record of its own without a message: it took no error, and
+ * the program goes on.  The handler is found by its address and not as the
+ * one that took the last error: it can have called a subroutine that took
+ * one of its own.  recfail removes the newest record with a message and
+ * those above it and raises that message, without one the last message.
+ * Before the first error both do nothing.  The error is raised with TRAP #0
+ * and the message in d0, the other registers as at the statement; on the
+ * system stack the last message, the records left alone.
  *
  * A handler has a record, the newest on top:
  *
@@ -49,15 +63,18 @@
  */
 #include "blitzlib.h"
 
-void recset(void), recclr(void), recinit(void), recfinit(void);
+void recset(void), recclr(void), recend(void), recfail(void);
+void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d802,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd802, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d804,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd804, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
+BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
+BLITZ_NULLSUB(recfail, 0, 0);           /* $D803 recfail */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -69,16 +86,18 @@ BLITZ_LIBFIN();
 #define ROOT   "12(a3)"         /* a4 of the main program */
 #define CHK    "16(a3)"         /* runtime error checking (a word) */
 #define HOOKED "18(a3)"         /* errtraplib asks choose (a word) */
-#define FIRST  "20(a3)"         /* the first block */
-#define FIRSTNEXT "24(a3)"
+#define LASTMSG "20(a3)"        /* the message of the last error taken, 0: none */
+#define FIRST  "24(a3)"         /* the first block */
+#define FIRSTNEXT "28(a3)"
 #define RSIZE  "24"             /* a record */
 #define LAST   "176"            /* the offset of a block's last record */
 #define BSIZE  "200"            /* a block: 8 + 8 * RSIZE */
 
 BLITZ_ASM_BLOCK(seterrlib,
-"   .globl  _recset,_recclr,_recinit,_recfinit\n"
+"   .globl  _recset,_recclr,_recend,_recfail,_recinit,_recfinit\n"
 "data:   .long   -1,0,0,0\n"
 "   .word   0,0\n"
+"   .long   0\n"
 "   .space  " BSIZE "\n"
 "nomem:  .asciz  \"Out of Memory!\"\n"
 "   .even\n"
@@ -87,6 +106,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   movem.l a0-a1/a3,-(sp)\n"           /* the arguments are at 16 */
 "   lea     data(pc),a3\n"
 "   move.l  a4," ROOT "\n"
+"   clr.l   " LASTMSG "\n"
 "   clr.l   " FIRST "\n"
 "   clr.l   " FIRSTNEXT "\n"
 "   move.w  18(sp)," CHK "\n"
@@ -117,20 +137,31 @@ BLITZ_ASM_BLOCK(seterrlib,
 "2: movem.l (sp)+,d0-d1/a0-a1/a3/a6\n"
 "   rts\n"
 
+/* the record before a0 of the block a1; Z set: there is none */
+"before:\n"
+"   subq.l  #8,a0\n"
+"   cmp.l   a1,a0\n"
+"   beq.s   1f\n"                      /* it was the first of its block */
+"   lea     8-" RSIZE "(a0),a0\n"
+"   rts\n"
+"1: move.l  (a1),a1\n"
+"   cmp.w   #0,a1\n"
+"   beq.s   2f\n"
+"   lea     " LAST "(a1),a0\n"
+"2: rts\n"
+
 /* the newest record removed; a0, a1 changed */
 "remove:\n"
 "   move.l  " TOP ",a0\n"
 "   move.l  " BLK ",a1\n"
-"   addq.l  #8,a1\n"
-"   cmp.l   a1,a0\n"
-"   bne.s   1f\n"
-"   move.l  -8(a1),a1\n"                /* it was the first of its block */
-"   cmp.w   #0,a1\n"
+/* the record a0 of the block a1 and those above it removed */
+"cut:\n"
+"   bsr.s   before\n"
 "   beq.s   none\n"
-"   move.l  a1," BLK "\n"
-"   lea     " BSIZE "(a1),a0\n"
-"1: lea     -" RSIZE "(a0),a0\n"
+/* a0 of the block a1 is the newest */
+"newest:\n"
 "   move.l  a0," TOP "\n"
+"   move.l  a1," BLK "\n"
 "   move.l  (a0)," TOPSP "\n"
 "   rts\n"
 /* no record */
@@ -153,24 +184,35 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   cmp.w   d0,d0\n"
 "1: rts\n"
 
-/* the removal: d0 = A7 of the statement, a2 = d.w, K.w; d1, d2, a0, a1
-   changed */
-"scope:\n"
-"   cmp.l   " TOPSP ",d0\n"             /* while P < A7 */
+/* the records whose stack has gone removed: P < d0 = A7 of the statement;
+   a0, a1 changed */
+"ended:\n"
+"   cmp.l   " TOPSP ",d0\n"
 "   bls.s   1f\n"
 "   bsr.s   remove\n"
-"   bra.s   scope\n"
-"1: move.w  (a2),d1\n"
+"   bra.s   ended\n"
+"1: rts\n"
+
+/* the removal: d0 = A7 of the statement, a2 = d.w, K.w; d1, d2, a0, a1
+   changed.  a6 is the address of a handler, else that of none: of its
+   newest record, if it is removed here, the message in d3, a6 = 0 */
+"scope:\n"
+"   bsr.s   ended\n"
+"   move.w  (a2),d1\n"
 "   moveq   #0,d2\n"
 "   move.w  2(a2),d2\n"
 "   add.l   d0,d2\n"
-"2: cmp.l   " TOPSP ",d2\n"             /* while P <= A7+K and its d >= d */
+"1: cmp.l   " TOPSP ",d2\n"             /* while P <= A7+K and its d >= d */
 "   bcs.s   3f\n"
 "   move.l  " TOP ",a0\n"
 "   cmp.w   8(a0),d1\n"
 "   bgt.s   3f\n"
-"   bsr.s   remove\n"
-"   bra.s   2b\n"
+"   cmp.l   4(a0),a6\n"
+"   bne.s   2f\n"
+"   move.l  12(a0),d3\n"
+"   suba.l  a6,a6\n"
+"2: bsr.s   remove\n"
+"   bra.s   1b\n"
 "3: rts\n"
 
 "_recclr:\n"
@@ -240,6 +282,52 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   move.l  #nomem,d0\n"
 "   trap    #0\n"
 
+"_recend:\n"
+"   movem.l d0-d3/a0-a3/a6,-(sp)\n"
+"   lea     data(pc),a3\n"
+"   move.l  " LASTMSG ",d3\n"
+"   beq.s   1f\n"
+"   lea     48(sp),a0\n"
+"   move.l  a0,d0\n"
+"   bsr.w   onsys\n"
+"   beq.s   raise\n"
+"   lea     44(sp),a2\n"
+"   move.l  -4(a2),a6\n"
+"   bsr.w   scope\n"
+"   tst.l   d3\n"
+"   bne.s   raise\n"
+"1: movem.l (sp)+,d0-d3/a0-a3/a6\n"
+"   rts\n"
+/* the error with the message d3, from recend and recfail */
+"raise:\n"
+"   move.l  d3,(sp)\n"                 /* as d0 */
+"   movem.l (sp)+,d0-d3/a0-a3/a6\n"
+"   trap    #0\n"
+"   rts\n"
+
+"_recfail:\n"
+"   movem.l d0-d3/a0-a3/a6,-(sp)\n"
+"   lea     data(pc),a3\n"
+"   move.l  " LASTMSG ",d3\n"
+"   beq.s   1b\n"
+"   lea     40(sp),a0\n"
+"   move.l  a0,d0\n"
+"   bsr.w   onsys\n"
+"   beq.s   raise\n"
+"   bsr.w   ended\n"
+"   move.l  " TOP ",a0\n"
+"   cmp.w   #0,a0\n"
+"   beq.s   raise\n"
+"   move.l  " BLK ",a1\n"
+"1: tst.l   12(a0)\n"
+"   bne.s   2f\n"
+"   bsr.w   before\n"
+"   bne.s   1b\n"
+"   bra.s   raise\n"
+"2: move.l  12(a0),d3\n"
+"   bsr.w   cut\n"
+"   bra.s   raise\n"
+
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
    record is live.  Changes d1 only */
 "choose:\n"
@@ -249,26 +337,17 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   moveq   #0,d1\n"
 "   move.l  " TOP ",a0\n"
 "   cmp.w   #0,a0\n"
-"   beq.s   4f\n"
+"   beq.s   3f\n"
 "   move.l  " BLK ",a1\n"
 "1: cmp.l   (a0),a2\n"
-"   bls.s   3f\n"
-"   lea     -8(a0),a0\n"
-"   cmp.l   a1,a0\n"
-"   beq.s   2f\n"
-"   lea     8-" RSIZE "(a0),a0\n"
-"   bra.s   1b\n"
-"2: move.l  (a1),a1\n"                  /* the block before */
-"   cmp.w   #0,a1\n"
-"   beq.s   4f\n"
-"   lea     " LAST "(a1),a0\n"
-"   bra.s   1b\n"
-"3: move.l  a0," TOP "\n"
-"   move.l  a1," BLK "\n"
-"   move.l  (a0)," TOPSP "\n"
+"   bls.s   2f\n"
+"   bsr.w   before\n"
+"   bne.s   1b\n"
+"   bra.s   3f\n"
+"2: bsr.w   newest\n"
 "   lea     start(pc),a0\n"
 "   move.l  a0,d1\n"
-"4: movem.l (sp)+,a0-a3\n"
+"3: movem.l (sp)+,a0-a3\n"
 "   rts\n"
 
 /* the newest record takes the error with the message d0; the data at a1,
@@ -278,6 +357,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   move.l  4(a1),a0\n"
 "   move.l  (a0),sp\n"
 "   move.l  d0,12(a0)\n"
+"   move.l  d0,20(a1)\n"               /* LASTMSG */
 "   move.l  12(a1),a4\n"
 "   tst.w   16(a1)\n"
 "   beq.s   1f\n"

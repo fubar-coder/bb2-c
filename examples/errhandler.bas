@@ -17,15 +17,18 @@ Dim table(9)                         ; the elements 0 to 9
 stage=0 : errors=0
 
 ; The handler: it runs when a runtime error happens, with the program's
-; stack as it was here. When it reaches End SetErr, the program goes on
-; with the line after End SetErr, not where the error happened.
+; stack as it was here. It leaves with Goto to the place where the program
+; goes on. A handler that reaches End SetErr passes the error on: to the
+; handler around it or, as here without one, to the error requester.
 SetErr
   errors+1
   NPrint "   ...caught a runtime error, going on with the next step"
   stage+1
+  Goto nextstep
 End SetErr
 
-; after an error the program comes back here: the steps go on
+; after an error the handler comes back here: the steps go on
+.nextstep
 While stage<5
   Select stage
     Case 0

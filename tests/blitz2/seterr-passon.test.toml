@@ -1,0 +1,75 @@
+# seterr-passon.test.bas: an extension of the port (#1466).  In the original
+# a handler goes on behind its End SetErr, and ErrFail gives the error to the
+# debugger.  Only with runtime error checking there: without it that is a
+# crash.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210,case=end_seterr"]
+"check.end_seterr.outer_handler" = "== fail"
+"check.end_seterr.block_handler" = "== fail"
+"check.end_seterr.stack" = "== fail"
+"check.end_seterr.message" = "== fail"
+"check.end_seterr.pass" = "== fail"
+
+[deviations."compiler=orig210,case=end_seterr_for"]
+"check.end_seterr_for.outer_handler" = "== fail"
+"check.end_seterr_for.block_handler" = "== fail"
+"check.end_seterr_for.stack" = "== fail"
+"check.end_seterr_for.message" = "== fail"
+
+[deviations."compiler=orig210,case=three_handlers"]
+"check.three_handlers.outer_handler" = "== fail"
+"check.three_handlers.block_handler" = "== fail"
+"check.three_handlers.stack" = "== fail"
+"check.three_handlers.message" = "== fail"
+
+[deviations."compiler=orig210,case=once"]
+"check.once.block_handler" = "== fail"
+
+[deviations."compiler=orig210,case=clrerr_first"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_in_handler"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_in_for"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_after_clrerr"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_procedure"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_behind"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_block_ended"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=errfail_twice"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=empty"]
+"check.empty.outer_handler" = "== fail"
+"check.empty.stack" = "== fail"
+"check.empty.message" = "== fail"
+
+[deviations."compiler=orig210,case=empty_ends_handler"]
+"check.empty_ends_handler.outer_handler" = "== fail"
+"check.empty_ends_handler.stack" = "== fail"
+"check.empty_ends_handler.message" = "== fail"

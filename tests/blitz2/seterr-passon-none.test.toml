@@ -1,0 +1,7 @@
+# seterr-passon-none.test.bas: the handler of the original stays registered
+# too, but a program that gets into it without an error goes on behind End
+# SetErr there as well: the same result.
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

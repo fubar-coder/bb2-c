@@ -1,0 +1,17 @@
+# seterr-passon-reported.test.bas: an extension of the port (#1466).  Only
+# with runtime error checking: without it an error that is not taken is an
+# exception of the CPU.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "not contains \"run 2\""
+
+[deviations."compiler=orig210"]
+"check.end_seterr.reported" = "== fail"
+"check.end_seterr_block.reported" = "== fail"

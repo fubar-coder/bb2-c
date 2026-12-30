@@ -1,0 +1,13 @@
+# seterr-empty.test.bas: an extension of the port (#1466).  Only with runtime
+# error checking: without it an error that is not taken is an exception of
+# the CPU.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+"check.only_empty.reported" = "== fail"

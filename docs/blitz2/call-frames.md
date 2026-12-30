@@ -193,8 +193,8 @@ SetErr is allowed in the main program only (`doseterr`,
 `programs/blitz2/src/stmts.c`), but it can be executed inside a
 subroutine reached by Gosub, and the error can come from a procedure
 called from a deeper subroutine. The handlers are therefore kept by
-seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` and
-`$D801`), which the compiler embeds with compilerlib: one record per
+seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
+`$D803`), which the compiler embeds with compilerlib: one record per
 registered handler, with the handler's address, the stack pointer at its
 SetErr, the number of blocks open around it in the source and, with runtime
 error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
@@ -209,6 +209,8 @@ behind its Gosub.
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
 | the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr |
 | Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr |
+| End SetErr, ErrFail inside a handler | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
+| ErrFail elsewhere | `jsr recfail` (`$D803`) |
 
 d is the number of blocks open around the statement, K the bytes they keep
 on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr
@@ -223,6 +225,15 @@ values are still on the stack. On..Goto and a jump of inline assembler remove
 nothing. Behind a Pop Gosub, up to the next Goto, Return, End, label or SetErr
 in the same block, neither a Goto nor a Pop of a block with nothing on the
 stack removes a handler: those it would find are the caller's.
+
+`recend` removes the handlers as ClrErr in the block of the SetErr would and
+raises the message of the record with this handler's address again. If that
+record has gone (ClrErr in the handler), it raises the message of the last
+error. `recfail` removes the newest record that has taken an error, with those
+above it, and raises that one's message, or the last one. The error is a
+`TRAP #0` with the message in D0, so it is reported at the place of the End
+SetErr or ErrFail when no other handler takes it. Before the first error both
+do nothing. In a program without a handler ErrFail is errtraplib's.
 
 errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
 trap handler returns, so an error that no handler takes reaches the debugger

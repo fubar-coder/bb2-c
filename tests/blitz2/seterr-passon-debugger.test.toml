@@ -1,0 +1,19 @@
+# seterr-passon-debugger.test.bas: an extension of the port (#1466).  The
+# scripted debugger module has no script; the driver runs from the editor
+# too and reads the module's log.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+jobline = ["run=child|@DATA:child.bas@|RAM:child.con"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"child.bas" = "basic-compile"
+
+[deviations."compiler=orig210"]
+"check.passed_on.debugger" = "== fail"

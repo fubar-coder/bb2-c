@@ -1,0 +1,180 @@
+; seterr-passon-calls (OpenSpec change seterr-scope, #1466) - as
+; seterr-passon, with subroutines: a handler that calls one with an error of
+; its own, a recursion whose calls each pass the error on, and ErrFail in a
+; subroutine the handler calls.
+; Correct: each handler runs once, from the innermost call to the outermost,
+; and handler A of the case last, all with the message of the first error.
+DEFTYPE .l
+.sp_boom
+  Dc.b "Boom",0
+  Even
+.sp_other
+  Dc.b "Other",0
+  Even
+Macro boom                            ; a runtime error, deep in the stack; none
+                                      ; after eight (the End SetErr of the
+                                      ; original leads here again)
+  n+1:If n<9 Then LEA -16(a7),a7:MOVE.l #sp_boom,d0:TRAP #0
+End Macro
+Macro other
+  LEA -16(a7),a7:MOVE.l #sp_other,d0:TRAP #0
+End Macro
+Macro sp                              ; !sp{v}: v = the stack pointer
+  MOVE.l a7,d0:PutReg d0,`1
+End Macro
+Macro outer                           ; !outer{label}: handler A, goes on at label
+  a=0:b=0:c=0:v=0:k=1:n=0:msg=?sp_other
+  !sp{sp0}
+  SetErr
+    PutReg d0,msg
+    !sp{v}
+    a+1
+    Goto `1
+  End SetErr
+End Macro
+
+!TestCase{second_error}               ; the handler calls a subroutine with one
+  !outer{se_on}
+  Goto se_go
+.se_sub
+  SetErr
+    c+1
+    Goto se_back
+  End SetErr
+  !other
+.se_back
+  Return
+.se_go
+  If k
+    SetErr
+      b+1
+      Gosub se_sub
+    End SetErr
+    !boom
+  EndIf
+.se_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,1,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+  !CheckEq{c,1,"handler_of_the_subroutine"}
+!EndTestCase
+
+!TestCase{second_error_same}          ; the subroutine is that of the handler
+  !outer{sm_on}
+  Goto sm_go
+.sm_sub
+  lvl+1
+  SetErr
+    b+1
+    If lvl=2
+      lvl-1
+      Return                          ; the inner call deals with its own
+    EndIf
+    Gosub sm_sub
+  End SetErr
+  If lvl=2 Then !other
+  !boom
+.sm_go
+  lvl=0
+  Gosub sm_sub
+.sm_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,2,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+  !CheckEq{lvl,1,"level"}
+!EndTestCase
+
+!TestCase{recursion}                  ; three calls, each passes it on
+  !outer{rc_on}
+  Dim rs(8)
+  Goto rc_go
+.rc_sub
+  lvl+1
+  !sp{s}
+  rs(lvl)=s
+  SetErr
+    PutReg d0,m
+    !sp{s}
+    b+1
+    If s<>rs(lvl) Then c+1
+    If Peek$(m)<>"Boom" Then c+1
+    order=order*10+lvl
+    lvl-1
+  End SetErr
+  If lvl<3 Then Gosub rc_sub
+  !boom
+.rc_go
+  lvl=0:order=0
+  Gosub rc_sub
+.rc_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,3,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+  !CheckEq{order,321,"order"}
+  !CheckEq{c,0,"stack_and_message"}
+!EndTestCase
+
+!TestCase{errfail_recursion}
+  !outer{fr_on}
+  Goto fr_go
+.fr_sub
+  lvl+1
+  SetErr
+    b+1
+    If lvl=1 Then c=b
+    lvl-1
+    ErrFail
+  End SetErr
+  If lvl<3 Then Gosub fr_sub
+  !boom
+.fr_go
+  lvl=0
+  Gosub fr_sub
+.fr_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,3,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+  !CheckEq{c,3,"outermost_last"}
+!EndTestCase
+
+!TestCase{errfail_subroutine}         ; called by the handler, behind one with
+  !outer{fs_on}                       ; an error of its own
+  Goto fs_go
+.fs_own
+  SetErr
+    c+1
+    Goto fs_back
+  End SetErr
+  !other
+.fs_back
+  ClrErr
+  Return
+.fs_fail
+  ErrFail
+  Return
+.fs_go
+  If k
+    SetErr
+      b+1
+      Gosub fs_own
+      Gosub fs_fail
+      b+100
+    End SetErr
+    !boom
+  EndIf
+.fs_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,1,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+  !CheckEq{c,1,"handler_of_the_subroutine"}
+!EndTestCase

@@ -152,6 +152,8 @@
 #define seterrlib   64010
 #define recset      0xd800     /* SetErr */
 #define recclr      0xd801     /* ClrErr, the end of a block, Pop */
+#define recend      0xd802     /* End SetErr, ErrFail inside a handler */
+#define recfail     0xd803     /* ErrFail elsewhere */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

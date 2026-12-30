@@ -120,8 +120,10 @@ End Statement
     MOVE.l -4(a4),d0 : PutReg d0,hh
     herr+1
     Gosub se_hsub
+    Goto se_after
   End SetErr
   If herr=0 Then Gosub se_two
+.se_after
   ClrErr
   MOVE.l -4(a4),d0 : PutReg d0,eh
   Return
@@ -165,8 +167,10 @@ End Statement
     MOVE.l -4(a4),d0 : PutReg d0,hh
     herr+1
     Gosub sm_hsub
+    Goto sm_after
   End SetErr
   If herr=0 Then Gosub sm_two
+.sm_after
   ClrErr
   MOVE.l -4(a4),d0 : PutReg d0,eh
   Return
@@ -228,8 +232,10 @@ End Statement
   SetErr
     MOVE.l -8(a4),d0 : PutReg d0,lh
     herr+1
+    Goto sl_after
   End SetErr
   If herr=0 Then Gosub sl_sub
+.sl_after
   ClrErr
   MOVE.l -8(a4),d0 : PutReg d0,mh
   GetReg d0,keep : MOVE.l d0,-8(a4)

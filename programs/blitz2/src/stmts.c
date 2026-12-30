@@ -56,6 +56,7 @@ UWORD intstart0[] = {
 /* blitz2.s:3684-3686 */
 UWORD inerr;            /* flag - in error trap mode */
 ULONG errjmp_;          /* asm errjmp: where err jump is; 0: none */
+static UWORD errdepth;  /* not in blitz2.s: the depth of the SetErr */
 ULONG errstart;         /* not in blitz2.s: pc in front of the SetErr */
 
 /* blitz2.s:3726 */
@@ -585,12 +586,37 @@ void doclrerr(UWORD c)
         tokejsr(clrerr);
 }
 
-/* blitz2.s:3691 doendseterr */
+/* no asm counterpart (change seterr-scope): the handler the statement stands
+   in ends with those of its block, and its error is raised again */
+static void recpass(void)
+{
+    ULONG handler = errjmp_ + 4;
+    LONG d;
+
+    recplace(errdepth);
+    d = handler - (pc + 2);
+    if (d >= -32768) {
+        pokewd(0x487a);                 /* pea handler(pc) */
+        pokewd((UWORD)d);
+    } else {
+        pokewd(0x4879);                 /* pea handler */
+        addoff();
+        pokel(handler);
+    }
+    tokejsr(recend);
+    pokewd(0x508f);                     /* addq.l #8,a7 */
+}
+
+/* blitz2.s:3691 doendseterr.  DIFF (#1466): a handler that comes here passes
+   its error on (libs/seterrlib recend), to the handler around it or the
+   debugger; the original goes on behind the End SetErr */
 void doendseterr(UWORD c)
 {
     (void)c;
     if (!inerr)
         errerr3();
+    if (errjmp_)
+        recpass();
     forblockend(TRUE);
     inerr = 0;
     errscope_endseterr();
@@ -599,11 +625,19 @@ void doendseterr(UWORD c)
     getchar3();
 }
 
-/* blitz2.s:3700 doerrfail */
+/* blitz2.s:3700 doerrfail.  DIFF (#1466): in a program with a handler the
+   error goes to the handler around the one that took it: inside a handler
+   as at its End SetErr, elsewhere recfail finds that one.  The library's
+   ErrFail gives it to the debugger */
 void doerrfail(UWORD c)
 {
     (void)c;
-    tokejsr(errfail);
+    if (!errscope_handlers())
+        tokejsr(errfail);
+    else if (inerr && !procmode)
+        recpass();
+    else
+        tokejsr(recfail);
 }
 
 /* blitz2.s:3703 doseterr.  DIFF (#1466): the handler is registered with
@@ -631,7 +665,8 @@ void doseterr(UWORD c)
         recclear(errscope_depth());
         return;
     }
-    recplace(errscope_depth());
+    errdepth = errscope_depth();
+    recplace(errdepth);
     pokel(0x487a0010UL);                /* pea handler(pc) */
     tokejsr(recset);
     pokewd(0x508f);                     /* addq.l #8,a7 */
