@@ -6,7 +6,7 @@ runtime error checking.
 
 ## 1. Evidence
 
-- [ ] 1.1 Prototype the records, `drop` and the changed Return and Pop Gosub of design D2 and D3 as 68000 code and run them on the emulated 68000 and 68040, in both modes and behind `RunErrsOff`; verify nested Gosubs, a reused address, the same Gosub again, `On..Gosub`, recursion to depth 20, one and two `Pop Gosub`, and that all registers are kept. Stop and report to the user if a handler starts on a wrong stack or a Return goes astray
+- [x] 1.1 Prototype the records, `drop` and the changed Return and Pop Gosub of design D2 and D3 as 68000 code and run them on the emulated 68000 and 68040, in both modes and behind `RunErrsOff`; verify nested Gosubs, a reused address, the same Gosub again, `On..Gosub`, recursion to depth 20, one and two `Pop Gosub`, and that all registers are kept. Stop and report to the user if a handler starts on a wrong stack or a Return goes astray
 - [ ] 1.2 Prototype the hook of design D5, the entry for the CD's errtraplib and the call of memlib's release; verify with a test program that runs with both library sets and one that does not link memlib, and record in design.md how the compiler tells the library sets apart and how the call is linked
 - [ ] 1.3 Check the test for a SetInt routine (design D7) on Kickstart 1.3 and 3.1, from Shell and Workbench and in Blitz mode; verify with a SetInt routine that calls a subroutine with a SetErr while the program runs SetErr in a loop, and record the stack ranges in design.md
 - [x] 1.4 Run the three probes of #1466 with the CD's compiler and libraries in both modes, and record the results in `probes.md` of this change; verify that each symptom is marked as inherited or as the port's own

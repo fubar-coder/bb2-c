@@ -33,12 +33,10 @@ reports of round 8 there, checked in models on the host. Of these, the records o
 D2, the Return and Pop Gosub of D3 and the choice of the record in D5 **have run
 as 68000 code** on the emulated 68000 and 68040, in both modes and behind
 `RunErrsOff` ([prototype.md](prototype/prototype.md)): every handler started on
-the stack of its `SetErr` and every Return went on behind its Gosub. Open from
-it: the copy of `gosubret` in D3 changes A0, against D2, and the blocks of
-records need a link forward. **Not yet run on an Amiga:** depth and K from the
+the stack of its `SetErr` and every Return went on behind its Gosub. **Not yet run on an Amiga:** depth and K from the
 compiler (D1, D4), `Goto` and the blocks other than `For` (D2), `End SetErr`,
 `ErrFail` and the CD's errtraplib (D5), memory (D6), SetInt and the string area
-(D7). Task 1.1 stays open until the point about A0 is decided.
+(D7).
 
 ## Goals / Non-Goals
 
@@ -87,7 +85,8 @@ at `SetErr` (P), the depth, the message of the error it took, and with checking
 the heads of the Gosubs and of the loops. That is 16 bytes, with checking 24.
 `topsp` holds P of the newest record, $FFFFFFFF if there is none.
 
-Eight records form a block, and each block points to the one before it. The
+Eight records form a block, and the blocks are linked in both directions, so
+that a later handler finds a block allocated before. The
 first block is part of the runtime, so eight handlers at a time need no
 allocation. Further blocks come from `AllocMem`: at this size memlib's planned
 object pool would pass the request on to exec anyway. They stay allocated until
@@ -147,14 +146,15 @@ drop:   cmpa.l  topsp(pc),a7    ; A7 as the jmp or jsr has left it
 | Statement | Code in a program with the tests | Bytes more | Cycles more |
 |---|---|---|---|
 | Return, unchecked | `jmp drop` in place of the `rts` | 4 | 38 |
-| Return, checked | a copy of `gosubret` that ends in `drop` | 0 | 26 |
+| Return, checked | a copy of `gosubret` that keeps A0 and ends in `drop` | 0 | 58 |
 | Return behind `RunErrsOff` | as today, `jmp drop` in place of the `rts` | 4 | 38 |
 | Pop Gosub, unchecked and behind `RunErrsOff` | as today, then `jsr drop` | 6 | 62 |
 | Pop Gosub, checked | a copy of `gosubpop` that ends in `drop` | 0 | 26 |
 
 The cycles are counted from the tables of the 68000, not measured. The copies
 belong to the new runtime, so gosublib and programs without `SetErr` do not
-change. `drop` compares with A7 at its own entry: with A7 of the statement,
+change. `gosubret` itself changes A0, as the original's `retchk`; the copy keeps
+it, as D2 and the spec ask, for 32 of the 58 cycles. `drop` compares with A7 at its own entry: with A7 of the statement,
 `Pop Gosub` would remove a live handler of the caller. The condition codes are
 lost.
 
@@ -196,11 +196,12 @@ At an error A7 is the user stack pointer of the interrupted code. The newest
 record with A7 <= P takes the error:
 
 - **Found:** the records above it are dropped, it keeps the message, A4 becomes
-  the root frame, the heads are those of the record, and the handler starts with
+  the root frame (without checking, which has none, the A4 the main program had
+  at its start), the heads are those of the record, and the handler starts with
   A7 = P. The record stays, so an error inside the handler enters it again, as
   today.
 - **None:** the error goes to the old trap handler with the place and the stack
-  of the error, as without a `SetErr`.
+  of the error, as without a `SetErr`. The records stay as they are.
 
 **End SetErr** in the course of a handler, and **ErrFail** inside a handler,
 remove the handlers of the block the `SetErr` stands in, as `ClrErr` there would,

@@ -96,6 +96,10 @@ instructions in the table of D3, and P from the statement's A7.
 
 ## Open points
 
+All four are settled in design.md: the copy of `gosubret` keeps A0 (D3), the
+blocks are linked in both directions (D2), and points 3 and 4 are as in the
+prototype (D5).
+
 1. **D3 and D2 contradict each other in A0.** D2: "Every operation keeps all
    registers". D3 makes the checked Return a copy of `gosubret`, which changes
    A0. The scenario "A result in the registers" of the spec then fails with
