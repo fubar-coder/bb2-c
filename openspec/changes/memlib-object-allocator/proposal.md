@@ -11,7 +11,7 @@ on the A500 while retaining different lifetimes.
 
 - Share one allocator between sized clients and the local and global list
   managers. Append `AllocObject(bytes, flags)` and
-  `FreeObject(address, bytes)` at membase offsets 16 and 20 without
+  `FreeObject(address, bytes)` at membase offsets 24 and 28 without
   adding tokens. Sized clients supply the original positive byte count.
   `AllocObject` returns NULL on a zero-byte request or allocation failure.
   Pool pointers stay internal to memlib.

@@ -24,8 +24,8 @@ Pooled caller-owned objects SHALL occupy slots without a memlib block header.
 - **THEN** the local allocation uses that slot without another Exec allocation
 
 ### Requirement: Sized calls through membase
-memlib SHALL expose AllocObject at membase offset 16 and FreeObject at
-offset 20 without adding tokens. AllocObject SHALL take bytes in d0 and
+memlib SHALL expose AllocObject at membase offset 24 and FreeObject at
+offset 28 without adding tokens. AllocObject SHALL take bytes in d0 and
 flags in d1, return the address or NULL in d0 with condition codes as
 for `tst.l d0`, and preserve all other registers except d1. FreeObject
 SHALL take the base in a1 and original size in d0, preserve all other
@@ -33,12 +33,12 @@ registers and leave condition codes unspecified. Neither call SHALL
 require a pool pointer.
 
 #### Scenario: Allocate and release through the same base
-- **WHEN** a caller uses the init result in a6 to allocate successfully through 16(a6) and release through 20(a6)
+- **WHEN** a caller uses the init result in a6 to allocate successfully through 24(a6) and release through 28(a6)
 - **THEN** allocation returns a nonzero d0 with Z clear and preserves d2-d7 and a0-a6
 - **AND** release preserves d1-d7, a0 and a2-a6
 
 #### Scenario: Failed allocation through the table
-- **WHEN** a request through 16(a6) fails
+- **WHEN** a request through 24(a6) fails
 - **THEN** d0 is zero, Z is set and d2-d7 and a0-a6 retain their values
 
 ### Requirement: Allocator checks in both runtime modes
