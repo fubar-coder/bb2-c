@@ -51,5 +51,5 @@ runtime error checking.
 
 - [ ] 6.1 Document the scopes, `End SetErr`, the limits of the design and the alternative to a helper in `docs/blitz2/deviations.md`, `extensions.md`, `call-frames.md` and the site's pages on SetErr, inline assembler and `gosub-and-loop-lists.md`, and in the further places [affected-tests.md](affected-tests.md) names; verify with `ctest --preset site`
 - [ ] 6.2 Measure code size, stack bytes and 68000 cycles of `SetErr`, the block end, Return, Pop Gosub and the recovery, and record them in design.md; verify that `Return` and `Next` of a program without the tests have the cycles of the prev build
-- [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings, only the named results changed (25 programs of the CD among them) and `memory_a500` is within `tests/memory/budgets.txt`
+- [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings, only the named results changed (25 programs of the CD among them) and `memory_a500` is within `tests/memory/budgets.txt`, whose lowering needs the user (group 2 alone took 1776 bytes, tolerance 256)
 - [ ] 6.4 Check `memlib-object-allocator` and `string-memory-management` against the final recovery contract and list contradictions for the user; known: the places 16 and 20 of `membase` (design D6)
