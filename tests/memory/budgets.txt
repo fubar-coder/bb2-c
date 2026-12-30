@@ -15,14 +15,14 @@
 # lowest of its runs where they differ. A change that frees memory raises
 # the values it frees in the same commit; a change that costs more memory
 # than the tolerance lowers them, a decision named in the commit message.
-# Measured with the strings read in their own memory (OpenSpec change
-# string-direct-paths, 2026-12-28), the lower of two runs; against those of the
-# linking by units (#1330) 3496, 3448, 3472 and 3240 bytes lower: the compiler
-# holds the code of the direct assignments, joins and comparisons.
+# Measured with the SetErr handlers that belong to their block (OpenSpec change
+# seterr-scope, 2026-12-30), the lower of two runs; against those of the direct
+# string paths 5184, 5224, 5208 and 5248 bytes lower: the compiler and TED hold
+# more code, and the libraries in memory have seterrlib.
 
 tolerance 256
 
-memsrc   loaded    233384
-memsrc   compiled  151080
-zombies  loaded    224752
-zombies  compiled  187640
+memsrc   loaded    228200
+memsrc   compiled  145856
+zombies  loaded    219544
+zombies  compiled  182392
