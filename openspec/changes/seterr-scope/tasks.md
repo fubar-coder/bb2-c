@@ -37,7 +37,7 @@ runtime error checking.
 - [x] 4.1 Add tests in both modes for handlers of ended and running subroutines: the cases of 1.1, a `SetErr` inside a `For` of the subroutine, a loop at the start of the program entered by a Gosub, errors in nested procedures, exits by `Goto` and `Pop Gosub`, each followed by an error in a library function that reserves stack; verify that they fail before the change where the behaviour is new
 - [x] 4.2 Emit the tests of design D3 in the programs of design D4; verify the tests of 4.1, `frames-setint-seterr` and `for-list`, and with `runerrs-calls`, which has no `SetErr`, that nothing changed there
 - [x] 4.3 Build the hook into errtraplib and the entry for the CD's errtraplib (design D5); verify that an error without a live handler reaches the debugger at its place, the scenario on the original libraries, and that a program compiled by the original compiler works with the port's errtraplib as before (`systest_runtime`, the cells `compiler=orig210, libs=clib`)
-- [ ] 4.4 Make every operation of the runtime leave the records alone in a SetInt routine (design D7); verify the scenario of a subroutine called from an interrupt routine, on Kickstart 1.3 and 3.1, and the case `setint_gosub` of `frames-setint-seterr`
+- [x] 4.4 Make every operation of the runtime leave the records alone in a SetInt routine (design D7); verify the scenario of a subroutine called from an interrupt routine, on Kickstart 1.3 and 3.1, and the case `setint_gosub` of `frames-setint-seterr`
 - [ ] 4.5 Restore the string work area and keep D0 (design D7); verify the string probe and a handler that reads the message
 
 ## 5. Memory

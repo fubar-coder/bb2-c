@@ -252,6 +252,13 @@ above it, and raises that one's message, or the last one. The error is a
 SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. In a program without a handler ErrFail is errtraplib's.
 
+In a SetInt routine, where the stack pointer lies in the system stack
+(`SysStkLower` to `SysStkUpper` of ExecBase), no routine of seterrlib changes
+the handlers: they are those of the interrupted program. A SetErr that the
+routine reaches through a Gosub registers nothing there. While the program is in
+exec's `SuperState()` the system stack is the program's own and a routine is
+not recognised: its SetErr registers a handler, which goes at its Return.
+
 A block and a handler lie inside one another: a block that begins in front of a
 SetErr and ends in its handler ("Block ends inside SetErr") and one that begins
 in the handler and is open at its End SetErr ("End SetErr inside another

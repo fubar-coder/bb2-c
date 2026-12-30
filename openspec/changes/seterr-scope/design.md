@@ -444,6 +444,12 @@ routine. It recognised these too, but every SetInt routine of an unchecked progr
 would pay for it, the debugger would have to take it back after an error, and it does
 not see interrupt servers a program installs by hand, which the range does.
 
+Every operation has the test, `recdrop` only when A7 is at or above `topsp`: on
+Kickstart 2.0 and later a routine's Return never gets that far. The test
+`seterr-setint-calls` runs all operations in a vertical blank routine while the
+program works with ten nested handlers, on Kickstart 1.3 and 3.1; with the range
+test taken out it fails on both.
+
 A `SetErr` typed as an EXC line in the debugger is refused with "Illegal direct
 mode command", since its record would outlive the line. Such a line has no data of
 a first pass: it is compiled with d = 0 and K = 0 and without a removal at a
