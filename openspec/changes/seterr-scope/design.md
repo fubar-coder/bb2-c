@@ -183,15 +183,17 @@ drop:   cmpa.l  topsp(pc),a7    ; A7 as the jmp or jsr has left it
 | Statement | Code in a program with the tests | Bytes more | Cycles more |
 |---|---|---|---|
 | Return, unchecked | `jmp drop` in place of the `rts` | 4 | 38 |
-| Return, checked | a copy of `gosubret` that keeps A0 and ends in `drop` | 0 | 58 |
+| Return, checked | a copy of `gosubret` that keeps A0 and ends in `drop` | 0 | 62 |
 | Return behind `RunErrsOff` | as today, `jmp drop` in place of the `rts` | 4 | 38 |
 | Pop Gosub, unchecked and behind `RunErrsOff` | as today, then `jsr drop` | 6 | 62 |
-| Pop Gosub, checked | a copy of `gosubpop` that ends in `drop` | 0 | 26 |
+| Pop Gosub, checked | a copy of `gosubpop` that ends in `drop` | 0 | 36 |
 
-The cycles are counted from the tables of the 68000, not measured. The copies
+The cycles are counted from the tables of the 68000 on the code as built, for a
+call that has no handler left; the measured ones agree ("Measured costs"
+below). The copies
 belong to the new runtime, so gosublib and programs without `SetErr` do not
 change. `gosubret` itself changes A0, as the original's `retchk`; the copy keeps
-it, as D2 and the spec ask, for 32 of the 58 cycles. `drop` compares with A7 at its own entry: with A7 of the statement,
+it, as D2 and the spec ask, for 36 of the 62 cycles. `drop` compares with A7 at its own entry: with A7 of the statement,
 `Pop Gosub` would remove a live handler of the caller. The condition codes are
 lost.
 
@@ -319,7 +321,8 @@ of the runtime's `choose`. `newtrap` calls `choose` in supervisor mode with the
 message in D0; it finds the record from USP and returns in D1 where the program
 goes on, or 0. With 0 the error takes the old way. The init of the runtime
 registers `choose` once. Programs that link errtraplib without the runtime
-(`ClrErr`, `ErrFail` or `Ern` alone) grow by 60 bytes; others pay nothing.
+(`ClrErr`, `ErrFail` or `Ern` alone) grow by 40 bytes, 48 as a file; others pay
+nothing.
 
 The CD's errtraplib loads the stack pointer stored by its own `seterr` and then
 jumps. The runtime registers its entry there once at every `SetErr`. The entry
@@ -529,6 +532,64 @@ Built in `errscope.c` and `tokens2.c`:
   something: an empty one is a `ClrErr`.
 - The errors of D1 come in the first pass, behind those of the original at the same
   statement.
+
+### Measured costs
+
+On the cycle-exact A500 (68000, Kickstart 1.3, the machine of `tests/perf`), in
+Blitz mode with interrupts off: 2000 passes for each value (100 to 300 for the
+recoveries with procedures and the ninth handler), each timed with CIA-B timer
+A at a varied phase, less the time of the same pass without the statement.
+Repeated runs differ by up to 3 cycles. "Before" is commit 748cdaa4b. With
+checking, the debugger's trap in front of each statement is taken off: 363
+cycles, 433 in a program that has errtraplib, before this change too. The stack
+is that of the program below A7 in front of the statement, for Return and Pop
+Gosub in front of the Gosub (whose own 4 bytes, checked 8, are in it), for a
+recovery below P; what the trap handlers use of the system stack is not in it.
+
+| Statement | Bytes | Cycles, unchecked | Cycles, checked | Stack | Before: bytes, cycles unchecked / checked, stack |
+|---|---|---|---|---|---|
+| `SetErr`, no handler in its block | 22, in a block 24 | 730, in a block 733 | 785, in a block 789 | 56 | 18 (checked 68), 108 / 192, 4 |
+| `SetErr` that replaces one | the same | 1063 in a block | 1117 in a block | 60 | the same |
+| `ClrErr`, no handler | 12, in a block 14 | 471, in a block 475 | 470, in a block 475 | 48 | 6, 182 / 183, 24 |
+| `ClrErr`, one handler | the same | 800, in a block 805 | 800, in a block 805 | 52 | the same |
+| Block end, `Goto` out of a block: no handler | 14 | 475 | 475 | 48 | 0 |
+| the same, one handler; each further one | 14 | 805; 286 | 805; 286 | 52 | 0 |
+| Return | 6 (checked 8) | 54 | 216 | 4, checked 16 | 2 (checked 8), 16 / 155, 4, checked 12 |
+| Return, one handler; each further one | the same | 593; 222 | 756; 222 | 36, checked 40 | as above |
+| Return behind `RunErrsOff` | 6 (checked 14) | 54 | 102 | 4, checked 8 | 2 (checked 10), 16 / 64, the same |
+| Pop Gosub | 8 (checked 6) | 70 | 190 | 4, checked 16 | 2 (checked 6), 8 / 154, the same |
+| Pop Gosub behind `RunErrsOff` | 8 (checked 14) | 70 | 98 | 4, checked 8 | 2 (checked 8), 8 / 36, the same |
+| End SetErr or `ErrFail` in a handler, to the outer handler | 16, in a block 18 | 2084 | 2138 | 60 | - |
+| `ErrFail` elsewhere, to the outer handler | 6 | 1835 | 1890 | 52, checked 56 | - |
+| Error to the handler, no procedure | - | 1201 | 1255 | 8 | 459 / 532, 0 |
+| the same, 10 procedures without local memory | - | 1201 | 1255 | 8 | 459 / 532, 0 |
+| the same, 1 procedure with a local string | - | 2356 | 2411 | 40 | 459 / 532, 0; keeps the memory |
+| the same, 10 with a local string each | - | 14415 | 14470 | 40 | 459 / 532, 0; keeps the memory |
+
+- **The tests of D3** cost what is counted there, within 2 cycles: Return 38 to 39
+  (checked 61 to 64), Pop Gosub 62 to 63 (checked 35 to 37), behind `RunErrsOff` 37
+  to 39 and 62 to 63. With checking the code as built takes more than its sketch
+  (58 and 26): in `recret` A0 lies on the stack, so the own return address is moved
+  with `4(sp)` and not with `(sp)+`, 4 cycles more, and `recpop` reaches `recdrop`
+  with a `bra.s`, 10 cycles.
+- **Stack of a checked Return:** 4 bytes more than `gosubret`, the saved A0.
+- **Recovery:** 742 cycles more than before (checked 723) for the search of the
+  record, the message, the empty release and the string base. A procedure without
+  local memory costs nothing; one with a string costs 1155, each further one 1340,
+  exec's `FreeMem` included. The time runs from the `move.l #message,d0` in front
+  of the `trap #0`.
+- **The ninth handler** costs 126 cycles more than the others when its block of
+  records exists; the first time exec's `AllocMem` is added (not measured).
+- **Size:** a program grows by 1300 bytes in memory with its first `SetErr` that
+  contains something (1340 as a file, checked 1268): seterrlib, the code of the
+  statement and what errtraplib grew by.
+- **Programs without the tests** keep their Return, Pop Gosub and `Next`. For a
+  program without a `SetErr` the compilers of both commits write the same bytes with
+  the same libraries, in both modes (with checking except for the addresses of the
+  source lines, which the debugger's traps carry). The cycles are the same at both
+  commits too, also in a program whose only `SetErr` stands in front of all labels:
+  `Return` 16, with checking 155, an empty `Next` 56.9 per pass, with checking and the
+  debugger's trap 491 (561 with errtraplib).
 
 ### Limits
 
