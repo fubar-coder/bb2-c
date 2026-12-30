@@ -353,12 +353,13 @@ No routine used a master stack, and no A7 was equal to an end. The bounds of the
 task are no test either: from the Shell of Kickstart 1.3 the program's A7 is outside
 them.
 
-**Open:** while the program is in exec's `SuperState()`, interrupts run on its own
-stack, and the range does not recognise the routine. Its `SetErr` then adds a record,
-which its Return removes again; the program's handlers stayed intact in the runs, but
-with eight handlers live the `SetErr` would call `AllocMem` in an interrupt. A flag
-counted by the start and the end of a SetInt routine recognised these too. Whether to
-use it or to document the limit is not decided.
+While the program is in exec's `SuperState()`, interrupts run on its own stack, and
+the range does not recognise the routine. The program's handlers stayed intact there
+in all runs: the routine's `SetErr` adds a record, and its Return removes it. This is
+a limit (below). *Rejected:* a flag counted by the start and the end of a SetInt
+routine. It recognised these too, but every SetInt routine of an unchecked program
+would pay for it, the debugger would have to take it back after an error, and it does
+not see interrupt servers a program installs by hand, which the range does.
 
 A `SetErr` typed as an EXC line in the debugger is refused with "Illegal direct
 mode command", since its record would outlive the line. Such a line has no data of
@@ -402,6 +403,9 @@ Documented, not repaired:
 - The text of a subroutine should not stand inside a `For`: K then counts a loop
   the call does not have, and `ClrErr` can remove a handler of the caller.
 - A program that continued behind `End SetErr` needs a `Goto` to a label there.
+- A SetInt routine that reaches a `SetErr` through a Gosub while the main program is in
+  `SuperState()` with eight or more handlers registered would call `AllocMem` in an
+  interrupt (read from the code, not run).
 
 ### Installing the handler without a helper
 

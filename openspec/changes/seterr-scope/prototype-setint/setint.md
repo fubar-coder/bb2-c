@@ -140,6 +140,8 @@ program's there: `drop` then always gets as far as the test.
 
 ## What would close the exception
 
+Decided in design D7: the range stays, `SuperState()` is a documented limit.
+
 - **A flag counted up at the start of a SetInt routine and down at its end.** The
   program `flag` does this and refuses every operation, also in `SuperState()`. In
   checked programs runerrlib already keeps such a count (`supernest`, by `gosuper`
