@@ -1,0 +1,17 @@
+# errtraplib-seterr-local-memory.test.bas: with the CD's libraries the local
+# memory stays allocated
+fixed-orig = 1471
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[deviations."libs=cd"]
+"check.one_call.handler" = "== fail"
+"check.one_call.next_call" = "== fail"
+"check.recursion.handler" = "== fail"
+"check.recursion.next_call" = "== fail"
+"check.string_expression.handler" = "== fail"
+"check.local_array.handler" = "== fail"
+"check.repeated.handler" = "== fail"

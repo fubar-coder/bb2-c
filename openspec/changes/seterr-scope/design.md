@@ -394,6 +394,38 @@ is read from the code.
   built. This change comes first, so that one has to move its entries to 24 and
   28 (task 6.4).
 - memlib grew by 200 bytes in the prototype, in every program that links it.
+
+Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
+
+- `release` takes 0 as the list to keep for the global list. The runtime passes it,
+  so it needs neither the address of the global list nor `setlive` for this.
+- It is the last step but one of `start`: stack pointer, message, A4 and the heads
+  are those of the handler before it, the string base and A3 follow. An error in it
+  finds the record again, since A7 is just below P, and runs `start` from the
+  beginning. The string work area is a block of the global list and stays.
+- **Bytes:** memlib 34 (its file 32, with less padding), seterrlib 32 with its data,
+  the start code of a program with a handler 4, without a memlib that has `release`
+  2.
+- **Mixtures**, run on the A1200 with the test of #1471 and `seterr-calls`: the CD's
+  libraries with the port's memlib, and the port's with the CD's errtraplib, free the
+  memory; the port's with the CD's memlib or AmiBlitz 3's keep it and pass
+  `seterr-calls`. The CD's with the port's errtraplib, checked, run no handler (D5).
+- **Still missing for the first requirement:** the scenario "Unable to free global
+  memory" needs the restored list of task 5.3. Until then the global list is the
+  current one when the error comes, and `release` finds nothing.
+- **SetInt routines:** one that calls procedures and subroutines in the middle of
+  the release leaves it intact (`seterr-release`, Kickstart 1.3 and 3.1). A
+  procedure with a local list is not safe in an interrupt, and not because of the
+  release. The list headers lie in buckets, and the routine's `newmem` takes the
+  entry behind `firstdata`. `freelast` reads the first block of a list only after it
+  has given the entry back, so an interrupt between the two loses the blocks: one
+  list in 3000 calls. `globalloc` and `globfree` have `firstdata` on the global list
+  for their whole run, so the routine overwrites the header of the outermost
+  procedure: 8960 bytes lost in 250 calls. The original loses nothing in the same
+  programs when no error is involved, since it allocates each header by itself.
+  Writing `bklast` in front of `firstdata` in `freelast` and behind it in `newmem`,
+  and reading the block first, should close the windows of these two without a byte
+  more (read, not run); `globalloc` needs another way than moving `firstdata` (task 5.3).
 - The header of the global list stays usable (#1071).
 
 ### D7 Start of the handler, SetInt, direct mode

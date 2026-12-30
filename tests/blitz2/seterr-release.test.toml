@@ -1,0 +1,11 @@
+# seterr-release.test.bas: the port with its own libraries (the CD's memlib
+# has no release); the CPU at its real speed, so that the interrupts come in
+# the middle of the calls
+uae = ["cpu_speed=real", "cachesize=0"]
+
+[matrix]
+machine = ["a500", "a1200"]
+runtime-errors = ["off", "on"]
+
+[data]
+"strings.bas" = "basic-compile"

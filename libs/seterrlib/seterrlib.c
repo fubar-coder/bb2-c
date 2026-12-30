@@ -76,12 +76,21 @@
  * error that leaves the Function leaves it there; the original goes on so.
  * Every statement of the main program, where the handlers stand, finds the
  * start value.
+ * Fixed (#1471): start frees the local memory of the procedures the error
+ * has left, through release of memlib's jump table (membase + 16), before the
+ * handler runs; the original keeps it until the program ends.  The handlers
+ * stand in the main program, so every local list goes and the global one stays.
+ * The stack pointer is the handler's then: nothing below it is read, and an
+ * error raised in the release goes to the newest live record, that is to start
+ * again, with its own message.  release takes a list away before it frees its
+ * blocks, so the next call goes on with the list below.
  *
- * The init gets three longs on the stack from the compiler (makeinits,
+ * The init gets four longs on the stack from the compiler (makeinits,
  * libcall.c): 4(sp) runtime error checking, 8(sp) errtraplib's sethook, 0
  * without it, 12(sp) the address of the string base, 0 in a program without
- * strings1lib.  A program can run again without being loaded again, so it
- * sets everything.
+ * strings1lib, 16(sp) memlib's jump table, 0 without memlib or when its
+ * header lacks BL_RECOVER (the CD's).  A program can run again without being
+ * loaded again, so it sets everything.
  */
 #include "blitzlib.h"
 
@@ -115,8 +124,9 @@ BLITZ_LIBFIN();
 #define LASTMSG "20(a3)"        /* the message of the last error taken, 0: none */
 #define SBASEAT "24(a3)"        /* the address of the string base, 0: none */
 #define SBASE  "28(a3)"         /* its value at the program's start */
-#define FIRST  "32(a3)"         /* the first block */
-#define FIRSTNEXT "36(a3)"
+#define MEMBASE "32(a3)"        /* memlib's jump table with release, 0: none */
+#define FIRST  "36(a3)"         /* the first block */
+#define FIRSTNEXT "40(a3)"
 #define RSIZE  "24"             /* a record */
 #define LAST   "176"            /* the offset of a block's last record */
 #define BSIZE  "200"            /* a block: 8 + 8 * RSIZE */
@@ -126,7 +136,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recdrop,_recret,_recpop\n"
 "data:   .long   -1,0,0,0\n"
 "   .word   0,0\n"
-"   .long   0,0,0\n"
+"   .long   0,0,0,0\n"
 "   .space  " BSIZE "\n"
 "nomem:  .asciz  \"Out of Memory!\"\n"
 "   .even\n"
@@ -142,6 +152,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   clr.l   " FIRSTNEXT "\n"
 "   move.w  18(sp)," CHK "\n"
 "   clr.w   " HOOKED "\n"
+"   move.l  28(sp)," MEMBASE "\n"
 "   move.l  24(sp),a1\n"
 "   move.l  a1," SBASEAT "\n"
 "   cmp.w   #0,a1\n"
@@ -441,7 +452,14 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   beq.s   1f\n"
 "   move.l  16(a0),-4(a4)\n"
 "   move.l  20(a0),-8(a4)\n"
-"1: move.l  4(a0),a0\n"
+"1: move.l  32(a1),d1\n"               /* MEMBASE */
+"   beq.s   3f\n"
+"   movea.l d1,a1\n"
+"   suba.l  a0,a0\n"                   /* down to the global list */
+"   jsr     16(a1)\n"                  /* release, keeps d0 */
+"   lea     data(pc),a1\n"
+"   movea.l 4(a1),a0\n"
+"3: move.l  4(a0),a0\n"
 "   tst.l   24(a1)\n"                  /* SBASEAT */
 "   beq.s   2f\n"
 "   move.l  28(a1),a3\n"               /* SBASE */

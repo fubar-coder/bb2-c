@@ -37,6 +37,11 @@
  * their messages in the error check area (without the debugger d0 points
  * behind the library); here the messages are in the normal code.  The
  * error check area is empty.
+ *
+ * Not in the original (#1471): release behind the four routines of
+ * membase, which frees the local lists of the procedures an error has
+ * left.  seterrlib calls it before a SetErr handler starts.  BL_RECOVER in
+ * the header says that it is there.
  */
 #include "blitzlib.h"
 #include "blitzexec.h"
@@ -44,14 +49,15 @@
 /* entry points (the tokens in assembler, init/finit thunks; defined below) */
 void localloc(void), locfree(void), globalloc(void), globfree(void);
 void newmem(void), freelast(void), memlib_codeinit(void);
-void memlib_codefinit(void);
+void memlib_codefinit(void), release(void);
 extern char membase[];
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{#memlib,$c000,$c007,init,1,finit,errors} */
-BLITZ_SYSLIBHEADER7(LIB_memlib, 0xc000, 0xc007, init, BL_LONGRET, finit, BLITZ_ERROR_AREA);
+/* !syslibheader{#memlib,$c000,$c007,init,1,finit,errors,$2000} */
+BLITZ_SYSLIBHEADER(LIB_memlib, 0xc000, 0xc007, init, BL_LONGRET, finit, BLITZ_ERROR_AREA,
+                   BL_RECOVER);
 BLITZ_NULLSUB(localloc, 0, 0);          /* $C000 */
 BLITZ_NULLSUB(locfree, 0, 0);           /* $C001 */
 BLITZ_NULLSUB(globalloc, 0, 0);         /* $C002 */
@@ -232,7 +238,7 @@ BLITZ_ASM_ROUTINE(newmem,
  * @brief Library init - start with one list (the global one).
  *
  * @return d0: the init value, the jump table membase (localloc, locfree,
- *         globalloc, globfree; !libs 65530,#la6 of other libraries).
+ *         globalloc, globfree, release; !libs 65530,#la6 of other libraries).
  */
 static ULONG BLITZ_ROUTINE codeinit_c(void)
 {
@@ -245,7 +251,8 @@ static ULONG BLITZ_ROUTINE codeinit_c(void)
 BLITZ_THUNK(memlib_codeinit, codeinit_c, "d1/a0-a1");
 
 /* membase - the init value: BRA localloc / locfree / globalloc / globfree
-   (4 bytes each, called through the table by other code) */
+   (4 bytes each, called through the table by other code); at 16, not in
+   the original, release for seterrlib */
 BLITZ_ASM_BLOCK(membase,
 "   .globl  _membase\n"
 "_membase:\n"
@@ -253,6 +260,7 @@ BLITZ_ASM_BLOCK(membase,
 "   bra.w   _locfree\n"
 "   bra.w   _globalloc\n"
 "   bra.w   _globfree\n"
+"   bra.w   _release\n"
 );
 
 /**
@@ -455,3 +463,32 @@ BLITZ_ASM_ROUTINE(freelast,
         "   moveq   #" BL_STR(BUCKET_SIZE) ",d0\n"
         "   jsr     -210(a6)\n"             /* the last list: FreeMem it */
         "   bra.s   1b");
+
+/**
+ * @brief release (membase + 16, not in the original) - free the local
+ * lists down to a given one, the newest first.
+ *
+ * seterrlib calls it before a SetErr handler starts, in user mode on the
+ * handler's stack: nothing of the procedures the error has left is read
+ * (#1471).  Allocates nothing.  freelast takes each list out of firstdata
+ * and reads its first block before it frees anything, so an error raised
+ * inside a FreeMem starts the next release with the list below; what was
+ * left of the interrupted one is lost.  The last list, the global one, is
+ * never freed.  Keeps d0 and d2-d7/a2-a6.
+ *
+ * @arg a0 keep, the list to keep with all below it; 0: the global list.
+ */
+BLITZ_ASM_ROUTINE(release,
+        "   move.l  a2,-(sp)\n"
+        "   movea.l a0,a2\n"
+        "1: move.l  _firstdata(pc),d1\n"
+        "   beq.s   2f\n"                   /* no list: init has failed */
+        "   cmpa.l  d1,a2\n"
+        "   beq.s   2f\n"
+        "   movea.l d1,a1\n"
+        "   tst.l   (a1)\n"                 /* the last one */
+        "   beq.s   2f\n"
+        "   bsr.w   _freelast\n"
+        "   bra.s   1b\n"
+        "2: movea.l (sp)+,a2\n"
+        "   rts");

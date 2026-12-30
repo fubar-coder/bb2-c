@@ -260,6 +260,16 @@ seterrlib's init, which runs behind that of strings1lib, keeps the value; the
 start code gives it the address of the variable (`seterrargs`, `libcall.c`), 0
 in a program without strings1lib.
 
+Before the handler starts, the local memory of the procedures the error has
+left is freed (#1471): `start` of seterrlib calls `release` of memlib, an entry
+at 16 of memlib's jump table, with A7 already that of the handler. It frees the
+local lists, the newest first, and never the global one. Every list is taken
+away before its blocks are freed, so an error raised in the middle starts
+`start` again, with its own message and the next list. memlib's header has the
+flag `LIBF_RECOVER` for this entry; `seterrargs` gives the init of seterrlib the
+table, 0 without memlib or with the CD's, whose local memory stays until the
+program ends.
+
 In a SetInt routine, where the stack pointer lies in the system stack
 (`SysStkLower` to `SysStkUpper` of ExecBase), no routine of seterrlib changes
 the handlers: they are those of the interrupted program. A SetErr that the

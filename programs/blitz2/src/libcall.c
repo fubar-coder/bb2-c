@@ -952,17 +952,26 @@ static void rootframe(void)
     pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
 }
 
-/* no asm counterpart (change seterr-scope): the three longs the init of
+/* no asm counterpart (change seterr-scope): the four longs the init of
    seterrlib takes on the stack: runtime error checking, below it sethook of
-   an errtraplib that has it, else 0, and the address of the string base (the
+   an errtraplib that has it, else 0, the address of the string base (the
    library variable of strings1lib, whose init has run: makeinits goes down),
-   0 in a program without strings1lib (#1470).  The header says whether
-   sethook is there: a token does not, since b2findtoke takes the first
-   library with the token's range */
+   0 in a program without strings1lib (#1470), and the jump table of a memlib
+   that has release (its library variable), else 0 (#1471).  The headers say
+   whether sethook and release are there: a token does not, since b2findtoke
+   takes the first library with the token's range.  All libraries of the
+   program are known here; memlib is only looked at, so this neither links it
+   nor gives a procedure a local list */
 static void seterrargs(void)
 {
-    const struct blitzlib *bl = findlibnoerr(65235);
+    const struct blitzlib *bl = findlibnoerr(65530);
 
+    if (bl && (bl->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER)) {
+        pokewd(0x2f2d);                 /* move.l x(a5),-(a7) */
+        pokewd((UWORD)bl->varoff);
+    } else
+        pokewd(0x42a7);                 /* clr.l -(a7) */
+    bl = findlibnoerr(65235);
     if (bl && (bl->flags & LIBF_USED)) {
         pokewd(0x486d);                 /* pea x(a5) */
         pokewd((UWORD)bl->varoff);
@@ -1028,7 +1037,7 @@ void makeinits(void)
         lasta6 = -1;
         makelibsub(bl, bl->initsub);
         if (n == seterrlib)
-            pokel(0x4fef000cUL);        /* lea 12(a7),a7 */
+            pokel(0x4fef0010UL);        /* lea 16(a7),a7 */
         if ((UWORD)bl->libnum == allocvars && intdata1) {
             pokewd(putidata1[0]);
             addoff();

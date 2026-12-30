@@ -179,6 +179,9 @@ lib 65520: relocations in the declaration part 10 != 12
 # environlib (#1419): WBViewMode returns the display ID of the Workbench, a
 # long (the original: a word, ViewPort.Modes)
 lib 193: entry 3 WBViewMode +$0: $02 != $03
+# memlib (#1471): LIBF_RECOVER (bit 13 of the word at 12), by which the
+# compiler knows that the library has release behind its jump table
+lib 65530: header +$0C: $00 != $20
 # errtraplib (#1466): the token $D206 sethook, and LIBF_RECOVER (bit 13 of
 # the word at 12), by which the compiler knows that the library has it
 lib 64040: header +$0C: $00 != $20
