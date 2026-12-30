@@ -1,13 +1,13 @@
 # Issues for the inherited bugs (task 1.6)
 
-Drafts for the coordinator; none is on GitHub yet. Every one is a bug of the
-original, measured or read in [probes.md](probes.md), with and without runtime
+A to D are on GitHub. E and F follow when task 5.1 shows them on the original.
+Every one is a bug of the original, measured or read in [probes.md](probes.md), with and without runtime
 error checking. Each gets one fix commit with its test (`fixed-orig = N`), the
 kind-F entry in the deviations and `Fixes #N` (`docs/development.md`, "Fixing an
 original bug"). Everything else in this change is an extension and stays with
 #1466 (`extension = 1466`).
 
-## A. [compiler] A SetErr handler installed in a For loop still runs after the loop has ended
+## A (#1468). [compiler] A SetErr handler installed in a For loop still runs after the loop has ended
 
 Labels: bug, bug-orig, compiler, wrong-result
 
@@ -26,7 +26,7 @@ the compiler emits nothing at `Next` or `Pop For`.
 **Fix.** The handler ends with its block (design D1, D2).
 **Tasks:** 3.1 to 3.4, for `For`; the other blocks belong to the extension.
 
-## B. [compiler] A SetErr handler installed in a subroutine still runs after its Return
+## B (#1469). [compiler] A SetErr handler installed in a subroutine still runs after its Return
 
 Labels: bug, bug-orig, compiler, crash
 
@@ -43,7 +43,7 @@ second Gosub on top of its stack.
 **Fix.** The test in the Return (design D3, D4).
 **Tasks:** 4.1, 4.2.
 
-## C. [compiler/errtraplib] After a caught error in a Function, strings start behind the unfinished one
+## C (#1470). [compiler/errtraplib] After a caught error in a Function, strings start behind the unfinished one
 
 Labels: bug, bug-orig, compiler, memory
 
@@ -61,7 +61,7 @@ prefix `"abc"`, 6 for `"abcdef"`, 5 for two nested Functions.
 **Fix.** Recovery writes the start value back (design D7).
 **Tasks:** 4.5.
 
-## D. [errtraplib] The local memory of the procedures a caught error leaves stays allocated until the program ends
+## D (#1471). [errtraplib] The local memory of the procedures a caught error leaves stays allocated until the program ends
 
 Labels: bug, bug-orig, memory
 

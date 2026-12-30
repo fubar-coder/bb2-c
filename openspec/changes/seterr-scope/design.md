@@ -426,4 +426,4 @@ Measured with the CD's compiler and libraries, or read where noted
   an error (read).
 
 Each gets its own issue and fix commit (`docs/development.md`, "Fixing an
-original bug"); #1466 keeps the extension. Task 1.6 assigns them.
+original bug"); #1466 keeps the extension: [issues.md](issues.md).
