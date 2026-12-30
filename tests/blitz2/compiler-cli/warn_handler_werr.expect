@@ -1,0 +1,7 @@
+[compile]
+warn_handler.bas:48: warning: Return ends the SetErr of this subroutine [seterrreturn]
+warn_handler.bas:50: warning: Return ends the SetErr of this subroutine [seterrreturn]
+warn_handler.bas:9: ClrErr without SetErr in this block
+rc=10
+[executable]
+no

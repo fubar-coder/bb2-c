@@ -733,6 +733,8 @@ static const char *const typewarntext[W_TYPELAST - W_TYPEFIRST + 1] = {
     "Jump into a For loop",                                 /* forenter */
     "Pop For without leaving the loop",                     /* popforstay */
     "Goto out of a For loop without Pop For",               /* forleave */
+    "ClrErr without SetErr in this block",                  /* clrerrscope */
+    "Return ends the SetErr of this subroutine",            /* seterrreturn */
 };
 
 /* typewarnon: the compile's first pass runs (only it reports);
@@ -863,6 +865,9 @@ NORETURN void unterr3(void) { err("Repeat without Until"); }                    
 NORETURN void errerr1(void) { err("SetErr not allowed in Procedures"); }                     /* blitz2.s:7264 */
 NORETURN void errerr2(void) { err("Can't nest SetErr"); }                                    /* blitz2.s:7267 */
 NORETURN void errerr3(void) { err("End SetErr without SetErr"); }                            /* blitz2.s:7270 */
+NORETURN void errerr4(void) { err("SetErr not allowed in SetInt"); }                         /* not in blitz2.s (#1466) */
+NORETURN void errerr5(void) { err("End SetErr inside another block"); }                      /* not in blitz2.s (#1466) */
+NORETURN void errscope_crossed(void) { err("Block ends inside SetErr"); }                    /* not in blitz2.s (#1466) */
 NORETURN void noarrayerr(void) { err("Array not found"); }                                   /* blitz2.s:7273 */
 NORETURN void nolisterr(void) { err("Array is not a List"); }                                /* blitz2.s:7276 */
 NORETURN void defaerr(void) { err("Default without Select"); }                               /* blitz2.s:7279 */

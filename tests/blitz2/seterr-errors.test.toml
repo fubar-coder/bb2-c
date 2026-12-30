@@ -1,0 +1,72 @@
+# seterr-errors.test.bas: an extension of the port (#1466).  The original
+# compiles the sources whose block crosses the border of a handler, and a
+# SetErr in a SetInt routine.
+extension = 1466
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"crossline.bas" = "basic-compile"
+"crossendif.bas" = "basic-compile"
+"crosselse.bas" = "basic-compile"
+"crosswend.bas" = "basic-compile"
+"crossuntil.bas" = "basic-compile"
+"crossforever.bas" = "basic-compile"
+"crossnext.bas" = "basic-compile"
+"crossselect.bas" = "basic-compile"
+"crosscase.bas" = "basic-compile"
+"openif.bas" = "basic-compile"
+"openwhile.bas" = "basic-compile"
+"openrepeat.bas" = "basic-compile"
+"openfor.bas" = "basic-compile"
+"openselect.bas" = "basic-compile"
+"openinner.bas" = "basic-compile"
+"setint.bas" = "basic-compile"
+"setintnest.bas" = "basic-compile"
+"oneline.bas" = "basic-compile"
+"closed.bas" = "basic-compile"
+"behind.bas" = "basic-compile"
+
+[asserts]
+"data.crossline.bas" = "== \"error 2 Block ends inside SetErr\""
+"data.crossendif.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crosselse.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crosswend.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crossuntil.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crossforever.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crossnext.bas" = "== \"error 5 Block ends inside SetErr\""
+"data.crossselect.bas" = "== \"error 6 Block ends inside SetErr\""
+"data.crosscase.bas" = "== \"error 6 Case inside another block\""
+"data.openif.bas" = "== \"error 5 End SetErr inside another block\""
+"data.openwhile.bas" = "== \"error 5 End SetErr inside another block\""
+"data.openrepeat.bas" = "== \"error 5 End SetErr inside another block\""
+"data.openfor.bas" = "== \"error 5 End SetErr inside another block\""
+"data.openselect.bas" = "== \"error 6 End SetErr inside another block\""
+"data.openinner.bas" = "== \"error 6 End SetErr inside another block\""
+"data.setint.bas" = "== \"error 3 SetErr not allowed in SetInt\""
+"data.setintnest.bas" = "== \"error 5 Can't nest SetErr\""
+"data.oneline.bas" = "== \"ok\""
+"data.closed.bas" = "== \"ok\""
+"data.behind.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+"data.crossline.bas" = "== \"ok\""
+"data.crossendif.bas" = "== \"ok\""
+"data.crosselse.bas" = "== \"ok\""
+"data.crosswend.bas" = "== \"ok\""
+"data.crossuntil.bas" = "== \"ok\""
+"data.crossforever.bas" = "== \"ok\""
+"data.crossnext.bas" = "== \"ok\""
+"data.crossselect.bas" = "== \"ok\""
+"data.crosscase.bas" = "== \"ok\""
+"data.openif.bas" = "== \"ok\""
+"data.openwhile.bas" = "== \"ok\""
+"data.openrepeat.bas" = "== \"ok\""
+"data.openfor.bas" = "== \"ok\""
+"data.openselect.bas" = "== \"ok\""
+"data.openinner.bas" = "== \"ok\""
+"data.setint.bas" = "== \"ok\""

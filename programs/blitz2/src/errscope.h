@@ -28,6 +28,12 @@
  *   errscope.any       the program has a SetErr that counts
  *   errscope.tests     Return and Pop Gosub test for handlers (design D3)
  *
+ * A block that began in front of a SetErr cannot end in its handler, and one
+ * that began in it cannot be open at its End SetErr (design D1):
+ * errscope_crossed, errscope_open_inside.  The warnings of design D8:
+ * errscope_clrerr, errscope_returns.  In every pass alike; outside a compile
+ * nothing is refused and no warning given.
+ *
  * In the first pass and outside a compile (a line of direct mode) nothing
  * is removed; outside a compile depth and bytes are 0.
  *
@@ -51,7 +57,7 @@ struct scope {
     uint32_t number;        /**< 1 for the first block of the source, 2, ... */
     uint16_t popped;        /**< 0, or 1 + the depth of its Pop (tokens2.c scopepopped) */
     uint8_t kind;           /**< SCOPE_... */
-    uint8_t pad;
+    uint8_t seterr;         /**< a SetErr stood in it, not only in a block inside it */
 };
 
 /** @brief The words of a wordmap block. */
@@ -92,6 +98,10 @@ struct errscope {
     uint32_t blocks;        /**< the numbers given so far in this pass */
     uint32_t seterrs;
     uint32_t gotos;
+    uint32_t statements;    /**< the statements that are not empty */
+    uint32_t ended;         /**< of them the last End SetErr of a SetErr that counts outside every
+                                 block, 0: none */
+    uint32_t handler;       /**< 1 + blocks at the SetErr whose handler is open, 0: none is */
     uint32_t firstblocks;   /**< the counts at the end of the first pass */
     uint32_t firstseterrs;
     uint32_t firstgotos;
@@ -138,6 +148,14 @@ void errscope_passstart(void);
  *          pass, so the data do not belong to this source */
 int errscope_passend(void);
 
+/** @brief The compile ends with an error: a block that began in front of a
+ *         SetErr ends in its handler (errscope_branch, errscope_close).  Does
+ *         not return. */
+#ifdef __GNUC__
+__attribute__((noreturn))
+#endif
+void errscope_crossed(void);
+
 /** @brief The block s begins; its next branch begins; it ends. */
 void errscope_open(struct scope *s, uint8_t kind);
 void errscope_branch(struct scope *s);
@@ -149,6 +167,17 @@ void errscope_statement(void);
 /** @brief A SetErr begins; it ends. */
 void errscope_seterr(void);
 void errscope_endseterr(void);
+
+/** @brief At an End SetErr: a block that began in the handler is still open. */
+int errscope_open_inside(void);
+
+/** @brief A ClrErr: it stands in a block without a SetErr in front of it.  One
+ *         behind it counts too (tokens2.c clrerrwarn). */
+int errscope_clrerr(void);
+
+/** @brief A Return: outside every block, the statement in front of it the End
+ *         SetErr of a SetErr that counts and stands outside every block. */
+int errscope_returns(void);
 
 /** @brief A label is defined; inmain: one of the main program. */
 void errscope_label(int inmain);

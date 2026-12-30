@@ -531,7 +531,8 @@ msg, detail)` (`parse.c`) beside `err`. Every warning has a number
 (`W_*`, `parse.h`) and a name (`cmdline_warnings`,
 `shared/cmdline/cmdline.h`: `resclash`, a constant of the residents with
 two values, `stmts.c checkconstclash`; the type warnings below; the warnings of
-the For loops, `forenter`, `popforstay` and `forleave`, `blitz2/for-loops.md`). `warnsets` gives
+the For loops, `forenter`, `popforstay` and `forleave`, `blitz2/for-loops.md`; those of
+the SetErr handlers, `clrerrscope` and `seterrreturn`, `blitz2/call-frames.md`). `warnsets` gives
 the enabled warnings and the ones that are errors: from the editor's
 setting `b2opts.warnings` (`.xtra` word +24: off, on, errors; the button
 "WARNINGS:" of the second options requester, TED's `runerropts`, steps it

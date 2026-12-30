@@ -455,6 +455,16 @@ go on to its next `Stop`.
   a `SetErr` outside blocks. The handler ends before it can take an error. This
   is the helper of `FAST21.BB2`.
 
+Built in `errscope.c` and `tokens2.c`:
+
+- `clrerrscope` is decided at the end of the pass, since the `SetErr` can stand
+  behind the `ClrErr`; it comes in the order of the lines with the late messages of
+  the jumps. The `SetErr` counts for it also when it is empty.
+- `seterrreturn` is given at the `Return`, and only behind a `SetErr` that contains
+  something: an empty one is a `ClrErr`.
+- The errors of D1 come in the first pass, behind those of the original at the same
+  statement.
+
 ### Limits
 
 Documented, not repaired:

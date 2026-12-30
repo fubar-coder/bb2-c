@@ -8,11 +8,14 @@
 // which programs get the tests of design D3, a second pass only for a
 // program with a SetErr that counts, no memory for one without, a source
 // with thousands of blocks, SetErr and Goto, out of memory at every block
-// of memory, passes that differ, and no answer outside a compile.
+// of memory, passes that differ, blocks that end in a handler or are open at
+// its end, the ClrErr and Return with a warning (design D8), and no answer
+// outside a compile.
 #include <cstdint>
 #include <cstdlib>
 #include <list>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -27,6 +30,8 @@ long blocksleft = -1;           // blocks of memory the system still has (-1: an
 long blocksheld = 0;            // given and not back
 long blocksmade = 0;
 struct nomem {};                // thrown through errscope.c (-fexceptions)
+struct crossed {};              // the same
+std::set<const struct scope *> incase;  // the open Selects behind their first Case
 
 } // namespace
 
@@ -54,10 +59,15 @@ void errscope_nomem(void)
     throw nomem{};
 }
 
+void errscope_crossed(void)
+{
+    throw crossed{};
+}
+
 // a For has 4 bytes on the stack, the part of a Select in front of its first Case 2
 uint16_t errscope_bytes(const struct scope *s)
 {
-    return s->kind == SCOPE_FOR ? 4 : s->kind == SCOPE_SELECT && !s->pad ? 2 : 0;
+    return s->kind == SCOPE_FOR ? 4 : s->kind == SCOPE_SELECT && !incase.count(s) ? 2 : 0;
 }
 
 } // extern "C"
@@ -65,7 +75,7 @@ uint16_t errscope_bytes(const struct scope *s)
 namespace {
 
 // The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
-// Else Case, SetErr EndSetErr, PopFor PopIf ..., PopGosub, Return, :NAME (a
+// Else Case, SetErr EndSetErr ClrErr, PopFor PopIf ..., PopGosub, Return, :NAME (a
 // label), >NAME (a Goto to it), x (any other statement).
 struct reader {
     struct ref {
@@ -105,6 +115,7 @@ struct reader {
         std::string w;
 
         open.clear();
+        incase.clear();
         labels.clear();
         refs.clear();
         found.clear();
@@ -116,16 +127,22 @@ struct reader {
             if (w == "SetErr") {
                 errscope_seterr();
                 note(errscope_counts() ? "S" : "s", errscope_depth() * 100 + errscope_keep());
+            } else if (w == "ClrErr") {
+                note("c", errscope_clrerr());
             } else if (w == "EndSetErr") {
+                if (errscope_open_inside())
+                    note("inside", errscope_depth());
                 errscope_endseterr();
             } else if (w == "Else" || w == "Case") {
                 auto s = innermost(w == "Else" ? SCOPE_IF : SCOPE_SELECT);
                 note(w, errscope_removal(&*s));
                 errscope_branch(&*s);
-                s->pad = 1;
+                incase.insert(&*s);
             } else if (w == "PopGosub") {
                 errscope_popgosub();
             } else if (w == "Return") {
+                if (errscope_returns())
+                    note("r", 1);
                 errscope_jump();
             } else if (w.rfind("Pop", 0) == 0) {
                 auto s = open.begin();
@@ -140,6 +157,7 @@ struct reader {
                 open.erase(s);
             } else if (kind) {
                 open.push_front({});
+                incase.erase(&open.front());
                 errscope_open(&open.front(), kind);
             } else if (w[0] == ':') {
                 errscope_label(1);
@@ -263,6 +281,65 @@ TEST_CASE("a Pop and a Goto behind a Pop Gosub")
           "2 S100 EndIf1 S100 PopIf1 EndIf1");
     // the next pass begins without
     CHECK(compile("If" + s + "PopIf EndIf PopGosub") == "2 S100 PopIf1 EndIf1");
+}
+
+TEST_CASE("a block that ends in a handler it began in front of")
+{
+    const char *const crossing[] = {
+        "While SetErr x Wend EndSetErr",        "For SetErr x Next EndSetErr",
+        "If SetErr x EndIf EndSetErr",          "If SetErr x Else EndIf EndSetErr",
+        "Select SetErr x Case EndSetErr",       "While If SetErr If EndIf x Wend EndSetErr",
+        "If Else SetErr x EndIf EndSetErr",     "While Wend Repeat SetErr Until EndSetErr",
+    };
+    const char *const fine[] = {
+        "If SetErr x EndSetErr EndIf",          "SetErr If x Else x EndIf EndSetErr",
+        "SetErr Select Case Case EndSelect EndSetErr", "While SetErr For If EndIf Next EndSetErr Wend",
+        "While SetErr EndSetErr Wend SetErr While Wend EndSetErr",
+    };
+    reader r;
+
+    for (const char *s : crossing) {
+        CHECK_THROWS_AS(r.compile(s), crossed);
+        errscope_stop();
+        CHECK(blocksheld == 0);
+        // the next compile starts without a handler
+        CHECK(compile("If EndIf") == "1 EndIf0");
+    }
+    for (const char *s : fine)
+        CHECK_NOTHROW(compile(s));
+}
+
+TEST_CASE("a block that is open at the End SetErr of its handler")
+{
+    CHECK(compile("SetErr While EndSetErr Wend") == "2 S0 inside1 Wend0");
+    CHECK(compile("If SetErr While EndSetErr Wend EndIf") == "2 S100 inside2 Wend0 EndIf1");
+    CHECK(compile("If SetErr If EndIf While Wend EndSetErr EndIf") == "2 S100 EndIf0 Wend0 EndIf1");
+    // the second branch began in the handler, the If around it did not
+    CHECK(compile("If If EndIf SetErr If Else EndSetErr EndIf EndIf") == "2 EndIf0 S100 Else0 inside2 EndIf0 EndIf1");
+}
+
+TEST_CASE("a ClrErr in a block without a SetErr")
+{
+    CHECK(compile("ClrErr While ClrErr Wend") == "1 c0 c1 Wend0");
+    // the SetErr of its own block, not one inside it or around it
+    CHECK(compile("While SetErr EndSetErr ClrErr If ClrErr EndIf ClrErr Wend") == "1 s100 c0 c1 EndIf0 c0 Wend0");
+    CHECK(compile("While If SetErr EndSetErr EndIf ClrErr Wend") == "1 s200 EndIf0 c1 Wend0");
+    // each branch for itself
+    CHECK(compile("If SetErr EndSetErr Else ClrErr EndIf") == "1 s100 Else0 c1 EndIf0");
+    CHECK(compile("Select SetErr EndSetErr Case ClrErr EndSelect") == "1 s102 Case0 c1 EndSelect0");
+}
+
+TEST_CASE("a Return behind the SetErr of its subroutine")
+{
+    CHECK(compile("SetErr x EndSetErr Return") == "2 S0 r1");
+    CHECK(compile("SetErr x EndSetErr x Return") == "2 S0");
+    CHECK(compile("SetErr x EndSetErr Return Return") == "2 S0 r1");
+    CHECK(compile("SetErr x EndSetErr :l Return") == "2 S0");
+    // in a block, and an empty SetErr
+    CHECK(compile("If SetErr x EndSetErr Return EndIf Return") == "2 S100 EndIf1");
+    CHECK(compile("SetErr x EndSetErr If Return EndIf") == "2 S0 EndIf0");
+    CHECK(compile("SetErr EndSetErr Return") == "1 s0");
+    CHECK(compile("Return") == "1 ");
 }
 
 TEST_CASE("a Goto down")
@@ -412,6 +489,9 @@ TEST_CASE("outside a compile")
     CHECK(errscope_removal(&t) == 0);
     CHECK(errscope_goto(1, 0) == 0);
     CHECK(!errscope_counts());
+    CHECK(!errscope_clrerr());
+    errscope_statement();
+    CHECK(!errscope_returns());
     errscope_close(&t);
     errscope_close(&s);
     CHECK(errscope.open == nullptr);

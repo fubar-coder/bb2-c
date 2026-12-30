@@ -106,7 +106,8 @@ B2STATUS nomemstatus(void);
    has too (cmdline.h CMDLINE_W_*, the same numbers).  W_RESCLASH: a
    constant of the residents with two values; W_DIVFRAC .. W_DECPATTERN:
    the type warnings, W_FORENTER .. W_FORLEAVE: those of the jumps out of
-   and into For loops (#1440), all of them with a line (typewarn, below). */
+   and into For loops (#1440), W_CLRERRSCOPE and W_SETERRRETURN: those of
+   the handlers (#1466), all of them with a line (typewarn, below). */
 #include "warnlist.h"
 enum {
 #define W_ENTRY(id, name) W_##id,
@@ -116,7 +117,7 @@ enum {
 };
 #define W_ALL      ((1UL << W_COUNT) - 1)
 #define W_TYPEFIRST W_DIVFRAC           /* the warnings with a line: */
-#define W_TYPELAST  W_FORLEAVE          /* W_TYPEFIRST .. W_TYPELAST */
+#define W_TYPELAST  W_SETERRRETURN      /* W_TYPEFIRST .. W_TYPELAST */
 
 /* The names of the warnings by number (warnlist.h), W_COUNT entries. */
 extern const char *const warnnames[W_COUNT];
@@ -200,6 +201,8 @@ NORETURN void unterr3(void);       /* "Repeat without Until" */
 NORETURN void errerr1(void);       /* "SetErr not allowed in Procedures" */
 NORETURN void errerr2(void);       /* "Can't nest SetErr" */
 NORETURN void errerr3(void);       /* "End SetErr without SetErr" */
+NORETURN void errerr4(void);       /* "SetErr not allowed in SetInt" */
+NORETURN void errerr5(void);       /* "End SetErr inside another block" */
 NORETURN void noarrayerr(void);    /* "Array not found" */
 NORETURN void nolisterr(void);     /* "Array is not a List" */
 NORETURN void defaerr(void);       /* "Default without Select" */

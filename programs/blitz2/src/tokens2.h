@@ -121,6 +121,9 @@ extern UWORD fornumber;
 void forlabel(struct label *l);
 void forforward(const struct labref *ref);
 void freelabref(struct labref *ref);
+/* the warning clrerrscope (#1466): at a ClrErr, at a SetErr */
+void clrerrwarn(void);
+void clrerrknown(void);
 void forlate(void);
 void freejumps(void);
 /* blitz2.s:13988 freefors - free the whole firstfor list */

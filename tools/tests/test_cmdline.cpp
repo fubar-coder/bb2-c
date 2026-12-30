@@ -179,9 +179,10 @@ TEST_CASE("warnings: the names", "[cmdline]")
     // of the change type-system-rework)
     const char *names[] = { "resclash", "divfrac", "divquick", "floattop",
                             "shiftfrac", "shiftwrap", "longwrap", "datafrac", "quickwrap", "constfrac",
-                            "decwrap", "decpattern", "forenter", "popforstay", "forleave" };
-    CHECK(CMDLINE_W_COUNT == 15);
-    for (int k = 0; k < 15; k++)
+                            "decwrap", "decpattern", "forenter", "popforstay", "forleave",
+                            "clrerrscope", "seterrreturn" };
+    CHECK(CMDLINE_W_COUNT == 17);
+    for (int k = 0; k < 17; k++)
         CHECK(std::string(cmdline_warnings[k]) == names[k]);
     CHECK(cmdline_warnings[CMDLINE_W_RESCLASH] == std::string("resclash"));
     CHECK(cmdline_warnings[CMDLINE_W_DATAFRAC] == std::string("datafrac"));
@@ -190,8 +191,9 @@ TEST_CASE("warnings: the names", "[cmdline]")
     CHECK(cmdline_warnings[CMDLINE_W_DECWRAP] == std::string("decwrap"));
     CHECK(cmdline_warnings[CMDLINE_W_DECPATTERN] == std::string("decpattern"));
     CHECK(cmdline_warnings[CMDLINE_W_FORLEAVE] == std::string("forleave"));
+    CHECK(cmdline_warnings[CMDLINE_W_SETERRRETURN] == std::string("seterrreturn"));
     CHECK(cmdline_warnings[CMDLINE_W_COUNT] == nullptr);
-    CHECK(CMDLINE_W_ALL == 0x7fffu);
+    CHECK(CMDLINE_W_ALL == 0x1ffffu);
 }
 
 TEST_CASE("warnings: without -w and -werr the source's setting", "[cmdline]")
@@ -262,11 +264,11 @@ TEST_CASE("warnings: broken lists", "[cmdline]")
         std::vector<std::string> opts;
         const char *msg;
     } cases[] = {
-        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave)" },
+        { { "-w", "nosuch" }, "unknown warning \"nosuch\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave, clrerrscope, seterrreturn)" },
         { { "-werr", "all,resclashx" },
-          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave)" },
-        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave)" },
-        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave)" },
+          "unknown warning \"resclashx\" in -werr (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave, clrerrscope, seterrreturn)" },
+        { { "-w", "-all" }, "unknown warning \"-all\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave, clrerrscope, seterrreturn)" },
+        { { "-w", "res" }, "unknown warning \"res\" in -w (known: all, none, resclash, divfrac, divquick, floattop, shiftfrac, shiftwrap, longwrap, datafrac, quickwrap, constfrac, decwrap, decpattern, forenter, popforstay, forleave, clrerrscope, seterrreturn)" },
         { { "-w", "all,,resclash" }, "empty item in -w \"all,,resclash\"" },
         { { "-w", "resclash," }, "empty item in -w \"resclash,\"" },
         { { "-werr", "," }, "empty item in -werr \",\"" },

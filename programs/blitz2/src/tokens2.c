@@ -280,6 +280,8 @@ static void funcret(UWORD c)
 void doreturn(UWORD c)
 {
     (void)c;
+    if (errscope_returns())
+        typewarn(W_SETERRRETURN);           /* #1466: not in blitz2.s */
     forblockend(FALSE);
     if (chklayout) {
         if (debugga)
@@ -1276,21 +1278,48 @@ static ULONG forplace(void)
     return ((ULONG)fornumber << 16) | (depth << 8) | (leave << 1) | 1;
 }
 
+/* a message given at the end of the pass, in the order of the lines */
+static void latenote(UWORD what, WORD line, ULONG block)
+{
+    struct latemsg *m = doallocerr(sizeof *m, MEMF_PUBLIC), **at;
+
+    for (at = &firstlate; *at && (*at)->line <= line; at = &(*at)->next)
+        ;
+    m->next = *at;
+    *at = m;
+    m->line = line;
+    m->what = what;
+    m->block = block;
+}
+
+/* no asm counterpart (#1466): a ClrErr in a block without a SetErr in front
+   of it: the warning clrerrscope, unless one stands behind it in the block
+   (clrerrknown, at a SetErr) */
+void clrerrwarn(void)
+{
+    if (errscope_clrerr())
+        latenote(W_CLRERRSCOPE, host_place(linenumat), errscope.open->number);
+}
+
+void clrerrknown(void)
+{
+    struct latemsg *m, **at = &firstlate;
+
+    while ((m = *at) != NULL)
+        if (errscope.open && m->what == W_CLRERRSCOPE && m->block == errscope.open->number) {
+            *at = m->next;
+            FreeMem(m, sizeof *m);
+        } else
+            at = &m->next;
+}
+
 /* an error or a warning of a jump or a Pop For in line line; late: it
    stands further up, so it is given at the end of the pass (forlate), in
    the order of the lines (line: of host_place) */
 static void forfound(UWORD what, WORD line, BOOL late)
 {
-    struct latemsg *m, **at;
-
     if (late) {
-        m = doallocerr(sizeof *m, MEMF_PUBLIC);
-        for (at = &firstlate; *at && (*at)->line <= line; at = &(*at)->next)
-            ;
-        m->next = *at;
-        *at = m;
-        m->line = line;
-        m->what = what;
+        latenote(what, line, 0);
         return;
     }
     if (what == JUMP_BETWEEN)

@@ -34,6 +34,9 @@
     X(FORENTER, "forenter")     /* a Goto into a For loop */                 \
     X(POPFORSTAY, "popforstay") /* a block that goes on behind its Pop For */ \
     X(FORLEAVE, "forleave")     /* a Goto out of a For loop that has         \
-                                   something on the stack, no Pop For */
+                                   something on the stack, no Pop For */     \
+    X(CLRERRSCOPE, "clrerrscope") /* a ClrErr in a block without a SetErr */ \
+    X(SETERRRETURN, "seterrreturn") /* a Return behind the SetErr of its     \
+                                   subroutine */
 
 #endif

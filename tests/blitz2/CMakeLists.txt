@@ -394,6 +394,7 @@ add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
 foreach(c syntax datafrac mode nosource noexe noargs oom oom_seterr warn_seterr warn_datafrac_many
+		warn_handler warn_handler_werr
 		warn_divfrac warn_divfrac_many warn_divquick warn_floattop warn_longwrap warn_quickwrap
 		warn_constfrac warn_constfrac_off warn_constfrac_werr
 		warn_decwrap warn_decwrap_off warn_decwrap_werr

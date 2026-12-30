@@ -19,7 +19,8 @@ const char cmdline_usage[] =
     "                     left to right; NAME: resclash, divfrac,\n"
     "                     divquick, floattop, shiftfrac, shiftwrap,\n"
     "                     longwrap, datafrac, quickwrap, constfrac, decwrap,\n"
-    "                     decpattern, forenter, popforstay, forleave\n"
+    "                     decpattern, forenter, popforstay, forleave,\n"
+    "                     clrerrscope, seterrreturn\n"
     "  -h, -help          this text\n";
 
 /* the names by number (enum cmdline_warning, warnlist.h); the usage text

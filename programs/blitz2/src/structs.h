@@ -82,8 +82,9 @@ struct latemsg {
     struct latemsg *next;   /* 0 */
     WORD line;              /* 4  linenumat of the place (host_place) */
     UWORD what;             /* 6  a warning (W_...) or JUMP_... */
+    ULONG block;            /* 8  W_CLRERRSCOPE: the number of its block (errscope.h) */
 };
-SIZE(latemsg, 8);
+SIZE(latemsg, 12);
 
 /* program label / #constant (firstlabel, d7=19).  Labels and constants share
    this list: refs==1 marks a constant whose value is in `pc`. */

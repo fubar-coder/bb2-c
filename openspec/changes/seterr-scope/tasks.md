@@ -22,7 +22,7 @@ runtime error checking.
 
 ## 3. Records and blocks
 
-- [ ] 3.1 Add tests in both modes for the scenarios of `compiler/error-handlers` on blocks, `Pop`, `Goto`, re-entry, siblings at the same depth and an error inside a handler; verify that those of new behaviour fail before the change
+- [x] 3.1 Add tests in both modes for the scenarios of `compiler/error-handlers` on blocks, `Pop`, `Goto`, re-entry, siblings at the same depth and an error inside a handler; verify that those of new behaviour fail before the change
 - [x] 3.2 Add the embedded runtime with its records and its init, and the depth and K of design D1; verify a second run from the editor, the tests on installation and repeated passes, and that the body of a handler adds no depth
 - [x] 3.3 Emit the removal at the ends of all blocks, at the first `Case`, `Default` or `End Select` of a `Select` (string and number) and at every `Pop` that needs it; verify loops with none, one and several passes, `Next i,j`, one-line `If`, every branch, and `Pop Gosub : Pop If : Goto` into a block of the caller
 - [x] 3.4 Emit the removal at a `Goto` that leaves a block; verify jumps forwards and backwards, out of a handler, inside the same block, out of nested blocks, with and without `Pop For`, and behind `Pop Gosub`
@@ -30,7 +30,7 @@ runtime error checking.
 - [ ] 3.6 Make `ClrErr`, `ErrFail` and `End SetErr` follow design D2 and D5; verify their scenarios, a handler that traps a second error in a subroutine before its `End SetErr`, a recursion that passes an error on, the scenarios of the empty `SetErr`, and in the emulator that an error passed on without an outer handler reaches the debugger
 - [x] 3.7 Adapt the four files that go on behind `End SetErr` ([affected-tests.md](affected-tests.md)): the tests `frames-setint-seterr`, `memlib-err1-null-list` and `memlib-err1-null-list-deep` with their header comments, and `examples/errhandler.bas`, whose comments teach the old way; verify that the tests check the same as before and that the example prints what it printed
 - [x] 3.8 Compile lines of the debugger as design D7 says; verify Goto, ClrErr, a block and Return as EXC lines in a program with handlers
-- [ ] 3.9 Refuse `SetErr` in a SetInt routine and in an EXC line, and a block that ends inside a handler it began in front of or is still open at the `End SetErr` of the handler it began in; add the two warnings of design D8; an error of today keeps its place in front of the new ones (`Case inside another block`, `select-case-block.test/seterr.bas`); verify the scenarios of both specs, and that the FAST21 pattern gives `seterrreturn` (a source of our own: `FAST21.BB2` does not compile, with 2.10 neither)
+- [x] 3.9 Refuse `SetErr` in a SetInt routine and in an EXC line, and a block that ends inside a handler it began in front of or is still open at the `End SetErr` of the handler it began in; add the two warnings of design D8; an error of today keeps its place in front of the new ones (`Case inside another block`, `select-case-block.test/seterr.bas`); verify the scenarios of both specs, and that the FAST21 pattern gives `seterrreturn` (a source of our own: `FAST21.BB2` does not compile, with 2.10 neither)
 
 ## 4. Subroutines and errors
 

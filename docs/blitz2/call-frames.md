@@ -235,6 +235,14 @@ above it, and raises that one's message, or the last one. The error is a
 SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. In a program without a handler ErrFail is errtraplib's.
 
+A block and a handler lie inside one another: a block that begins in front of a
+SetErr and ends in its handler ("Block ends inside SetErr") and one that begins
+in the handler and is open at its End SetErr ("End SetErr inside another
+block") are compile errors, and so is a SetErr in a SetInt routine ("SetErr not
+allowed in SetInt"). Two warnings on the console: `clrerrscope`, a ClrErr in a
+block that has no SetErr of its own, before or behind it, and `seterrreturn`, a
+Return outside every block right behind the End SetErr of its subroutine.
+
 In a line of the debugger's direct mode (EXC) SetErr is refused with "Illegal
 direct mode command". ClrErr and ErrFail in such a line are those of the
 program's seterrlib, if it has one. The line stands in no block (d = 0, K = 0),

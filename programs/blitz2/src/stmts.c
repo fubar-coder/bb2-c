@@ -595,6 +595,7 @@ static BOOL hasrecords(void)
 void doclrerr(UWORD c)
 {
     (void)c;
+    clrerrwarn();
     if (hasrecords())
         recclear(errscope_depth());
     else
@@ -630,6 +631,8 @@ void doendseterr(UWORD c)
     (void)c;
     if (!inerr)
         errerr3();
+    if (errscope_open_inside())
+        errerr5();                          /* #1466: not in blitz2.s */
     if (errjmp_)
         recpass();
     forblockend(TRUE);
@@ -670,8 +673,11 @@ void doseterr(UWORD c)
         errerr1();
     if (inerr)
         errerr2();
+    if (intstring)
+        errerr4();                          /* #1466: not in blitz2.s */
     inerr = ~inerr;
     errscope_seterr();
+    clrerrknown();
     errstart = pc;
     errjmp_ = 0;
     if (!errscope_handlers())

@@ -164,10 +164,15 @@ the Long range that keeps only its low 32 bits, and `decpattern` a
 decimal constant that a comparison reads as a bit pattern
 ([The exceptions and their warnings](/docs/how-blitz2-works/compiling/#the-exceptions-and-their-warnings)).
 Three concern the ways into and out of a `For` loop: `forenter`,
-`popforstay` and `forleave` ([below](#loop-warnings)).
+`popforstay` and `forleave` ([below](#loop-warnings)). Two concern the
+[error handlers](/docs/language/program-flow/#error-handlers-seterr):
+`clrerrscope` a `ClrErr` in a block that has no `SetErr` of its own, and
+`seterrreturn` a `Return` that ends the handler its subroutine has just
+installed.
 
-The editor does not show the warnings about types and loops; the compiler
-prints them only when you compile from the Shell, with blitz2-compiler
+The editor does not show the warnings about types, loops and handlers;
+the compiler prints them only when you compile from the Shell, with
+blitz2-compiler
 ([Warnings on the console](#warnings-on-the-console)).
 
 The setting **WARNINGS** chooses what happens with warnings. It is in the
@@ -387,7 +392,8 @@ name with a minus in front, such as `-resclash`, removes it. Several
 `-w` or `-werr` options are applied one after the other. The names are
 `resclash`, `divfrac`, `divquick`, `floattop`, `shiftfrac`, `shiftwrap`,
 `longwrap`, `datafrac`, `quickwrap`, `constfrac`, `decwrap`,
-`decpattern`, `forenter`, `popforstay` and `forleave`. For
+`decpattern`, `forenter`, `popforstay`, `forleave`, `clrerrscope` and
+`seterrreturn`. For
 example:
 
 | Options | Effect |

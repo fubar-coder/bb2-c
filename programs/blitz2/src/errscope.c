@@ -119,12 +119,14 @@ void errscope_stop(void)
 {
     clear();
     errscope.pass = ERRSCOPE_OFF;
+    errscope.handler = errscope.ended = 0;
 }
 
 void errscope_passstart(void)
 {
     errscope.open = NULL;
     errscope.blocks = errscope.seterrs = errscope.gotos = 0;
+    errscope.statements = errscope.ended = errscope.handler = 0;
     errscope.label = errscope.begun = 0;
     errscope.gosubpopped = 0;
     errscope.again = 0;
@@ -206,16 +208,26 @@ void errscope_open(struct scope *s, uint8_t kind)
     s->number = ++errscope.blocks;
     s->popped = 0;
     s->kind = kind;
+    s->seterr = 0;
     errscope.open = s;
     errscope_event('B', s->number, kind);
 }
 
+/* the block s ends here: not in a handler it began in front of */
+static void crossing(const struct scope *s)
+{
+    if (s->number < errscope.handler)
+        errscope_crossed();
+}
+
 void errscope_branch(struct scope *s)
 {
+    crossing(s);
     counts();
     errscope_event('b', s->number, errscope_removal(s));
     gosubend(s);
     s->number = ++errscope.blocks;
+    s->seterr = 0;
 }
 
 /* the innermost block as a rule; "For : If : Next : End If" is accepted, as
@@ -224,6 +236,7 @@ void errscope_close(struct scope *s)
 {
     struct scope **at;
 
+    crossing(s);
     counts();
     errscope_event('e', s->number, errscope_removal(s));
     gosubend(s);
@@ -238,6 +251,7 @@ void errscope_statement(void)
 {
     counts();
     errscope.filled = 1;
+    errscope.statements++;
 }
 
 void errscope_seterr(void)
@@ -247,13 +261,39 @@ void errscope_seterr(void)
     errscope.begun = 1;
     errscope.filled = 0;
     errscope.gosubpopped = 0;
+    errscope.handler = errscope.blocks + 1;
+    if (errscope.open)
+        errscope.open->seterr = 1;
     errscope_event('S', errscope.seterrs, (uint16_t)errscope_counts());
 }
 
 void errscope_endseterr(void)
 {
+    if (!errscope.begun && !errscope.open)
+        errscope.ended = errscope.statements;
     errscope.begun = 0;
     errscope.gosubpopped = 0;
+    errscope.handler = 0;
+}
+
+int errscope_open_inside(void)
+{
+    const struct scope *s;
+
+    for (s = errscope.open; s; s = s->outer)
+        if (s->number >= errscope.handler)
+            return 1;
+    return 0;
+}
+
+int errscope_clrerr(void)
+{
+    return errscope.pass != ERRSCOPE_OFF && errscope.open && !errscope.open->seterr;
+}
+
+int errscope_returns(void)
+{
+    return !errscope.open && errscope.ended && errscope.statements == errscope.ended + 1;
 }
 
 void errscope_label(int inmain)
@@ -263,6 +303,7 @@ void errscope_label(int inmain)
     counts();
     errscope_event('l', errscope.blocks, 0);
     errscope.gosubpopped = 0;
+    errscope.ended = 0;
     if (!inmain)
         return;
     errscope.label = 1;
