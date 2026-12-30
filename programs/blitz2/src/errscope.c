@@ -126,6 +126,7 @@ void errscope_passstart(void)
     errscope.open = NULL;
     errscope.blocks = errscope.seterrs = errscope.gotos = 0;
     errscope.label = errscope.begun = 0;
+    errscope.gosubpopped = 0;
     errscope.again = 0;
 #ifdef BLITZ2_SIZECHECK
     errscopecheck.sum = 0;
@@ -179,6 +180,25 @@ static void counts(void)
     errscope_event('C', errscope.seterrs, 0);
 }
 
+/* the block s, NULL: the code outside every block, ends or is left: what a
+   Pop Gosub in it said ends too */
+static void gosubend(const struct scope *s)
+{
+    if (errscope.gosubin == s)
+        errscope.gosubpopped = 0;
+}
+
+void errscope_popgosub(void)
+{
+    errscope.gosubpopped = 1;
+    errscope.gosubin = errscope.open;
+}
+
+void errscope_jump(void)
+{
+    gosubend(errscope.open);
+}
+
 void errscope_open(struct scope *s, uint8_t kind)
 {
     counts();
@@ -194,6 +214,7 @@ void errscope_branch(struct scope *s)
 {
     counts();
     errscope_event('b', s->number, errscope_removal(s));
+    gosubend(s);
     s->number = ++errscope.blocks;
 }
 
@@ -205,6 +226,7 @@ void errscope_close(struct scope *s)
 
     counts();
     errscope_event('e', s->number, errscope_removal(s));
+    gosubend(s);
     for (at = &errscope.open; *at; at = &(*at)->outer)
         if (*at == s) {
             *at = s->outer;
@@ -224,12 +246,14 @@ void errscope_seterr(void)
     errscope.behind = errscope.label;
     errscope.begun = 1;
     errscope.filled = 0;
+    errscope.gosubpopped = 0;
     errscope_event('S', errscope.seterrs, (uint16_t)errscope_counts());
 }
 
 void errscope_endseterr(void)
 {
     errscope.begun = 0;
+    errscope.gosubpopped = 0;
 }
 
 void errscope_label(int inmain)
@@ -238,6 +262,7 @@ void errscope_label(int inmain)
 
     counts();
     errscope_event('l', errscope.blocks, 0);
+    errscope.gosubpopped = 0;
     if (!inmain)
         return;
     errscope.label = 1;
@@ -345,6 +370,11 @@ uint16_t errscope_removal(const struct scope *s)
     for (; s; s = s->outer)
         n++;
     return n;
+}
+
+uint16_t errscope_popremoval(const struct scope *s)
+{
+    return errscope.gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);
 }
 
 int errscope_counts(void)

@@ -307,11 +307,12 @@ void doelse(UWORD c)
         noiferr();
     if ((ifn->kind & 0xff) == IFK_WHILE)
         illelseerr();
+    forblockend(TRUE);
+    scopeclear(&ifn->scope);                    /* its handlers (change seterr-scope) */
     /* DIFF: the asm poked $6000 in the high word and whatever d1's high
        word was in the low word (a placeholder, patched by EndIf) */
     pokel(0x60000000);
     doendif2(ifn, 0);
-    forblockend(TRUE);
     errscope_branch(&ifn->scope);
     ifn->brapc = pc;
     dothen(c);
@@ -1238,12 +1239,15 @@ void freesels(void)
     freeslist(&firstsel, sizeof(struct selnode));
 }
 
-/* blitz2.s:13266 unlinkrep */
-static void unlinkrep(void)
+/* blitz2.s:13266 unlinkrep.  exits: the program can go on behind the block,
+   so its handlers end here (change seterr-scope) */
+static void unlinkrep(BOOL exits)
 {
     struct repnode *r = firstrep;
 
     forblockend(TRUE);
+    if (exits)
+        scopeclear(&r->scope);
     errscope_close(&r->scope);
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
@@ -1268,7 +1272,7 @@ void doforever(UWORD c)
     if (d >= 0 || d < -32768)
         unterr2();
     pokewd((UWORD)d);
-    unlinkrep();
+    unlinkrep(FALSE);
 }
 
 /* blitz2.s:13241 dountil */
@@ -1295,7 +1299,7 @@ void dountil(UWORD c)
     errscope_close(&n->scope);                  /* its condition was made as an If */
     firstif = n->next;
     FreeMem(n, sizeof(struct ifnode));
-    unlinkrep();
+    unlinkrep(TRUE);
 }
 
 /* ================================================================ Select */
@@ -1368,6 +1372,8 @@ void doendsel(UWORD c)
     (void)c;
     if (!s)
         eselerr();
+    forblockend(TRUE);
+    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
     if (s->bnepc && s->type == T_STRING)
         fillbra(s);
     fillbne(s);
@@ -1387,8 +1393,6 @@ void doendsel(UWORD c)
         s->bras = b->next;                      /* free it up! */
         FreeMem(b, sizeof(struct addrnode));
     }
-    forblockend(TRUE);
-    s = firstsel;
     errscope_close(&s->scope);
     firstsel = s->next;
     FreeMem(s, sizeof(struct selnode));
@@ -1408,9 +1412,10 @@ void dodefault(UWORD c)
         defdeferr();                            /* DIFF (#1441) */
     caseblock(s);
     first = s->state < SEL_BODY;
+    forblockend(TRUE);
+    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
     fillbra(s);
     fillbne(s);
-    forblockend(TRUE);
     errscope_branch(&s->scope);
     s->bnepc = 0;
     endsearch(s, first);
@@ -1435,9 +1440,10 @@ void docase(UWORD c)
         casedeferr();
     caseblock(s);
     first = s->state < SEL_BODY;
+    forblockend(TRUE);
+    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
     fillbra(s);
     fillbne(s);
-    forblockend(TRUE);
     errscope_branch(&s->scope);
     if (s->type == T_STRING) {
         UWORD type = T_STRING;

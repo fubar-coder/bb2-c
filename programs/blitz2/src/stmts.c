@@ -226,6 +226,7 @@ void popreturn(void)
         }
     } else
         pokewd(*sfix);
+    errscope_popgosub();        /* not in blitz2.s (change seterr-scope) */
     getchar3();
 }
 
@@ -252,15 +253,26 @@ static void recclear(UWORD d)
     pokewd(0x588f);                     /* addq.l #4,a7 */
 }
 
-/* no asm counterpart (change seterr-scope): the open block s ends here or a
-   Pop removes it, and what it keeps on the stack is still there: its
-   handlers and those of the blocks inside it removed, if it can have one */
+/* no asm counterpart (change seterr-scope): the open block s or its branch
+   ends here, and what it keeps on the stack is still there: its handlers and
+   those of the blocks inside it removed, if it can have one */
 void scopeclear(const struct scope *s)
 {
     UWORD d = errscope_removal(s);
 
     if (d)
         recclear(d);
+}
+
+/* no asm counterpart (change seterr-scope): the same for a Pop, which marks
+   the block s as removed */
+static void popscope(struct scope *s)
+{
+    UWORD d = errscope_popremoval(s);
+
+    if (d)
+        recclear(d);
+    scopepopped(s);
 }
 
 /* blitz2.s:3446 popnext.  DIFF (#1440): the check is gosublib's nextchk,
@@ -308,8 +320,7 @@ void popnext2(void)
         noforerr();
     getchar3();
     popnext(f, TRUE);
-    scopeclear(&f->scope);      /* #1468 */
-    scopepopped(&f->scope);
+    popscope(&f->scope);        /* #1468 */
     popnext3(f);        /* falls through into popnext3 */
 }
 
@@ -344,7 +355,7 @@ void popselect2(void)
     if (!s)
         eselerr();
     getchar3();
-    scopepopped(&s->scope);
+    popscope(&s->scope);
     popselect(s);       /* falls through into popselect */
 }
 
@@ -365,11 +376,11 @@ void dopop(UWORD c)
     }
     if (c == TOK_IF || c == TOK_WHILE || c == TOK_SYNTAX ||
         c == TOK_REPEAT) {              /* If, While, Jimi (SYNTAX), Repeat */
-        if (c != TOK_SYNTAX) {          /* nothing on the stack (change seterr-scope) */
+        if (c != TOK_SYNTAX) {          /* its handlers only (change seterr-scope) */
             struct scope *s = scopepop(c == TOK_IF ? SCOPE_IF : c == TOK_WHILE ? SCOPE_WHILE : SCOPE_REPEAT);
 
             if (s)
-                scopepopped(s);
+                popscope(s);
         }
         getchar3();
         return;

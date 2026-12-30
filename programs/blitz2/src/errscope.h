@@ -20,6 +20,8 @@
  *   errscope_keep      the bytes K the open blocks have on the stack
  *   errscope_removal   a block that ends or is popped: the depth from which
  *                      its handlers are removed, 0: none to remove
+ *   errscope_popremoval  the same for a Pop, which removes nothing behind a
+ *                      Pop Gosub unless the block has something on the stack
  *   errscope_goto      the same for a Goto
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts
@@ -104,6 +106,8 @@ struct errscope {
     uint8_t behind;         /**< one stood in front of the SetErr just begun */
     uint8_t begun;          /**< in a SetErr that does not count so far */
     uint8_t filled;         /**< a statement has begun in it */
+    uint8_t gosubpopped;    /**< behind a Pop Gosub, before the next jump, label or SetErr */
+    struct scope *gosubin;  /**< the innermost open block at that Pop Gosub */
 };
 extern struct errscope errscope;
 
@@ -181,6 +185,17 @@ uint16_t errscope_keep(void);
 /** @brief The depth inside the open block s, if it has a SetErr that
  *         counts, else 0 (s may be NULL). */
 uint16_t errscope_removal(const struct scope *s);
+
+/** @brief errscope_removal for a Pop of the block s.  Behind a Pop Gosub, up to the
+ *         next jump, label or SetErr or the end of the block with the Pop
+ *         Gosub, the handlers of the call have gone already, and those the
+ *         removal would find belong to the caller: 0 for a block that has
+ *         nothing on the stack. */
+uint16_t errscope_popremoval(const struct scope *s);
+
+/** @brief A Pop Gosub; an unconditional jump (Goto, Return, End). */
+void errscope_popgosub(void);
+void errscope_jump(void);
 
 /** @brief This pass writes the code of a program with a SetErr that counts:
  *         SetErr, ClrErr and the ends of blocks use seterrlib. */

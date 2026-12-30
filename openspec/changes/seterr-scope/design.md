@@ -141,6 +141,17 @@ Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
   `SetErr` counts.
 - The refusal of `SetErr` in an EXC line (D7) came with it: the line has no first
   pass, so the handler's body would have run as part of the line.
+- **Bytes:** `SetErr` 22, inside a block 24 (before: 18, with checking 68);
+  `ClrErr` 12, inside a block 14 (before: 6); a block end and a `Pop` 14. The
+  library is 940 bytes with its declaration, 220 of them data with the first block.
+- **Behind Pop Gosub**, "the next jump" is a `Goto`, `Return` or `End` in the same
+  block as the `Pop Gosub`, as for the marks of `Pop For` (`forblockend`): one in a
+  deeper block is conditional, and the code behind that block is still behind the
+  `Pop Gosub`. `errscope.gosubpopped` holds the state; `errscope_goto` does not
+  use it yet (task 3.4).
+- **Forever** gets no removal: the program does not go on behind it.
+- The first `Case`, `Default` or `End Select` removes in front of its comparison;
+  the value of the `Select` is in D0 there, which `recclr` keeps.
 
 ### D3 The test in the Return
 

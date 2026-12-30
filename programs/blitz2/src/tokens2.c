@@ -999,6 +999,7 @@ static void doendif(UWORD kind)
 void freetheifz(struct ifnode *node)
 {
     forblockend(TRUE);
+    scopeclear(&node->scope);   /* its handlers (change seterr-scope) */
     errscope_close(&node->scope);
     firstif = node->next;
     FreeMem(node, sizeof(struct ifnode));
@@ -1220,6 +1221,8 @@ void forblockend(BOOL stays)
     WORD line = -1;
     UWORD n;
 
+    if (!stays)
+        errscope_jump();
     if (!errscope.open)
         return;
     n = fordepth() + 1;

@@ -1,0 +1,19 @@
+# seterr-blocks-reported.test.bas: an extension of the port (#1466).  Only
+# with runtime error checking: without it an error that is not taken is an
+# exception of the CPU.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "not contains \"the handler runs\""
+
+[deviations."compiler=orig210"]
+"check.in_while.reported" = "== fail"
+"check.in_if.reported" = "== fail"
+"check.if_popped.reported" = "== fail"
+output = "contains \"the handler runs\""

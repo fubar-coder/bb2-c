@@ -65,8 +65,8 @@ uint16_t errscope_bytes(const struct scope *s)
 namespace {
 
 // The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
-// Else Case, SetErr EndSetErr, PopFor PopIf ..., :NAME (a label), >NAME (a
-// Goto to it), x (any other statement).
+// Else Case, SetErr EndSetErr, PopFor PopIf ..., PopGosub, Return, :NAME (a
+// label), >NAME (a Goto to it), x (any other statement).
 struct reader {
     struct ref {
         std::string label;
@@ -123,11 +123,15 @@ struct reader {
                 note(w, errscope_removal(&*s));
                 errscope_branch(&*s);
                 s->pad = 1;
+            } else if (w == "PopGosub") {
+                errscope_popgosub();
+            } else if (w == "Return") {
+                errscope_jump();
             } else if (w.rfind("Pop", 0) == 0) {
                 auto s = open.begin();
                 while (s != open.end() && (s->kind != kind || s->popped))
                     ++s;
-                note(w, errscope_removal(&*s));
+                note(w, errscope_popremoval(&*s));
                 s->popped = 1;
             } else if (kind && (w[0] == 'E' || w == "Next" || w == "Wend" || w == "Until")) {
                 auto s = innermost(kind);
@@ -150,6 +154,7 @@ struct reader {
                 // its Pops end with it (forblockend)
                 for (auto &s : open)
                     s.popped = 0;
+                errscope_jump();
                 refs.push_back({ w.substr(1), errscope.gotos, errscope.blocks });
             }
         }
@@ -228,6 +233,33 @@ TEST_CASE("the bytes on the stack")
     CHECK(compile("For For SetErr x EndSetErr PopFor SetErr x EndSetErr PopFor SetErr x EndSetErr") ==
           "2 S208 PopFor2 S204 PopFor1 S200");
     CHECK(compile("For Select If SetErr x EndSetErr") == "2 S306");
+}
+
+TEST_CASE("a Pop behind a Pop Gosub")
+{
+    // S: a SetErr that counts, in each block
+    const std::string s = " SetErr x EndSetErr ";
+
+    // the records of the call have gone: no removal
+    CHECK(compile("If" + s + "PopGosub PopIf >b EndIf :b") == "2 S100 PopIf0 >1 EndIf1");
+    CHECK(compile("If" + s + "PopGosub If PopIf PopIf >b EndIf EndIf :b") == "2 S100 PopIf0 PopIf0 >1 EndIf0 EndIf1");
+    // but of a block with something on the stack
+    CHECK(compile("For" + s + "PopGosub PopFor >b Next :b") == "2 S104 PopFor1 >1 Next1");
+    // up to a jump beside it, not to one in a deeper block
+    CHECK(compile("If" + s + "PopGosub >b PopIf EndIf :b") == "2 S100 >1 PopIf1 EndIf1");
+    CHECK(compile("If" + s + "PopGosub Return PopIf EndIf") == "2 S100 PopIf1 EndIf1");
+    CHECK(compile("If" + s + "PopGosub If Return EndIf PopIf EndIf") == "2 S100 EndIf0 PopIf0 EndIf1");
+    // up to a label, a SetErr, the end of its branch, the end of a handler
+    CHECK(compile("If" + s + "PopGosub :l PopIf EndIf") == "2 S100 PopIf1 EndIf1");
+    CHECK(compile("If PopGosub" + s + "PopIf EndIf") == "2 S100 PopIf1 EndIf1");
+    CHECK(compile("While" + s + "If PopGosub EndIf PopWhile Wend") == "2 S100 EndIf0 PopWhile1 Wend1");
+    CHECK(compile("While" + s + "If PopGosub Else PopWhile EndIf Wend") == "2 S100 Else0 PopWhile1 EndIf0 Wend1");
+    CHECK(compile("If SetErr PopGosub EndSetErr PopIf EndIf") == "2 S100 PopIf1 EndIf1");
+    // outside every block
+    CHECK(compile("PopGosub If" + s + "Return EndIf Return If" + s + "PopIf EndIf") ==
+          "2 S100 EndIf1 S100 PopIf1 EndIf1");
+    // the next pass begins without
+    CHECK(compile("If" + s + "PopIf EndIf PopGosub") == "2 S100 PopIf1 EndIf1");
 }
 
 TEST_CASE("a Goto down")
