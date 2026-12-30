@@ -1,0 +1,188 @@
+; library.bas.in - the names the cases of task 1.1 use (prototype/
+; cases.bas.in), here ways into seterrlib, the runtime as an embedded
+; library (hook.patch).  A call gives the library the A7 of a direct one
+.t_set
+  TokeJsr $d800
+.t_clr
+  TokeJsr $d801
+.t_drop
+  TokeJsr $d802
+.t_gsret
+  TokeJsr $d803
+.t_gspop
+  TokeJsr $d804
+.t_seterr                             ; errtraplib's own seterr
+  TokeJsr $d201
+.p_seterr
+  MOVE.l t_set+2,-(a7)
+  RTS
+.p_clr
+  MOVE.l t_clr+2,-(a7)
+  RTS
+.p_drop
+  MOVE.l t_drop+2,-(a7)
+  RTS
+.p_gosubretk
+  MOVE.l t_gsret+2,-(a7)
+  RTS
+.p_gosubpop
+  MOVE.l t_gspop+2,-(a7)
+  RTS
+.p_reset                              ; no record: depth -32768, K 65535
+  MOVE.w #$ffff,-(a7)
+  MOVE.w #$8000,-(a7)
+  JSR p_clr
+  ADDQ.l #4,a7
+.p_free
+.p_exit
+  RTS
+; the data of errtraplib, both the port's and the CD's: oldtrap.l, ernum.w,
+; ertext.l, ercode.l; seterr begins with MOVE.l d0,ercode ($23C0)
+.p_oldat
+  Dc.l 0                              ; the address of oldtrap
+.p_init
+  MOVEM.l d0/a0,-(a7)
+  MOVEA.l t_seterr+2,a0
+  MOVEQ #0,d0
+  CMPI.w #$23C0,(a0)
+  BNE p_init1
+  MOVE.l 2(a0),d0
+  SUB.l #10,d0
+.p_init1
+  MOVE.l d0,p_oldat
+  JSR k_init
+  MOVEM.l (a7)+,d0/a0
+  RTS
+
+; ---- FreeMem and AllocMem of this task, seen through SetFunction
+.k_fd
+  Dc.l 0                              ; memlib's firstdata, 0: not the port's
+.k_task
+  Dc.l 0
+.k_oldfree
+  Dc.l 0
+.k_oldalloc
+  Dc.l 0
+.k_watch
+  Dc.l 0                              ; count and check FreeMem
+.k_calls
+  Dc.l 0
+.k_linked
+  Dc.l 0                              ; blocks freed that a list still had
+.k_raise
+  Dc.l 0                              ; the n-th FreeMem raises an error
+.k_fail
+  Dc.l 0                              ; the next AllocMem of this size fails
+.k_free
+  MOVEM.l d0-d2/a0-a3,-(a7)
+  TST.l k_watch
+  BEQ k_free9
+  MOVEA.l 276(a6),a0
+  CMPA.l k_task,a0
+  BNE k_free9
+  ADDQ.l #1,k_calls
+  MOVE.l k_fd,d1
+  BEQ k_free7
+  MOVEA.l d1,a2
+  MOVE.l (a2),d1
+.k_free1                              ; every list
+  TST.l d1
+  BEQ k_free7
+  MOVEA.l d1,a2
+  MOVE.l 4(a2),d2
+.k_free2                              ; every block of it
+  TST.l d2
+  BEQ k_free4
+  CMPA.l d2,a1
+  BNE k_free3
+  ADDQ.l #1,k_linked
+.k_free3
+  MOVEA.l d2,a3
+  MOVE.l (a3),d2
+  BRA k_free2
+.k_free4
+  MOVE.l (a2),d1
+  BRA k_free1
+.k_free7
+  TST.l k_raise
+  BEQ k_free9
+  SUBQ.l #1,k_raise
+  BNE k_free9
+  MOVEM.l (a7)+,d0-d2/a0-a3
+  MOVE.l #$5678,d0
+  TRAP #0
+.k_free9
+  MOVEM.l (a7)+,d0-d2/a0-a3
+  MOVE.l k_oldfree,-(a7)
+  RTS
+.k_alloc
+  MOVE.l a0,-(a7)
+  TST.l k_fail
+  BEQ k_alloc9
+  CMP.l k_fail,d0
+  BNE k_alloc9
+  MOVEA.l 276(a6),a0
+  CMPA.l k_task,a0
+  BNE k_alloc9
+  CLR.l k_fail
+  MOVEA.l (a7)+,a0
+  MOVEQ #0,d0
+  RTS
+.k_alloc9
+  MOVEA.l (a7)+,a0
+  MOVE.l k_oldalloc,-(a7)
+  RTS
+.k_patch
+  MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  CLR.l k_watch
+  CLR.l k_calls
+  CLR.l k_linked
+  CLR.l k_raise
+  CLR.l k_fail
+  MOVEA.l 4,a6
+  MOVE.l 276(a6),k_task
+  MOVEA.l a6,a1
+  MOVEA.w #-210,a0
+  MOVE.l #k_free,d0
+  JSR -420(a6)                        ; SetFunction
+  MOVE.l d0,k_oldfree
+  MOVEA.l a6,a1
+  MOVEA.w #-198,a0
+  MOVE.l #k_alloc,d0
+  JSR -420(a6)
+  MOVE.l d0,k_oldalloc
+  MOVEM.l (a7)+,d0-d1/a0-a1/a6
+  RTS
+.k_unpatch
+  MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  CLR.l k_watch
+  CLR.l k_raise
+  CLR.l k_fail
+  MOVEA.l 4,a6
+  MOVEA.l a6,a1
+  MOVEA.w #-210,a0
+  MOVE.l k_oldfree,d0
+  JSR -420(a6)
+  MOVEA.l a6,a1
+  MOVEA.w #-198,a0
+  MOVE.l k_oldalloc,d0
+  JSR -420(a6)
+  MOVEM.l (a7)+,d0-d1/a0-a1/a6
+  RTS
+.k_lists                              ; d0 = the number of lists; -1: unknown
+  MOVE.l a0,-(a7)
+  MOVEQ #-1,d0
+  TST.l k_fd
+  BEQ k_lists2
+  MOVEA.l k_fd,a0
+.k_lists1
+  ADDQ.l #1,d0
+  MOVEA.l (a0),a0
+  CMPA.l #0,a0
+  BNE k_lists1
+.k_lists2
+  MOVEA.l (a7)+,a0
+  RTS
+.k_init
+@K_INIT@
+  RTS

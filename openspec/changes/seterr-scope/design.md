@@ -230,7 +230,12 @@ An error passed on and not taken is reported at the place of the `End SetErr` or
 
 **errtraplib.** The record must be chosen in `newtrap` before its `rte`, so that
 an error without a live handler reaches the debugger unchanged. The port's
-errtraplib gets a hook for it.
+errtraplib gets a hook for it: a new routine `sethook` ($D206) stores the address
+of the runtime's `choose`. `newtrap` calls `choose` in supervisor mode with the
+message in D0; it finds the record from USP and returns in D1 where the program
+goes on, or 0. With 0 the error takes the old way. The init of the runtime
+registers `choose` once. Programs that link errtraplib without the runtime
+(`ClrErr`, `ErrFail` or `Ern` alone) grow by 60 bytes; others pay nothing.
 
 The CD's errtraplib loads the stack pointer stored by its own `seterr` and then
 jumps. The runtime registers its entry there once at every `SetErr`. The entry
@@ -238,7 +243,34 @@ loads P of the newest record before it uses the stack, and with the tests of D3
 the newest record is the right one. When the last record goes, the runtime calls
 the library's `ClrErr`. It must not register again at a Return or block end: the
 call would overwrite live stack. The runtime does `ErrFail` itself, since the
-library's would bypass the outer handlers. Local memory is not freed there.
+library's would bypass the outer handlers. Local memory is not freed there,
+unless memlib is the port's.
+
+The entry cannot test whether the newest record is live: the library has replaced
+A7 and the place of the error before it jumps. A record that is not live (see
+"Limits", for example after an assembler `RTS`) therefore takes an error of the
+main program there, on reused stack, where the port's errtraplib finds the outer
+handler.
+
+**Which library.** The port's errtraplib and memlib carry a flag in the header,
+bit 13 of the word at 12 (`LIBF_RECOVER`), which is 0 in the CD's and
+AmiBlitz's. The compiler asks each of the two for its own flag, on the library
+`findlib` gives, and passes the result to the init of the runtime. The place is
+`makeinits` (`libcall.c`), the special cases in front of `makelibsub`. So one
+runtime serves every set and every mixture. A token as the test is wrong twice:
+
+- AmiBlitz's memlib has a $C007 of its own, an allocation routine.
+- `looktoke` takes the first library whose range has the token, not the first
+  with the number. With the CD's errtraplib in front of the port's, $D206 would
+  bring in the second.
+
+A program with runtime error checking, the CD's rundebuglib and the port's
+errtraplib runs no handler, today as well: rundebuglib takes the CPU's vector,
+errtraplib waits at `tc_TrapCode` (#1069). The runtime cannot change that.
+
+Both sets have run on the 68000 and 68020, four mixtures on the 68020
+([prototype-hook/hook.md](prototype-hook/hook.md)). The second point about tokens
+is read from the code.
 
 ### D6 Memory
 
@@ -247,15 +279,31 @@ library's would bypass the outer handlers. Local memory is not freed there.
   abandoned part. memlib gets an entry that frees down to a given list, here the
   global one; `memlib-object-allocator` expects a target chosen by the runtime.
   Each list is unlinked before its blocks are freed, so an error or a damaged
-  block cannot start the release again from the same list. A program without
-  memlib must not get memlib through this call; task 1.2 finds the way to link
-  it.
+  block cannot start the release again from the same list. An error during the
+  release starts the recovery anew with its own message; it goes on with the next
+  list, and what was left of the interrupted list is lost.
+- **Linking:** the release is no token but an entry of memlib's jump table
+  `membase`, behind `globfree`: `release` at 16, A0 = the list to keep. The table's
+  address is memlib's library variable. `makeinits` passes that variable to the
+  init of the runtime if memlib is in the program and has the flag of D5, else 0.
+  All libraries of the program are known by then (`fixjsrs` and `calcmaxs` have
+  run), so the compiler only reads memlib's flags. The runtime itself must not
+  name a token of memlib: tried as a control, one such reference linked memlib
+  into a program without it and gave the procedure that used the runtime first a
+  local list of its own (as in #1461). A program that has memlib only through
+  strings1lib gets the release too (by the code; no case of its own).
 - **Out of memory:** `err1` frees nothing if a live handler exists. It asks
   through a pointer the runtime sets, so errtraplib is not linked into every
-  program. Without a handler `err1` stays as it is.
+  program: `setlive` at 20 of the same table, A0 = the runtime's `live`. It
+  returns the current list, at the init the global one, which the runtime keeps
+  as the target of the release. With the CD's errtraplib `live` says yes for any
+  record, since the newest takes the error there. Without a handler `err1` stays
+  as it is. memlib's init clears the pointer.
 - **Hidden lists:** `globalloc` and `globfree` point `firstdata` at the global
   list during the call. Both restore it before they raise an error, else the
-  local lists are missed ("Out of Memory!", "Unable to Free Memory").
+  local lists are missed ("Out of Memory!", "Unable to Free Memory"). The
+  prototype keeps the hidden list in one long for that.
+- memlib grew by 200 bytes in the prototype, in every program that links it.
 - The header of the global list stays usable (#1071).
 
 ### D7 Start of the handler, SetInt, direct mode

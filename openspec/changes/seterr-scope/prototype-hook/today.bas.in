@@ -1,0 +1,16 @@
+; today.bas.in - the SetErr of today, compiled with the CD's libraries but
+; the port's errtraplib and runtime error checking: the CD's rundebuglib
+; takes the CPU's vector of TRAP #0, the port's errtraplib waits at the
+; task's tc_TrapCode, and the handler never runs, whatever the runtime does
+DEFTYPE .l
+!TestCase{handler_not_reached}
+  SetErr
+    !Check{0,"handler"}
+    End
+  End SetErr
+  !ExpectError{""}
+  MOVE.l #text,d0
+  TRAP #0
+.text
+  Dc.b "an error",0,0
+!EndTestCase

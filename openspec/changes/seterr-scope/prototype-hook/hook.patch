@@ -1,0 +1,704 @@
+diff --git a/libs/CMakeLists.txt b/libs/CMakeLists.txt
+index 4868593c5..8ad76a1e0 100644
+--- a/libs/CMakeLists.txt
++++ b/libs/CMakeLists.txt
+@@ -65,6 +65,7 @@ if(BLITZ2_COVERAGE)
+ endif()
+ # Return and Pop Gosub, joined into compilerlib.big too
+ add_subdirectory(gosublib)
++add_subdirectory(seterrlib)
+ add_subdirectory(compilerlib)
+ 
+ # the command reference of the website: the command tables the library
+diff --git a/libs/acidlibs/errtraplib.c b/libs/acidlibs/errtraplib.c
+index 5bfca3153..9559eb8fe 100644
+--- a/libs/acidlibs/errtraplib.c
++++ b/libs/acidlibs/errtraplib.c
+@@ -23,7 +23,7 @@
+ 
+ /* entry points (thunks / C / asm, defined below) */
+ void doreadern(void), dosettrap(void), doclrerr(void);
+-void dogetsp(void), doputsp(void), dofail(void);
++void dogetsp(void), doputsp(void), dofail(void), dosethook(void);
+ static void BLITZ_ROUTINE codeinit(void);
+ void errtraplib_codefinit(void), newtrap(void);
+ 
+@@ -31,13 +31,14 @@ BLITZ_ENTRY_DECL(init);
+ BLITZ_ENTRY_DECL(finit);
+ 
+ /* !syslibheader{#errtraplib,$d200,$d206,init,0,finit,0} */
+-BLITZ_SYSLIBHEADER7(LIB_errtraplib, 0xd200, 0xd206, init, BL_NORET, finit, 0);
++BLITZ_SYSLIBHEADER(LIB_errtraplib, 0xd200, 0xd207, init, BL_NORET, finit, 0, BL_RECOVER);
+ BLITZ_NULLSUB(doreadern, 0, 0);                 /* $D200 ern */
+ BLITZ_NULLSUB(dosettrap, 0, 0);                 /* $D201 seterr */
+ BLITZ_NULLSUB(doclrerr, 0, 0);                  /* $D202 clrerr */
+ BLITZ_NULLSUB(dogetsp, 0, 0);                   /* $D203 (getsp) */
+ BLITZ_NULLSUB(doputsp, 0, 0);                   /* $D204 (putsp) */
+ BLITZ_NULLSUB(dofail, 0, 0);                    /* $D205 errfail */
++BLITZ_NULLSUB(dosethook, 0, 0);                 /* $D206 sethook */
+ BLITZ_NULLSUB_AT(init, codeinit, 0, 0);
+ BLITZ_NULLSUB_AT(finit, errtraplib_codefinit, 0, 0);
+ BLITZ_LIBFIN();
+@@ -49,10 +50,11 @@ BLITZ_ASM_BLOCK(data,
+ "_ertext:  .long 0\n"                   /* last error message (d0) */
+ "_ercode:  .long 0\n"                   /* SetErr handler, 0 = none */
+ "_erstack: .long 0\n"                   /* stack pointer for the handler */
+-"   .globl  _oldtrap, _ernum, _ertext, _ercode, _erstack\n"
++"_ehook:   .long 0\n"                   /* the runtime's choice, 0 = none */
++"   .globl  _oldtrap, _ernum, _ertext, _ercode, _erstack, _ehook\n"
+ );
+ extern APTR oldtrap;
+-extern ULONG ertext, ercode, erstack;
++extern ULONG ertext, ercode, erstack, ehook;
+ extern UWORD ernum;
+ 
+ /**
+@@ -121,6 +123,7 @@ static void BLITZ_ROUTINE codeinit(void)
+     me->tc_TrapCode = newtrap;
+     ernum = 0;
+     ercode = 0;
++    ehook = 0;
+ }
+ 
+ /* codefinit - restore the old trap handler; changes only a0 in the
+@@ -172,6 +175,14 @@ static void BLITZ_ROUTINE doclrerr_c(void)
+ }
+ BLITZ_THUNK(doclrerr, doclrerr_c, "d0-d1/a0-a1");
+ 
++/* $D206 sethook: a0 = the routine that newtrap asks for the handler of a
++   user mode TRAP #0, in place of ercode: d0 the message, usp the stack of
++   the error; result d1, where the program goes on in user mode, or 0 for
++   none; it keeps everything else. */
++BLITZ_ASM_ROUTINE(dosethook,
++"   move.l  a0,_ehook\n"
++"   rts");
++
+ /* newtrap - the task's trap handler (fixed (#1069), see codeinit): the
+    trap number as a long on the stack in front of the exception frame
+    (exec for a trap of user mode, runerrlib's gosuper in a SetInt
+@@ -194,6 +205,17 @@ BLITZ_ASM_BLOCK(newtrap,
+ "   btst    #5,(sp)\n"                  /* can't trap errors on interupts */
+ "   bne.s   insuper\n"
+ "   move.w  d1,_ernum\n"
++"   move.l  _ehook(pc),d1\n"
++"   beq.s   nohook\n"
++"   pea     hooked(pc)\n"
++"   move.l  d1,-(sp)\n"
++"   rts\n"
++"hooked: tst.l   d1\n"
++"   beq.s   insuper\n"
++"   move.l  d0,_ertext\n"
++"   move.l  d1,2(sp)\n"
++"   rte\n"
++"nohook:\n"
+ "   move.l  _ercode(pc),d1\n"
+ "   beq.s   insuper\n"
+ "   move.l  d0,_ertext\n"
+diff --git a/libs/acidlibs/memlib.c b/libs/acidlibs/memlib.c
+index 4172d3b92..e3e1b6037 100644
+--- a/libs/acidlibs/memlib.c
++++ b/libs/acidlibs/memlib.c
+@@ -45,13 +45,14 @@
+ void localloc(void), locfree(void), globalloc(void), globfree(void);
+ void newmem(void), freelast(void), memlib_codeinit(void);
+ void memlib_codefinit(void);
++void memrelease(void), memsetlive(void);
+ extern char membase[];
+ 
+ BLITZ_ENTRY_DECL(init);
+ BLITZ_ENTRY_DECL(finit);
+ 
+ /* !syslibheader{#memlib,$c000,$c007,init,1,finit,errors} */
+-BLITZ_SYSLIBHEADER7(LIB_memlib, 0xc000, 0xc007, init, BL_LONGRET, finit, BLITZ_ERROR_AREA);
++BLITZ_SYSLIBHEADER(LIB_memlib, 0xc000, 0xc007, init, BL_LONGRET, finit, BLITZ_ERROR_AREA, BL_RECOVER);
+ BLITZ_NULLSUB(localloc, 0, 0);          /* $C000 */
+ BLITZ_NULLSUB(locfree, 0, 0);           /* $C001 */
+ BLITZ_NULLSUB(globalloc, 0, 0);         /* $C002 */
+@@ -103,6 +104,11 @@ _Static_assert(sizeof(struct memlist) == 8
+ static struct memlist *firstdata __attribute__((used));
+ static struct memlist *bklast __attribute__((used));
+ static UWORD memerr __attribute__((used));
++/* set through setlive: asked by err1 whether a handler will take the error */
++static void *memlive __attribute__((used));
++/* the current list while globalloc or globfree has firstdata on the global
++   one, else 0 */
++static struct memlist *memhidden __attribute__((used));
+ 
+ /* the messages of err1/err2 in the normal code (fixed, #956: in the
+    original they lie after `errors`, in the error check area, although
+@@ -149,8 +155,18 @@ static void BLITZ_ROUTINE err1(void)
+     struct memlist *g;
+     struct memblock *b, *nb;
+     ULONG *bk, *up;
++    register ULONG live __asm("d0");
+ 
+-    if (firstdata) {
++    if (memhidden) {
++        firstdata = memhidden;
++        memhidden = NULL;
++    }
++    __asm volatile("move.l  _memlive(pc),d0\n"
++                   "    beq.s   1f\n"
++                   "    move.l  d0,a0\n"
++                   "    jsr     (a0)\n"
++                   "1:" : "=d"(live) : : "a0", "cc", "memory");
++    if (!live && firstdata) {
+         while (firstdata->next)
+             __asm volatile("jsr     _freelast(pc)" : : : "d1", "a0", "a1", "cc", "memory");
+         g = firstdata;
+@@ -240,6 +256,8 @@ static ULONG BLITZ_ROUTINE codeinit_c(void)
+     bklast = NULL;
+     __asm volatile("jsr     _newmem(pc)" : : : "a0", "a1", "cc", "memory");
+     memerr = 0;
++    memlive = NULL;
++    memhidden = NULL;
+     return (ULONG)membase;
+ }
+ BLITZ_THUNK(memlib_codeinit, codeinit_c, "d1/a0-a1");
+@@ -253,6 +271,8 @@ BLITZ_ASM_BLOCK(membase,
+ "   bra.w   _locfree\n"
+ "   bra.w   _globalloc\n"
+ "   bra.w   _globfree\n"
++"   bra.w   _memrelease\n"             /* 16, 20: the runtime of SetErr */
++"   bra.w   _memsetlive\n"
+ );
+ 
+ /**
+@@ -335,7 +355,11 @@ BLITZ_ASM_ROUTINE(locfree,
+         "   tst.w   _memerr\n"              /* report only once */
+         "   bne.s   3b\n"
+         "   not.w   _memerr\n"
+-        "   move.l  #_mess2,d0\n"           /* err2 */
++        "   move.l  _memhidden(pc),d0\n"   /* from globfree */
++        "   beq.s   4f\n"
++        "   move.l  d0,_firstdata\n"
++        "   clr.l   _memhidden\n"
++        "4: move.l  #_mess2,d0\n"           /* err2 */
+         "   trap    #0\n"
+         "   bra.s   3b");
+ 
+@@ -371,6 +395,7 @@ BLITZ_ASM_ROUTINE(globalloc,
+         "   move.l  a0,-(sp)\n"
+         "   move.l  _firstdata,a0\n"
+         "   move.l  a0,-(sp)\n"
++        "   move.l  a0,_memhidden\n"
+         "1: tst.l   (a0)\n"                 /* findglob */
+         "   beq.s   2f\n"
+         "   move.l  (a0),a0\n"
+@@ -378,6 +403,7 @@ BLITZ_ASM_ROUTINE(globalloc,
+         "2: move.l  a0,_firstdata\n"
+         "   bsr.w   _localloc\n"
+         "   move.l  (sp)+,_firstdata\n"
++        "   clr.l   _memhidden\n"
+         "   move.l  (sp)+,a0\n"
+         "   tst.l   d0\n"
+         "   rts");
+@@ -386,6 +412,7 @@ BLITZ_ASM_ROUTINE(globfree,
+         "   move.l  a0,-(sp)\n"
+         "   move.l  _firstdata,a0\n"
+         "   move.l  a0,-(sp)\n"
++        "   move.l  a0,_memhidden\n"
+         "1: tst.l   (a0)\n"                 /* findglob */
+         "   beq.s   2f\n"
+         "   move.l  (a0),a0\n"
+@@ -393,9 +420,35 @@ BLITZ_ASM_ROUTINE(globfree,
+         "2: move.l  a0,_firstdata\n"
+         "   bsr.w   _locfree\n"
+         "   move.l  (sp)+,_firstdata\n"
++        "   clr.l   _memhidden\n"
+         "   move.l  (sp)+,a0\n"
+         "   rts");
+ 
++/* release (membase + 16): free the lists down to a0, newest first, a0 not;
++   the last (global) list stays whatever a0 is.  freelast takes a list out
++   of firstdata before it frees its blocks.  Keeps all but d1/a0/a1.
++   setlive (membase + 20): a0 = the routine err1 asks; result d0: the
++   current list. */
++BLITZ_ASM_ROUTINE(memrelease,
++        "   move.l  a2,-(sp)\n"
++        "   move.l  a0,a2\n"
++        "1: move.l  _firstdata(pc),d1\n"
++        "   beq.s   2f\n"
++        "   cmp.l   a2,d1\n"
++        "   beq.s   2f\n"
++        "   move.l  d1,a1\n"
++        "   tst.l   (a1)\n"
++        "   beq.s   2f\n"
++        "   bsr.w   _freelast\n"
++        "   bra.s   1b\n"
++        "2: move.l  (sp)+,a2\n"
++        "   rts");
++
++BLITZ_ASM_ROUTINE(memsetlive,
++        "   move.l  a0,_memlive\n"
++        "   move.l  _firstdata(pc),d0\n"
++        "   rts");
++
+ /**
+  * @brief freelast ($C005, at procedure exit) - free up most recent node
+  * with all its blocks.
+diff --git a/libs/compilerlib/CMakeLists.txt b/libs/compilerlib/CMakeLists.txt
+index 6b6c26fdc..a507393ac 100644
+--- a/libs/compilerlib/CMakeLists.txt
++++ b/libs/compilerlib/CMakeLists.txt
+@@ -14,5 +14,5 @@ if(BLITZ2_COVERAGE)
+ 	set(covlib ${COVLIB_OBJ})
+ endif()
+ biglib_join(compilerlib_big ${CMAKE_CURRENT_BINARY_DIR}/compilerlib.big
+-	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj ${GOSUBLIB_OBJ} ${covlib}
++	${CMAKE_CURRENT_BINARY_DIR}/compilerlib.obj ${GOSUBLIB_OBJ} ${SETERRLIB_OBJ} ${covlib}
+ 	CHECK ${BLITZ2_DIR}/acidlibs ${BLITZ2_DIR}/deflibs)
+diff --git a/libs/include/blitzlib.h b/libs/include/blitzlib.h
+index 655109a29..6f8d03fbf 100644
+--- a/libs/include/blitzlib.h
++++ b/libs/include/blitzlib.h
+@@ -348,6 +348,10 @@ extern char blitz_errchk_start[];
+         0x7000, 0x4e75, (UWORD)(libnum), 0, 0, (flags), (first), (last), 0,    \
+         BL_A(init), (ret), BL_A(finit), 0, 0, 0, BL_A(error) }
+ 
++/* header flag of the port (change seterr-scope): the library has the entries
++   for the runtime of SetErr.  0 in the originals and in AmiBlitz's */
++#define BL_RECOVER 0x2000
++
+ /* !syslibheader with 7 parameters (no flags):
+    ... Dc libnum:Dc.l 0,0:Dc first,last ... */
+ #define BLITZ_SYSLIBHEADER7(libnum, first, last, init, ret, finit, error) \
+diff --git a/libs/seterrlib/CMakeLists.txt b/libs/seterrlib/CMakeLists.txt
+new file mode 100644
+index 000000000..d446afcf4
+--- /dev/null
++++ b/libs/seterrlib/CMakeLists.txt
+@@ -0,0 +1,4 @@
++# seterrlib - prototype of the runtime of SetErr (change seterr-scope, task
++# 1.2), system library 64010 ($D800-$D804), embedded with compilerlib.
++set(SETERRLIB_OBJ ${CMAKE_CURRENT_BINARY_DIR}/seterrlib.obj CACHE INTERNAL "the runtime of SetErr")
++blitz_library(seterrlib seterrlib.c)
+diff --git a/libs/seterrlib/seterrlib.c b/libs/seterrlib/seterrlib.c
+new file mode 100644
+index 000000000..1bd0249a1
+--- /dev/null
++++ b/libs/seterrlib/seterrlib.c
+@@ -0,0 +1,344 @@
++/*
++ * seterrlib - system library 64010 ($D800-$D804): PROTOTYPE of the runtime
++ * of SetErr (OpenSpec change seterr-scope, task 1.2, prototype-hook/hook.md).
++ * The records and the removal are those of prototype/runtime.bas.in; new
++ * are the ways to errtraplib (the port's and the CD's) and to memlib.
++ *
++ *   $D800 recset    SetErr: MOVE.w #K,-(a7) : MOVE.w #d,-(a7) : PEA handler
++ *   $D801 recclr    ClrErr, block end: MOVE.w #K,-(a7) : MOVE.w #d,-(a7)
++ *   $D802 recdrop   in place of an unchecked Return's rts (JMP), behind Pop
++ *                   Gosub (JSR)
++ *   $D803 recgsret  the checked Return, $D804 recgspop the checked Pop Gosub
++ *
++ * The init gets three longs on the stack from the compiler (makeinits):
++ *   4(sp) runtime error checking, 8(sp) memlib's jump table, or 0 without
++ *   the port's memlib in the program, 12(sp) errtraplib's sethook, or 0
++ *   without the port's errtraplib.
++ * It names seterr and clrerr of errtraplib, which every library set has.
++ * It must not name memlib: the token would link it.
++ *
++ * A record, 24 bytes: 0 P, 4 handler, 8 depth, 12 message, 16 Gosubs, 20
++ * loops.  A block: 0 the block before, 4 the one behind, 8 eight records.
++ */
++#include "blitzlib.h"
++
++void recset(void), recclr(void), recdrop(void);
++void recgsret(void), recgspop(void), recinit(void), recfinit(void);
++
++BLITZ_ENTRY_DECL(init);
++BLITZ_ENTRY_DECL(finit);
++
++BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd805, init, BL_NORET, finit, 0);
++BLITZ_NULLSUB(recset, 0, 0);            /* $D800 */
++BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 */
++BLITZ_NULLSUB(recdrop, 0, 0);           /* $D802 */
++BLITZ_NULLSUB(recgsret, 0, 0);          /* $D803 */
++BLITZ_NULLSUB(recgspop, 0, 0);          /* $D804 */
++BLITZ_NULLSUB_AT(init, recinit, 0, 0);
++BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
++BLITZ_LIBFIN();
++
++BLITZ_ASM_BLOCK(seterrlib,
++"   .globl  _recset,_recclr,_recdrop,_recgsret,_recgspop\n"
++"   .globl  _recinit,_recfinit\n"
++"topsp:  .long   -1\n"                  /* P of the newest record, -1: none */
++"top:    .long   0\n"                   /* the newest record, 0: none */
++"blk:    .long   first\n"               /* its block */
++"root:   .long   0\n"                   /* A4 of the main program */
++"memtab: .long   0\n"                   /* memlib's jump table, or 0 */
++"global: .long   0\n"                   /* memlib's global list */
++"hooked: .word   0\n"                   /* -1: the port's errtraplib */
++"chk:    .word   0\n"                   /* runtime error checking */
++"first:  .space  200\n"
++"nomem:  .asciz  \"Out of Memory!\"\n"
++"nogosub: .asciz \"Return without Gosub\"\n"
++"   .even\n"
++
++/* ---- init and finit */
++"_recinit:\n"
++"   movem.l d0-d1/a0-a1,-(sp)\n"        /* 16: the arguments are at 20 */
++"   move.l  a4,root\n"
++"   clr.l   first\n"
++"   clr.l   first+4\n"
++"   bsr     reset\n"
++"   move.w  22(sp),chk\n"
++"   move.l  24(sp),d0\n"
++"   move.l  d0,memtab\n"
++"   beq.s   1f\n"
++"   move.l  d0,a1\n"
++"   lea     live(pc),a0\n"
++"   jsr     20(a1)\n"                   /* memlib: setlive */
++"   move.l  d0,global\n"                /* the only list so far */
++"1: move.l  28(sp),d0\n"
++"   sne     hooked\n"
++"   beq.s   2f\n"
++"   move.l  d0,a1\n"
++"   lea     choose(pc),a0\n"
++"   jsr     (a1)\n"                     /* errtraplib: sethook */
++"2: movem.l (sp)+,d0-d1/a0-a1\n"
++"   rts\n"
++"_recfinit:\n"
++"   movem.l d0-d1/a0-a1/a6,-(sp)\n"
++"   tst.l   top\n"
++"   beq.s   1f\n"
++"   bsr     lastgone\n"
++"1: move.l  4.w,a6\n"
++"   move.l  first+4(pc),d0\n"
++"2: beq.s   3f\n"
++"   move.l  d0,a1\n"
++"   move.l  4(a1),-(sp)\n"
++"   move.l  #200,d0\n"
++"   jsr     -210(a6)\n"                 /* FreeMem */
++"   move.l  (sp)+,d0\n"
++"   bra.s   2b\n"
++"3: clr.l   first+4\n"
++"   bsr.s   reset\n"
++"   movem.l (sp)+,d0-d1/a0-a1/a6\n"
++"   rts\n"
++"reset:\n"
++"   moveq   #-1,d0\n"
++"   move.l  d0,topsp\n"
++"   clr.l   top\n"
++"   move.l  #first,blk\n"
++"   rts\n"
++
++/* ---- the records (runtime.bas.in) */
++"rem1:\n"                               /* remove the newest; a0, a1 */
++"   move.l  top(pc),a0\n"
++"   move.l  blk(pc),a1\n"
++"   addq.l  #8,a1\n"
++"   cmp.l   a1,a0\n"
++"   bne.s   2f\n"
++"   move.l  -8(a1),a1\n"
++"   cmp.w   #0,a1\n"
++"   beq.s   3f\n"
++"   move.l  a1,blk\n"
++"   lea     176+24(a1),a0\n"
++"2: lea     -24(a0),a0\n"
++"   move.l  a0,top\n"
++"   move.l  (a0),topsp\n"
++"   rts\n"
++"3: clr.l   top\n"
++"   move.l  #-1,topsp\n"
++"lastgone:\n"                           /* the CD's errtraplib: no handler */
++"   tst.w   hooked\n"
++"   bne.s   1f\n"
++"   jsr     _blitz_tok+0x8000d202\n"    /* clrerr */
++"1: rts\n"
++"onsys:\n"                              /* a0 on the system stack: Z; a6 */
++"   move.l  4.w,a6\n"
++"   cmp.l   58(a6),a0\n"
++"   bcs.s   1f\n"
++"   cmp.l   54(a6),a0\n"
++"   bhi.s   1f\n"
++"   cmp.w   d0,d0\n"
++"   rts\n"
++"1: cmp.w   #0,a0\n"
++"   rts\n"
++"scope:\n"                              /* d0 = A7, d1 = d.w K.w */
++"1: cmp.l   topsp(pc),d0\n"
++"   bls.s   2f\n"
++"   bsr     rem1\n"
++"   bra.s   1b\n"
++"2: moveq   #0,d2\n"
++"   move.w  d1,d2\n"
++"   add.l   d0,d2\n"
++"   swap    d1\n"
++"   ext.l   d1\n"
++"3: cmp.l   topsp(pc),d2\n"
++"   bcs.s   4f\n"
++"   move.l  top(pc),a0\n"
++"   cmp.l   8(a0),d1\n"
++"   bgt.s   4f\n"
++"   bsr     rem1\n"
++"   bra.s   3b\n"
++"4: rts\n"
++"find:\n"                               /* the newest record with a2 <= P: */
++"   move.l  top(pc),a0\n"               /* a0, its block a1; none: Z */
++"   move.l  blk(pc),a1\n"
++"   cmp.w   #0,a0\n"
++"   beq.s   3f\n"
++"1: cmp.l   (a0),a2\n"
++"   bls.s   4f\n"
++"   addq.l  #8,a1\n"
++"   cmp.l   a1,a0\n"
++"   beq.s   2f\n"
++"   lea     -24(a0),a0\n"
++"   subq.l  #8,a1\n"
++"   bra.s   1b\n"
++"2: move.l  -8(a1),a1\n"
++"   cmp.w   #0,a1\n"
++"   beq.s   3f\n"
++"   lea     176(a1),a0\n"
++"   bra.s   1b\n"
++"3: sub.l   a0,a0\n"
++"4: cmp.w   #0,a0\n"
++"   rts\n"
++
++"_recset:\n"
++"   movem.l d0-d3/a0-a2/a6,-(sp)\n"
++"   lea     44(sp),a0\n"
++"   move.l  a0,d0\n"
++"   bsr     onsys\n"
++"   beq     9f\n"
++"   move.l  40(sp),d1\n"
++"   bsr     scope\n"
++"   move.l  d0,d3\n"
++"   move.l  top(pc),d0\n"
++"   bne.s   1f\n"
++"   lea     first(pc),a2\n"
++"   move.l  a2,blk\n"
++"   addq.l  #8,a2\n"
++"   bra.s   4f\n"
++"1: move.l  d0,a2\n"
++"   move.l  blk(pc),a1\n"
++"   lea     176(a1),a0\n"
++"   lea     24(a2),a2\n"
++"   cmp.l   d0,a0\n"
++"   bne.s   4f\n"
++"   move.l  4(a1),d0\n"                 /* the block is full */
++"   bne.s   3f\n"
++"   move.l  d1,-(sp)\n"
++"   move.l  #200,d0\n"
++"   move.l  #0x10001,d1\n"
++"   jsr     -198(a6)\n"                 /* AllocMem */
++"   move.l  (sp)+,d1\n"
++"   tst.l   d0\n"
++"   beq.s   8f\n"
++"   move.l  blk(pc),a1\n"
++"   move.l  d0,4(a1)\n"
++"   move.l  d0,a2\n"
++"   move.l  a1,(a2)\n"
++"3: move.l  d0,a2\n"
++"   move.l  a2,blk\n"
++"   addq.l  #8,a2\n"
++"4: move.l  d3,(a2)\n"
++"   move.l  36(sp),4(a2)\n"
++"   move.l  d1,8(a2)\n"
++"   clr.l   12(a2)\n"
++"   tst.w   chk\n"
++"   beq.s   5f\n"
++"   move.l  -4(a4),16(a2)\n"
++"   move.l  -8(a4),20(a2)\n"
++"5: move.l  a2,top\n"
++"   move.l  d3,topsp\n"
++"   tst.w   hooked\n"
++"   bne.s   9f\n"
++"   move.l  #cdentry,d0\n"              /* the CD's errtraplib: the entry */
++"   jsr     _blitz_tok+0x8000d201\n"    /* seterr */
++"9: movem.l (sp)+,d0-d3/a0-a2/a6\n"
++"   rts\n"
++"8: movem.l (sp)+,d0-d3/a0-a2/a6\n"
++"   move.l  #nomem,d0\n"
++"   trap    #0\n"
++
++"_recclr:\n"
++"   movem.l d0-d2/a0-a1/a6,-(sp)\n"
++"   lea     32(sp),a0\n"
++"   move.l  a0,d0\n"
++"   bsr     onsys\n"
++"   beq.s   1f\n"
++"   move.l  28(sp),d1\n"
++"   bsr     scope\n"
++"1: movem.l (sp)+,d0-d2/a0-a1/a6\n"
++"   rts\n"
++
++/* ---- Return and Pop Gosub (design D3) */
++"_recdrop:\n"
++"   cmp.l   topsp(pc),sp\n"
++"   bcc.s   drop1\n"
++"   rts\n"
++"drop1:\n"
++"   movem.l d0/a0-a1/a6,-(sp)\n"
++"   lea     16(sp),a0\n"
++"   bsr     onsys\n"
++"   beq.s   3f\n"
++"   move.l  a0,d0\n"
++"2: cmp.l   topsp(pc),d0\n"
++"   bcs.s   3f\n"
++"   bsr     rem1\n"
++"   bra.s   2b\n"
++"3: movem.l (sp)+,d0/a0-a1/a6\n"
++"   rts\n"
++"_recgsret:\n"
++"   move.l  a0,-(sp)\n"
++"   lea     12(sp),a0\n"
++"   cmp.l   -4(a4),a0\n"
++"   move.l  (sp)+,a0\n"
++"   bne.s   returnerr\n"
++"   move.l  8(sp),-4(a4)\n"
++"   move.l  4(sp),8(sp)\n"
++"   move.l  (sp)+,(sp)\n"
++"   bra.s   _recdrop\n"
++"_recgspop:\n"
++"   move.l  a0,-(sp)\n"
++"   lea     12(sp),a0\n"
++"   cmp.l   -4(a4),a0\n"
++"   move.l  (sp)+,a0\n"
++"   bne.s   returnerr\n"
++"   move.l  8(sp),-4(a4)\n"
++"   move.l  (sp),8(sp)\n"
++"   addq.l  #8,sp\n"
++"   bra.s   _recdrop\n"
++"returnerr:\n"
++"   move.l  #nogosub,d0\n"
++"   trap    #0\n"
++
++/* ---- an error (design D5) */
++/* the hook of the port's errtraplib, called by newtrap in supervisor mode:
++   d0 the message; result d1: where the program goes on in user mode, 0: no
++   live handler.  Everything else is kept, the user stack untouched. */
++"choose:\n"
++"   movem.l a0-a2,-(sp)\n"
++"   move    usp,a2\n"
++"   moveq   #0,d1\n"
++"   bsr     find\n"
++"   beq.s   1f\n"
++"   move.l  a0,top\n"
++"   move.l  a1,blk\n"
++"   move.l  (a0),topsp\n"
++"   move.l  #start,d1\n"
++"1: movem.l (sp)+,a0-a2\n"
++"   rts\n"
++/* the entry registered with the CD's errtraplib: its ercont has loaded A7
++   with the value of the last seterr, below P of every record; nothing has
++   been pushed yet.  Where the error was is lost: the newest record */
++"cdentry:\n"
++"start:\n"
++"   move.l  top(pc),a0\n"
++"   move.l  (a0),sp\n"
++"   move.l  d0,12(a0)\n"
++"   move.l  root(pc),a4\n"
++"   tst.w   chk\n"
++"   beq.s   1f\n"
++"   move.l  16(a0),-4(a4)\n"
++"   move.l  20(a0),-8(a4)\n"
++"1: move.l  memtab(pc),d1\n"
++"   beq.s   2f\n"
++"   move.l  d1,a1\n"
++"   move.l  global(pc),a0\n"
++"   jsr     16(a1)\n"                   /* memlib: release */
++"2: move.l  top(pc),a0\n"
++"   move.l  12(a0),d0\n"
++"   move.l  4(a0),a0\n"
++"   jmp     (a0)\n"
++/* asked by memlib's err1 in front of its trap, through the pointer of
++   setlive: d0 = 0 if no handler will take an error raised by the caller.
++   Changes d0 only. */
++"live:\n"
++"   movem.l a0-a2/a6,-(sp)\n"
++"   lea     20(sp),a0\n"                /* the caller's A7 */
++"   move.l  a0,a2\n"
++"   bsr     onsys\n"
++"   beq.s   2f\n"
++"   tst.w   hooked\n"
++"   bne.s   1f\n"
++"   move.l  top(pc),a0\n"               /* the CD's errtraplib takes it */
++"   bra.s   3f\n"                       /* whenever there is a record */
++"1: bsr     find\n"
++"   bra.s   3f\n"
++"2: sub.l   a0,a0\n"
++"3: move.l  a0,d0\n"
++"   movem.l (sp)+,a0-a2/a6\n"
++"   rts\n"
++);
+diff --git a/programs/blitz2/src/libcall.c b/programs/blitz2/src/libcall.c
+index 19b13bf98..5cbca8085 100644
+--- a/programs/blitz2/src/libcall.c
++++ b/programs/blitz2/src/libcall.c
+@@ -952,6 +952,32 @@ static void rootframe(void)
+     pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
+ }
+ 
++/* Prototype of seterr-scope, task 1.2: the arguments of the init of the
++   SetErr runtime, three longs on the stack.  All libraries of the program
++   are known here (after fixjsrs, calcmaxs and makefinits), so memlib is
++   only looked at: no use of it is made, and none is counted for a
++   procedure (memlibstat).  Each of the two libraries is asked for its own
++   flag, whatever set it comes from. */
++static void seterrargs(void)
++{
++    struct blitzlib *e = findlibnoerr(errtraplib);
++
++    if (e && (e->flags & LIBF_RECOVER)) {
++        ULONG hook = tokecode(sethook, 0);
++        pokewd(0x2f3c);                 /* move.l #sethook,-(sp) */
++        addoff();
++        pokel(hook);
++    } else
++        pokewd(0x42a7);                 /* clr.l -(sp) */
++    if (memlib && (memlib->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER)) {
++        pokewd(0x2f2d);                 /* move.l varoff(a5),-(sp) */
++        pokewd((UWORD)memlib->varoff);
++    } else
++        pokewd(0x42a7);
++    pokewd(0x4878);                     /* pea chk.w */
++    pokewd(chklayout ? 1 : 0);
++}
++
+ /* blitz2.s:11140 makeinits - make any initialing jsr's */
+ void makeinits(void)
+ {
+@@ -993,10 +1019,13 @@ void makeinits(void)
+             if (hostdbug)           /* fixed (#1433): for a module loaded later */
+                 dbugat = (BPTR *)pc;
+             pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
+-        }
++        } else if (n == seterrlib)
++            seterrargs();
+         /* .more */
+         lasta6 = -1;
+         makelibsub(bl, bl->initsub);
++        if (n == seterrlib)
++            pokel(0x4fef000cUL);        /* lea 12(sp),sp */
+         if ((UWORD)bl->libnum == allocvars && intdata1) {
+             pokewd(putidata1[0]);
+             addoff();
+diff --git a/programs/blitz2/src/main.h b/programs/blitz2/src/main.h
+index 8bc848c99..1d69056f7 100644
+--- a/programs/blitz2/src/main.h
++++ b/programs/blitz2/src/main.h
+@@ -134,6 +134,10 @@
+ /* the coverage configuration's library covlib (libs/covlib), embedded
+    with compilerlib in the coverage configuration only */
+ #define covlib      65531
++/* prototype of seterr-scope, task 1.2 */
++#define errtraplib  64040
++#define sethook     0xd206     /* errtraplib with LIBF_RECOVER only */
++#define seterrlib   64010      /* the runtime, embedded with compilerlib */
+ /* the port's (#1178): compilerlib, library 64030, embedded in the
+    compiler (libs/compilerlib) */
+ #define mixmult     0xd600     /* floor(l*q) */
+diff --git a/programs/blitz2/src/structs.h b/programs/blitz2/src/structs.h
+index eae4eda62..d39a05659 100644
+--- a/programs/blitz2/src/structs.h
++++ b/programs/blitz2/src/structs.h
+@@ -437,6 +437,7 @@ OFFS(blitzlib, relocs, 36); OFFS(blitzlib, outaddr, 40);
+ OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
+ #define LIBF_USED    0x8000
+ #define LIBF_CONSTOK 0x4000
++#define LIBF_RECOVER 0x2000 /* has the entries for the runtime of SetErr */
+ 
+ /* The record in front of every library structure (no asm counterpart;
+    change acidlibs-on-demand, design D1): where the library's code is,

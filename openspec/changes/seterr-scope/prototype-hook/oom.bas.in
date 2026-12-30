@@ -1,0 +1,43 @@
+; oom.bas.in - "Out of Memory!" 4 calls deep with no live handler: a
+; subroutine had one and has returned.  The error is reported, and the end
+; of the program leaves nothing allocated (inject's track)
+DEFTYPE .l
+Statement wrong{n,s$}
+  u$=s$
+  If n>0
+    wrong{n-1,u$}
+  Else
+    MOVE.l #$70000000,d0
+    MOVEQ #1,d1
+    TokeJsr @TOKEN@
+  EndIf
+End Statement
+!TestCase{no_live_handler}
+  Goto go
+.t_set
+  TokeJsr $d800
+.t_drop
+  TokeJsr @DROP@
+.s
+  MOVE.w #0,-(a7)
+  MOVE.w #0,-(a7)
+  PEA h
+  JSR t_set1
+  ADDQ.l #8,a7
+@RET@
+.t_set1
+  MOVE.l t_set+2,-(a7)
+  RTS
+.t_drop1
+  MOVE.l t_drop+2,-(a7)
+  RTS
+.h
+  !Check{0,"handler_started"}
+  End
+.go
+  g$="global"
+  Gosub s
+  !ExpectError{"@MESSAGE@"}
+  wrong{3,g$}
+  !Check{0,"went_on"}
+!EndTestCase

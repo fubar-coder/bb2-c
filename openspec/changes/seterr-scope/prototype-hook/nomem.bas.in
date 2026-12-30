@@ -1,0 +1,90 @@
+; nomem.bas.in - a program with handlers and no string, array or procedure:
+; it does not link memlib (run.cmake looks into the executable).  Writes
+; "BACA ok": A the handler outside, B that of a loop, C that of a subroutine
+DEFTYPE .l
+Macro handler                         ; name, d, K
+  MOVE.w #`3,-(a7)
+  MOVE.w #`2,-(a7)
+  PEA h_`1
+  TokeJsr $d800
+  ADDQ.l #8,a7
+  JMP x_`1
+.h_`1
+End Macro
+Macro way
+  MOVEA.l way,a0
+  MOVE.b #`1,(a0)
+  ADDQ.l #1,way
+End Macro
+Macro raise
+  MOVE.l #1,d0
+  TRAP #0
+End Macro
+@STRING@  Goto go
+.way
+  Dc.l text
+.text
+  Dc.b "---- ok",10
+.fail
+  Dc.b "failed",10,0
+.dosname
+  Dc.b "dos.library",0
+.t_drop
+  TokeJsr @DROP@
+.t_drop1
+  MOVE.l t_drop+2,-(a7)
+  RTS
+.s
+  !handler{c,0,0}
+    !way{67}
+    Goto s1
+.x_c
+  If n=1 Then Goto s2
+  !raise
+.s1
+  n=1
+.s2
+@RET@
+.go
+  n=0
+  k=0
+  last=2
+  inc=1
+  !handler{a,0,0}
+    !way{65}
+    k+1
+    If k=1 Then Goto g1
+    Goto g2
+.x_a
+  For i=1 To last Step inc
+    !handler{b,1,@KFOR@}
+      !way{66}
+      Goto b1
+.x_b
+    If i=last
+      !raise
+.b1
+      MOVE.w #@KFOR@,-(a7)            ; the end of the loop
+      MOVE.w #1,-(a7)
+      TokeJsr $d801
+      ADDQ.l #4,a7
+    EndIf
+  Next i
+  !raise                              ; behind the loop
+.g1
+  Gosub s
+  !raise                              ; behind the Gosub
+.g2
+  MOVEM.l d2-d3/a6,-(a7)
+  MOVEA.l 4,a6
+  LEA dosname,a1
+  MOVEQ #0,d0
+  JSR -552(a6)
+  MOVEA.l d0,a6
+  JSR -60(a6)
+  MOVE.l d0,d1
+  MOVE.l #text,d2
+  MOVEQ #8,d3
+  JSR -48(a6)
+  MOVEM.l (a7)+,d2-d3/a6
+  End

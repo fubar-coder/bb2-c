@@ -1,0 +1,5 @@
+; runs the program that does not link memlib
+!TestCase{no_memlib}
+  *r.TLRun=!RunProgram{"@TESTDIR@/child","child"}
+  !CheckStrEq{*r\printed,"BACA ok"+Chr$(10),"way"}
+!EndTestCase

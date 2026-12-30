@@ -1,0 +1,176 @@
+
+; port-memlib.bas.in - what needs the port's memlib (memory.bas.in)
+
+; ---- an error during the release: it goes on with the next list
+!TestCase{release_error}
+  !begin{rx}
+  g$="global"
+  JSR k_patch
+  !note{1}
+  !handler{rxa,0,0}
+    CLR.l k_watch
+    !started{1}
+    t$=t$+"A"
+    JSR k_lists
+    PutReg d0,n2
+    Goto rx_m
+  !endhandler{rxa}
+  !want{1}
+  MOVE.l #$5678,h_wmsg                ; the message of the second error
+  ADDQ.l #3,k_raise
+  ADDQ.l #1,k_watch
+  rec{10,g$}
+  t$=t$+"x"
+.rx_m
+  !at{1}
+  !finish{rx,A,1}
+  JSR k_unpatch
+  MOVE.l k_calls,d0
+  PutReg d0,calls
+  MOVE.l k_linked,d0
+  PutReg d0,linked
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{n2,1,"lists_in_handler"}
+  !CheckEq{calls,@FREED@-1,"free_calls"}  ; the rest of that list stays
+  !CheckEq{linked,0,"freed_while_linked"}
+!EndTestCase
+
+; ---- 100 errors: no memory is lost from the first to the last
+!TestCase{release_100}
+  !begin{rh}
+  g$="global"
+  n=0
+  !note{1}
+  !handler{rha,0,0}
+    !started{1}
+    Goto rh_m
+  !endhandler{rha}
+.rh_l
+  !want{1}
+  MOVE.l #$4321,h_wmsg
+  rec{10,g$}
+.rh_m
+  !at{1}
+  n+1
+  If n=2 Then a1=AvailMem_(0)
+  If n<100 Then Goto rh_l
+  a2=AvailMem_(0)
+  !finish{rh,,1}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{n,100,"errors"}
+  !CheckEq{a2,a1,"free_memory"}
+!EndTestCase
+
+; ---- the errors of memlib itself, 4 calls deep, a handler takes them
+Statement wrong{n,w,s$}
+  u$=s$
+  If n>0
+    wrong{n-1,w,u$}
+  Else
+    If w=1
+      MOVE.l #$70000000,d0
+      MOVEQ #1,d1
+      TokeJsr $c000                   ; localloc
+    EndIf
+    If w=2
+      MOVE.l #$70000000,d0
+      MOVEQ #1,d1
+      TokeJsr $c002                   ; globalloc
+    EndIf
+    If w=3
+      LEA $1008,a1
+      TokeJsr $c003                   ; globfree
+    EndIf
+  EndIf
+End Statement
+
+!TestCase{memlib_errors}
+  !begin{me}
+  JSR k_patch
+  g$="global"
+  w=0
+  ok=0
+  !note{1}
+  !handler{mea,0,0}
+    !caught{1}
+    MOVE.l h_msg,d0
+    PutReg d0,m
+    JSR k_lists
+    PutReg d0,n2
+    m$=Peek$(m)
+    If w=3
+      If m$="Unable to Free Memory" Then ok+1
+    Else
+      If m$="Out of Memory!" Then ok+1
+    EndIf
+    If n2=1 Then ok+1
+    If g$="global" Then ok+1
+    t$=t$+"("+m$+Str$(n2)+")"
+    Goto me_m
+  !endhandler{mea}
+.me_l
+  w+1
+  !want{1}
+  If w=4                              ; the bucket of newmem, 68 bytes
+    MOVEQ #68,d0
+    MOVE.l d0,k_fail
+    calls{40,g$}
+  Else
+    wrong{3,w,g$}
+  EndIf
+  t$=t$+Str$(w)
+.me_m
+  !at{1}
+  calls{20,g$}                        ; memory still works
+  g$=g$+"x"
+  If g$="globalx" Then ok+1
+  g$="global"
+  JSR k_lists
+  PutReg d0,n1
+  If n1=1 Then ok+1
+  If w<4 Then Goto me_l
+  !finish{me,,1}
+  JSR k_unpatch
+  x$="(Out of Memory!1)(Out of Memory!1)(Unable to Free Memory1)(Out of Memory!1)"
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{w,4,"errors"}
+  !CheckEq{ok,20,"checks_5_each"}
+!EndTestCase
+
+; ---- a procedure that brings in the runtime gets no local list of its own
+!TestCase{first_use_in_procedure}
+  LEA k_lists,a0
+  MOVE.l a0,d0
+  PutReg d0,adr
+  n1=clrproc{adr}
+  !CheckEq{n1,1,"lists"}
+!EndTestCase
+
+; ---- the check of "release" itself: a block that a list still has
+!TestCase{linked_block_seen}
+  JMP lb_go
+.lb_rts
+  RTS
+.lb_go
+  g$="global"
+  JSR k_patch
+  MOVE.l k_oldfree,-(a7)
+  MOVE.l #lb_rts,k_oldfree            ; nothing is freed here
+  ADDQ.l #1,k_watch
+  MOVE.l a6,-(a7)
+  MOVEA.l 4,a6
+  MOVEA.l k_fd,a1
+  MOVEA.l (a1),a1
+  MOVEA.l 4(a1),a1                    ; the first block of the global list
+  JSR k_free
+  MOVEA.l (a7)+,a6
+  MOVE.l (a7)+,k_oldfree
+  JSR k_unpatch
+  MOVE.l k_linked,d0
+  PutReg d0,linked
+  !CheckEq{linked,1,"linked"}
+!EndTestCase

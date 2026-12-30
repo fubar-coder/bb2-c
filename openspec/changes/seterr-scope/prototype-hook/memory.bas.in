@@ -1,0 +1,137 @@
+; memory.bas.in - errtraplib's handler and memlib's release (task 1.2),
+; appended to the cases of task 1.1
+Macro caught                          ; !started for the message of a library
+  JSR h_regs
+  MOVE.l h_msg,h_wmsg
+  GetReg d1,`1
+  JSR h_start
+End Macro
+
+Statement rec{n,s$}                   ; one string block per call
+  u$=s$
+  If n=0
+    MOVE.l #$4321,d0
+    TRAP #0
+  EndIf
+  rec{n-1,u$}
+End Statement
+
+Statement calls{n,s$}
+  u$=s$+"."
+  If n>0 Then calls{n-1,u$}
+End Statement
+
+; ---- does the library take the entry away with the last record?
+!TestCase{library_entry}
+  !begin{le}
+  MOVEA.l p_oldat,a0
+  MOVE.l 10(a0),d0
+  PutReg d0,e0
+  !handler{le1,0,0}
+  !endhandler{le1}
+  MOVEA.l p_oldat,a0
+  MOVE.l 10(a0),d0
+  PutReg d0,e1
+  !handler{le2,1,0}
+  !endhandler{le2}
+  !scope{1,0}
+  MOVEA.l p_oldat,a0
+  MOVE.l 10(a0),d0
+  PutReg d0,e2
+  !scope{0,0}
+  MOVEA.l p_oldat,a0
+  MOVE.l 10(a0),d0
+  PutReg d0,e3
+  JMP e2_le
+.e_le
+.e2_le
+  !CheckEq{e0,0,"none"}
+  !CheckEq{e1<>0,@CDERR@,"one"}
+  !CheckEq{e2,e1,"one_of_two"}
+  !CheckEq{e3,0,"none_left"}
+!EndTestCase
+
+; ---- the newest record is not live: a subroutine with a handler left
+; ---- without the test (as by an assembler RTS), then an error in the main
+; ---- program itself, with A7 above that record
+!TestCase{newest_not_live}
+  Goto nl_go
+.nl_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{nlb,0,0}
+    !started{2}
+    t$=t$+"B"
+    JMP nl_back
+  !endhandler{nlb}
+  Return
+.nl_go
+  !begin{nl}
+  !note{1}
+  !handler{nla,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto nl_m
+  !endhandler{nla}
+  Gosub nl_s1
+  !at{1}
+  !want{@NOTLIVE@}
+  MOVE.l #$4321,h_wmsg
+  MOVE.l #$4321,d0
+  TRAP #0
+  t$=t$+"x"
+.nl_back
+  LEA h_state,a0
+  MOVEA.l (a0)+,a7
+  MOVEA.l (a0)+,a4
+@H_LOAD@
+.nl_m
+  !at{1}
+  !finish{nl,@NOTLIVEWAY@,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- an error in a recursion of 11 calls: every list but the global one is
+; ---- freed before the handler starts, none while a list still has the block
+!TestCase{release}
+  !begin{re}
+  g$="global"
+  JSR k_patch
+  !note{1}
+  !handler{rea,0,0}
+    CLR.l k_watch
+    !started{1}
+    t$=t$+"A"
+    JSR k_lists
+    PutReg d0,n2
+    Goto re_m
+  !endhandler{rea}
+  JSR k_lists
+  PutReg d0,n1
+  !want{1}
+  MOVE.l #$4321,h_wmsg
+  ADDQ.l #1,k_watch
+  rec{10,g$}
+  t$=t$+"x"
+.re_m
+  !at{1}
+  !finish{re,A,1}
+  JSR k_unpatch
+  MOVE.l k_calls,d0
+  PutReg d0,calls
+  MOVE.l k_linked,d0
+  PutReg d0,linked
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+  !CheckEq{n1,@LISTS@,"lists_before"}
+  !CheckEq{n2,@LISTS@,"lists_in_handler"}
+  !CheckEq{calls,@FREED@,"blocks_freed"}
+  !CheckEq{linked,0,"freed_while_linked"}
+  !CheckStrEq{g$,"global","global_string"}
+!EndTestCase
+@MEMORY@
