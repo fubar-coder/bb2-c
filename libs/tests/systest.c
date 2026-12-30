@@ -138,6 +138,7 @@ static void run(struct set *s)
         CALL("memlib freelast", entry_code(l, 5), (void)0, 0, 0);     /* none left */
         OBS("no list (Z)", !!(ccr & CCR_Z));
         OBS("all memory back", rwe_mem_back());
+        CALL("memlib globfree (no list)", entry_code(l, 3), r.a[1] = m1, 0, 0);
         CALL("memlib init", entry_code(l, 7), (void)0, 0, 0);         /* again for the others */
         /* the flags after a successful allocation, with the caller's d2 = 0:
            Z clear, as third-party libraries test them with `beq` right
@@ -369,6 +370,7 @@ int main(int argc, char **argv)
     /* third party: d1 (GKDBaseLib, DBaseLib, Mildred) and a0 (Mildred,
        ElmoreIncLib, RIARexxLib, QuickLib) across globfree */
     KEEPS("memlib globfree", d1-d7|a0|a2|a3|a6);
+    KEEPS("memlib globfree (no list)", d1-d7|a0|a2|a3|a6);
     KEEPS("memlib finit", d0-d7|a0-a3|a6);
     KEEPS("strings1lib init", d2-d7|a0-a3|a6);
     KEEPS("strings1lib copy", d0-d7|a2|a6);

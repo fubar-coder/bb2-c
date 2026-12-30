@@ -1,5 +1,5 @@
 # capture systest 1
-|number of calls||1	$00000073
+|number of calls||1	$00000074
 banklib AllocMem (d2 = 0)|kept||1	kept
 banklib AllocMem (d2 = 0)|memory||1	$00000001
 banklib AllocMem (d2 = 0)|not Z||1	$00000001
@@ -98,6 +98,7 @@ memlib globalloc (d2 = 0)|memory||1	$00000001
 memlib globalloc (d2 = 0)|not Z||1	$00000001
 memlib globfree|kept||1	kept
 memlib globfree|kept||2	kept
+memlib globfree (no list)|kept||1	kept
 memlib init|kept||1	kept
 memlib init|kept||2	kept
 memlib init|kept||3	kept
