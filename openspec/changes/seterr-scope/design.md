@@ -200,6 +200,21 @@ it, as D2 and the spec ask, for 32 of the 58 cycles. `drop` compares with A7 at 
 `Pop Gosub` would remove a live handler of the caller. The condition codes are
 lost.
 
+Built as `$D804` `recdrop`, `$D805` `recret` (the copy of `gosubret`) and `$D806`
+`recpop` (that of `gosubpop`); `callremoves` (`stmts.c`) says where they are used:
+
+- The bytes are those of the table. The library's file grows by 208 bytes.
+- A Return and a Pop Gosub in a procedure keep today's code, gosublib's routines
+  included, also in a program with the tests: no SetErr can stand there.
+- A Return typed as an EXC line uses `recret` if the program has `seterrlib`, as D7
+  says for `ClrErr`: a program with the tests need not contain gosublib, and the line
+  would be refused with "Library not Available in Direct Mode". The line is never in
+  a subroutine, so the check of `recret` fails as that of `gosubret` does.
+  A `Next` in such a line still needs gosublib in the program, as in a program
+  without a Return.
+- `recdrop` clears the entry of the CD's errtraplib when the last record goes
+  (`none`, as every removal does) and registers nothing when others stay.
+
 *Rejected:* the test inline in every Return: 8 cycles faster, 10 bytes longer.
 A test at the end of loops: it helps only the misuse named under "Limits".
 

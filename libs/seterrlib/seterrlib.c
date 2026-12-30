@@ -1,5 +1,5 @@
 /*
- * seterrlib - system library 64010 ($D800-$D803), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D806), the port's, not in the
  * original: the registered SetErr handlers of a program (OpenSpec change
  * seterr-scope, #1466).  The compiler embeds it with compilerlib, so it
  * works with every library set; a program without a SetErr that contains
@@ -12,6 +12,10 @@
  *   $D802 recend   End SetErr, and ErrFail inside a handler: as recset, with
  *                  that handler, the d of its SetErr and K at the statement
  *   $D803 recfail  ErrFail elsewhere: jsr recfail
+ *   $D804 recdrop  Return: jmp recdrop in place of the rts; Pop Gosub: jsr
+ *                  recdrop behind its code
+ *   $D805 recret   Return with runtime error checking: jsr recret : rts
+ *   $D806 recpop   Pop Gosub with it: jsr recpop
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -49,6 +53,17 @@
  * raises "Out of Memory!" and has changed nothing: a block is needed only
  * when no record was removed.
  *
+ * recdrop removes the handlers of the call that ends: P <= A7 at its entry.
+ * A7 is there the slot of the Gosub's return address or, with runtime error
+ * checking, at most the long above it (the entry in the list of Gosubs); the
+ * handlers of outer calls lie above both.  recret and recpop are gosublib's gosubret
+ * and gosubpop with recdrop at the end.  The compiler uses the three in a
+ * program in which a call can run a SetErr (errscope.h, errscope_tests), in
+ * its other programs and in procedures gosublib's.  Everything is kept but
+ * the CCR; on the system stack no handler is removed.  They register nothing
+ * with an errtraplib without sethook, whose seterr takes the stack pointer of
+ * its call.
+ *
  * An error: errtraplib's newtrap asks choose, in supervisor mode, for the
  * newest record with A7 <= P (sethook, $D206); none: the error goes to the
  * trap handler before.  An errtraplib without sethook (the CD's) has one
@@ -64,17 +79,21 @@
 #include "blitzlib.h"
 
 void recset(void), recclr(void), recend(void), recfail(void);
+void recdrop(void), recret(void), recpop(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d804,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd804, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d807,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd807, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
 BLITZ_NULLSUB(recfail, 0, 0);           /* $D803 recfail */
+BLITZ_NULLSUB(recdrop, 0, 0);           /* $D804 recdrop */
+BLITZ_NULLSUB(recret, 0, 0);            /* $D805 recret */
+BLITZ_NULLSUB(recpop, 0, 0);            /* $D806 recpop */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -95,11 +114,14 @@ BLITZ_LIBFIN();
 
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recfail,_recinit,_recfinit\n"
+"   .globl  _recdrop,_recret,_recpop\n"
 "data:   .long   -1,0,0,0\n"
 "   .word   0,0\n"
 "   .long   0\n"
 "   .space  " BSIZE "\n"
 "nomem:  .asciz  \"Out of Memory!\"\n"
+"   .even\n"
+"noreturn: .asciz \"Return without Gosub\"\n"
 "   .even\n"
 
 "_recinit:\n"
@@ -327,6 +349,48 @@ BLITZ_ASM_BLOCK(seterrlib,
 "2: move.l  12(a0),d3\n"
 "   bsr.w   cut\n"
 "   bra.s   raise\n"
+
+/* at entry: (sp) the own return address, 4(sp) the Gosub's, 8(sp) the
+   previous head of the list of Gosubs (gosublib) */
+"_recpop:\n"
+"   move.l  a0,-(sp)\n"
+"   lea     12(sp),a0\n"
+"   cmpa.l  -4(a4),a0\n"
+"   movea.l (sp)+,a0\n"                /* keeps the CCR */
+"   bne.s   notgosub\n"
+"   move.l  8(sp),-4(a4)\n"
+"   move.l  (sp),8(sp)\n"              /* the own return address */
+"   addq.l  #8,sp\n"
+"   bra.s   _recdrop\n"
+"notgosub:\n"
+"   move.l  #noreturn,d0\n"
+"   trap    #0\n"
+"_recret:\n"
+"   move.l  a0,-(sp)\n"
+"   lea     12(sp),a0\n"
+"   cmpa.l  -4(a4),a0\n"
+"   bne.s   1f\n"
+"   move.l  (a0),-4(a4)\n"
+"   move.l  8(sp),(a0)\n"              /* the Gosub's return address */
+"   move.l  4(sp),-(a0)\n"             /* the own return address */
+"   movea.l (sp),a0\n"
+"   addq.l  #8,sp\n"
+"_recdrop:\n"
+"   cmpa.l  data(pc),sp\n"             /* TOPSP */
+"   bcc.s   2f\n"
+"   rts\n"
+"1: movea.l (sp)+,a0\n"
+"   bra.s   notgosub\n"
+"2: movem.l d0/a0-a1/a3/a6,-(sp)\n"
+"   lea     20(sp),a0\n"
+"   move.l  a0,d0\n"
+"   bsr.w   onsys\n"
+"   beq.s   3f\n"
+"   lea     data(pc),a3\n"
+"   addq.l  #1,d0\n"                   /* P <= A7 */
+"   bsr.w   ended\n"
+"3: movem.l (sp)+,d0/a0-a1/a3/a6\n"
+"   rts\n"
 
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
    record is live.  Changes d1 only */

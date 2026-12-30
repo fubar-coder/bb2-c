@@ -88,6 +88,10 @@ same one long further up (its own return address is on top), moves its own
 return address over the previous head and returns, so that the `rts` behind
 the `jsr` goes on behind the Gosub.
 
+In a program in which a call can run a SetErr both also remove the handlers of
+the call that ends: `recret` and `recpop` of seterrlib in place of `gosubret`
+and `gosubpop` ([SetErr](#seterr)).
+
 The check: the newest entry of the list is the one on top of the stack
 (`lea 8(sp),a0` and `cmpa.l -4(a4),a0` in `gosubret`). If it is not, the
 runtime error "Return without Gosub" is raised. That is the case with no
@@ -194,7 +198,7 @@ SetErr is allowed in the main program only (`doseterr`,
 subroutine reached by Gosub, and the error can come from a procedure
 called from a deeper subroutine. The handlers are therefore kept by
 seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
-`$D803`), which the compiler embeds with compilerlib: one record per
+`$D806`), which the compiler embeds with compilerlib: one record per
 registered handler, with the handler's address, the stack pointer at its
 SetErr, the number of blocks open around it in the source and, with runtime
 error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
@@ -211,6 +215,8 @@ behind its Gosub.
 | Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr |
 | End SetErr, ErrFail inside a handler | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
 | ErrFail elsewhere | `jsr recfail` (`$D803`) |
+| Return | `jsr recret` (`$D805`), `rts`; without runtime error checking `jmp recdrop` (`$D804`), behind `RunErrsOff` the inline code and `jmp recdrop` in place of its `rts` |
+| Pop Gosub | `jsr recpop` (`$D806`); without checking and behind `RunErrsOff` the code of a program without SetErr and `jsr recdrop` |
 
 d is the number of blocks open around the statement, K the bytes they keep
 on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr
@@ -218,6 +224,17 @@ takes the place of the one before it in the same block and call, and ClrErr
 removes only that one. A SetErr that contains nothing registers no handler:
 it is ClrErr, and nothing at all in a program without another SetErr. Such a
 program and one without SetErr contain nothing of seterrlib.
+
+Return and Pop Gosub remove the handlers of the call that ends, so the one that
+applied before the Gosub applies again. Their stack pointers lie at the return
+address of the Gosub or below it, those of outer calls above it. `recret` and
+`recpop` are `gosubret` and `gosubpop` with this removal at the end; they keep
+every register, A0 too. Only a program in which a call can run a SetErr gets
+this code (`errscope_tests`, `errscope.h`): one with a SetErr that contains
+something and stands behind a label of the main program, or with a label in a
+loop behind such a SetErr anywhere in that loop. In every other program Return
+and Pop Gosub are as described above, and so they are in every procedure, where
+no SetErr can stand.
 
 A Goto leaves the blocks that are open at it and not at its label. A For that
 no Pop For has removed counts as not left, and so do the blocks around it: its
@@ -247,7 +264,8 @@ In a line of the debugger's direct mode (EXC) SetErr is refused with "Illegal
 direct mode command". ClrErr and ErrFail in such a line are those of the
 program's seterrlib, if it has one. The line stands in no block (d = 0, K = 0),
 and its stack pointer lies below that of every handler: its ClrErr, its blocks
-and its Goto remove none. Its ErrFail and its errors act as in the program.
+and its Goto remove none. Its ErrFail and its errors act as in the program. A Return
+there uses `recret`: it is in no subroutine, so it raises "Return without Gosub".
 
 errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
 trap handler returns, so an error that no handler takes reaches the debugger

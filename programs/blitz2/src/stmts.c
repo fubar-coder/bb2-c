@@ -211,22 +211,52 @@ void dowbstartup(UWORD c)
     tokejsr(wbstart);
 }
 
+/* no asm counterpart (change seterr-scope): seterrlib keeps the handlers of
+   the program the statement belongs to: of the one that is compiled, or
+   with a line of direct mode of the one that runs.  Such a line stands in no
+   block: its d and K are 0 (errscope.h), and its stack pointer is below
+   that of every handler, so a ClrErr there removes none of the program's */
+static BOOL hasrecords(void)
+{
+    const struct blitzlib *bl;
+
+    if (!dirmode)
+        return errscope_handlers();
+    bl = findlibnoerr(seterrlib);
+    return bl && (bl->flags & LIBF_USED);
+}
+
+/* no asm counterpart (#1469): Return and Pop Gosub remove the handlers of the
+   call that ends: in a program in which a call can run a SetErr, but not in
+   a procedure, which has none.  A line of direct mode takes seterrlib's
+   routines when the program has them: gosublib need not be in it then */
+BOOL callremoves(void)
+{
+    return dirmode ? hasrecords() : errscope_tests() && !procmode;
+}
+
 /* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
    checking the entry leaves the list of Gosubs, checked by gosublib's
    gosubpop, behind RunErrsOff inline (the asm compares "gS" here and
-   calls retchk for the error) */
+   calls retchk for the error).  Fixed (#1469): the handlers of the call
+   go too (callremoves, libs/seterrlib), in recpop or in recdrop behind the
+   inline code */
 void popreturn(void)
 {
-    if (chklayout) {
-        if (DEBUGGA)
-            tokejsr(gosubpop);
-        else {
+    BOOL tests = callremoves();
+
+    if (chklayout && DEBUGGA)
+        tokejsr(tests ? recpop : gosubpop);
+    else {
+        if (chklayout) {
             pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
             pokewd(0xfffc);
             pokewd(0x508f);             /* addq.l #8,sp */
-        }
-    } else
-        pokewd(*sfix);
+        } else
+            pokewd(*sfix);
+        if (tests)
+            tokejsr(recdrop);
+    }
     errscope_popgosub();        /* not in blitz2.s (change seterr-scope) */
     getchar3();
 }
@@ -573,21 +603,6 @@ void doclrint(UWORD c)
         interr4();
     pokewd(0x7000 | (UWORD)level);
     tokejsr(clrint);            /* clear the interupt */
-}
-
-/* no asm counterpart (change seterr-scope): seterrlib keeps the handlers of
-   the program the statement belongs to: of the one that is compiled, or
-   with a line of direct mode of the one that runs.  Such a line stands in no
-   block: its d and K are 0 (errscope.h), and its stack pointer is below
-   that of every handler, so a ClrErr there removes none of the program's */
-static BOOL hasrecords(void)
-{
-    const struct blitzlib *bl;
-
-    if (!dirmode)
-        return errscope_handlers();
-    bl = findlibnoerr(seterrlib);
-    return bl && (bl->flags & LIBF_USED);
 }
 
 /* blitz2.s:3688 doclrerr.  DIFF (#1466): in a program with a handler the

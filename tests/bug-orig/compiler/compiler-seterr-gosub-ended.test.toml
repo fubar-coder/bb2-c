@@ -1,0 +1,37 @@
+# compiler-seterr-gosub-ended.test.bas: in the original the handler of the
+# ended call takes the error.
+fixed-orig = 1469
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.after_return.outer_handler" = "== fail"
+"check.after_return.handler_of_the_call" = "== fail"
+"check.after_return.stack" = "== fail"
+"check.library_error.outer_handler" = "== fail"
+"check.library_error.handler_of_the_call" = "== fail"
+"check.library_error.stack" = "== fail"
+"check.same_gosub.outer_handler" = "== fail"
+"check.same_gosub.handler_of_the_call" = "== fail"
+"check.same_gosub.stack" = "== fail"
+"check.on_gosub.outer_handler" = "== fail"
+"check.on_gosub.handler_of_the_call" = "== fail"
+"check.on_gosub.stack" = "== fail"
+"check.two_calls.outer_handler" = "== fail"
+"check.two_calls.handler_of_the_call" = "== fail"
+"check.two_calls.stack" = "== fail"
+"check.procedures.outer_handler" = "== fail"
+"check.procedures.handler_of_the_call" = "== fail"
+"check.procedures.stack" = "== fail"
+"check.pop_gosub.outer_handler" = "== fail"
+"check.pop_gosub.handler_of_the_call" = "== fail"
+"check.pop_gosub.stack" = "== fail"
+"check.pop_two.outer_handler" = "== fail"
+"check.pop_two.handler_of_the_call" = "== fail"
+"check.pop_two.stack" = "== fail"
+"check.unchecked.outer_handler" = "== fail"
+"check.unchecked.handler_of_the_call" = "== fail"
+"check.unchecked.stack" = "== fail"

@@ -276,23 +276,35 @@ static void funcret(UWORD c)
 /* blitz2.s:13477 doreturn.  DIFF (#1439): with runtime error checking the
    entry of the Gosub leaves the list (head at -4(a4)), checked by
    gosublib's gosubret (not runerrlib's retchk), which returns to the RTS
-   behind its jsr; behind RunErrsOff inline */
+   behind its jsr; behind RunErrsOff inline.  Fixed (#1469): the original
+   leaves a handler the subroutine has registered in place.  The Return
+   removes those of the call (callremoves, libs/seterrlib): recret in place
+   of gosubret, or a jmp to recdrop in place of the RTS */
 void doreturn(UWORD c)
 {
+    BOOL tests = callremoves();
+
     (void)c;
     if (errscope_returns())
         typewarn(W_SETERRRETURN);           /* #1466: not in blitz2.s */
     forblockend(FALSE);
     if (chklayout) {
         if (debugga)
-            tokejsr(gosubret);
+            tokejsr(tests ? recret : gosubret);
         else {
             pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
             pokewd(0xfffc);
             pokewd(0x2e9f);             /* move.l (sp)+,(sp) */
         }
     }
-    normret();
+    if (tests && !(chklayout && debugga)) {
+        ULONG drop = tokecode(recdrop, 0);
+
+        pokewd(0x4ef9);                 /* jmp recdrop */
+        addoff();
+        pokel(drop);
+    } else
+        normret();
 }
 
 /* blitz2.s:13483 normret - a normal return */

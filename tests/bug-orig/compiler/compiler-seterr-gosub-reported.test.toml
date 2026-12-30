@@ -1,0 +1,17 @@
+# compiler-seterr-gosub-reported.test.bas: in the original the handler of
+# the ended call takes the error.  Only with runtime error checking: without
+# it an error that is not taken is an exception of the CPU.
+fixed-orig = 1469
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+
+[asserts]
+output = "not contains \"the handler runs\""
+
+[deviations."compiler=orig210"]
+"check.after_return.reported" = "== fail"
+"check.pop_gosub.reported" = "== fail"
+output = "contains \"the handler runs\""

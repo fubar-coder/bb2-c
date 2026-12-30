@@ -26,7 +26,7 @@
  *                      Gosub
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts
- *   errscope.tests     Return and Pop Gosub test for handlers (design D3)
+ *   errscope_tests     Return and Pop Gosub test for handlers (design D3)
  *
  * A block that began in front of a SetErr cannot end in its handler, and one
  * that began in it cannot be open at its End SetErr (design D1):
@@ -230,6 +230,10 @@ void errscope_jump(void);
 /** @brief This pass writes the code of a program with a SetErr that counts:
  *         SetErr, ClrErr and the ends of blocks use seterrlib. */
 #define errscope_handlers() (errscope.pass == ERRSCOPE_LATER && errscope.any)
+
+/** @brief This pass writes the code of a program whose Return and Pop Gosub
+ *         remove the handlers of the call that ends (design D3). */
+#define errscope_tests() (errscope_handlers() && errscope.tests)
 
 /** @brief The SetErr begun last counts. */
 int errscope_counts(void);

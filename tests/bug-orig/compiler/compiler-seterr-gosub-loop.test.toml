@@ -1,0 +1,14 @@
+# compiler-seterr-gosub-loop.test.bas: in the original the handler of the
+# loop takes the error.
+fixed-orig = 1469
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[data]
+"child.bas" = "basic-compile"
+
+[deviations."compiler=orig210"]
+"check.loop_at_the_start.printed" = "== fail"
