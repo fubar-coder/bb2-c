@@ -575,12 +575,27 @@ void doclrint(UWORD c)
     tokejsr(clrint);            /* clear the interupt */
 }
 
+/* no asm counterpart (change seterr-scope): seterrlib keeps the handlers of
+   the program the statement belongs to: of the one that is compiled, or
+   with a line of direct mode of the one that runs.  Such a line stands in no
+   block: its d and K are 0 (errscope.h), and its stack pointer is below
+   that of every handler, so a ClrErr there removes none of the program's */
+static BOOL hasrecords(void)
+{
+    const struct blitzlib *bl;
+
+    if (!dirmode)
+        return errscope_handlers();
+    bl = findlibnoerr(seterrlib);
+    return bl && (bl->flags & LIBF_USED);
+}
+
 /* blitz2.s:3688 doclrerr.  DIFF (#1466): in a program with a handler the
    one of its own block, or outside every block of the running call */
 void doclrerr(UWORD c)
 {
     (void)c;
-    if (errscope_handlers())
+    if (hasrecords())
         recclear(errscope_depth());
     else
         tokejsr(clrerr);
@@ -632,7 +647,7 @@ void doendseterr(UWORD c)
 void doerrfail(UWORD c)
 {
     (void)c;
-    if (!errscope_handlers())
+    if (!hasrecords())
         tokejsr(errfail);
     else if (inerr && !procmode)
         recpass();

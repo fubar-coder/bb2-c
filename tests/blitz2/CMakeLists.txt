@@ -6,8 +6,8 @@
 # like TED does (tedsrc tok) into the test data (@TESTDATA@, tests/bug-orig/CMakeLists.txt)
 # and staged as CORPUS:src/literal-include.inc by its `files`.  So are the
 # scripts of the scripted debugger module of directmode-lines.test.bas,
-# directmode-stack.test.bas, directmode-libcode.test.bas, seterr-directmode.test.bas, the defaultdbug-*.test.bas and
-# units-directmode-*.test.bas
+# directmode-stack.test.bas, directmode-libcode.test.bas, seterr-directmode*.test.bas, the
+# defaultdbug-*.test.bas and units-directmode-*.test.bas
 # (directmode-lines.dbgscript.src -> directmode-lines.dbgscript, staged as CORPUS:dbgscript).
 # The residents of warn-resclash.test.bas (warn-resclash.r1.src) and the include files of
 # select-include.test.bas are tokenised the same way.
@@ -15,6 +15,8 @@ set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
 		directmode-libcode.dbgscript.src seterr-directmode.dbgscript.src defaultdbug.dbgscript.src
+		seterr-directmode-lines.dbgscript.src seterr-directmode-errfail.dbgscript.src
+		seterr-directmode-return.dbgscript.src
 		units-directmode-linked.dbgscript.src units-directmode-none.dbgscript.src
 		warn-resclash.r1.src warn-resclash.r2.src select-include.case.src select-include.code.src
 		errscope/errscope.inc.src)

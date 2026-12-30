@@ -1,0 +1,11 @@
+# seterr-directmode-errfail.test.bas: the port only.  The original's handler
+# belongs to no block, and a line behind which an error is raised ends there
+# in the debugger.  The driver runs from the editor with runtime error
+# checking (the debugger) and the scripted debugger module.
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/seterr-directmode-errfail.dbgscript"]
+
+[matrix]
+libs = ["cd", "clib"]

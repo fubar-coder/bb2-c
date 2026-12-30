@@ -530,7 +530,10 @@ tokenises it): a text `ID.dbgscript.src` beside the test in
 source, [Adding a test](#adding-a-test); in `tests/blitz2` the list of
 texts its `CMakeLists.txt` tokenises), staged with `files =
 ["dbgscript|@TESTDATA@/ID.dbgscript"]`; each text line is a direct-mode
-line, an empty one too (at most 64 lines). A line may use only the
+line, an empty one too (at most 64 lines). A line `-` alone lets the program
+go on; the lines behind it run at its next stop (a `Stop` in the source), so
+a script can type lines in the middle of a program
+(`blitz2/seterr-directmode-lines`). A line may use only the
 libraries the program uses ("Library not Available in Direct Mode"), and
 what it prints goes to the debugger, not to the program's output. The module logs what it does to
 `CORPUS:scriptdbug.log` (`start N`, `exec LINE`, `out TEXT` the output or

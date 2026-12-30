@@ -18,16 +18,18 @@
  * of the script (doexecute), debuglib compiles and runs it in direct
  * mode and calls the wait handler again.  When the script is done, the
  * wait handler queues nothing and the program goes on; every later stop
- * goes on at once.  A runtime error is not waited at: its stop goes on
- * like any other, and after 8 of them in one run (the program start's
- * "Interrupted" counts) the program is ended (doquit), as at once after
- * an exception (the supervisor handler): such a run does not hang.
+ * goes on at once.  A line `-` alone lets the program go on too: the lines
+ * behind it run when it waits again, at its next Stop.  A runtime error is
+ * not waited at: its stop goes on like any other, and after 8 of them in
+ * one run (the program start's "Interrupted" counts) the program is ended
+ * (doquit), as at once after an exception (the supervisor handler): such a
+ * run does not hang.
  *
  * The log CORPUS:scriptdbug.log has a line per event: `start N` (the
- * lines read, -1: no script), `exec TEXT` (a queued line), `out TEXT`
- * (output or error message of a direct-mode line), `user TEXT` (a stop
- * with a message), `super TEXT` (an exception), `quit`, `end`.  The
- * failed run of a test keeps it in its run directory.
+ * lines read, -1: no script), `exec TEXT` (a queued line; `exec -`: the
+ * program goes on), `out TEXT` (output or error message of a direct-mode
+ * line), `user TEXT` (a stop with a message), `super TEXT` (an exception),
+ * `quit`, `end`.  The failed run of a test keeps it in its run directory.
  *
  * Load file of the debugger interface (dhandlerlib, libs/acidlibs/
  * dhandlerlib.c): its process calls the first byte of the first hunk
@@ -174,6 +176,10 @@ void sd_wait_c(void)
 {
     if (cur < nlines) {
         sdlog("exec", linep[cur]);
+        if (linep[cur][0] == '-' && !linep[cur][1]) {
+            cur++;
+            return;
+        }
         sd_call(ltable[L_DOEXECUTE], (ULONG)linep[cur++], 0);
     }
 }

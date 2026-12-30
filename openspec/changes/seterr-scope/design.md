@@ -439,6 +439,14 @@ mode command", since its record would outlive the line. Such a line has no data 
 a first pass: it is compiled with d = 0 and K = 0 and without a removal at a
 `Goto`.
 
+`ClrErr` and `ErrFail` in such a line use `recclr` and `recfail` if the running
+program has `seterrlib` (its flag `LIBF_USED`), else errtraplib's routines as
+before. With the CD's errtraplib, its `ClrErr` would take away the entry of the
+runtime (D5), and the program's handlers would not run again. `ErrFail` passes the
+error of the program on, as one in the program would. The tests type such lines in
+the middle of a program: a line `-` in the script of the debugger module lets it
+go on to its next `Stop`.
+
 ### D8 Warnings
 
 - `clrerrscope`: a `ClrErr` in a block with no `SetErr` in that block, before or

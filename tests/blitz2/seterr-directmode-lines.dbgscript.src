@@ -1,0 +1,7 @@
+-
+ClrErr
+If k Then n=n+10
+Repeat:n=n+100:Until n>=310
+If k:Repeat:n=n+1000:ClrErr:Until k:End If
+-
+Goto dl_out

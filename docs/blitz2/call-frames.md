@@ -235,6 +235,12 @@ above it, and raises that one's message, or the last one. The error is a
 SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. In a program without a handler ErrFail is errtraplib's.
 
+In a line of the debugger's direct mode (EXC) SetErr is refused with "Illegal
+direct mode command". ClrErr and ErrFail in such a line are those of the
+program's seterrlib, if it has one. The line stands in no block (d = 0, K = 0),
+and its stack pointer lies below that of every handler: its ClrErr, its blocks
+and its Goto remove none. Its ErrFail and its errors act as in the program.
+
 errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
 trap handler returns, so an error that no handler takes reaches the debugger
 with its place and stack. The flag `LIBF_RECOVER` in its header tells the
