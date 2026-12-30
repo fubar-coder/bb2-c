@@ -33,10 +33,11 @@ reports of round 8 there, checked in models on the host. Of these, the records o
 D2, the Return and Pop Gosub of D3 and the choice of the record in D5 **have run
 as 68000 code** on the emulated 68000 and 68040, in both modes and behind
 `RunErrsOff` ([prototype.md](prototype/prototype.md)): every handler started on
-the stack of its `SetErr` and every Return went on behind its Gosub. **Not yet run on an Amiga:** depth and K from the
-compiler (D1, D4), `Goto` and the blocks other than `For` (D2), `End SetErr`,
-`ErrFail` and the CD's errtraplib (D5), memory (D6), SetInt and the string area
-(D7).
+the stack of its `SetErr` and every Return went on behind its Gosub. The hook of
+the port's errtraplib, the entry for the CD's (D5) and the release of local
+memory (D6) have run too ([hook.md](prototype-hook/hook.md)). **Not yet run on an
+Amiga:** depth and K from the compiler (D1, D4), `Goto` and the blocks other than
+`For` (D2), `End SetErr` and `ErrFail` (D5).
 
 ## Goals / Non-Goals
 
@@ -302,7 +303,13 @@ is read from the code.
 - **Hidden lists:** `globalloc` and `globfree` point `firstdata` at the global
   list during the call. Both restore it before they raise an error, else the
   local lists are missed ("Out of Memory!", "Unable to Free Memory"). The
-  prototype keeps the hidden list in one long for that.
+  prototype keeps the hidden list in one long for that. The implementation
+  keeps it on the stack: a SetInt routine that calls `globalloc` inside an
+  interrupted one would clear the long.
+- **Conflict:** `memlib-object-allocator` plans `AllocObject` and `FreeObject` at
+  16 and 20 of `membase`, the places of `release` and `setlive` here. Neither is
+  built. This change comes first, so that one has to move its entries to 24 and
+  28 (task 6.4).
 - memlib grew by 200 bytes in the prototype, in every program that links it.
 - The header of the global list stays usable (#1071).
 

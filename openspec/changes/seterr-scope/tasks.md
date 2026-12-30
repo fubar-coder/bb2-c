@@ -18,7 +18,7 @@ runtime error checking.
 
 - [ ] 2.1 Collect the data of design D4 in the first pass and repeat it; verify with a dump of the numbers of both passes over all test sources, and for a SetErr behind a label, in front of all labels, in a loop (`For` too) with a label behind it, in an include and in a macro, an empty SetErr, and a `Pop For` in front of the SetErr; also with the generated source of the expression matrix that has 1103 `SetErr`
 - [ ] 2.2 Compare the counts of both passes at the end; verify with a build that counts wrongly on purpose, that warnings come once, and that compile-and-run, "smallest" and enlarged object buffers work
-- [ ] 2.3 Verify that programs without a `SetErr` are byte-identical to the prev build, also those with `ClrErr`, `ErrFail` or `Pop Gosub`, and that a program with only empty `SetErr` contains no code of the runtime; the last one and a handler only in front of all labels need sources outside the test model, whose cases are subroutines
+- [ ] 2.3 Verify that programs without a `SetErr` are byte-identical to the prev build, also those with `ClrErr`, `ErrFail` or `Pop Gosub`, when both are compiled with the same libraries (tasks 4.3 and 5.2 change errtraplib and memlib themselves), and that a program with only empty `SetErr` contains no code of the runtime; the last one and a handler only in front of all labels need sources outside the test model, whose cases are subroutines
 
 ## 3. Records and blocks
 
@@ -52,4 +52,4 @@ runtime error checking.
 - [ ] 6.1 Document the scopes, `End SetErr`, the limits of the design and the alternative to a helper in `docs/blitz2/deviations.md`, `extensions.md`, `call-frames.md` and the site's pages on SetErr, inline assembler and `gosub-and-loop-lists.md`, and in the further places [affected-tests.md](affected-tests.md) names; verify with `ctest --preset site`
 - [ ] 6.2 Measure code size, stack bytes and 68000 cycles of `SetErr`, the block end, Return, Pop Gosub and the recovery, and record them in design.md; verify that `Return` and `Next` of a program without the tests have the cycles of the prev build
 - [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings, only the named results changed (25 programs of the CD among them) and `memory_a500` is within `tests/memory/budgets.txt`
-- [ ] 6.4 Check `memlib-object-allocator` and `string-memory-management` against the final recovery contract and list contradictions for the user
+- [ ] 6.4 Check `memlib-object-allocator` and `string-memory-management` against the final recovery contract and list contradictions for the user; known: the places 16 and 20 of `membase` (design D6)
