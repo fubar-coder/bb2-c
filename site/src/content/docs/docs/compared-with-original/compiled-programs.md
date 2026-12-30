@@ -2,7 +2,8 @@
 title: Compiled programs
 description: Fixed bugs of Blitz Basic 2 in the program the compiler generates -
   AmigaOS functions and objects in the generated code, the end of a program,
-  library calls, the executable file, For loops and runtime error checking.
+  error handlers, library calls, the executable file, For loops and runtime
+  error checking.
 sidebar:
   order: 4
 prev:
@@ -14,8 +15,8 @@ These bugs of the original compiler were in the program it generated. The
 source compiled without a message, but the program computed a wrong
 value, crashed or hung when it ran, or the executable file was not what
 it should be: the code around an AmigaOS function or an object inside a
-calculation, the code that ends a program, the calls of libraries in an
-assignment, the executable itself, `Pop For`, and the checks of a program
+calculation, the code that ends a program, the handlers of `SetErr`, the
+calls of libraries in an assignment, the executable itself, `Pop For`, and the checks of a program
 compiled with runtime error checking. The first sections show the ones
 an ordinary program can run into, each with a short program. The other
 fixes follow in tables by topic.
@@ -238,6 +239,123 @@ The port starts the end code at an even address, and the program ends
 normally.
 
 Issue: [A program ending with data of odd length crashed at its end (#979)](https://github.com/fubar-coder/bb2-c/issues/979).
+
+## Error handlers {#error-handlers}
+
+How `SetErr` works in the port is on
+[Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr).
+The port also changes on purpose what `End SetErr`, `ErrFail` and `ClrErr` do;
+that is on
+[Error handlers belong to their block](/docs/compared-with-original/extensions/#error-handlers).
+
+### The handler of a For loop stayed after the loop {#handler-after-loop}
+
+A handler installed with `SetErr` starts on the stack as it was at the
+`SetErr`. In the original it stayed installed until `ClrErr`, also when the
+`For` loop it was written in had ended. An error behind the loop then started
+it on a part of the stack that the loop had used and that belonged to something
+else by now. When such a handler went on with the program instead of ending it,
+the program could take wrong values off the stack and crash.
+
+**What happened**
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+For i=1 To 3
+  SetErr
+    NPrint "handler of the loop"
+    End
+  End SetErr
+Next
+InitBank 0,2000000000,0     ; more memory than any Amiga has
+End
+```
+
+The original prints `handler of the loop`, although the error happens behind
+the loop.
+
+**With the port**
+
+The handler ends with the loop, at its `Next` or at `Pop For`, and the handler
+that applied before applies again. The program prints
+`handler of the program`. Without the first `SetErr` it stops with the error.
+
+**What to change**
+
+If a handler from inside a loop is meant for the code behind it too, install it
+in front of the loop.
+
+Issue: [A SetErr handler installed in a For loop still ran after the loop had ended (#1468)](https://github.com/fubar-coder/bb2-c/issues/1468).
+
+### The handler of a subroutine stayed after its Return {#handler-after-return}
+
+The same happened with a `SetErr` in a subroutine. After the `Return` the
+handler was still installed, but the place on the stack it started with was no
+longer the subroutine's. A handler that ended the program with `End` did its
+work; one that went on, or ended with `Return`, could jump to a wrong address.
+
+This concerns programs that install their handler this way on purpose.
+`FAST21.BB2` on the Blitz Basic 2 CD does so.
+
+**What happened**
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+Gosub install
+InitBank 0,2000000000,0     ; more memory than any Amiga has
+End
+
+install:
+  SetErr
+    NPrint "handler of the subroutine"
+    End
+  End SetErr
+  Return
+```
+
+The original prints `handler of the subroutine`.
+
+**With the port**
+
+The handler ends with the `Return`, or the `Pop Gosub`, of its subroutine, and
+the handler that applied before the `Gosub` applies again. The program prints
+`handler of the program`. A program without another handler stops with the
+error, or crashes when it is compiled without runtime error checking.
+blitz2-compiler gives the warning `seterrreturn` at a `Return` directly
+behind the handler of its subroutine.
+
+**What to change**
+
+Write the `SetErr` into the main program, in place of the `Gosub`. The code of
+the handler can stay where it is, and several `SetErr`s can use it:
+
+```basic
+SetErr
+  Goto fatal
+End SetErr
+```
+
+Issue: [A SetErr handler installed in a subroutine still ran after its Return (#1469)](https://github.com/fubar-coder/bb2-c/issues/1469).
+
+### Less room for strings after an error in a Function {#string-area-after-error}
+
+A program builds its strings in a work area. For the call of a Function in the
+middle of a string, as in `a$="abc"+name$(n)`, the area begins behind the part
+that is already there. When an error in the Function started a `SetErr`
+handler, the original did not move the beginning back. The work area was
+smaller by the unfinished part, here 3 bytes, for the rest of the program, and
+by one more part after every further error.
+
+The port starts the handler with the whole work area. There is nothing to
+change in a program.
+
+Issue: [After a caught error in a Function, strings start behind the unfinished one (#1470)](https://github.com/fubar-coder/bb2-c/issues/1470).
 
 ## Other fixes
 

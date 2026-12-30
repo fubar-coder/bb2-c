@@ -37,6 +37,13 @@ on GitHub describe them.
 
 <FixOverview part="breaking" />
 
+If one of your sources uses `SetErr`, check it too. In the port an error
+handler ends with the block or the subroutine it is installed in, and a program
+does not go on behind `End SetErr` after an error. The table has only a part of
+this, the bugs of the original; the rest is a deliberate change. All of it is
+on
+[Error handlers belong to their block](/docs/compared-with-original/extensions/#error-handlers).
+
 ## Bugs an ordinary program can meet
 
 Most of the fixed bugs need unusual conditions to show: a name of more
@@ -81,6 +88,9 @@ In the compiled program ([Compiled programs](/docs/compared-with-original/compil
   even if it never called one of them.
 * [Data of odd length at the end of a program](/docs/compared-with-original/compiled-programs/#odd-end)
   crashed it at `End`.
+* [The handler of a subroutine stayed after its Return](/docs/compared-with-original/compiled-programs/#handler-after-return),
+  and so did [that of a For loop](/docs/compared-with-original/compiled-programs/#handler-after-loop):
+  a `SetErr` handler ran on a part of the stack that something else used.
 
 In the libraries ([Libraries](/docs/compared-with-original/libraries/)):
 

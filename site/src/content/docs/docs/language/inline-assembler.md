@@ -98,6 +98,41 @@ program that calls it first leaves a4 at 0. The port's compiler makes these
 frames and both lists; see
 [Extensions](/docs/compared-with-original/extensions/#runerrsoff-and-runerrson-switch-only-the-checks).
 
+## Assembler and error handlers
+
+When a runtime error starts a handler of [`SetErr`](/docs/language/program-flow/#error-handlers-seterr),
+the program leaves the failed statement in the middle. The handler begins with
+these registers:
+
+| Register | Content |
+|---|---|
+| d0 | the address of the error's message, a text that ends with a 0 byte |
+| a3 | the work area for strings, if the program uses strings |
+| a4 | its value in the main program |
+| a7 | the stack pointer as it was at the `SetErr` |
+
+All others hold whatever the failed code left in them. Fetch the message with
+the first statement, `PutReg d0,message.l`, because the next one may change d0.
+
+Since a7 goes back to its value at the `SetErr`, what the program has pushed
+behind the `SetErr` is gone in the handler. The other way round, do not take
+anything off the stack while the handler is installed that was pushed in front
+of the `SetErr`: the handler counts as ended then.
+
+Three things that a Basic program gets from the compiler are up to the
+assembler:
+
+* A subroutine with a `SetErr` ends its handler at a Basic `Return`. If it ends
+  with an `RTS` of its own, the handler stays installed and can start on a part
+  of the stack that is used for something else. Write `ClrErr` in front of the
+  `RTS`.
+* A jump out of a block, such as a `BRA` out of a loop, does not end the
+  handler of the block. Write `ClrErr` in front of it.
+* In a program with a `SetErr` in a subroutine, `Return` keeps all registers but
+  changes the condition codes, as it always does with runtime error checking.
+  Code behind a `Gosub` that needs a result from the subroutine tests the
+  register, not the flags.
+
 ## GetReg and PutReg
 
 `GetReg register,expression` computes the expression as a Long and puts

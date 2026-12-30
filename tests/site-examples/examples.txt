@@ -9,8 +9,10 @@ page-compared-with-original-language-4 run src/content/docs/docs/compared-with-o
 page-compared-with-original-language-5 run src/content/docs/docs/compared-with-original/language.md#5
 page-compared-with-original-language-6 compile src/content/docs/docs/compared-with-original/language.md#6 a fragment: it defines a type and has no output
 page-compared-with-original-language-7 run src/content/docs/docs/compared-with-original/language.md#7
-page-compared-with-original-compiled-programs-1 run src/content/docs/docs/compared-with-original/compiled-programs.md#1
-page-compared-with-original-compiled-programs-2 run src/content/docs/docs/compared-with-original/compiled-programs.md#2
+page-compared-with-original-compiled-programs-seterr-for run src/content/docs/docs/compared-with-original/compiled-programs.md#1
+page-compared-with-original-compiled-programs-seterr-sub run src/content/docs/docs/compared-with-original/compiled-programs.md#2
+page-compared-with-original-compiled-programs-1 run src/content/docs/docs/compared-with-original/compiled-programs.md#3
+page-compared-with-original-compiled-programs-2 run src/content/docs/docs/compared-with-original/compiled-programs.md#4
 page-compared-with-original-expressions-1 run src/content/docs/docs/compared-with-original/expressions/index.md#1
 page-compared-with-original-expressions-2 run src/content/docs/docs/compared-with-original/expressions/index.md#2
 page-compared-with-original-expressions-3 run src/content/docs/docs/compared-with-original/expressions/index.md#3
@@ -52,6 +54,10 @@ page-language-program-flow-3 run src/content/docs/docs/language/program-flow.md#
 page-language-program-flow-4 run src/content/docs/docs/language/program-flow.md#4
 page-language-program-flow-5 run src/content/docs/docs/language/program-flow.md#5
 page-language-program-flow-6 run src/content/docs/docs/language/program-flow.md#6
+page-language-program-flow-seterr-goto run src/content/docs/docs/language/program-flow.md#7
+page-language-program-flow-seterr-nested run src/content/docs/docs/language/program-flow.md#8
+page-language-program-flow-seterr-fatal run src/content/docs/docs/language/program-flow.md#9
+page-language-program-flow-seterr-pop-for run src/content/docs/docs/language/program-flow.md#10
 page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
 page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib

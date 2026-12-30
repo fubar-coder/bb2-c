@@ -161,6 +161,11 @@ Mode". A command from a library that the program does not use shows
 "Library not Available in Direct Mode", because that library is not
 part of the compiled program.
 
+`SetErr` is refused with "Illegal direct mode command". A `ClrErr` in a line
+does not remove a handler of the program. `ErrFail` works as in the program:
+after an error that a handler took, it passes that error on to the next
+handler around.
+
 ## Runtime errors
 
 When the program runs into a runtime error, the debugger beeps, brings
@@ -173,6 +178,9 @@ shows the error, and the current statement is the one that caused it:
 has installed an error handler with `SetErr` runs the handler instead,
 and the debugger does not stop
 ([Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr)).
+When the handler passes the error on and no other handler takes it, the
+debugger stops with the message of the error, and the current statement is the
+`End SetErr` or `ErrFail` of the handler.
 
 ## Ending the program
 

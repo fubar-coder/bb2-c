@@ -1,0 +1,4 @@
+bank 0: 1000 bytes
+bank 1: not enough memory
+bank 2: 500 bytes
+rc=0

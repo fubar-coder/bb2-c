@@ -5,6 +5,7 @@ description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   faster, the faster strings, the animations LoadShape loads, windows in the Workbench's
   colours, the original's products, the editor's keys across lines and
   mouse wheel, the clean end of a program by !PANIC!, the debugger module,
+  the error handlers of blocks and subroutines,
   the frames of a program with runtime error checking, and the forms the
   original refused that fixes of bugs compile.
 sidebar:
@@ -27,7 +28,10 @@ Before this page you should know how the compiler options work
 The compiler of the BB2 C port follows one rule for everything it adds:
 an extension may only give a meaning to a source that the original
 refuses. A source that compiles with Blitz Basic 2 compiles to a program
-that does the same with the port, extensions or not. The port's
+that does the same with the port, extensions or not. The one exception is
+`SetErr`: an error handler belongs to its block, so a program that uses
+`SetErr` can take another way than with the original
+([Error handlers belong to their block](#error-handlers)). The port's
 executable differs on purpose, in some places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
@@ -445,6 +449,66 @@ which a program compiled without it does not have. Assembler that changes a4 mus
 The executables compiled with runtime error checking differ from the
 original's for this; a program compiled without it has no such frame.
 
+## Error handlers belong to their block {#error-handlers}
+
+The original has one error handler for the whole program. Every `SetErr`
+replaces it, every `ClrErr` removes it, and it does not matter where they
+stand. In the port a handler belongs to the block or the subroutine its
+`SetErr` is written in, and handlers can lie inside one another
+([Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr)).
+This changes programs that use `SetErr`. "Ends the program" means that the
+debugger or a requester shows the error; without runtime error checking the
+program crashes instead:
+
+| | Original | Port |
+|---|---|---|
+| The handler reaches `End SetErr` | The program goes on behind `End SetErr`. | The error goes to the handler around. Without one it ends the program. |
+| `ErrFail` | The error ends the program. | The error goes to the handler around. Without one it ends the program. |
+| The block or the subroutine with the `SetErr` ends | The handler stays. | The handler ends; the one before applies again. |
+| `ClrErr` | Removes the handler of the program. | Removes only the handler of its own block or subroutine. |
+| `SetErr` with nothing in it | The program goes on behind it after an error. | No handler. |
+
+**What to change.** A program that has one `SetErr` at its start, outside every
+block, with a handler that leaves with `End` or `Goto`, needs no change. Check
+the others for these three points:
+
+* **The program goes on behind `End SetErr`.** With the port the
+  error ends the program there. Write a `Goto` to a label in that place into the
+  handler:
+
+  ```basic
+  SetErr
+    failed=1
+    Goto goon              ; needed with the port
+  End SetErr
+  goon:
+  ```
+
+  A source with this `Goto` does the same with both compilers.
+* **The handler is installed in a loop, an `If` or a subroutine, but meant for
+  the code behind it.** Write the `SetErr` in front of the loop or the `If`, or
+  into the main program instead of the subroutine
+  ([One handler for the whole program](/docs/language/program-flow/#one-handler-for-the-whole-program)).
+* **A `ClrErr` stands in another block or subroutine than its `SetErr`.** Write
+  it into the block of the `SetErr`. blitz2-compiler finds a `ClrErr` in a block
+  without a `SetErr` with the
+  [warning](/docs/how-blitz2-works/editor-and-compiler/#warnings) `clrerrscope`.
+
+The port also refuses a few sources that the original compiled: a block that
+begins in front of a `SetErr` and ends in its handler ("Block ends inside
+SetErr") or begins in the handler and ends behind it ("End SetErr inside
+another block"), and a `SetErr` in the code of an interrupt ("SetErr not allowed
+in SetInt"). None of the programs on the Blitz Basic 2 CD does this.
+
+That the original kept the handler of a `For` loop and of a subroutine was also
+a bug, because the handler then started on a part of the stack that was used
+for something else
+([Error handlers](/docs/compared-with-original/compiled-programs/#error-handlers)).
+
+A program without `SetErr` is compiled as before.
+
+Issue: [Error handlers belong to their block (#1466)](https://github.com/fubar-coder/bb2-c/issues/1466).
+
 ## Leaving a Select without Pop Select {#leaving-a-select}
 
 In the port the part of a `Case` or of `Default` can be left with `Goto` or
@@ -666,7 +730,7 @@ residents that define the same constant with different values give the
 warning "Clash in Residents", where the original said nothing; the value
 of the first resident is used, by the original and by the port. This is
 the only warning the editor shows. The others concern the type of an
-expression, or a jump into or out of a `For` loop, and the compiler prints
+expression, a jump into or out of a `For` loop, or an error handler, and the compiler prints
 them only when you compile from the Shell
 ([Warnings](/docs/how-blitz2-works/editor-and-compiler/#warnings)).
 

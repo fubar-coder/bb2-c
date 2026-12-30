@@ -590,9 +590,24 @@ heads, and gives the old a4 back at its end. The program it interrupted never
 notices that its a4 was away.
 
 **SetErr.** An error may happen deep inside procedures, subroutines and loops,
-but the handler goes on in the part of the program where `SetErr` stands. When
-`SetErr` runs, it therefore stores a4 and both heads, and the handler begins by
-loading them back. Its lists are those of the moment of the `SetErr`.
+but the handler goes on in the part of the program where `SetErr` stands. The
+program therefore keeps a record for every
+[handler that is installed](/docs/language/program-flow/#how-long-a-handler-applies),
+with the stack pointer and both heads at the moment of its `SetErr`. The error
+goes to the newest record whose place on the stack is still in use. Before the
+handler starts, the stack pointer and the heads get the values of the record,
+and a4 points to the frame of the main program again, the only one in which a
+`SetErr` can stand. The entries that were made after the `SetErr` are out of
+the lists then.
+
+The records also have to go when their subroutine ends. In a program in which a
+subroutine can install a handler, `Return` calls a longer form of `gosubret`,
+and `Pop Gosub` one of `gosubpop`. They make the same check and then remove the
+records of the call that ends. These are the ones whose stack pointer is not
+above the return address of the `Gosub`; the records of the calls around it lie
+higher. `Next` and `Pop For` remove the records of their loop in a loop that
+contains a `SetErr`. In every other program and loop the code is the one shown
+above.
 
 **RunErrsOff.** Between `RunErrsOff` and `RunErrsOn` the program still keeps
 both lists, and every procedure still has its frame. Only the checks are
@@ -629,7 +644,8 @@ Open the file and search for the name of the function:
 | `Pop For` | [`popnext2` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `popnext` makes the check, `popnext3` removes values and entry; `Next` uses both too |
 | The checks | [`gosubret`, `gosubpop` and `nextchk` in gosublib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/gosublib/gosublib.c) | The assembler of this page, and the two error texts |
 | `SetInt` | [`setint2` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The frame with a4 set to 0 first |
-| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The three long words that store a4 and the heads |
+| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The call of `recset`, which makes the record |
+| The records of the handlers | [`recset`, `recret`, `recpop` and `start` in seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | What a record holds, the longer forms of the checks, and the start of a handler |
 | Error in a line typed into the debugger | [`direrr` in debuglib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/acidlibs/debuglib.c) | The loop that takes the line's own entries out of both lists |
 
 Two test programs read the lists while they run, as the example above does, and

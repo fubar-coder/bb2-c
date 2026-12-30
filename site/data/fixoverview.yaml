@@ -8217,3 +8217,30 @@ rows:
     short: "Commands that take a whole array work on one local to a procedure."
     page: compiled-programs
     anchor: library-calls
+  - issue: 1468
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: "SetErr, For"
+    text: "The `SetErr` handler of a `For` loop ends with the loop, and an error behind it goes to the handler before or stops the program; the original still ran the loop's handler, on a part of the stack used for something else."
+    short: "The handler of a `For` loop ends with the loop."
+    page: compiled-programs
+    anchor: handler-after-loop
+  - issue: 1469
+    severity: 1
+    topic: "Compiler"
+    library: "Compiler"
+    command: "SetErr, Return, Pop Gosub"
+    text: "A `SetErr` handler installed in a subroutine ends with its `Return`, so a subroutine that only installs a handler has no effect; the original kept the handler, which started on a part of the stack used for something else."
+    short: "The handler of a subroutine ends with its `Return`."
+    page: compiled-programs
+    anchor: handler-after-return
+  - issue: 1470
+    severity: 5
+    topic: "Compiler"
+    library: "Compiler"
+    command: "SetErr"
+    text: "After an error in a Function called in the middle of a string expression, a `SetErr` handler and the rest of the program have the whole string work area; in the original, each such error made it smaller."
+    short: "Strings have their whole work area after an error in a Function."
+    page: compiled-programs
+    anchor: string-area-after-error

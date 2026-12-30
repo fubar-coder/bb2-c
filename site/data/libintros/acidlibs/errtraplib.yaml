@@ -2,11 +2,10 @@ description: Error trapping - SetErr ... End SetErr, ClrErr, Ern and ErrFail, th
 intro: |
   This library lets a program handle its own runtime errors. The
   compiler turns `SetErr`, `End SetErr`, `ClrErr`, `Ern` and `ErrFail`
-  into calls of it, so they have no entries here. The code between
-  `SetErr` and `End SetErr` runs when a runtime error happens, instead
-  of the program stopping; `ClrErr` removes it again, and `ErrFail`
-  inside it reports the error after all, which normally ends the
-  program.
+  into calls of it or of a small library of its own that it adds to the
+  program, so they have no entries here. The code between `SetErr` and
+  `End SetErr`, the error handler, runs when a runtime error happens,
+  instead of the program stopping.
 
   ```blitzbasic
   SetErr
@@ -14,6 +13,16 @@ intro: |
     End
   End SetErr
   ```
+
+  A handler leaves with `End`, or with `Goto` to the place where the
+  program goes on. If it reaches `End SetErr`, or `ErrFail`, the error
+  goes to the handler around it, or stops the program if there is none.
+  A handler ends with the block or the subroutine its `SetErr` stands
+  in, and `ClrErr` removes it earlier. The page
+  [Program flow](/docs/language/program-flow/#error-handlers-seterr)
+  describes this with examples, and
+  [Extensions](/docs/compared-with-original/extensions/#error-handlers)
+  what differs from the original.
 
   Kept from the original: `Ern`, meant to give the number of the error,
   returns a random value

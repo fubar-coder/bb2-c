@@ -317,7 +317,8 @@ Next
 End
 ```
 
-`Pop Select` is allowed there and does nothing. A program that also has to
+`Pop Select` is allowed there; it only ends an
+[error handler](#how-long-a-handler-applies) of the `Case`. A program that also has to
 compile with the original Blitz Basic 2 still needs it in front of every such
 `Goto` and `Return`: the original keeps the value on the stack until `End
 Select`.
@@ -379,8 +380,10 @@ empty:
 
 `Pop Gosub` is needed in the same way. `Pop Select` is needed only in
 [code in front of the first Case](#code-in-front-of-the-first-case). `Pop If`,
-`Pop While` and `Pop Repeat` are accepted as well, but do nothing: these
-statements keep nothing on the stack.
+`Pop While` and `Pop Repeat` are accepted as well, but are not needed: these
+statements keep nothing on the stack. They only end an
+[error handler](#how-long-a-handler-applies) of their block, which the `Goto`
+does too.
 
 `Pop For` only removes the loop's data; it does not jump. A `Goto`, a
 `Return` or an `End` has to follow in the same block. Without one, the
@@ -485,21 +488,234 @@ Blitz Basic 2 manual lists them:
 | 13 | external |
 
 The code of an interrupt must be short, and must not use strings. In
-Amiga mode it must also not use the blitter, Intuition or files.
+Amiga mode it must also not use the blitter, Intuition or files. It cannot
+install an [error handler](#error-handlers-seterr).
 
 ## Error handlers: SetErr
 
-`SetErr` up to `End SetErr` is code that runs instead of the debugger's
-report when a runtime error happens. It needs runtime error checking,
-which finds the errors. A handler usually ends the program or jumps to a
-safe place; `ErrFail` inside it reports the error as usual after all, and
-`ClrErr` removes the handler:
+A runtime error normally ends a program: the debugger shows it, or an
+executable opens a requester with the message. With `SetErr` the program
+deals with the error itself. The lines from `SetErr` to `End SetErr` are its
+*error handler*. They do not run where they stand; the program only installs
+the handler there and goes on behind `End SetErr`. When an error happens
+later, the program leaves the statement that failed, and all procedures and
+subroutines it was called from up to the one with the `SetErr`, and runs the
+handler.
+
+Most errors, such as an array index out of range, are only found with
+[runtime error checking](/docs/how-blitz2-works/editor-and-compiler/#runtime-error-checking-and-the-debugger).
+A few, such as "Out of Memory!", are raised without it too. An error that no
+handler takes crashes a program without runtime error checking, with a
+"Software Failure" requester.
+
+### Going on after an error
+
+A handler that has dealt with the error leaves with `Goto` to the label where
+the program goes on. It can also leave with `End`, or with `Return` if the
+`SetErr` stands in a subroutine. This program makes three banks, and the
+second one is larger than the memory of any Amiga:
+
+```blitzbasic
+For i=0 To 2
+  SetErr
+    NPrint "bank ",i,": not enough memory"
+    Goto nextbank
+  End SetErr
+  Read size.l
+  InitBank i,size,0
+  NPrint "bank ",i,": ",BankSize(i)," bytes"
+nextbank:
+Next
+End
+Data.l 1000,2000000000,500
+```
+
+It prints the sizes of the banks 0 and 2, and the message of the handler for
+bank 1. The statements between `End SetErr` and the label are the guarded
+section: when one of them fails, the rest is left out.
+
+The handler can also show the message of the error. Its address is in the
+register d0 when the handler begins, so the first statement fetches it:
 
 ```basic
 SetErr
-  NPrint "Something went wrong"
+  PutReg d0,message.l
+  NPrint "Error: ",Peek$(message)
   End
 End SetErr
 ```
+
+`Ern` is no help here: it returns a random value
+([#133](https://github.com/fubar-coder/bb2-c/issues/133)).
+
+The program goes on with what the failed statements have left. Variables keep
+the values they have, open files stay open, and a half finished job stays half
+finished: the handler has to clean up what matters. Only the local variables
+of the procedures it left are gone.
+
+### How long a handler applies
+
+A handler belongs to the block its `SetErr` is written in, and ends with it:
+
+* **In a block**, it applies until the block ends. A block is a `For`,
+  `While` or `Repeat` loop, an `If` or its `Else`, the part of one `Case` or
+  `Default`, or the code in front of the first `Case`. An `If … Then` ends with
+  its line.
+* **Outside every block, in a subroutine**, it applies until the subroutine
+  ends with `Return` or `Pop Gosub`.
+* **Outside every block, in the main program**, it applies to the rest of the
+  program.
+
+Then the handler that applied before applies again, or none if there was none.
+So handlers can lie inside one another, and an error goes to the innermost one,
+the newest one whose block or subroutine is still running.
+
+Another `SetErr` in the same block or subroutine call replaces the handler
+installed there before. `ClrErr` removes it, for the case that it should end
+earlier. Both leave the handlers around alone. That also means that a `ClrErr`
+in an `If` does not remove a handler from outside the `If`:
+
+```basic
+SetErr
+  Goto failed
+End SetErr
+LoadBank 0,"level.dat"
+If checked Then ClrErr      ; does nothing: this If has no SetErr
+ClrErr                      ; removes the handler
+```
+
+`SetErr` is not allowed in a `Statement` or `Function`, but an error in a
+procedure goes to the handler of the program that called it.
+
+### Passing an error on
+
+A handler that reaches its `End SetErr` has not dealt with the error. The
+handler ends, and the error goes on to the next handler around it, with the
+same message. Without another handler the error ends the program as if it had
+no `SetErr`. `ErrFail` does the same from any
+place in the handler. In the code behind the label a handler has jumped to,
+`ErrFail` ends that handler and passes its error on, too.
+
+This is how an inner handler cleans up and leaves the rest to the outer one:
+
+```blitzbasic
+SetErr
+  NPrint "giving up"
+  End
+End SetErr
+
+If WriteFile(0,"RAM:example")
+  SetErr
+    CloseFile 0
+    NPrint "file closed"
+  End SetErr                ; passes the error on
+  InitBank 0,2000000000,0   ; too large
+  NPrint "bank ready"       ; not reached
+  CloseFile 0
+End If
+End
+```
+
+It prints "file closed" and "giving up".
+
+:::caution
+A program does not go on behind the `End SetErr` after an error. Leave the
+handler with a `Goto` to go on.
+:::
+
+An error inside a handler starts the same handler again, from its beginning.
+If a statement of the handler can fail, write `ClrErr` in front of it: then
+the error goes to the next handler around.
+
+### One handler for the whole program
+
+A handler for the whole program is installed at its start, outside every block.
+It does not work to put the `SetErr` into a subroutine that only installs it,
+because the handler ends with the `Return`:
+
+```basic
+Gosub install
+; no handler here
+End
+
+install:
+  SetErr
+    NPrint "An error"
+    End
+  End SetErr
+  Return                    ; ends the handler
+```
+
+blitz2-compiler finds such a `Return` with the
+[warning](/docs/how-blitz2-works/editor-and-compiler/#warnings) `seterrreturn`.
+Put the `SetErr` where the handler is needed, and let it jump to the common
+code:
+
+```blitzbasic
+SetErr
+  Goto fatal
+End SetErr
+
+InitBank 0,2000000000,0     ; too large
+NPrint "bank ready"         ; not reached
+End
+
+fatal:
+NPrint "An error, the program ends"
+End
+```
+
+### Leaving a block with a handler
+
+A `Goto` out of a block ends the handlers of the blocks it leaves; nothing
+else is needed. Only a `For` loop also needs its `Pop For`, as without a
+handler ([Leaving a loop](#leaving-a-loop-pop)). It ends the loop and its
+handler, in the guarded section as in the handler itself:
+
+```blitzbasic
+For i=0 To 9
+  SetErr
+    NPrint "stopped at bank ",i
+    Pop For : Goto done
+  End SetErr
+  Read size.l
+  If size=0 Then Pop For : Goto done
+  InitBank i,size,0
+Next
+done:
+NPrint "end of the banks"
+End
+Data.l 1000,2000,2000000000,0
+```
+
+When the `Pop For` is missing, the program has not left the loop: its handler
+stays installed, and so do the handlers of the blocks around the loop that the
+`Goto` jumps out of.
+
+### Rules and limits
+
+* A block and a handler must lie completely inside one another. A block that
+  begins in front of `SetErr` and ends in the handler is the compile error
+  "Block ends inside SetErr", one that begins in the handler and is still open
+  at its end "End SetErr inside another block". `If x Then SetErr` with the
+  handler on the next lines is such a case: write a block `If` instead.
+* A `SetErr` with nothing in it is no handler: an error goes to the next one
+  around. It only removes an earlier handler of the same block.
+* `SetErr` is not allowed in the code of an [interrupt](#interrupts-setint):
+  "SetErr not allowed in SetInt". An error in that code goes to no handler,
+  and the handlers of the program stay as they are while an interrupt runs.
+* `On … Goto` and the jumps of inline assembler do not end the handlers of the
+  blocks they leave. Write `ClrErr` in front of such a jump.
+* Behind `Pop Gosub` the program is no longer in the subroutine, so a `ClrErr`,
+  a `SetErr` or the end of a block there acts on the handlers of the caller.
+  Write the `Goto` directly behind it.
+* Do not write the text of a subroutine inside a `For` loop. A `ClrErr` in it
+  can then remove a handler of the caller.
+* Assembler in a program with handlers has rules of its own
+  ([Assembler and error handlers](/docs/language/inline-assembler/#assembler-and-error-handlers)).
+
+The original Blitz Basic 2 has one handler for the whole program, which stays
+until `ClrErr`. What this means for an old source is on
+[Error handlers belong to their block](/docs/compared-with-original/extensions/#error-handlers).
 
 Based on the Blitz Basic 2 manual by Acid Software.

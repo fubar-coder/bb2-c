@@ -143,15 +143,37 @@ has this bug fixed). A case that also runs with an original compiler
 uses `PutReg` only into `SHARED` or global variables, in a `Statement`
 or directly in the case.
 
-A trap or error handler that lets the case continue must restore the
-stack: the trap leaves the library's frames on the stack, and the
-block's final `Return` would return into the program behind the faulty
-call, so the case would run again. Save the stack pointer before the
-statement that traps (`LEA sv(pc),a0 : MOVE.l a7,(a0)`) and restore it
-in the handler (`MOVE.l (a0),a7`) before the checks. A handler that only
-ends the program needs neither. A check cannot follow a `SetErr` jump to
-the end of the case, so such a handler holds the checks and the `End`
-itself.
+A case that expects a runtime error can catch it with `SetErr` and go on. The
+handler starts with the stack of its `SetErr`, so it leaves with `Goto` to a
+label in the same case, and the checks stand behind that label. It must not
+reach its `End SetErr`, which passes the error on
+([Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr)).
+A `ClrErr` in front of the checks makes sure that a later error is not caught
+too. An array index is checked only with runtime error checking, so the
+configuration of this test sets `runtime-errors = "on"`:
+
+```basic
+!TestCase{index_error}
+  Dim a.l(3)
+  caught.l=0 : i.l=9
+  SetErr
+    caught=1
+    Goto index_on
+  End SetErr
+  a(i)=1
+.index_on
+  ClrErr
+  !CheckEq{caught,1,"caught"}
+!EndTestCase
+```
+
+A trap handler of the case's own, one that it writes into a CPU vector or the
+task's trap handler, must restore the stack itself: the trap leaves the
+library's frames on the stack, and the block's final `Return` would return into
+the program behind the faulty call, so the case would run again. Save the stack
+pointer before the statement that traps (`LEA sv(pc),a0 : MOVE.l a7,(a0)`) and
+restore it in the handler (`MOVE.l (a0),a7`) before the checks. A handler that
+only ends the program needs neither.
 
 ## The checks
 
