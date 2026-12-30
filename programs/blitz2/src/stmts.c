@@ -229,6 +229,40 @@ void popreturn(void)
     getchar3();
 }
 
+/* no asm counterpart (change seterr-scope): the depth d and the bytes of the
+   open blocks here on the stack, an argument of seterrlib */
+static void recplace(UWORD d)
+{
+    ULONG v = ((ULONG)d << 16) | errscope_keep();
+
+    if (v < 0x8000)
+        pokel(0x48780000UL | v);        /* pea K.w */
+    else {
+        pokewd(0x2f3c);                 /* move.l #d<<16|K,-(a7) */
+        pokel(v);
+    }
+}
+
+/* no asm counterpart (change seterr-scope): the handlers of the running
+   call from the depth d on are removed (libs/seterrlib) */
+static void recclear(UWORD d)
+{
+    recplace(d);
+    tokejsr(recclr);
+    pokewd(0x588f);                     /* addq.l #4,a7 */
+}
+
+/* no asm counterpart (change seterr-scope): the open block s ends here or a
+   Pop removes it, and what it keeps on the stack is still there: its
+   handlers and those of the blocks inside it removed, if it can have one */
+void scopeclear(const struct scope *s)
+{
+    UWORD d = errscope_removal(s);
+
+    if (d)
+        recclear(d);
+}
+
 /* blitz2.s:3446 popnext.  DIFF (#1440): the check is gosublib's nextchk,
    which compares the loop's entry (a2) with the newest one of the list; the
    asm calls runerrlib's snxtchk, which looks for the word "fO".  keep: a2
@@ -264,7 +298,8 @@ void popnext3(struct fornode *f)
 /* blitz2.s:3424 popnext2 - Pop For.  Fixed (#1451): of the innermost loop
    no Pop For of this block has removed yet, "Next without For" when there
    is none left.  The asm takes the innermost one for each of several Pop
-   For in a row: a7 is wrong afterwards when the loops differ in size. */
+   For in a row: a7 is wrong afterwards when the loops differ in size.
+   Fixed (#1468): the SetErr handlers of the loop end with it. */
 void popnext2(void)
 {
     struct fornode *f = forpopped();
@@ -273,6 +308,8 @@ void popnext2(void)
         noforerr();
     getchar3();
     popnext(f, TRUE);
+    scopeclear(&f->scope);      /* #1468 */
+    scopepopped(&f->scope);
     popnext3(f);        /* falls through into popnext3 */
 }
 
@@ -307,6 +344,7 @@ void popselect2(void)
     if (!s)
         eselerr();
     getchar3();
+    scopepopped(&s->scope);
     popselect(s);       /* falls through into popselect */
 }
 
@@ -327,8 +365,12 @@ void dopop(UWORD c)
     }
     if (c == TOK_IF || c == TOK_WHILE || c == TOK_SYNTAX ||
         c == TOK_REPEAT) {              /* If, While, Jimi (SYNTAX), Repeat */
-        if (c != TOK_SYNTAX)            /* nothing on the stack (change seterr-scope) */
-            scopepop(c == TOK_IF ? SCOPE_IF : c == TOK_WHILE ? SCOPE_WHILE : SCOPE_REPEAT);
+        if (c != TOK_SYNTAX) {          /* nothing on the stack (change seterr-scope) */
+            struct scope *s = scopepop(c == TOK_IF ? SCOPE_IF : c == TOK_WHILE ? SCOPE_WHILE : SCOPE_REPEAT);
+
+            if (s)
+                scopepopped(s);
+        }
         getchar3();
         return;
     }
@@ -519,29 +561,6 @@ void doclrint(UWORD c)
         interr4();
     pokewd(0x7000 | (UWORD)level);
     tokejsr(clrint);            /* clear the interupt */
-}
-
-/* no asm counterpart (change seterr-scope): the depth d and the bytes of the
-   open blocks here on the stack, an argument of seterrlib */
-static void recplace(UWORD d)
-{
-    ULONG v = ((ULONG)d << 16) | errscope_keep();
-
-    if (v < 0x8000)
-        pokel(0x48780000UL | v);        /* pea K.w */
-    else {
-        pokewd(0x2f3c);                 /* move.l #d<<16|K,-(a7) */
-        pokel(v);
-    }
-}
-
-/* no asm counterpart (change seterr-scope): the handlers of the running
-   call from the depth d on are removed (libs/seterrlib) */
-static void recclear(UWORD d)
-{
-    recplace(d);
-    tokejsr(recclr);
-    pokewd(0x588f);                     /* addq.l #4,a7 */
 }
 
 /* blitz2.s:3688 doclrerr.  DIFF (#1466): in a program with a handler the

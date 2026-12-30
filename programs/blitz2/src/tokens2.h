@@ -109,6 +109,7 @@ BOOL forentry(const struct fornode *f, UWORD d);
    that can be reached, where the count of the Pops goes back to that of the
    block's start; stays: the program goes on there (popforstay) */
 struct scope *scopepop(UBYTE kind);
+void scopepopped(struct scope *s);
 struct fornode *forpopped(void);
 struct selnode *selpopped(void);
 void forblockend(BOOL stays);

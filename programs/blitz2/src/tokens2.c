@@ -1154,19 +1154,22 @@ static UWORD fordepth(void)
    ... removes, marked as removed: the innermost open one of its kind without
    the mark, so that several Pop For in a row remove the loops from the
    inside out; NULL: none left.  The original took the innermost loop each
-   time.  The mark holds the depth of the block it is set in, for
-   forblockend */
+   time.  scopepop finds it, scopepopped marks it, when its handlers have
+   been removed (stmts.c scopeclear).  The mark holds the depth of the
+   block it is set in, for forblockend */
 struct scope *scopepop(UBYTE kind)
 {
     struct scope *s;
 
     for (s = errscope.open; s && (s->kind != kind || s->popped); s = s->outer)
         ;
-    if (s) {
-        errscope_event('P', s->number, errscope_removal(s));
-        s->popped = fordepth() + 1;
-    }
     return s;
+}
+
+void scopepopped(struct scope *s)
+{
+    errscope_event('P', s->number, errscope_removal(s));
+    s->popped = fordepth() + 1;
 }
 
 struct fornode *forpopped(void)
@@ -1700,7 +1703,8 @@ void donext(UWORD c)
     }
 }
 
-/* blitz2.s:14163 donext .unknown2 - close For node a2 (= firstfor) */
+/* blitz2.s:14163 donext .unknown2 - close For node a2 (= firstfor).  Fixed
+   (#1468): the SetErr handlers of the loop end with it, at the exit */
 static void donext2(struct fornode *f)
 {
     UWORD op;
@@ -1709,7 +1713,6 @@ static void donext2(struct fornode *f)
     popnext(f, FALSE);      /* error checking for next. */
     forload(f);
     foradd(f);
-    errscope_close(&f->scope);
     firstfor = f->next;
     fordist(f->brapc - 2, pc - f->brapc + 2);
     op = forcompare(f);
@@ -1720,6 +1723,8 @@ static void donext2(struct fornode *f)
         pokel((ULONG)op << 16);
         fordist(pc - 2, dist);
     }
+    scopeclear(&f->scope);     /* #1468 */
+    errscope_close(&f->scope);
     popnext3(f);            /* fix stack */
     FreeMem(f, f->len);
     reget();

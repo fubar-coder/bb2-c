@@ -1,0 +1,32 @@
+# compiler-seterr-for-ended.test.bas: in the original the handler of the
+# loop takes the error behind it.  no_pass has the original's result (a loop
+# without a pass registers no handler).
+fixed-orig = 1468
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.after_next.outer_handler" = "== fail"
+"check.after_next.loop_handler" = "== fail"
+"check.after_next.stack" = "== fail"
+"check.one_pass.outer_handler" = "== fail"
+"check.one_pass.loop_handler" = "== fail"
+"check.one_pass.stack" = "== fail"
+"check.next_list.outer_handler" = "== fail"
+"check.next_list.loop_handler" = "== fail"
+"check.next_list.stack" = "== fail"
+"check.next_inner.outer_handler" = "== fail"
+"check.next_inner.loop_handler" = "== fail"
+"check.next_inner.stack" = "== fail"
+"check.pop_for.outer_handler" = "== fail"
+"check.pop_for.loop_handler" = "== fail"
+"check.pop_for.stack" = "== fail"
+"check.pop_for_first.outer_handler" = "== fail"
+"check.pop_for_first.loop_handler" = "== fail"
+"check.pop_for_first.stack" = "== fail"
+"check.pop_two.outer_handler" = "== fail"
+"check.pop_two.loop_handler" = "== fail"
+"check.pop_two.stack" = "== fail"

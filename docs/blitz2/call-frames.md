@@ -207,6 +207,7 @@ behind its Gosub.
 |---|---|
 | SetErr | `move.l #d<<16+K,-(a7)`, `pea handler(pc)`, `jsr recset` (`$D800`), `addq.l #8,a7`, `jmp` behind the handler |
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
+| the exit of a Next, Pop For | the code of ClrErr, if the loop or a block in it has a SetErr |
 
 d is the number of blocks open around the statement, K the bytes they keep
 on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr

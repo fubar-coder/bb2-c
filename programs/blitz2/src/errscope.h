@@ -46,7 +46,7 @@ enum { SCOPE_FOR = 1, SCOPE_WHILE, SCOPE_REPEAT, SCOPE_IF, SCOPE_SELECT };
 struct scope {
     struct scope *outer;    /**< the block around it, NULL: none */
     uint32_t number;        /**< 1 for the first block of the source, 2, ... */
-    uint16_t popped;        /**< 0, or 1 + the depth of its Pop (tokens2.c scopepop) */
+    uint16_t popped;        /**< 0, or 1 + the depth of its Pop (tokens2.c scopepopped) */
     uint8_t kind;           /**< SCOPE_... */
     uint8_t pad;
 };

@@ -1,0 +1,17 @@
+# compiler-seterr-for-reported.test.bas: in the original the handler of the
+# loop takes the error.  Only with runtime error checking: without it an
+# error that is not taken is an exception of the CPU.
+fixed-orig = 1468
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+
+[asserts]
+output = "not contains \"the handler runs\""
+
+[deviations."compiler=orig210"]
+"check.after_next.reported" = "== fail"
+"check.pop_for.reported" = "== fail"
+output = "contains \"the handler runs\""
