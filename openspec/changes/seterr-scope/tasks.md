@@ -11,7 +11,7 @@ runtime error checking.
 - [ ] 1.3 Check the test for a SetInt routine (design D7) on Kickstart 1.3 and 3.1, from Shell and Workbench and in Blitz mode; verify with a SetInt routine that calls a subroutine with a SetErr while the program runs SetErr in a loop, and record the stack ranges in design.md
 - [x] 1.4 Run the three probes of #1466 with the CD's compiler and libraries in both modes, and record the results in `probes.md` of this change; verify that each symptom is marked as inherited or as the port's own
 - [x] 1.5 Find the start value of the string base slot and how recovery restores slot and A3; verify with the string probe of #1466, whose four variants print 0
-- [ ] 1.6 Draft one issue text per inherited bug for the coordinator and assign the tasks below to the issues and to the extension; verify against `docs/development.md`, "Fixing an original bug"
+- [x] 1.6 Draft one issue text per inherited bug for the coordinator and assign the tasks below to the issues and to the extension; verify against `docs/development.md`, "Fixing an original bug"
 - [x] 1.7 List every `SetErr`, `ClrErr` and `ErrFail` of `tests/` and the site's examples whose result changes, with those that run on behind `End SetErr`; verify that the list names the reason for each
 
 ## 2. The repeated pass
