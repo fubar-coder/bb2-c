@@ -23,8 +23,9 @@ extern UWORD replineat;         /* 3502 line of last Repeat */
 extern UWORD inerr;             /* 3684 in SetErr block (0 / $ffff) */
 extern ULONG errjmp_;           /* 3685 asm `errjmp` (renamed: errjmp is the
                                    error recovery jmp_buf* of parse.h): address
-                                   of the JMP operand patched at End SetErr */
-extern ULONG errcode;           /* 3686 address of the move.l #x,d0 operand */
+                                   of the JMP operand patched at End SetErr,
+                                   0: none */
+extern ULONG errstart;          /* not in blitz2.s: pc in front of the SetErr */
 extern UWORD intlineat;         /* 3726 SetInt line (errchx) */
 extern UWORD intallox;          /* 3790 unused */
 extern ULONG intdata1;          /* 3792 where in data1 a5 is kept for ints */

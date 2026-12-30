@@ -1,5 +1,5 @@
 /*
- * errtraplib - system library 64040 ($D200-$D205): runtime error trapping
+ * errtraplib - system library 64040 ($D200-$D206): runtime error trapping
  * of executables, `SetErr ... End SetErr`, `ClrErr`, `Ern`, `ErrFail`
  * (tokens ern, seterr, clrerr, errfail; blitz2.s equates 244-249,
  * getsp/putsp are commented out there).
@@ -13,6 +13,12 @@
  * remembered), a user mode trap continues at the handler with that stack;
  * otherwise the old handler takes the trap.
  *
+ * The port's compiler registers its handlers with seterrlib (libs/seterrlib,
+ * OpenSpec change seterr-scope), whose init gives newtrap the routine to ask
+ * for one (sethook, not in the original; BL_RECOVER in the header says that
+ * it is there).  dosettrap and doclrerr are for programs of the original
+ * compiler.
+ *
  * C: codeinit, codefinit, dofail, doreadern, doclrerr.
  * Assembler: the data block (pc-relative from the trap code), newtrap /
  * ercont (exception frame, RTE, stack switch), dogetsp / doputsp /
@@ -23,21 +29,22 @@
 
 /* entry points (thunks / C / asm, defined below) */
 void doreadern(void), dosettrap(void), doclrerr(void);
-void dogetsp(void), doputsp(void), dofail(void);
+void dogetsp(void), doputsp(void), dofail(void), dosethook(void);
 static void BLITZ_ROUTINE codeinit(void);
 void errtraplib_codefinit(void), newtrap(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{#errtraplib,$d200,$d206,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(LIB_errtraplib, 0xd200, 0xd206, init, BL_NORET, finit, 0);
+/* !syslibheader{#errtraplib,$d200,$d207,init,0,finit,0,$2000} */
+BLITZ_SYSLIBHEADER(LIB_errtraplib, 0xd200, 0xd207, init, BL_NORET, finit, 0, BL_RECOVER);
 BLITZ_NULLSUB(doreadern, 0, 0);                 /* $D200 ern */
 BLITZ_NULLSUB(dosettrap, 0, 0);                 /* $D201 seterr */
 BLITZ_NULLSUB(doclrerr, 0, 0);                  /* $D202 clrerr */
 BLITZ_NULLSUB(dogetsp, 0, 0);                   /* $D203 (getsp) */
 BLITZ_NULLSUB(doputsp, 0, 0);                   /* $D204 (putsp) */
 BLITZ_NULLSUB(dofail, 0, 0);                    /* $D205 errfail */
+BLITZ_NULLSUB(dosethook, 0, 0);                 /* $D206 sethook */
 BLITZ_NULLSUB_AT(init, codeinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, errtraplib_codefinit, 0, 0);
 BLITZ_LIBFIN();
@@ -49,10 +56,11 @@ BLITZ_ASM_BLOCK(data,
 "_ertext:  .long 0\n"                   /* last error message (d0) */
 "_ercode:  .long 0\n"                   /* SetErr handler, 0 = none */
 "_erstack: .long 0\n"                   /* stack pointer for the handler */
-"   .globl  _oldtrap, _ernum, _ertext, _ercode, _erstack\n"
+"_erhook:  .long 0\n"                   /* sethook's routine, 0 = none */
+"   .globl  _oldtrap, _ernum, _ertext, _ercode, _erstack, _erhook\n"
 );
 extern APTR oldtrap;
-extern ULONG ertext, ercode, erstack;
+extern ULONG ertext, ercode, erstack, erhook;
 extern UWORD ernum;
 
 /**
@@ -121,6 +129,7 @@ static void BLITZ_ROUTINE codeinit(void)
     me->tc_TrapCode = newtrap;
     ernum = 0;
     ercode = 0;
+    erhook = 0;
 }
 
 /* codefinit - restore the old trap handler; changes only a0 in the
@@ -172,13 +181,22 @@ static void BLITZ_ROUTINE doclrerr_c(void)
 }
 BLITZ_THUNK(doclrerr, doclrerr_c, "d0-d1/a0-a1");
 
+/* $D206 sethook, not in the original: a0 = the routine newtrap calls for a
+   user mode TRAP #0, in supervisor mode: d0 = the message, usp = the stack
+   of the error; result d1 = where the program goes on, 0: no handler.  It
+   keeps everything else. */
+BLITZ_ASM_ROUTINE(dosethook,
+"   move.l  a0,_erhook\n"
+"   rts");
+
 /* newtrap - the task's trap handler (fixed (#1069), see codeinit): the
    trap number as a long on the stack in front of the exception frame
    (exec for a trap of user mode, runerrlib's gosuper in a SetInt
    routine).  Every number but 32 (TRAP #0) goes to the old handler as it
    came.  A user mode TRAP #0 with a SetErr handler returns (RTE) to
    ercont, which continues at the handler with the SetErr stack; any other
-   goes to the old handler with its number.
+   goes to the old handler with its number.  With a routine of sethook that
+   one says where the program goes on, and ercode is not looked at.
    BUG(orig) (#133): d1 is stored in ernum (Ern) before ercode is checked, but no
    runtime error sets d1 (compiler moveq #n,d0:trap #0, libraries
    MOVE.l #mess,d0:TRAP #0), so Ern returns a random value.  The old
@@ -194,10 +212,22 @@ BLITZ_ASM_BLOCK(newtrap,
 "   btst    #5,(sp)\n"                  /* can't trap errors on interupts */
 "   bne.s   insuper\n"
 "   move.w  d1,_ernum\n"
+"   move.l  _erhook(pc),d1\n"
+"   beq.s   nohook\n"
+"   pea     hooked(pc)\n"
+"   move.l  d1,-(sp)\n"
+"   rts\n"
+"hooked:\n"
+"   tst.l   d1\n"
+"   beq.s   insuper\n"
+"   bra.s   goon\n"
+"nohook:\n"
 "   move.l  _ercode(pc),d1\n"
 "   beq.s   insuper\n"
+"   move.l  #ercont,d1\n"
+"goon:\n"
 "   move.l  d0,_ertext\n"
-"   move.l  #ercont,2(sp)\n"
+"   move.l  d1,2(sp)\n"
 "   rte\n"
 "ercont:\n"
 "   move.l  _ercode(pc),a0\n"

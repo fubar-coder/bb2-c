@@ -1339,7 +1339,7 @@ static void fillbra(struct selnode *s)
 static void caseblock(const struct selnode *s)
 {
     if ((firstif && firstif->startpc >= s->pc) || (firstrep && firstrep->pc >= s->pc) ||
-        (firstfor && firstfor->toppc >= s->pc) || (inerr && errjmp_ >= s->pc))
+        (firstfor && firstfor->toppc >= s->pc) || (inerr && errstart >= s->pc))
         caseblockerr();
 }
 

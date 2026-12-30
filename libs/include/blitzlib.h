@@ -348,6 +348,11 @@ extern char blitz_errchk_start[];
         0x7000, 0x4e75, (UWORD)(libnum), 0, 0, (flags), (first), (last), 0,    \
         BL_A(init), (ret), BL_A(finit), 0, 0, 0, BL_A(error) }
 
+/* a header flag of the port, 0 in the originals and in AmiBlitz's: the
+   library has the entries of the runtime of SetErr (libs/seterrlib);
+   LIBF_RECOVER of the compiler */
+#define BL_RECOVER 0x2000
+
 /* !syslibheader with 7 parameters (no flags):
    ... Dc libnum:Dc.l 0,0:Dc first,last ... */
 #define BLITZ_SYSLIBHEADER7(libnum, first, last, init, ret, finit, error) \

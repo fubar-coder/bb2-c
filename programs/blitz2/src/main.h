@@ -127,10 +127,12 @@
 #define debuglib    64060
 #define dhandlerlib 1
 #define rundebuglib 64050
+#define errtraplib  64040
 #define ern         0xd200     /* 64040 errtraplib */
 #define seterr      0xd201
 #define clrerr      0xd202
 #define errfail     0xd205
+#define sethook     0xd206     /* only with LIBF_RECOVER */
 /* the coverage configuration's library covlib (libs/covlib), embedded
    with compilerlib in the coverage configuration only */
 #define covlib      65531
@@ -145,6 +147,11 @@
 #define gosubret    0xd700     /* Return, checked */
 #define gosubpop    0xd701     /* Pop Gosub, checked */
 #define nextchk     0xd702     /* the check of Next and Pop For (#1440) */
+/* the port's (#1466): seterrlib, library 64010, embedded with compilerlib
+   (libs/seterrlib) */
+#define seterrlib   64010
+#define recset      0xd800     /* SetErr */
+#define recclr      0xd801     /* ClrErr, the end of a block, Pop */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

@@ -456,6 +456,8 @@ OFFS(blitzlib, relocs, 36); OFFS(blitzlib, outaddr, 40);
 OFFS(blitzlib, errchkoff, 44); OFFS(blitzlib, subs, 48);
 #define LIBF_USED    0x8000
 #define LIBF_CONSTOK 0x4000
+#define LIBF_RECOVER 0x2000 /* not in blitz2.s: the library has the entries of
+                               the runtime of SetErr (BL_RECOVER of blitzlib.h) */
 
 /* The record in front of every library structure (no asm counterpart;
    change acidlibs-on-demand, design D1): where the library's code is,

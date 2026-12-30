@@ -182,6 +182,10 @@ uint16_t errscope_keep(void);
  *         counts, else 0 (s may be NULL). */
 uint16_t errscope_removal(const struct scope *s);
 
+/** @brief This pass writes the code of a program with a SetErr that counts:
+ *         SetErr, ClrErr and the ends of blocks use seterrlib. */
+#define errscope_handlers() (errscope.pass == ERRSCOPE_LATER && errscope.any)
+
 /** @brief The SetErr begun last counts. */
 int errscope_counts(void);
 

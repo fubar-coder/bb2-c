@@ -65,6 +65,8 @@ if(BLITZ2_COVERAGE)
 endif()
 # Return and Pop Gosub, joined into compilerlib.big too
 add_subdirectory(gosublib)
+# the SetErr handlers, joined into compilerlib.big too
+add_subdirectory(seterrlib)
 add_subdirectory(compilerlib)
 
 # the command reference of the website: the command tables the library

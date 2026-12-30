@@ -1,0 +1,49 @@
+# seterr-records.test.bas: an extension of the port (#1466).  The original
+# keeps one handler for the whole program: when the handler of an inner call
+# or block has gone, the next error finds none and is reported.  Only with
+# runtime error checking there: without it such an error is a crash.
+extension = 1466
+runwrap = "@INJECT@|track"
+exclude = ["compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data."empty.bas"]
+action = "basic-compile"
+runtime-errors = "off"
+
+[data."none.bas"]
+action = "basic-compile"
+runtime-errors = "off"
+
+[data]
+"handler.bas" = "basic-compile"
+
+[asserts]
+inject = "contains \"track: 0 allocations left, 0 bytes\""
+
+[deviations."compiler=orig210,case=recursion"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=no_memory"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=again"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=handler_body"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+
+[deviations."compiler=orig210,case=registers"]
+"check.registers.kept" = "== fail"
+
+[deviations."compiler=orig210,case=empty"]
+"check.empty.same_size" = "== fail"
+"check.empty.runtime_found" = "== fail"

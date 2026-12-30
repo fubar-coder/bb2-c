@@ -1,0 +1,19 @@
+# seterr-directmode.test.bas: an extension of the port (#1466).  The driver
+# runs from the editor with runtime error checking (the debugger) and the
+# scripted debugger module.
+extension = 1466
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/seterr-directmode.dbgscript"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "contains \"Illegal direct mode command\""
+
+[deviations."compiler=orig210"]
+output = "not contains \"Illegal direct mode command\""

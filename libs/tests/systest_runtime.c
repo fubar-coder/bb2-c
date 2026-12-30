@@ -66,6 +66,56 @@ __asm__(
 "   rts\n"
 );
 
+/* The port's hook of newtrap ($D206, #1466): hooktrap(msg) raises TRAP #0,
+   1 = went on where the hook said, -1 = behind the TRAP.  hookproc is the
+   hook: it returns hookgoon.  hookold is the task's trap handler before
+   errtraplib's and goes on behind the TRAP; the program counter and stack
+   both were called with: hookseen, hookoldseen */
+extern LONG hooktrap(ULONG msg);
+extern void hookproc(void), hookold(void);
+extern ULONG hookgoon, hookseen[2], hookoldseen[4], hookplace[2];
+extern UWORD hooktarget[];
+__asm__(
+"   .text\n"
+"   .even\n"
+"   .globl  _hooktrap,_hookproc,_hookold,_hooktarget\n"
+"   .globl  _hookgoon,_hookseen,_hookoldseen,_hookplace\n"
+"_hooktrap:\n"
+"   move.l  4(sp),d0\n"
+"   move.l  #8f,_hookplace\n"
+"   move.l  sp,_hookplace+4\n"
+"   trap    #0\n"
+"8: moveq   #-1,d0\n"
+"   rts\n"
+"_hooktarget:\n"
+"   moveq   #1,d0\n"
+"   rts\n"
+"_hookproc:\n"
+"   move.l  d0,_hookseen\n"
+"   move.l  a0,-(sp)\n"
+"   move    usp,a0\n"
+"   move.l  a0,_hookseen+4\n"
+"   move.l  (sp)+,a0\n"
+"   move.l  _hookgoon,d1\n"
+"   rts\n"
+"_hookold:\n"
+"   move.l  d0,_hookoldseen\n"
+"   move.l  (sp)+,_hookoldseen+4\n"
+"   move.l  2(sp),_hookoldseen+8\n"
+"   move.l  a0,-(sp)\n"
+"   move    usp,a0\n"
+"   move.l  a0,_hookoldseen+12\n"
+"   move.l  (sp)+,a0\n"
+"   rte\n"
+"   .bss\n"
+"   .even\n"
+"_hookgoon:    .space 4\n"
+"_hookseen:    .space 8\n"
+"_hookoldseen: .space 16\n"
+"_hookplace:   .space 8\n"
+"   .text\n"
+);
+
 /* trapN(): TRAP #N followed by 8 x ADDQ #1,d2 (2 bytes each):
    result = 8 - skipped bytes / 2 */
 #define ADDQ8 "   addq.w  #1,d2\n   addq.w  #1,d2\n   addq.w  #1,d2\n   addq.w  #1,d2\n" \
@@ -256,11 +306,13 @@ static void run(struct set *s)
        task's trap handler) */
     l = getlib(s, "errtraplib");
     {
+        /* the init and the finit behind the tokens (the port has one more) */
+        int init = l->last - l->first, finit = init + 1;
         ULONG *vbr = (ULONG *)realvbr, trap0 = vbr[32], sp;
         struct Task *me = FindTask(NULL);
         APTR tc = me->tc_TrapCode;
 
-        CALL("errtrap init", entry_code(l, 6), (void)0);
+        CALL("errtrap init", entry_code(l, init), (void)0);
         V("errtrap init: TRAP #0 in lib", inlib(l, vbr[32]));
         V("errtrap init: trap code in lib", inlib(l, (ULONG)me->tc_TrapCode));
         V("errtrap newtrap first word", W((UBYTE *)vbr[32]));
@@ -285,9 +337,37 @@ static void run(struct set *s)
         V("dogetsp a0", r.a[0] == sp);
         CALL("doputsp", entry_code(l, 4), r.d[0] = sp);
         V("doputsp returned", 1);
-        CALL("errtrap finit", entry_code(l, 7), (void)0);
+        CALL("errtrap finit", entry_code(l, finit), (void)0);
         V("errtrap finit: TRAP #0 restored", vbr[32] == trap0);
         V("errtrap finit: trap code restored", me->tc_TrapCode == tc);
+
+        /* the port's sethook (LIBF_RECOVER in the header); the calls and
+           values are not counted, the original has none of them */
+        if (W(l->code + 12) & 0x2000) {
+            static const char msg[] = "error";
+
+            me->tc_TrapCode = (APTR)hookold;
+            callregs(entry_code(l, init), &r, 0, 0);
+            r.d[0] = (ULONG)hooktarget;
+            callregs(entry_code(l, 1), &r, 0, 0);       /* SetErr: not asked */
+            r.a[0] = (ULONG)hookproc;
+            callregs(entry_code(l, 6), &r, 0, 0);
+            OBS("sethook, no handler: goes on", hooktrap((ULONG)msg));
+            OBS("sethook, no handler: hook got message and stack",
+                hookseen[0] == (ULONG)msg && hookseen[1] == hookplace[1]);
+            OBS("sethook, no handler: old handler got the message",
+                hookoldseen[0] == (ULONG)msg);
+            OBS("sethook, no handler: old handler's trap", hookoldseen[1]);
+            OBS("sethook, no handler: old handler's place and stack",
+                hookoldseen[2] == hookplace[0] && hookoldseen[3] == hookplace[1]);
+            memset(hookoldseen, 0, sizeof hookoldseen);
+            hookgoon = (ULONG)hooktarget;
+            OBS("sethook, handler: goes on", hooktrap((ULONG)msg));
+            OBS("sethook, handler: old handler not called", zero((ULONG)hookoldseen, 16));
+            callregs(entry_code(l, finit), &r, 0, 0);
+            OBS("sethook, finit: trap code restored", me->tc_TrapCode == (APTR)hookold);
+            me->tc_TrapCode = tc;
+        }
     }
 
     /* ---------------- rundebuglib (real TRAP #0..#5 vectors; since #1069

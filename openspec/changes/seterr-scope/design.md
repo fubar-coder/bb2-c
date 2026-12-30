@@ -83,7 +83,8 @@ The reverse, a block that begins inside a handler and is still open at its
 A new library that the compiler embeds, as gosublib, keeps one record per
 registered handler, the newest on top: the handler's address, the stack pointer
 at `SetErr` (P), the depth, the message of the error it took, and with checking
-the heads of the Gosubs and of the loops. That is 16 bytes, with checking 24.
+the heads of the Gosubs and of the loops. That is 24 bytes; one runtime serves
+both modes, so without checking the last 8 are unused.
 `topsp` holds P of the newest record, $FFFFFFFF if there is none.
 
 Eight records form a block, and the blocks are linked in both directions, so
@@ -128,6 +129,18 @@ handler registered so far takes it.
 
 The runtime's init empties the records and sets `topsp`, since a program can run
 again from the editor without being loaded again.
+
+Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
+
+- d and K are pushed as one long, for `SetErr` also the handler's address. They
+  do not stand behind the `jsr`, since a debugger may run a library call through
+  with a replaced return address (call-frames.md).
+- The init gets checking or not and `sethook`'s address or 0 on the stack from
+  `makeinits`.
+- The first pass writes nothing for a `SetErr`: its code is used only if no
+  `SetErr` counts.
+- The refusal of `SetErr` in an EXC line (D7) came with it: the line has no first
+  pass, so the handler's body would have run as part of the line.
 
 ### D3 The test in the Return
 

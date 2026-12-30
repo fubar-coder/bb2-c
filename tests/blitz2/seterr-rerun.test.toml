@@ -1,0 +1,12 @@
+# seterr-rerun.test.bas: the program run twice from the editor (jobline), a
+# plain test: the original gives the same
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+jobline = ["run=first|@DATA:child.bas@|RAM:first.con", "menu=again|1"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"child.bas" = "basic-compile"

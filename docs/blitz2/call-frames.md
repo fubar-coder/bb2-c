@@ -192,15 +192,35 @@ the saved A4; it is no guarantee and may change.
 SetErr is allowed in the main program only (`doseterr`,
 `programs/blitz2/src/stmts.c`), but it can be executed inside a
 subroutine reached by Gosub, and the error can come from a procedure
-called from a deeper subroutine. SetErr therefore stores A4 and the two
-heads (`-4(a4)`, `-8(a4)`) at that moment in three longs that lie between
-its `jmp` and the handler, and the handler starts by loading them back
-(`movea.l saved(pc),a4`, `move.l saved+4(pc),-4(a4)` and `move.l
-saved+8(pc),-8(a4)`). The stack pointer
-errtraplib restores is that of the same moment, so a Return in the
-subroutine that executed SetErr goes on behind its Gosub. errtraplib is
-unchanged, since it is also linked into programs without runtime error
-checking.
+called from a deeper subroutine. The handlers are therefore kept by
+seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` and
+`$D801`), which the compiler embeds with compilerlib: one record per
+registered handler, with the handler's address, the stack pointer at its
+SetErr, the number of blocks open around it in the source and, with runtime
+error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
+belongs to a call still running takes the error: the stack pointer, A4 and
+the heads are set back to the record's, and the handler starts with the
+message in D0. A Return in the subroutine that executed SetErr goes on
+behind its Gosub.
+
+| Statement | Code |
+|---|---|
+| SetErr | `move.l #d<<16+K,-(a7)`, `pea handler(pc)`, `jsr recset` (`$D800`), `addq.l #8,a7`, `jmp` behind the handler |
+| ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
+
+d is the number of blocks open around the statement, K the bytes they keep
+on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr
+takes the place of the one before it in the same block and call, and ClrErr
+removes only that one. A SetErr that contains nothing registers no handler:
+it is ClrErr, and nothing at all in a program without another SetErr. Such a
+program and one without SetErr contain nothing of seterrlib.
+
+errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
+trap handler returns, so an error that no handler takes reaches the debugger
+with its place and stack. The flag `LIBF_RECOVER` in its header tells the
+compiler that it can (`seterrargs`, `libcall.c`). The original's errtraplib
+cannot: SetErr registers seterrlib's routine `start` with it, which starts the
+newest handler.
 
 ## What RunErrsOff and RunErrsOn switch
 

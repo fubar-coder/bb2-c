@@ -1,0 +1,6 @@
+# seterr-setint.test.bas: the port only.  The original keeps the routine's
+# handler with a pointer into the system stack, on which the program's error
+# then starts it: its end is not defined.
+[matrix]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]

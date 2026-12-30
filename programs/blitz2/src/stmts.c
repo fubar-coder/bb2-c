@@ -55,8 +55,8 @@ UWORD intstart0[] = {
 
 /* blitz2.s:3684-3686 */
 UWORD inerr;            /* flag - in error trap mode */
-ULONG errjmp_;          /* asm errjmp: where err jump is */
-ULONG errcode;
+ULONG errjmp_;          /* asm errjmp: where err jump is; 0: none */
+ULONG errstart;         /* not in blitz2.s: pc in front of the SetErr */
 
 /* blitz2.s:3726 */
 UWORD intlineat;
@@ -521,11 +521,38 @@ void doclrint(UWORD c)
     tokejsr(clrint);            /* clear the interupt */
 }
 
-/* blitz2.s:3688 doclrerr */
+/* no asm counterpart (change seterr-scope): the depth d and the bytes of the
+   open blocks here on the stack, an argument of seterrlib */
+static void recplace(UWORD d)
+{
+    ULONG v = ((ULONG)d << 16) | errscope_keep();
+
+    if (v < 0x8000)
+        pokel(0x48780000UL | v);        /* pea K.w */
+    else {
+        pokewd(0x2f3c);                 /* move.l #d<<16|K,-(a7) */
+        pokel(v);
+    }
+}
+
+/* no asm counterpart (change seterr-scope): the handlers of the running
+   call from the depth d on are removed (libs/seterrlib) */
+static void recclear(UWORD d)
+{
+    recplace(d);
+    tokejsr(recclr);
+    pokewd(0x588f);                     /* addq.l #4,a7 */
+}
+
+/* blitz2.s:3688 doclrerr.  DIFF (#1466): in a program with a handler the
+   one of its own block, or outside every block of the running call */
 void doclrerr(UWORD c)
 {
     (void)c;
-    tokejsr(clrerr);
+    if (errscope_handlers())
+        recclear(errscope_depth());
+    else
+        tokejsr(clrerr);
 }
 
 /* blitz2.s:3691 doendseterr */
@@ -537,7 +564,7 @@ void doendseterr(UWORD c)
     forblockend(TRUE);
     inerr = 0;
     errscope_endseterr();
-    if (!nomemleft)
+    if (errjmp_ && !nomemleft)
         L_(errjmp_) = pc;
     getchar3();
 }
@@ -549,65 +576,39 @@ void doerrfail(UWORD c)
     tokejsr(errfail);
 }
 
-/* blitz2.s:3703 doseterr */
+/* blitz2.s:3703 doseterr.  DIFF (#1466): the handler is registered with
+   its block (libs/seterrlib recset, which keeps a4 and the heads of the
+   lists of Gosubs and For loops too, #1439, #1440).  An empty SetErr
+   registers none: ClrErr in a program with a handler, else nothing.  The
+   first pass of a compile does not know yet; its code is only used when
+   the program has no handler */
 void doseterr(UWORD c)
 {
-    ULONG savea4 = 0, savehead = 0, savefor = 0;
-
     (void)c;
+    if (dirmode)
+        baddirerr();
     if (procmode)
         errerr1();
     if (inerr)
         errerr2();
     inerr = ~inerr;
-    errscope_seterr();                  /* not in blitz2.s (change seterr-scope) */
-    /* DIFF (#1439, #1440): with runtime error checking SetErr keeps a4 and
-       the heads of the lists of Gosubs and of open For loops in three longs
-       in front of the handler, which starts by loading them: an error can
-       come from a procedure, a deeper Gosub or a loop */
-    if (chklayout) {
-        pokewd(0x23cc);                 /* move.l a4,saved */
-        savea4 = pc;
-        addoff();
-        pokel(0);                       /* patched below */
-        pokel(0x23ecfffcUL);            /* move.l -4(a4),saved+4 */
-        savehead = pc;
-        addoff();
-        pokel(0);                       /* patched below */
-        pokel(0x23ecfff8UL);            /* move.l -8(a4),saved+8 */
-        savefor = pc;
-        addoff();
-        pokel(0);                       /* patched below */
+    errscope_seterr();
+    errstart = pc;
+    errjmp_ = 0;
+    if (!errscope_handlers())
+        return;
+    if (!errscope_counts()) {
+        recclear(errscope_depth());
+        return;
     }
-    pokewd(0x203c);                     /* move.l #x,d0 */
-    errcode = pc;
-    addoff();
-    pokel(0x203c);      /* asm: d1 left from pokewd (high word undefined);
-                           patched below */
-    tokejsr(seterr);
+    recplace(errscope_depth());
+    pokel(0x487a0010UL);                /* pea handler(pc) */
+    tokejsr(recset);
+    pokewd(0x508f);                     /* addq.l #8,a7 */
     pokewd(0x4ef9);                     /* JMP */
     errjmp_ = pc;
     addoff();
     pokel(0x4ef9);      /* patched by End SetErr */
-    if (chklayout) {
-        if (!nomemleft) {
-            L_(savea4) = pc;
-            L_(savehead) = pc + 4;
-            L_(savefor) = pc + 8;
-        }
-        pokel(0);                       /* saved: a4 */
-        pokel(0);                       /* the head of the Gosubs */
-        pokel(0);                       /* the head of the loops */
-    }
-    if (!nomemleft)
-        L_(errcode) = pc;
-    if (chklayout) {
-        pokel(0x287afff2UL);            /* movea.l saved(pc),a4 */
-        pokel(0x297afff2UL);            /* move.l saved+4(pc),-4(a4) */
-        pokewd(0xfffc);
-        pokel(0x297afff0UL);            /* move.l saved+8(pc),-8(a4) */
-        pokewd(0xfff8);
-    }
 }
 
 /* blitz2.s:3730 setint2 - d1 = intstring value */

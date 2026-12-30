@@ -89,6 +89,14 @@
 |rundebug init: others kept||1	$00000001
 |rundebug init: trap code in lib||1 [orig]	$00000000
 |rundebug init: trap code in lib||1 [fixed #1069]	$00000001
+|sethook, finit: trap code restored||1 [fixed #1466]	$00000001
+|sethook, handler: goes on||1 [fixed #1466]	$00000001
+|sethook, handler: old handler not called||1 [fixed #1466]	$00000001
+|sethook, no handler: goes on||1 [fixed #1466]	$FFFFFFFF
+|sethook, no handler: hook got message and stack||1 [fixed #1466]	$00000001
+|sethook, no handler: old handler got the message||1 [fixed #1466]	$00000001
+|sethook, no handler: old handler's place and stack||1 [fixed #1466]	$00000001
+|sethook, no handler: old handler's trap||1 [fixed #1466]	$00000020
 |setmaxs cleared||1	$00000001
 |setmaxs slots||1	$00000001
 allocst|kept||1	kept

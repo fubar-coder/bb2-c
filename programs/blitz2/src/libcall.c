@@ -952,6 +952,25 @@ static void rootframe(void)
     pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
 }
 
+/* no asm counterpart (change seterr-scope): the two longs the init of
+   seterrlib takes on the stack: runtime error checking and, below, sethook of
+   an errtraplib that has it, else 0.  Its header says so: a token does
+   not, since b2findtoke takes the first library with the token's range */
+static void seterrargs(void)
+{
+    const struct blitzlib *bl = findlibnoerr(errtraplib);
+
+    if (bl && (bl->flags & LIBF_RECOVER)) {
+        ULONG hook = tokecode(sethook, 0);
+
+        pokewd(0x4879);                 /* pea sethook */
+        addoff();
+        pokel(hook);
+    } else
+        pokewd(0x42a7);                 /* clr.l -(a7) */
+    pokel(0x48780000UL | (chklayout ? 1 : 0));  /* pea n.w */
+}
+
 /* blitz2.s:11140 makeinits - make any initialing jsr's */
 void makeinits(void)
 {
@@ -993,10 +1012,14 @@ void makeinits(void)
             if (hostdbug)           /* fixed (#1433): for a module loaded later */
                 dbugat = (BPTR *)pc;
             pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
+        } else if (n == seterrlib) {
+            seterrargs();
         }
         /* .more */
         lasta6 = -1;
         makelibsub(bl, bl->initsub);
+        if (n == seterrlib)
+            pokewd(0x508f);             /* addq.l #8,a7 */
         if ((UWORD)bl->libnum == allocvars && intdata1) {
             pokewd(putidata1[0]);
             addoff();
