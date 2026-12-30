@@ -62,12 +62,15 @@ memlib's init. `strings2lib`, `maxlenlib` and compilerlib's direct
 assignments already receive membase in a6. Use the unadjusted table
 base for both entries, including for global variables. The legacy
 eight-byte adjustment selects only the old global pair. Keep offsets
-0, 4, 8 and 12 and the token table unchanged.
+0, 4, 8 and 12 and the token table unchanged. Offsets 16 and 20 belong to
+`release` and `setlive` of the SetErr recovery
+([seterr-scope](../seterr-scope/design.md#d6-memory)), so the new entries
+follow at 24 and 28.
 
 | Offset | Entry | Inputs | Result | Registers that may change |
 | ---: | --- | --- | --- | --- |
-| 16 | `AllocObject` | d0 = bytes, d1 = Exec flags | d0 = address or NULL, flags as for `tst.l d0` | d0, d1 |
-| 20 | `FreeObject` | a1 = object base, d0 = original bytes | No result, condition codes unspecified | d0, a1 |
+| 24 | `AllocObject` | d0 = bytes, d1 = Exec flags | d0 = address or NULL, flags as for `tst.l d0` | d0, d1 |
+| 28 | `FreeObject` | a1 = object base, d0 = original bytes | No result, condition codes unspecified | d0, a1 |
 
 Preserve all other registers, including a6. Keep the pool address out
 of both calls. The new entries require the matching port memlib.
@@ -770,6 +773,13 @@ compiler probe removes that list when the only memlib dependency is
 the global initialization of the string work area. Keep compiler
 changes separate from the allocator and use the normal compiler
 for allocator acceptance.
+
+The SetErr recovery ([seterr-scope](../seterr-scope/design.md#d6-memory))
+takes the current port from these 920 to **968** bytes: `release`, `setlive`
+and the question before `err1` frees anything, less what `globalloc` and
+`globfree` save by leaving `firstdata` alone. These entries move into the new
+memlib as they are or in its own form, so 368 of the 416 bytes under the
+4 KiB limit remain for forced cleanup and the rest of the recovery.
 
 The [global list comparison](pool-bench/global/README.md) measured
 5,000 oldest-first removals with 22-byte payloads. The single list
