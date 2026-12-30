@@ -1,0 +1,16 @@
+# compiler-seterr-string-base.test.bas: in the original the base stays
+# behind the unfinished string.  no_prefix and left_side have the original's
+# result.
+fixed-orig = 1470
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.prefix.base" = "== fail"
+"check.prefix_long.base" = "== fail"
+"check.nested.base" = "== fail"
+"check.numeric.base" = "== fail"
+"check.repeated.base" = "== fail"

@@ -952,14 +952,23 @@ static void rootframe(void)
     pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
 }
 
-/* no asm counterpart (change seterr-scope): the two longs the init of
-   seterrlib takes on the stack: runtime error checking and, below, sethook of
-   an errtraplib that has it, else 0.  Its header says so: a token does
-   not, since b2findtoke takes the first library with the token's range */
+/* no asm counterpart (change seterr-scope): the three longs the init of
+   seterrlib takes on the stack: runtime error checking, below it sethook of
+   an errtraplib that has it, else 0, and the address of the string base (the
+   library variable of strings1lib, whose init has run: makeinits goes down),
+   0 in a program without strings1lib (#1470).  The header says whether
+   sethook is there: a token does not, since b2findtoke takes the first
+   library with the token's range */
 static void seterrargs(void)
 {
-    const struct blitzlib *bl = findlibnoerr(errtraplib);
+    const struct blitzlib *bl = findlibnoerr(65235);
 
+    if (bl && (bl->flags & LIBF_USED)) {
+        pokewd(0x486d);                 /* pea x(a5) */
+        pokewd((UWORD)bl->varoff);
+    } else
+        pokewd(0x42a7);                 /* clr.l -(a7) */
+    bl = findlibnoerr(errtraplib);
     if (bl && (bl->flags & LIBF_RECOVER)) {
         ULONG hook = tokecode(sethook, 0);
 
@@ -1019,7 +1028,7 @@ void makeinits(void)
         lasta6 = -1;
         makelibsub(bl, bl->initsub);
         if (n == seterrlib)
-            pokewd(0x508f);             /* addq.l #8,a7 */
+            pokel(0x4fef000cUL);        /* lea 12(a7),a7 */
         if ((UWORD)bl->libnum == allocvars && intdata1) {
             pokewd(putidata1[0]);
             addoff();

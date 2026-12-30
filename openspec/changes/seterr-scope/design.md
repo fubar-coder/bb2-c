@@ -407,8 +407,12 @@ start value into the slot and into A3. Compiled statements load A3 themselves;
 it is set for inline assembler at the start of a handler. D0 still holds the
 message at the first statement.
 
-The runtime keeps the start value in one long, copied once at the start of the
-program, behind the init of strings1lib. *Rejected:* a copy at every `SetErr`:
+The runtime keeps the start value in one long and the slot's address in another,
+both taken once at the start of the program, behind the init of strings1lib: the
+start code passes the address (0 without strings1lib) as a third argument of
+seterrlib's init. That is 6 bytes in the start code, 4 without strings1lib, and
+40 in seterrlib. Before, an error in the Function called in `"abc"+f{}` left the
+slot 3 bytes too high, ten of them 30. *Rejected:* a copy at every `SetErr`:
 one reached from a SetInt routine can run in the middle of a string expression
 and would copy a shifted value. A program without strings1lib has no slot and
 gets no restore. This is the handler's saved state that

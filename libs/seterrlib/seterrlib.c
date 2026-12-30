@@ -70,10 +70,17 @@
  * handler: recset registers start there, the removal of the last record
  * clears it; the error goes to the newest record.  start loads the
  * registers of the record and jumps to its handler with the message in d0.
+ * Fixed (#1470): it also puts the string base, the library variable of
+ * strings1lib, back to its value at the program's start and loads a3 from it.
+ * A Function called while a statement builds a string moves the base, and an
+ * error that leaves the Function leaves it there; the original goes on so.
+ * Every statement of the main program, where the handlers stand, finds the
+ * start value.
  *
- * The init gets two longs on the stack from the compiler (makeinits,
+ * The init gets three longs on the stack from the compiler (makeinits,
  * libcall.c): 4(sp) runtime error checking, 8(sp) errtraplib's sethook, 0
- * without it.  A program can run again without being loaded again, so it
+ * without it, 12(sp) the address of the string base, 0 in a program without
+ * strings1lib.  A program can run again without being loaded again, so it
  * sets everything.
  */
 #include "blitzlib.h"
@@ -106,8 +113,10 @@ BLITZ_LIBFIN();
 #define CHK    "16(a3)"         /* runtime error checking (a word) */
 #define HOOKED "18(a3)"         /* errtraplib asks choose (a word) */
 #define LASTMSG "20(a3)"        /* the message of the last error taken, 0: none */
-#define FIRST  "24(a3)"         /* the first block */
-#define FIRSTNEXT "28(a3)"
+#define SBASEAT "24(a3)"        /* the address of the string base, 0: none */
+#define SBASE  "28(a3)"         /* its value at the program's start */
+#define FIRST  "32(a3)"         /* the first block */
+#define FIRSTNEXT "36(a3)"
 #define RSIZE  "24"             /* a record */
 #define LAST   "176"            /* the offset of a block's last record */
 #define BSIZE  "200"            /* a block: 8 + 8 * RSIZE */
@@ -117,7 +126,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recdrop,_recret,_recpop\n"
 "data:   .long   -1,0,0,0\n"
 "   .word   0,0\n"
-"   .long   0\n"
+"   .long   0,0,0\n"
 "   .space  " BSIZE "\n"
 "nomem:  .asciz  \"Out of Memory!\"\n"
 "   .even\n"
@@ -133,7 +142,12 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   clr.l   " FIRSTNEXT "\n"
 "   move.w  18(sp)," CHK "\n"
 "   clr.w   " HOOKED "\n"
-"   move.l  20(sp),a1\n"
+"   move.l  24(sp),a1\n"
+"   move.l  a1," SBASEAT "\n"
+"   cmp.w   #0,a1\n"
+"   beq.s   2f\n"
+"   move.l  (a1)," SBASE "\n"
+"2: move.l  20(sp),a1\n"
 "   cmp.w   #0,a1\n"
 "   beq.s   1f\n"
 "   not.w   " HOOKED "\n"
@@ -428,5 +442,10 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   move.l  16(a0),-4(a4)\n"
 "   move.l  20(a0),-8(a4)\n"
 "1: move.l  4(a0),a0\n"
-"   jmp     (a0)\n"
+"   tst.l   24(a1)\n"                  /* SBASEAT */
+"   beq.s   2f\n"
+"   move.l  28(a1),a3\n"               /* SBASE */
+"   move.l  24(a1),a1\n"
+"   move.l  a3,(a1)\n"
+"2: jmp     (a0)\n"
 );

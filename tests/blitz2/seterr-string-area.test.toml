@@ -1,0 +1,15 @@
+# seterr-string-area.test.bas: an extension of the port (#1466).  The
+# original starts a handler with A3 as the error left it.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"nostring.bas" = "basic-compile"
+
+[deviations."compiler=orig210"]
+"check.start_of_the_area.a3" = "== fail"

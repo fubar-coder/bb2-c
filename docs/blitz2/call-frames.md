@@ -252,6 +252,14 @@ above it, and raises that one's message, or the last one. The error is a
 SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. In a program without a handler ErrFail is errtraplib's.
 
+A handler also starts with the base of the string work area (the library
+variable of strings1lib) at its value from the start of the program, and with
+A3 at the same address. An error that leaves a Function called in a string
+expression would leave the base behind the unfinished string (#1470).
+seterrlib's init, which runs behind that of strings1lib, keeps the value; the
+start code gives it the address of the variable (`seterrargs`, `libcall.c`), 0
+in a program without strings1lib.
+
 In a SetInt routine, where the stack pointer lies in the system stack
 (`SysStkLower` to `SysStkUpper` of ExecBase), no routine of seterrlib changes
 the handlers: they are those of the interrupted program. A SetErr that the

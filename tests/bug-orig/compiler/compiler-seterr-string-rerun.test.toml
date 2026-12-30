@@ -1,0 +1,21 @@
+# compiler-seterr-string-rerun.test.bas: in the original the base stays
+# behind the unfinished string, in each run.  With the CD's libraries the
+# child runs without runtime error checking only: a checked program that
+# calls a Function halts the CPU there when it is run from the editor, also
+# without a SetErr.  Each cell has its own session, for the files in RAM:.
+fixed-orig = 1470
+exclude = ["compiler=orig210,libs=clib", "libs=cd,runtime-errors=on"]
+isolate = "on"
+jobline = ["run=first|@DATA:child.bas@|RAM:first.con", "menu=again|1"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"child.bas" = "basic-compile"
+
+[deviations."compiler=orig210"]
+"check.run_twice.first" = "== fail"
+"check.run_twice.second" = "== fail"
