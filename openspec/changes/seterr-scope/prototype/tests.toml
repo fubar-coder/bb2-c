@@ -1,0 +1,3 @@
+# The root of the run configuration of the prototype (tests/README.md, "The
+# run configuration"); run.cmake copies it next to the sources it writes.
+root = true

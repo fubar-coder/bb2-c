@@ -1,0 +1,276 @@
+; runtime.bas.in - prototype of the runtime of design D2, D3 and D5 (task
+; 1.1), in the inline assembler. run.cmake replaces the names between @:
+;   CHK   1 with runtime error checking (also behind RunErrsOff), else 0
+;   RSZ   bytes of a record: 16, with checking 24
+;   LAST  offset of a block's last record: 8+7*RSZ
+; A record:  0 P, 4 handler, 8 depth, 12 message, 16 Gosubs, 20 loops.
+; A block:   0 the block before, 4 the block behind, 8 eight records.
+; No routine leaves a changed register but the CCR, except p_gosubret (a0).
+
+.p_topsp
+  Dc.l -1                             ; P of the newest record, -1: none
+.p_top
+  Dc.l 0                              ; the newest record, 0: none
+.p_blk
+  Dc.l p_first                        ; its block
+.p_root
+  Dc.l 0                              ; A4 of the main program
+.p_old
+  Dc.l 0                              ; the trap handler before
+.p_task
+  Dc.l 0
+.p_allocs
+  Dc.l 0                              ; blocks allocated so far
+.p_first
+  Ds.b 200
+.p_nomem
+  Dc.b "Out of Memory!",0,0
+.p_nogosub
+  Dc.b "Return without Gosub",0,0
+
+.p_init                               ; from the main program, A4 = its frame
+  MOVEM.l d0/a0/a6,-(a7)
+  MOVE.l a4,p_root
+  CLR.l p_first
+  CLR.l p_first+4
+  JSR p_reset
+  MOVEA.l 4,a6
+  MOVEA.l 276(a6),a0                  ; ThisTask
+  MOVE.l a0,p_task
+  MOVE.l 50(a0),p_old                 ; tc_TrapCode
+  MOVE.l #p_trap,50(a0)
+  MOVEM.l (a7)+,d0/a0/a6
+  RTS
+
+.p_exit                               ; the old trap handler, free the blocks
+  MOVE.l a0,-(a7)
+  MOVEA.l p_task,a0
+  MOVE.l p_old,50(a0)
+  MOVEA.l (a7)+,a0
+.p_free                               ; no record and no blocks
+  MOVEM.l d0-d1/a0-a2/a6,-(a7)
+  MOVEA.l 4,a6
+  MOVE.l p_first+4,d0
+.p_free1
+  TST.l d0
+  BEQ p_free2
+  MOVEA.l d0,a1
+  MOVE.l 4(a1),-(a7)
+  MOVE.l #@BLOCK@,d0
+  JSR -210(a6)                        ; FreeMem
+  MOVE.l (a7)+,d0
+  BRA p_free1
+.p_free2
+  CLR.l p_first+4
+  JSR p_reset
+  MOVEM.l (a7)+,d0-d1/a0-a2/a6
+  RTS
+
+.p_reset                              ; no record; the blocks stay
+  MOVE.l #-1,p_topsp
+  CLR.l p_top
+  MOVE.l #p_first,p_blk
+  RTS
+
+.p_rem1                               ; remove the newest record; a0, a1
+  MOVEA.l p_top(pc),a0
+  MOVEA.l p_blk(pc),a1
+  ADDQ.l #8,a1
+  CMPA.l a1,a0
+  BNE p_rem2
+  MOVE.l -8(a1),a1                    ; the first of its block
+  CMPA.l #0,a1
+  BEQ p_rem3
+  MOVE.l a1,p_blk
+  LEA @LAST@(a1),a0
+  MOVE.l a0,p_top
+  MOVE.l (a0),p_topsp
+  RTS
+.p_rem2
+  LEA -@RSZ@(a0),a0
+  MOVE.l a0,p_top
+  MOVE.l (a0),p_topsp
+  RTS
+.p_rem3
+  CLR.l p_top
+  MOVE.l #-1,p_topsp
+  RTS
+
+.p_onsys                              ; a0 on the system stack (D7): Z set; a6
+  MOVEA.l 4,a6
+  CMPA.l 58(a6),a0                    ; SysStkLower
+  BCS p_onsys1
+  CMPA.l 54(a6),a0                    ; SysStkUpper
+  BHI p_onsys1
+  CMP.w d0,d0
+  RTS
+.p_onsys1
+  CMPA.l #0,a0                        ; Z clear
+  RTS
+
+.p_scope                              ; d0 = A7 of the statement, d1 = d.w K.w
+  CMP.l p_topsp(pc),d0                ; while P < A7
+  BLS p_scope1
+  BSR p_rem1
+  BRA p_scope
+.p_scope1
+  MOVEQ #0,d2
+  MOVE.w d1,d2
+  ADD.l d0,d2                         ; A7+K
+  SWAP d1
+  EXT.l d1                            ; d
+.p_scope2
+  CMP.l p_topsp(pc),d2                ; while P <= A7+K ...
+  BCS p_scope3
+  MOVEA.l p_top(pc),a0
+  CMP.l 8(a0),d1                      ; ... and depth >= d
+  BGT p_scope3
+  BSR p_rem1
+  BRA p_scope2
+.p_scope3
+  RTS
+
+; SetErr:  MOVE.w #K,-(a7) : MOVE.w #d,-(a7) : PEA handler : JSR p_seterr : ADDQ.l #8,a7
+.p_seterr
+  MOVEM.l d0-d3/a0-a2/a6,-(a7)
+  LEA 44(a7),a0                       ; A7 of the statement
+  MOVE.l a0,d0
+  BSR p_onsys
+  BEQ p_seterr9
+  MOVE.l 40(a7),d1
+  BSR p_scope
+  MOVE.l d0,d3
+  MOVE.l p_top(pc),d0
+  BNE p_seterr1
+  LEA p_first,a2
+  MOVE.l a2,p_blk
+  ADDQ.l #8,a2
+  BRA p_seterr4
+.p_seterr1
+  MOVEA.l d0,a2
+  MOVEA.l p_blk(pc),a1
+  LEA @LAST@(a1),a0
+  CMPA.l a0,a2
+  BEQ p_seterr2
+  LEA @RSZ@(a2),a2
+  BRA p_seterr4
+.p_seterr2                            ; the block is full
+  MOVE.l 4(a1),d0
+  BNE p_seterr3
+  MOVE.l d1,-(a7)
+  MOVE.l #@BLOCK@,d0
+  MOVE.l #$10001,d1                   ; MEMF_PUBLIC, MEMF_CLEAR
+  JSR -198(a6)                        ; AllocMem
+  MOVE.l (a7)+,d1
+  TST.l d0
+  BEQ p_seterr8
+  ADDQ.l #1,p_allocs
+  MOVEA.l p_blk(pc),a1
+  MOVE.l d0,4(a1)
+  MOVEA.l d0,a2
+  MOVE.l a1,(a2)
+.p_seterr3
+  MOVEA.l d0,a2
+  MOVE.l a2,p_blk
+  ADDQ.l #8,a2
+.p_seterr4                            ; a2 = the new record
+  MOVE.l d3,(a2)
+  MOVE.l 36(a7),4(a2)
+  MOVE.l d1,8(a2)
+  CLR.l 12(a2)
+@HEADS_SAVE@
+  MOVE.l a2,p_top
+  MOVE.l d3,p_topsp
+.p_seterr9
+  MOVEM.l (a7)+,d0-d3/a0-a2/a6
+  RTS
+.p_seterr8
+  MOVEM.l (a7)+,d0-d3/a0-a2/a6
+  MOVE.l #p_nomem,d0
+  TRAP #0
+
+; ClrErr, the end of a block, Pop, Goto:
+;          MOVE.w #K,-(a7) : MOVE.w #d,-(a7) : JSR p_clr : ADDQ.l #4,a7
+.p_clr
+  MOVEM.l d0-d2/a0-a1/a6,-(a7)
+  LEA 32(a7),a0
+  MOVE.l a0,d0
+  BSR p_onsys
+  BEQ p_clr1
+  MOVE.l 28(a7),d1
+  BSR p_scope
+.p_clr1
+  MOVEM.l (a7)+,d0-d2/a0-a1/a6
+  RTS
+
+; D3.  A7 as the JMP or JSR has left it
+.p_drop
+  CMPA.l p_topsp(pc),a7
+  BCC p_drop1
+  RTS
+.p_drop1                              ; remove while P <= A7
+  MOVEM.l d0/a0-a1/a6,-(a7)
+  LEA 16(a7),a0
+  BSR p_onsys
+  BEQ p_drop3
+  MOVE.l a0,d0
+.p_drop2
+  CMP.l p_topsp(pc),d0
+  BCS p_drop3
+  BSR p_rem1
+  BRA p_drop2
+.p_drop3
+  MOVEM.l (a7)+,d0/a0-a1/a6
+  RTS
+
+@CHECKED@
+
+; D5: the task's trap handler, the record is chosen before the RTE
+.p_trap
+  CMPI.l #32,(a7)
+  BNE p_trap9
+  BTST #5,4(a7)
+  BNE p_trap9
+  MOVEM.l d1/a0-a2,-(a7)              ; now 16: 32, 20: SR, 22: PC
+  MOVE USP,a2
+  MOVEA.l p_top(pc),a0
+  MOVEA.l p_blk(pc),a1
+  CMPA.l #0,a0
+  BEQ p_trap8
+.p_trap1
+  CMPA.l (a0),a2                      ; the newest with A7 <= P
+  BLS p_trap3
+  ADDQ.l #8,a1
+  CMPA.l a1,a0
+  BEQ p_trap2
+  LEA -@RSZ@(a0),a0
+  SUBQ.l #8,a1
+  BRA p_trap1
+.p_trap2
+  MOVEA.l -8(a1),a1
+  CMPA.l #0,a1
+  BEQ p_trap8
+  LEA @LAST@(a1),a0
+  BRA p_trap1
+.p_trap3
+  MOVE.l a0,p_top
+  MOVE.l a1,p_blk
+  MOVE.l (a0),p_topsp
+  MOVE.l d0,12(a0)
+  MOVE.l #p_start,22(a7)
+  MOVEM.l (a7)+,d1/a0-a2
+  ADDQ.l #4,a7
+  RTE
+.p_trap8                              ; none: the records stay as they are
+  MOVEM.l (a7)+,d1/a0-a2
+.p_trap9
+  MOVE.l p_old(pc),-(a7)
+  RTS
+.p_start                              ; in user mode
+  MOVEA.l p_top(pc),a0
+  MOVEA.l (a0),a7
+  MOVEA.l p_root(pc),a4
+@HEADS_LOAD@
+  MOVE.l 12(a0),d0
+  MOVEA.l 4(a0),a0
+  JMP (a0)

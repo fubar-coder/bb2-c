@@ -1,0 +1,923 @@
+; cases.bas.in - prototype of the SetErr records on the emulated Amiga (task
+; 1.1).  run.cmake replaces the names between @ and compiles the result with
+; blitz2.  Gosub, On..Gosub, For, Pop For and the frames are the compiler's;
+; SetErr, the block end, Return and Pop Gosub are macros with the code of the
+; design (runtime.bas.in).
+;
+; A case writes the way it took to t$.  A handler start is right only if it
+; is the handler announced with !want and if A7, A4, the message and, with
+; checking, the heads of the lists are those !note kept at its SetErr;
+; !at{id} compares A7, A4 and the heads behind a Gosub with the ones of the
+; same place.  The first difference sets bad and ends the case:
+;   1 wrong handler, 2 A7, 3 A4, 4 head of the Gosubs, 5 of the loops,
+;   6 message, 7 went on behind the error, 8 End SetErr reached
+DEFTYPE .l
+@SECTION@
+
+Macro want                            ; the handler the next error must start
+  GetReg d1,`1
+  MOVE.l d1,h_want
+End Macro
+Macro note                            ; the state of handler `1 at its SetErr
+  GetReg d1,`1
+  JSR h_note
+End Macro
+Macro at                              ; the same A7, A4, heads as at note `1
+  GetReg d1,`1
+  JSR h_at
+End Macro
+Macro handler                         ; name, d, K
+  MOVE.w #`3,-(a7)
+  MOVE.w #`2,-(a7)
+  PEA h_`1
+  JSR p_seterr
+  ADDQ.l #8,a7
+  JMP x_`1
+.h_`1
+End Macro
+Macro endhandler                    ; name
+  MOVEQ #8,d0
+  JMP h_fail
+.x_`1
+End Macro
+Macro started                         ; the first statement of a handler: id
+  JSR h_regs
+  GetReg d1,`1
+  JSR h_start
+End Macro
+Macro scope                           ; ClrErr, block end, Pop, Goto: d, K
+  MOVE.w #`2,-(a7)
+  MOVE.w #`1,-(a7)
+  JSR p_clr
+  ADDQ.l #4,a7
+End Macro
+Macro ret                             ; Return
+@RET@
+End Macro
+Macro popgosub                        ; Pop Gosub
+@POPGOSUB@
+End Macro
+Macro raise                           ; a runtime error in a procedure
+  mseq+1
+  msg=mseq
+  GetReg d0,msg
+  MOVE.l d0,h_wmsg
+  deep{msg}
+  MOVEQ #7,d0
+  JMP h_fail
+End Macro
+Macro begin                           ; name
+  t$=""
+  LEA e_`1,a0
+  JSR h_begin
+End Macro
+Macro finish                          ; name, the way, the stale handler
+  JMP e2_`1                           ; of the control
+.e_`1
+  t$=t$+"!"
+.e2_`1
+  MOVE.l a7,d0
+  JSR h_end
+  PutReg d0,sp
+  PutReg d1,lists
+  MOVE.l h_bad,d0
+  PutReg d0,bad
+  MOVE.l h_id,d0
+  PutReg d0,id
+  x$="`2"
+  wid=id
+  If @CONTROL@
+    x$=t$
+    wid=`3
+  EndIf
+End Macro
+
+Statement deep{m}                     ; frame, loop on the stack, then TRAP
+  a=1
+  b=2
+  c=1
+  For i=a To b Step c
+    GetReg d0,m
+    TRAP #0
+  Next i
+End Statement
+
+.h_want
+  Dc.l 0
+.h_wmsg
+  Dc.l 0
+.h_id
+  Dc.l 0
+.h_bad
+  Dc.l 0
+.h_sp
+  Dc.l 0
+.h_msg
+  Dc.l 0
+.h_cont
+  Dc.l 0
+.h_state                              ; A7, A4, heads at the begin
+  Dc.l 0,0,0,0
+.h_tab
+  Ds.b 640                            ; the same per handler, 16 bytes each
+
+.h_note
+  LEA 4(a7),a0
+  MOVE.l a0,d0
+  LEA h_tab,a0
+  LSL.l #4,d1
+  ADDA.l d1,a0
+.h_keep                               ; d0 = A7, a0 = where to
+  MOVE.l d0,(a0)+
+  MOVE.l a4,(a0)+
+@H_KEEP@
+  RTS
+.h_cmp                                ; d0 = A7, a0 = with what; bad code in d1
+  MOVEQ #2,d1
+  CMP.l (a0)+,d0
+  BNE h_cmp1
+  MOVEQ #3,d1
+  CMPA.l (a0)+,a4
+  BNE h_cmp1
+@H_CMP@
+  MOVEQ #0,d1
+.h_cmp1
+  TST.l d1
+  RTS
+.h_regs                               ; the state a handler starts with
+  MOVE.l d0,h_msg
+  LEA 4(a7),a0
+  MOVE.l a0,h_sp
+  RTS
+.h_start                              ; d1 = the id of the handler
+  MOVE.l d1,h_id
+  MOVEQ #1,d0
+  CMP.l h_want,d1
+  BNE h_fail
+  LEA h_tab,a0
+  LSL.l #4,d1
+  ADDA.l d1,a0
+  MOVE.l h_sp,d0
+  BSR h_cmp
+  BNE h_start1
+  MOVEQ #6,d1
+  MOVE.l h_msg,d0
+  CMP.l h_wmsg,d0
+  BNE h_start1
+  RTS
+.h_start1
+  MOVE.l d1,d0
+.h_fail                               ; d0 = the bad code; end the case
+  MOVE.l d0,h_bad
+  LEA h_state,a0
+  MOVEA.l (a0)+,a7
+  MOVEA.l (a0)+,a4
+@H_LOAD@
+  JSR p_reset
+  MOVEA.l h_cont,a0
+  JMP (a0)
+.h_at
+  LEA 4(a7),a0
+  MOVE.l a0,d0
+  LEA h_tab,a0
+  LSL.l #4,d1
+  ADDA.l d1,a0
+  BSR h_cmp
+  BNE h_start1
+  RTS
+.h_begin                              ; a0 = where a failed case goes on
+  MOVE.l a0,h_cont
+  JSR p_reset
+  CLR.l h_bad
+  CLR.l h_id
+  LEA 4(a7),a0
+  MOVE.l a0,d0
+  LEA h_state,a0
+  BRA h_keep
+.h_end                                ; d0 = A7: its difference, lists in d1
+  LEA h_state,a0
+  MOVE.l (a0),d1
+  SUB.l d1,d0
+  MOVE.l d0,-(a7)
+  MOVE.l h_state,d0
+  BSR h_cmp
+  MOVE.l (a7)+,d0
+  RTS
+
+@RUNTIME@
+
+!TestBatchInit
+  JSR p_init
+!EndTestBatchInit
+
+!TestCase{cpu}
+  MOVEA.l 4,a0
+  MOVEQ #0,d0
+  MOVE.w 296(a0),d0
+  PutReg d0,attn
+  attn=attn AND 15
+  !CheckEq{attn,@ATTN@,"attnflags"}
+!EndTestCase
+
+; ---- nested Gosubs, handlers that leave with Return and with Goto
+!TestCase{nested}
+  Goto ne_go
+.ne_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{neb,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{neb}
+  Gosub ne_s2
+  !at{2}
+  t$=t$+"r"
+  !want{2}
+  Gosub ne_s3
+  t$=t$+"x"
+  !ret
+.ne_s2
+  t$=t$+"2"
+  !note{3}
+  !handler{nec,0,0}
+    !started{3}
+    t$=t$+"C"
+    Goto ne_c2
+  !endhandler{nec}
+  !want{3}
+  Gosub ne_s3
+  t$=t$+"x"
+.ne_c2
+  !at{3}
+  Gosub ne_s4
+  !at{3}
+  !ret
+.ne_s3
+  t$=t$+"3"
+  !raise
+.ne_s4
+  t$=t$+"4"
+  !ret
+.ne_go
+  !begin{ne}
+  !note{1}
+  !handler{nea,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto ne_m
+  !endhandler{nea}
+  Gosub ne_s1
+  !at{1}
+  t$=t$+"m"
+  !want{1}
+  Gosub ne_s3
+  t$=t$+"x"
+.ne_m
+  !at{1}
+  !finish{ne,123C4r3Bm3A,3}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- another Gosub at the stack address of an ended one
+!TestCase{reused_address}
+  Goto ru_go
+.ru_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{rub,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{rub}
+  !ret
+.ru_s2
+  t$=t$+"2"
+  !raise
+.ru_go
+  !begin{ru}
+  !note{1}
+  !handler{rua,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto ru_m
+  !endhandler{rua}
+  Gosub ru_s1
+  !at{1}
+  t$=t$+"r"
+  !want{1}
+  Gosub ru_s2
+  t$=t$+"x"
+.ru_m
+  !at{1}
+  !finish{ru,1r2A,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- the same Gosub three times; the second call fails before its SetErr
+!TestCase{same_gosub}
+  Goto sg_go
+.sg_s
+  t$=t$+"s"
+  If n=2
+    !want{1}
+    !raise
+  EndIf
+  !note{2}
+  !handler{sgb,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{sgb}
+  If n=3
+    !want{2}
+    !raise
+  EndIf
+  !ret
+.sg_go
+  !begin{sg}
+  !note{1}
+  !handler{sga,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto sg_m
+  !endhandler{sga}
+  n=0
+.sg_l
+  n+1
+  Gosub sg_s
+  t$=t$+"r"
+.sg_m
+  !at{1}
+  If n<3 Then Goto sg_l
+  !finish{sg,srsAsBr,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- On..Gosub: a handler that is used, a call that fails, no label
+!TestCase{on_gosub}
+  Goto og_go
+.og_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{ogb,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{ogb}
+  !want{2}
+  !raise
+.og_s2
+  t$=t$+"2"
+  !want{1}
+  !raise
+.og_go
+  !begin{og}
+  !note{1}
+  !handler{oga,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto og_m
+  !endhandler{oga}
+  k=1
+  On k Gosub og_s1,og_s2
+  !at{1}
+  t$=t$+"r"
+  k=2
+  On k Gosub og_s1,og_s2
+  t$=t$+"x"
+.og_m
+  !at{1}
+  k=3
+  On k Gosub og_s1,og_s2
+  !at{1}
+  k=1
+  On k Gosub og_s1,og_s2
+  !at{1}
+  t$=t$+"e"
+  !finish{og,1Br2A1Be,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- depth 20, a handler per call; the innermost call returns, then every
+; ---- call around it fails once and returns; twice, so that the blocks of
+; ---- records are used again.  The handler with the id 10+lev is that of
+; ---- the call lev: the calls share its code, A7 tells them apart
+!TestCase{recursion}
+  Goto rc_go
+.rc_s
+  lev+1
+  !note{10+lev}
+  !handler{rcb,0,0}
+    !started{10+lev}
+    herr+1
+    Goto rc_c
+  !endhandler{rcb}
+  If lev<20
+    Gosub rc_s
+    back+1
+    !at{10+lev}
+    !want{10+lev}
+    !raise
+.rc_c
+    !at{10+lev}
+  EndIf
+  lev-1
+  !ret
+.rc_f
+  !raise
+.rc_go
+  !begin{rc}
+  JSR p_free
+  CLR.l p_allocs
+  herr=0
+  back=0
+  round=0
+  !note{1}
+  !handler{rca,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto rc_m
+  !endhandler{rca}
+.rc_l
+  round+1
+  lev=0
+  Gosub rc_s
+  !at{1}
+  !want{1}
+  Gosub rc_f
+  t$=t$+"x"
+.rc_m
+  !at{1}
+  If round<2 Then Goto rc_l
+  !finish{rc,AA,29}
+  MOVE.l p_allocs,d0
+  PutReg d0,allocs
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,2*@CONTROL@,"bad"}     ; the control: the stack of call 20
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+  !CheckEq{allocs,2,"blocks"}
+  If @CONTROL@=0
+    !CheckEq{herr,38,"handlers"}
+    !CheckEq{back,38,"returns"}
+    !CheckEq{lev,0,"level"}
+  EndIf
+!EndTestCase
+
+; ---- Pop Gosub and Goto
+!TestCase{pop_gosub}
+  Goto pg_go
+.pg_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{pgb,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{pgb}
+  !popgosub
+  Goto pg_1
+.pg_s2
+  t$=t$+"2"
+  !raise
+.pg_go
+  !begin{pg}
+  !note{1}
+  !handler{pga,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto pg_m
+  !endhandler{pga}
+  Gosub pg_s1
+  t$=t$+"x"
+.pg_1
+  !at{1}
+  !want{1}
+  Gosub pg_s2
+  t$=t$+"x"
+.pg_m
+  !at{1}
+  !finish{pg,12A,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- one Pop Gosub into the caller, whose handler must live; then two
+!TestCase{pop_gosub_nested}
+  Goto pn_go
+.pn_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{pnb,0,0}
+    !started{2}
+    t$=t$+"B"
+    Goto pn_2
+  !endhandler{pnb}
+  Gosub pn_s2
+  t$=t$+"x"
+.pn_1
+  !at{2}
+  !want{2}
+  Gosub pn_s3
+  t$=t$+"x"
+.pn_2
+  !at{2}
+  Gosub pn_s4
+  t$=t$+"x"
+  !ret
+.pn_s2
+  t$=t$+"2"
+  !note{3}
+  !handler{pnc,0,0}
+    !started{3}
+    t$=t$+"C"
+    !ret
+  !endhandler{pnc}
+  !popgosub
+  Goto pn_1
+.pn_s3
+  t$=t$+"3"
+  !raise
+.pn_s4
+  t$=t$+"4"
+  !note{4}
+  !handler{pnd,0,0}
+    !started{4}
+    t$=t$+"D"
+    !ret
+  !endhandler{pnd}
+  !popgosub
+  !popgosub
+  Goto pn_3
+.pn_go
+  !begin{pn}
+  !note{1}
+  !handler{pna,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto pn_m
+  !endhandler{pna}
+  Gosub pn_s1
+  t$=t$+"x"
+.pn_3
+  !at{1}
+  !want{1}
+  Gosub pn_s3
+  t$=t$+"x"
+.pn_m
+  !at{1}
+  !finish{pn,123B43A,3}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- a handler in a For of the subroutine: P is K bytes below the slot of
+; ---- the return address.  The loop keeps its end and step on the stack
+!TestCase{for_in_sub}
+  Goto fs_go
+.fs_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{fsb,0,0}
+    !started{2}
+    t$=t$+"B"
+    Goto fs_2
+  !endhandler{fsb}
+  MOVE.l a7,d0
+  PutReg d0,sp1
+  last=3
+  inc=1
+  For i=1 To last Step inc
+    MOVE.l a7,d0
+    PutReg d0,sp2
+    !note{3}
+    !handler{fsc,1,@KFOR@}
+      !started{3}
+      t$=t$+"C"
+      Goto fs_1
+    !endhandler{fsc}
+    !want{3}
+    Gosub fs_s2
+    t$=t$+"x"
+.fs_1
+    !at{3}
+    If i=last
+      !scope{1,@KFOR@}                ; the end of the loop, see prototype.md
+    EndIf
+  Next i
+  !at{2}
+  !want{2}
+  Gosub fs_s2
+  t$=t$+"x"
+.fs_2
+  !at{2}
+  !ret
+.fs_s2
+  t$=t$+"2"
+  !raise
+.fs_go
+  !begin{fs}
+  !note{1}
+  !handler{fsa,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto fs_m
+  !endhandler{fsa}
+  Gosub fs_s1
+  !at{1}
+  !want{1}
+  Gosub fs_s2
+  t$=t$+"x"
+.fs_m
+  !at{1}
+  !finish{fs,12C2C2C2B2A,2}
+  !CheckEq{sp1-sp2,@KFOR@,"K"}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- the same loop left with Pop For, then Pop Gosub and Goto
+!TestCase{for_pop}
+  Goto fp_go
+.fp_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{fpb,0,0}
+    !started{2}
+    t$=t$+"B"
+    Goto fp_2
+  !endhandler{fpb}
+  last=3
+  inc=1
+  For i=1 To last Step inc
+    !note{3}
+    !handler{fpc,1,@KFOR@}
+      !started{3}
+      t$=t$+"C"
+      Goto fp_1
+    !endhandler{fpc}
+    !want{3}
+    Gosub fp_s2
+    t$=t$+"x"
+.fp_1
+    !at{3}
+    !scope{1,@KFOR@}
+    Pop For
+    Goto fp_3
+  Next i
+.fp_3
+  !at{2}
+  !want{2}
+  Gosub fp_s2
+  t$=t$+"x"
+.fp_2
+  !at{2}
+  !popgosub
+  Goto fp_4
+.fp_s2
+  t$=t$+"2"
+  !raise
+.fp_go
+  !begin{fp}
+  !note{1}
+  !handler{fpa,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto fp_m
+  !endhandler{fpa}
+  Gosub fp_s1
+  t$=t$+"x"
+.fp_4
+  !at{1}
+  !want{1}
+  Gosub fp_s2
+  t$=t$+"x"
+.fp_m
+  !at{1}
+  !finish{fp,12C2B2A,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- the Return itself must remove a record with P below its slot: the
+; ---- removal of the Pop For is left out on purpose
+!TestCase{for_record_left}
+  Goto fl_go
+.fl_s1
+  t$=t$+"1"
+  last=3
+  inc=1
+  For i=1 To last Step inc
+    !note{3}
+    !handler{flc,1,@KFOR@}
+      !started{3}
+      t$=t$+"C"
+      Goto fl_1
+    !endhandler{flc}
+    Pop For
+    Goto fl_1
+  Next i
+.fl_1
+  !ret
+.fl_s2
+  t$=t$+"2"
+  Gosub fl_s3
+  t$=t$+"x"
+.fl_s3
+  !raise
+.fl_go
+  !begin{fl}
+  !note{1}
+  !handler{fla,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto fl_m
+  !endhandler{fla}
+  Gosub fl_s1
+  !at{1}
+  !want{1}
+  Gosub fl_s2
+  t$=t$+"x"
+.fl_m
+  !at{1}
+  !finish{fl,12A,3}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- the handler of a For of the caller outlives the calls in the loop
+!TestCase{for_in_caller}
+  Goto fc_go
+.fc_s1
+  t$=t$+"1"
+  !note{3}
+  !handler{fcc,0,0}
+    !started{3}
+    t$=t$+"C"
+    !ret
+  !endhandler{fcc}
+  !ret
+.fc_s2
+  t$=t$+"2"
+  !raise
+.fc_go
+  !begin{fc}
+  !note{1}
+  !handler{fca,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto fc_m
+  !endhandler{fca}
+  last=2
+  inc=1
+  For i=1 To last Step inc
+    !note{2}
+    !handler{fcb,1,@KFOR@}
+      !started{2}
+      t$=t$+"B"
+      Goto fc_1
+    !endhandler{fcb}
+    Gosub fc_s1
+    !at{2}
+    !want{2}
+    Gosub fc_s2
+    t$=t$+"x"
+.fc_1
+    !at{2}
+    If i=last
+      !scope{1,@KFOR@}
+    EndIf
+  Next i
+  !at{1}
+  !want{1}
+  Gosub fc_s2
+  t$=t$+"x"
+.fc_m
+  !at{1}
+  !finish{fc,12B12B2A,3}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase
+
+; ---- no live handler: the old trap handler gets the error with its place
+!TestCase{no_handler}
+  Goto nh_go
+.nh_s1
+  t$=t$+"1"
+  !note{2}
+  !handler{nhb,0,0}
+    !started{2}
+    t$=t$+"B"
+    !ret
+  !endhandler{nhb}
+  !ret
+.nh_s2
+  t$=t$+"2"
+  MOVE.l a7,h_sp
+  MOVE.l #$1234,d0
+.nh_trap
+  TRAP #0
+.nh_back
+  t$=t$+"x"
+  !ret
+.nh_old                               ; in place of the old trap handler
+  CMPI.l #32,(a7)
+  BEQ nh_old1
+  MOVE.l nh_keep,-(a7)                ; TRAP #1: a statement, for the debugger
+  RTS
+.nh_old1
+  MOVE.l d0,h_msg
+  MOVE.l (a7)+,nh_num
+  MOVE.l 2(a7),nh_pc
+  MOVE USP,a0
+  MOVE.l a0,nh_usp
+  MOVE.l #nh_on,2(a7)
+  RTE
+.nh_num
+  Dc.l 0
+.nh_pc
+  Dc.l 0
+.nh_usp
+  Dc.l 0
+.nh_keep
+  Dc.l 0
+.nh_go
+  !begin{nh}
+  MOVE.l p_old,d0
+  MOVE.l d0,nh_keep
+  MOVE.l #nh_old,p_old
+  Gosub nh_s1
+  t$=t$+"r"
+  !want{0}
+  Gosub nh_s2
+  t$=t$+"x"
+.nh_on                                ; the stack is still that of s2
+  MOVE.l nh_keep,p_old
+  t$=t$+"T"
+  MOVE.l nh_usp,d0
+  SUB.l h_sp,d0
+  PutReg d0,dsp
+  MOVE.l nh_pc,d0
+  SUB.l #nh_back,d0
+  PutReg d0,dpc
+  MOVE.l nh_num,d0
+  PutReg d0,num
+  MOVE.l h_msg,d0
+  PutReg d0,m
+  LEA h_state,a0
+  MOVEA.l (a0)+,a7
+  MOVEA.l (a0)+,a4
+@H_LOAD@
+  !finish{nh,1r2T,2}
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,@CONTROL@,"bad"}
+  !CheckEq{id,wid,"started"}
+  If @CONTROL@=0
+    !CheckEq{dsp,0,"a7_of_error"}
+    !CheckEq{dpc,0,"place_of_error"}
+    !CheckEq{num,32,"trap_number"}
+    !CheckEq{m,$1234,"message"}
+  EndIf
+!EndTestCase
+@REGISTERS@
+@MIXED@
+
+!TestBatchCleanup
+  JSR p_exit
+!EndTestBatchCleanup

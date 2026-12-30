@@ -1,0 +1,61 @@
+
+; mixed.bas.in - Gosub and Return on different sides of RunErrsOff
+!TestCase{mixed_sections}
+  Goto mx_go
+RunErrsOff
+.mx_s1                                ; the inline Return
+  t$=t$+"1"
+  !note{2}
+  !handler{mxb,0,0}
+    !started{2}
+    t$=t$+"B"
+    MOVE.l 4(a7),-4(a4)
+    MOVE.l (a7)+,(a7)
+    JMP p_drop
+  !endhandler{mxb}
+  Gosub mx_s2
+  !at{2}
+  t$=t$+"r"
+  !want{2}
+  !raise
+RunErrsOn
+.mx_s2                                ; the checked Return
+  t$=t$+"2"
+  !note{3}
+  !handler{mxc,0,0}
+    !started{3}
+    t$=t$+"C"
+    JSR @GOSUBRET@
+    RTS
+  !endhandler{mxc}
+  !want{3}
+  !raise
+.mx_s3
+  t$=t$+"3"
+  !raise
+.mx_go
+  !begin{mx}
+  !note{1}
+  !handler{mxa,0,0}
+    !started{1}
+    t$=t$+"A"
+    Goto mx_m
+  !endhandler{mxa}
+RunErrsOn
+  Gosub mx_s1
+  !at{1}
+RunErrsOff
+  Gosub mx_s2
+  !at{1}
+  !want{1}
+  Gosub mx_s3
+  t$=t$+"x"
+.mx_m
+  !at{1}
+  !finish{mx,12CrB2C3A,2}
+RunErrsOn
+  !CheckStrEq{t$,x$,"way"}
+  !CheckEq{bad,0,"bad"}
+  !CheckEq{sp,0,"stack"}
+  !CheckEq{lists,0,"lists"}
+!EndTestCase

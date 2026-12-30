@@ -1,0 +1,38 @@
+; the copies of gosublib's gosubret and gosubpop that end in drop
+.p_gosubret                           ; JSR p_gosubret : RTS
+  LEA 8(a7),a0
+  CMPA.l -4(a4),a0
+  BNE p_reterr
+  MOVE.l (a0),-4(a4)
+  MOVE.l 4(a7),(a0)
+  MOVE.l (a7)+,(a7)
+  CMPA.l p_topsp(pc),a7
+  BCC p_drop1
+  RTS
+.p_gosubretk                          ; the same, a0 kept (not in the design)
+  MOVE.l a0,-(a7)
+  LEA 12(a7),a0
+  CMPA.l -4(a4),a0
+  MOVEA.l (a7)+,a0
+  BNE p_reterr
+  MOVE.l 8(a7),-4(a4)
+  MOVE.l 4(a7),8(a7)
+  MOVE.l (a7)+,(a7)
+  CMPA.l p_topsp(pc),a7
+  BCC p_drop1
+  RTS
+.p_gosubpop                           ; JSR p_gosubpop
+  MOVE.l a0,-(a7)
+  LEA 12(a7),a0
+  CMPA.l -4(a4),a0
+  MOVEA.l (a7)+,a0
+  BNE p_reterr
+  MOVE.l 8(a7),-4(a4)
+  MOVE.l (a7),8(a7)
+  ADDQ.l #8,a7
+  CMPA.l p_topsp(pc),a7
+  BCC p_drop1
+  RTS
+.p_reterr
+  MOVE.l #p_nogosub,d0
+  TRAP #0

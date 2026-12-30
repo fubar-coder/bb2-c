@@ -29,8 +29,16 @@ Motivation and rule: [proposal.md](proposal.md). What exists today:
 
 The way to this design and the rejected forms:
 [debate/summary.md](debate/summary.md). The rules of D2 to D4 come from the two
-reports of round 8 there, checked in models on the host. **Nothing has run on an
-Amiga yet**; task 1.1 comes before everything else and can stop the change.
+reports of round 8 there, checked in models on the host. Of these, the records of
+D2, the Return and Pop Gosub of D3 and the choice of the record in D5 **have run
+as 68000 code** on the emulated 68000 and 68040, in both modes and behind
+`RunErrsOff` ([prototype.md](prototype/prototype.md)): every handler started on
+the stack of its `SetErr` and every Return went on behind its Gosub. Open from
+it: the copy of `gosubret` in D3 changes A0, against D2, and the blocks of
+records need a link forward. **Not yet run on an Amiga:** depth and K from the
+compiler (D1, D4), `Goto` and the blocks other than `For` (D2), `End SetErr`,
+`ErrFail` and the CD's errtraplib (D5), memory (D6), SetInt and the string area
+(D7). Task 1.1 stays open until the point about A0 is decided.
 
 ## Goals / Non-Goals
 
