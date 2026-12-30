@@ -95,7 +95,19 @@ struct memlist {
    newmem and freelast gets both as text (BL_STR: the expressions, which
    GNU as evaluates) and has the entry layout written in: 8 bytes, next at 0, first at 4,
    the entries from 4.  The static assertions check what the assembler
-   relies on and the C cannot see. */
+   relies on and the C cannot see.
+
+   Interrupts (#1474): the routine of a SetInt can call a procedure with a
+   local list, whose newmem and freelast run between two instructions of
+   these here.  They take the entry behind firstdata, or the first of the
+   spare when firstdata is bklast, and give it back.  So
+   - an entry above firstdata is not read any more (freelast reads the first
+     block, and takes the spare off its bucket, before it gives the entry
+     back) and not relied on yet (newmem clears `first` behind the write of
+     firstdata);
+   - firstdata is bklast only when it is the last entry of its bucket: newmem
+     writes firstdata before bklast, freelast bklast before firstdata.
+   Test regression/memlib-headers-interrupt. */
 #define BUCKET_K                8
 #define BUCKET_SIZE             (4+8*BUCKET_K)
 #define BUCKET_LAST             (4+8*(BUCKET_K-1))
@@ -214,8 +226,9 @@ BLITZ_ASM_ROUTINE(newmem,
         "   beq.s   2f\n"                   /* the bucket is full, or none */
         "   lea     8(a1),a0\n"             /* the next entry */
         "   move.l  a1,(a0)\n"              /* next */
-        "   clr.l   4(a0)\n"                /* first: no blocks */
         "   move.l  a0,_firstdata\n"
+        "   clr.l   4(a0)\n"                /* first: no blocks, an interrupt may have
+                                               used the entry before */
         "   rts\n"
         "2: movem.l d0-d1/a6,-(sp)\n"
         "   move.l  a1,d0\n"
@@ -236,11 +249,11 @@ BLITZ_ASM_ROUTINE(newmem,
         "   move.l  d0,-" BL_STR(BUCKET_LAST) "(a1)\n"   /* above the full one */
         "4: move.l  d0,a0\n"                /* the bucket (empty) */
         "   lea     " BL_STR(BUCKET_LAST) "(a0),a1\n"
-        "   move.l  a1,_bklast\n"
-        "   move.l  _firstdata(pc),4(a0)\n" /* its first entry: next */
-        "   clr.l   8(a0)\n"                /* first: no blocks */
         "   addq.l  #4,a0\n"
+        "   move.l  _firstdata(pc),(a0)\n"  /* its first entry: next */
+        "   clr.l   4(a0)\n"                /* first: no blocks */
         "   move.l  a0,_firstdata\n"
+        "   move.l  a1,_bklast\n"           /* behind firstdata, see above */
         "   movem.l (sp)+,d0-d1/a6\n"
         "   rts\n"
         "1: jsr     _err1(pc)\n"
@@ -423,8 +436,8 @@ BLITZ_ASM_ROUTINE(globfree,
  * @brief freelast ($C005, at procedure exit) - free up most recent node
  * with all its blocks.
  *
- * The list header goes back to its bucket, then every block is freed with
- * its stored length (FreeMem).  When the header was the first entry of
+ * The list's first block is read and the header goes back to its bucket,
+ * then every block is freed with its stored length (FreeMem).  When the header was the first entry of
  * its bucket, that bucket is empty: the spare above it, if any, is freed
  * (the last two buckets were empty), and the bucket itself stays as the
  * spare, unless it held the last list (then it is freed too: no list, no
@@ -448,11 +461,11 @@ BLITZ_ASM_ROUTINE(freelast,
         "   beq.s   2f\n"                   /* none: Z = 1 */
         "   move.l  d0,a1\n"
         "   move.l  (a1)+,d0\n"             /* next */
-        "   move.l  d0,_firstdata\n"
         "   move.l  (a1),a2\n"              /* the first block */
         "   lea     -12(a1),a0\n"           /* the entry below in the bucket */
         "   cmpa.l  d0,a0\n"
         "   bne.s   4f\n"                   /* the first entry: the bucket is empty */
+        "   move.l  d0,_firstdata\n"
         "1: move.l  a2,d0\n"
         "   beq.s   3f\n"
         "   move.l  a2,a1\n"
@@ -463,11 +476,14 @@ BLITZ_ASM_ROUTINE(freelast,
         "3: moveq   #-1,d0\n"               /* a list: Z = 0 */
         "2: movem.l (sp)+,d0/a2/a6\n"       /* the CCR stays */
         "   rts\n"
-        "4: move.l  d0,_bklast\n"           /* the full one below, or 0 */
+        "4: move.l  d0,a0\n"
         "   subq.l  #8,a1\n"                /* this bucket */
         "   move.l  (a1),d1\n"              /* its spare */
-        "   beq.s   5f\n"
         "   clr.l   (a1)\n"
+        "   move.l  a0,_bklast\n"           /* the full one below, or 0 */
+        "   move.l  a0,_firstdata\n"        /* behind bklast, see above */
+        "   tst.l   d1\n"
+        "   beq.s   5f\n"
         "   move.l  a1,-(sp)\n"
         "   move.l  d1,a1\n"
         "   moveq   #" BL_STR(BUCKET_SIZE) ",d0\n"

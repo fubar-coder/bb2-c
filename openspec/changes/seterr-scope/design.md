@@ -410,15 +410,13 @@ Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
   memory; the port's with the CD's memlib or AmiBlitz 3's keep it and pass
   `seterr-calls`. The CD's with the port's errtraplib, checked, run no handler (D5).
 - **SetInt routines:** one that calls procedures and subroutines in the middle of
-  the release leaves it intact (`seterr-release`, Kickstart 1.3 and 3.1). A
-  procedure with a local list is not safe in an interrupt, and not because of the
-  release. The list headers lie in buckets, and the routine's `newmem` takes the
-  entry behind `firstdata`. `freelast` reads the first block of a list only after it
-  has given the entry back, so an interrupt between the two loses the blocks. The
-  original loses nothing when no error is involved, since it allocates each header by
-  itself. `globalloc` and `globfree` had such a window for their whole run, 8960 bytes
-  lost in 250 calls, until `firstdata` stayed on the current list (#1473). `freelast`
-  is a matter of its own and not part of this change.
+  the release leaves it intact (`seterr-release`, Kickstart 1.3 and 3.1), also when
+  they have a local list. The list headers lie in buckets, so the routine's `newmem`
+  takes the entry behind `firstdata`; `newmem` and `freelast` change `firstdata`,
+  `bklast` and the entry in an order that leaves nothing in it at any moment (#1474),
+  and `globalloc` and `globfree` leave `firstdata` alone (#1473).
+  `memlib-headers-interrupt` calls such a procedure behind every instruction of the
+  four. `release` only calls `freelast`.
 - The header of the global list stays usable (#1071).
 
 Built in task 5.3 (`globalloc`, `globfree`, `err1`, `setlive` in memlib, `live` in
@@ -430,7 +428,8 @@ seterrlib):
   longer finds, the memory stays until the end of the program, which frees it.
 - **Bytes:** the lists that stay in place took 44 from memlib (20 of them code),
   `setlive` and the question added 44 (36), so memlib has the size it had after task
-  5.2: 1152 bytes as a file, 968 of them code. seterrlib grew by 64.
+  5.2: 1152 bytes as a file, 968 of them code. The order for interrupts (#1474) takes
+  8 more. seterrlib grew by 64.
 - A program of the original compiler has no seterrlib. With the port's memlib it
   loses its global memory as before, and the header that stays (#1071) is what its
   handler goes on with.

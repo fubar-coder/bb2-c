@@ -775,10 +775,11 @@ changes separate from the allocator and use the normal compiler
 for allocator acceptance.
 
 The SetErr recovery ([seterr-scope](../seterr-scope/design.md#d6-memory))
-takes the current port from these 920 to **968** bytes: `release`, `setlive`
-and the question before `err1` frees anything, less what `globalloc` and
-`globfree` save by leaving `firstdata` alone. These entries move into the new
-memlib as they are or in its own form, so 368 of the 416 bytes under the
+takes the current port from these 920 to **976** bytes: `release`, `setlive`,
+the question before `err1` frees anything and an order of the header updates
+that is safe in interrupts (#1474), less what `globalloc` and `globfree` save
+by leaving `firstdata` alone. These entries move into the new
+memlib as they are or in its own form, so 360 of the 416 bytes under the
 4 KiB limit remain for forced cleanup and the rest of the recovery.
 
 The [global list comparison](pool-bench/global/README.md) measured

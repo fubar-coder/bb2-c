@@ -78,7 +78,11 @@ carried over (for the comparison with AmiBlitz3).
   bucket becomes empty, the spare above it is freed, and the last list
   takes its bucket with it, so finit and `$C006` free everything as
   before. err1 ("Out of Memory!") frees every block and the local lists
-  but keeps the global list header with its first bucket (fixed, #1071).
+  but keeps the global list header with its first bucket (fixed, #1071);
+  it frees nothing when a SetErr handler takes the error (#1472). An
+  interrupt may call a procedure with a local list at any moment: newmem
+  and freelast change the bucket's state in an order that allows it
+  (#1474, comment at the buckets in memlib.c).
   At most one empty bucket stays allocated while the program runs
   (deviations.md, kind B). newmem's fast path is 122 cycles without saves
   or exec (before 214 plus AllocMem), and freelast's header part 142 (146

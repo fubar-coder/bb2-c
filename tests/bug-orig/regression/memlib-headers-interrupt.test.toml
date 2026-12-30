@@ -1,0 +1,5 @@
+# memlib-headers-interrupt.test.bas: a case prints nothing while it goes
+# through the places, longer than the 8 s that count as a hang
+fixed = 1474
+machine = "a500"
+hang-after = 60
