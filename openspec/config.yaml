@@ -32,3 +32,14 @@ githubCopilot:
 #     archive:
 #       guidance:
 #         - Summarize the archive outcome before finishing
+
+rules:
+  design:
+    - >-
+      Name the underlying structure and its basic operations first, and derive
+      the individual cases from them. Give a reason for what does not fit, or,
+      if it puts the structure itself in question, ask the user (D-060).
+    - >-
+      For code that runs in compiled programs, state what each statement costs
+      on a 68000 today and in the original, and what the design will cost
+      (D-056).
