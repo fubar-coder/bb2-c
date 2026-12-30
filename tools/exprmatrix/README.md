@@ -302,7 +302,8 @@ A cell is looked at in its modes: once for a destination, parameter,
 `If` or `Print` context; for an index cell unchecked (only where every
 compiler reads an element: design decision 8) and checked (runtime error
 checking on; a cell outside the array is the runtime error, caught by a
-`SetErr` handler in front of it, which goes on behind the cell). In a
+`SetErr` handler in front of it, which leaves with `Goto` to a label behind the
+cell). In a
 mode, the original's value, the expected value and the port's value
 (with both library sets) give its class there: all equal `agree` (or
 `baseline`, the original's measured value where no recorded rule

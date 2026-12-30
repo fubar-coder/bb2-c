@@ -1006,9 +1006,11 @@ the rest, naming file and line):
   return into the program behind the faulty call (the case runs again).
   Save the stack pointer before the act (`LEA sv(pc),a0 : MOVE.l
   a7,(a0)`) and restore it in the handler (`MOVE.l (a0),a7`) before the
-  checks; a handler that only ends the program needs neither. A check
-  cannot follow a `SetErr` jump into the end of the case: the handler
-  holds the checks and the `End`.
+  checks; a handler that only ends the program needs neither. A `SetErr`
+  handler starts with the stack of its `SetErr`: it leaves with `Goto` to
+  a label of the case, behind which the checks stand
+  (`blitz2/seterr-goto`), or holds the checks and the `End`. At its
+  `End SetErr` the error goes on.
 * **Names**: a case name is `[a-z][a-z0-9_]*`, holds no `__`, does not
   end in `_originals` and is no token of any library set (case ignored;
   `on`, `add` or `count` are tokens). The names of procedures (`Statement`,

@@ -207,6 +207,17 @@ the heads are set back to the record's, and the handler starts with the
 message in D0. A Return in the subroutine that executed SetErr goes on
 behind its Gosub.
 
+A handler applies until the end of the block its SetErr is written in: a
+For, While or Repeat, a branch of an If or of a Select, or the part of a
+Select in front of its first Case (conditional compilation is no block).
+Outside every block it applies until the running subroutine ends, in the
+main program until the program ends. Then the handler that applied before
+applies again, and every call of a recursion has handlers of its own. ClrErr
+removes only the handler of its own block, outside every block that of the
+running subroutine or main program, and nothing in a Statement or Function.
+A handler that has dealt with its error leaves with Goto, Return or End; at
+its End SetErr, or with ErrFail, the error goes to the handler further out.
+
 | Statement | Code |
 |---|---|
 | SetErr | `move.l #d<<16+K,-(a7)`, `pea handler(pc)`, `jsr recset` (`$D800`), `addq.l #8,a7`, `jmp` behind the handler |
@@ -246,7 +257,8 @@ stack removes a handler: those it would find are the caller's.
 `recend` removes the handlers as ClrErr in the block of the SetErr would and
 raises the message of the record with this handler's address again. If that
 record has gone (ClrErr in the handler), it raises the message of the last
-error. `recfail` removes the newest record that has taken an error, with those
+error; a record that has taken no error (a Goto into the handler) makes the
+program go on behind the statement. `recfail` removes the newest record that has taken an error, with those
 above it, and raises that one's message, or the last one. The error is a
 `TRAP #0` with the message in D0, so it is reported at the place of the End
 SetErr or ErrFail when no other handler takes it. Before the first error both
@@ -306,6 +318,62 @@ with its place and stack. The flag `LIBF_RECOVER` in its header tells the
 compiler that it can (`seterrargs`, `libcall.c`). The original's errtraplib
 cannot: SetErr registers seterrlib's routine `start` with it, which starts the
 newest handler.
+
+### When no handler takes an error
+
+The error ends the program as in one without a SetErr. With runtime error
+checking the debugger stops at it (a run from the editor) or the program shows
+a requester with the message (an executable). Without it there is no handler
+for the trap but the system's: the program ends in "Software Failure", without
+the message.
+
+### Limits
+
+These are not repaired:
+
+* A Goto out of a For without Pop For leaves the loop open: ClrErr, SetErr and
+  the ends of blocks can then leave handlers from before the loop alone. If a
+  SetErr runs there and the loop goes on to its end, its handler stays and can
+  start on stack that is in use again. Pop For avoids both (without runtime
+  error checking a loop that keeps nothing on the stack has no such effect).
+* A subroutine with a SetErr that ends with an assembler `RTS` keeps its
+  handler, which can then start on stack that is in use again. ClrErr in front
+  of the `RTS` avoids it.
+* On..Goto and assembler jumps out of a block leave its handler registered
+  until the next SetErr, ClrErr or block end at the same or a lower depth, or
+  the Return. So does a Goto behind Pop Gosub for the caller's blocks.
+* Behind Pop Gosub the rest of the subroutine's text acts on the caller's
+  handlers: a block end, ClrErr or SetErr there can remove them. The Goto
+  should follow at once.
+* A Goto out of the part of a Select in front of its first Case leaves the
+  value on the stack, as one out of a For does.
+* A Goto or Gosub to a label inside a handler can pass on an old message at
+  the End SetErr. After ClrErr in a handler, a subroutine that traps an error
+  of its own replaces the message.
+* A handler that leaves a For of its own with Goto, without Pop For, and then
+  reaches its End SetErr can enter itself again.
+* ClrErr in a line of the debugger does not remove the program's handler.
+* A subroutine whose text stands inside a For counts that loop, which the call
+  does not have: ClrErr there can remove a handler of the caller.
+* A SetInt routine that reaches a SetErr through a Gosub while the main
+  program is in `SuperState()` with eight or more handlers registered would
+  call `AllocMem` in an interrupt.
+* With the CD's errtraplib the newest handler takes every error, so one that
+  is no longer live (the cases above) takes an error of the main program too.
+  A program with runtime error checking that has the CD's rundebuglib and the
+  port's errtraplib runs no handler.
+
+### A subroutine that only installs a handler
+
+Such a handler ends with the subroutine's Return (the warning `seterrreturn`),
+as in the pattern of `FAST21.BB2` of the CD. Write the SetErr where it has to
+apply, and put what it does behind a label:
+
+```blitzbasic
+SetErr
+  Goto fatal_error
+End SetErr
+```
 
 ## What RunErrsOff and RunErrsOn switch
 
@@ -389,4 +457,4 @@ program's Gosub and For depend on it as well.
 recursion, the list of Gosubs, Return and Pop Gosub with their errors, End
 from a procedure, Ctrl-C, SetInt routines and SetErr, and the directives.
 `for-list`: the list of loops, also in procedures, in SetInt routines and with
-SetErr.
+SetErr. The handlers themselves: `tests/blitz2/seterr-*`.
