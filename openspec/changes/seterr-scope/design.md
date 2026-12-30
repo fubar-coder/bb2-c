@@ -383,12 +383,13 @@ is read from the code.
   as the target of the release. With the CD's errtraplib `live` says yes for any
   record, since the newest takes the error there. Without a handler `err1` stays
   as it is. memlib's init clears the pointer.
-- **Hidden lists:** `globalloc` and `globfree` point `firstdata` at the global
-  list during the call. Both restore it before they raise an error, else the
-  local lists are missed ("Out of Memory!", "Unable to Free Memory"). The
-  prototype keeps the hidden list in one long for that. The implementation
-  keeps it on the stack: a SetInt routine that calls `globalloc` inside an
-  interrupted one would clear the long.
+- **Hidden lists:** the original's `globalloc` and `globfree` point `firstdata` at
+  the global list during the call, so an error they raise misses the local lists
+  ("Out of Memory!", "Unable to Free Memory"). In the port `firstdata` keeps the
+  current list: both find the global one and hand it in a register to the shared
+  part of `localloc` and `locfree`. Nothing has to be put back before an error, and
+  a SetInt routine finds the right list at any moment (the prototype kept the hidden
+  list in one long, which such a routine would have cleared).
 - **Conflict:** `memlib-object-allocator` plans `AllocObject` and `FreeObject` at
   16 and 20 of `membase`, the places of `release` and `setlive` here. Neither is
   built. This change comes first, so that one has to move its entries to 24 and
@@ -410,22 +411,16 @@ Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
   libraries with the port's memlib, and the port's with the CD's errtraplib, free the
   memory; the port's with the CD's memlib or AmiBlitz 3's keep it and pass
   `seterr-calls`. The CD's with the port's errtraplib, checked, run no handler (D5).
-- **Still missing for the first requirement:** the scenario "Unable to free global
-  memory" needs the restored list of task 5.3. Until then the global list is the
-  current one when the error comes, and `release` finds nothing.
 - **SetInt routines:** one that calls procedures and subroutines in the middle of
   the release leaves it intact (`seterr-release`, Kickstart 1.3 and 3.1). A
   procedure with a local list is not safe in an interrupt, and not because of the
   release. The list headers lie in buckets, and the routine's `newmem` takes the
   entry behind `firstdata`. `freelast` reads the first block of a list only after it
-  has given the entry back, so an interrupt between the two loses the blocks: one
-  list in 3000 calls. `globalloc` and `globfree` have `firstdata` on the global list
-  for their whole run, so the routine overwrites the header of the outermost
-  procedure: 8960 bytes lost in 250 calls. The original loses nothing in the same
-  programs when no error is involved, since it allocates each header by itself.
-  Writing `bklast` in front of `firstdata` in `freelast` and behind it in `newmem`,
-  and reading the block first, should close the windows of these two without a byte
-  more (read, not run); `globalloc` needs another way than moving `firstdata` (task 5.3).
+  has given the entry back, so an interrupt between the two loses the blocks. The
+  original loses nothing when no error is involved, since it allocates each header by
+  itself. `globalloc` and `globfree` had such a window for their whole run, 8960 bytes
+  lost in 250 calls, until `firstdata` stayed on the current list (#1473). `freelast`
+  is a matter of its own and not part of this change.
 - The header of the global list stays usable (#1071).
 
 ### D7 Start of the handler, SetInt, direct mode

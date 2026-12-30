@@ -1,0 +1,16 @@
+# memlib-global-error-local-lists.test.bas: with the CD's libraries the six
+# lists and their strings stay allocated
+fixed-orig = 1473
+runwrap = "@INJECT@|track"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+[asserts]
+inject = "contains \"track: 0 allocations left, 0 bytes\""
+
+[deviations."libs=cd"]
+"check.global_free.handler" = "== fail"
+inject = "not contains \"track: 0 allocations left\""

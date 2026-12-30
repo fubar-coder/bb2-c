@@ -198,7 +198,7 @@ the error (bblibsrc/memlib, `globalloc`, `globfree`; the same in
 `libs/acidlibs/memlib.c`). In the port the next procedure also takes the entry of the
 first hidden list for its own list.
 
-**Fix.** Restore the list before the error is raised (design D6).
+**Fix.** `firstdata` stays on the current list (design D6).
 **Tasks:** 5.1, 5.3.
 
 ### The cases for E and F
@@ -384,78 +384,6 @@ returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "r
 reason = "the original goes on with its global memory freed: whether a later call crashes depends on what lies there"
 abnormal = ["any", "check.procedure_entry.nothing_freed != ok", "check.procedure_entry.global_string_free != ok", "check.procedure_entry.global_array_free != ok"]
 returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.procedure_entry.nothing_freed == fail", "check.procedure_entry.global_string_free == fail", "check.procedure_entry.global_array_free == fail"]
-```
-
-`tests/bug-orig/libs/memlib-global-error-local-lists.test.bas`:
-
-```blitzbasic
-; memlib-global-error-local-lists (#1473) - a global allocation or free that
-; fails in a procedure, the error taken by a SetErr handler: the local
-; memory of the procedures it has left.  The program runs through inject
-; (track: what the process leaves allocated).
-; Correct: the memory is free in the handler, and nothing is left at the end.
-; Original: memlib has the global list as the current one when it raises the
-; error, and never gets the local lists back: their memory stays allocated
-; after the end of the program.
-DEFTYPE .l
-Statement hl_deep{n,k,s$}
-  u$=s$+"x"
-  If n>0
-    hl_deep{n-1,k,u$}
-  Else
-    If k=1 Then InitBank 0,$70000000,0
-    If k=2 Then LEA $1008,a1:TokeJsr $c003 ; globfree, no block of memlib
-  EndIf
-End Statement
-Macro handler                         ; !handler{label}: goes on at label
-  w=0
-  hl_deep{5,0,"x"}
-  a=AvailMem_(0)
-  SetErr
-    b=AvailMem_(0)
-    Goto `1
-  End SetErr
-End Macro
-
-!TestCase{global_alloc}
-  !handler{hl_alloc}
-  hl_deep{5,1,"x"}
-  w=1
-.hl_alloc
-  ClrErr
-  !CheckEq{w,0,"abandoned"}
-  !Check{b>=a,"handler"}
-!EndTestCase
-
-!TestCase{global_free}
-  !handler{hl_free}
-  hl_deep{5,2,"x"}
-  w=1
-.hl_free
-  ClrErr
-  !CheckEq{w,0,"abandoned"}
-  !CheckEq{a-b,0,"handler"}
-!EndTestCase
-```
-
-`tests/bug-orig/libs/memlib-global-error-local-lists.test.toml`:
-
-```toml
-# memlib-global-error-local-lists.test.bas: with the CD's libraries the six
-# lists and their strings stay allocated
-runwrap = "@INJECT@|track"
-exclude = ["compiler=orig210,libs=clib"]
-
-[matrix]
-compiler = ["port", "orig210"]
-runtime-errors = ["off", "on"]
-
-[asserts]
-inject = "contains \"track: 0 allocations left, 0 bytes\""
-
-[deviations."libs=cd"]
-"check.global_free.handler" = "== fail"
-inject = "not contains \"track: 0 allocations left\""
 ```
 
 ## The extension (#1466)

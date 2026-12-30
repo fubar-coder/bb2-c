@@ -139,10 +139,7 @@ BLITZ_THUNK(memlib_codefinit, codefinit_c, "d0-d1/a0-a1");
    freelast down to the global one; the global list is the first entry of
    the first bucket (from init), so its blocks are freed here, every
    bucket above the first one is freed through the `up` chain and bklast
-   is the first bucket's last entry.  Called from globalloc's localloc
-   (firstdata is the global list then, and the local lists, abandoned by
-   the error, stay allocated as in the original) the `up` chain frees the
-   buckets of the local headers too.  Nothing is allocated, so this cannot
+   is the first bucket's last entry.  Nothing is allocated, so this cannot
    fail; only a failure of init's first bucket leaves no list (no program
    code has run then).
    DIFF: the original jumps here from localloc/newmem with their saved
@@ -291,16 +288,18 @@ BLITZ_ASM_ROUTINE(localloc,
         "   move.l  4.w,a6\n"
         "   jsr     -198(a6)\n"             /* AllocMem */
         "   tst.l   d0\n"
-        "   beq.s   1f\n"
-        "   move.l  d0,a0\n"
+        "   beq.s   nomem\n"
         "   move.l  _firstdata,a1\n"
+        "link:\n"                           /* globalloc: a1 = the global list */
+        "   move.l  d0,a0\n"
         "   move.l  4(a1),(a0)\n"           /* next = the list's first */
         "   move.l  a0,4(a1)\n"
         "   move.l  (sp)+,4(a0)\n"          /* length + 8 */
         "   addq.l  #8,d0\n"                /* the user memory: Z = 0 */
         "   movem.l (sp)+,a0-a1/a6\n"       /* the CCR stays */
         "   rts\n"
-        "1: addq.l  #4,sp\n"
+        "nomem:\n"                          /* globalloc's too */
+        "   addq.l  #4,sp\n"
         "   jsr     _err1(pc)\n"
         "   moveq   #0,d0\n"                /* Z = 1 */
         "   movem.l (sp)+,a0-a1/a6\n"
@@ -325,9 +324,10 @@ BLITZ_ASM_ROUTINE(localloc,
 BLITZ_ASM_ROUTINE(locfree,
         "   movem.l d1/a0/a6,-(sp)\n"
         "   move.l  _firstdata,d1\n"
-        "   beq.s   3f\n"
-        "   subq.l  #8,a1\n"                /* the block */
+        "   beq.s   nolist\n"
         "   move.l  d1,a0\n"
+        "unlink:\n"                         /* globfree: a0 = the global list */
+        "   subq.l  #8,a1\n"                /* the block */
         "   addq.l  #4,a0\n"                /* first: a node whose next is at 0 */
         "1: cmp.l   (a0),a1\n"
         "   bne.s   2f\n"
@@ -335,33 +335,37 @@ BLITZ_ASM_ROUTINE(locfree,
         "   move.l  4(a1),d0\n"             /* its length + 8 */
         "   move.l  4.w,a6\n"
         "   jsr     -210(a6)\n"             /* FreeMem */
-        "3: movem.l (sp)+,d1/a0/a6\n"
+        "nolist:\n"                         /* globfree's too */
+        "   movem.l (sp)+,d1/a0/a6\n"
         "   rts\n"
         "2: move.l  (a0),d1\n"
         "   move.l  d1,a0\n"
         "   bne.s   1b\n"
         "   tst.w   _memerr\n"              /* report only once */
-        "   bne.s   3b\n"
+        "   bne.s   nolist\n"
         "   not.w   _memerr\n"
         "   move.l  #_mess2,d0\n"           /* err2 */
         "   trap    #0\n"
-        "   bra.s   3b");
+        "   bra.s   nolist");
 
 /**
  * @brief globalloc ($C002) - like localloc, but in the global (last)
  * list; globfree ($C003) - like locfree, in the global list.
  *
- * The original's frame: firstdata is saved, set to the global list (the
- * last one, the original's findglob, here inline) and restored behind the
- * call of localloc / locfree.  globalloc keeps d2-d7/a0-a3/a6, globfree
- * d1-d7/a0/a2-a3/a6.  Errors as localloc / locfree.
+ * Both find the last list and go on in localloc or locfree.  globalloc keeps
+ * d2-d7/a0-a3/a6, globfree d1-d7/a0/a2-a3/a6.  Errors as localloc / locfree.
+ *
+ * Fixed (#1473): firstdata stays on the current list.  The original points it
+ * at the global list around the call of localloc / locfree, and an error that
+ * a SetErr handler takes leaves it there: the local lists are lost, and their
+ * memory stays allocated after the end of the program.
  *
  * Third-party libraries (XBCiaTrackerLib, XBSoundSystemLib, RIARexxLib,
  * EFMUILib, and banklib AllocMem's callers) test the result of globalloc
  * with `beq` right after the call, without a `tst`: the original leaves Z
  * clear (its last flag-setting instruction moves the list head, never 0,
- * and a failure does not return).  Fixed (#1059): globalloc ends with
- * `tst.l d0`, so the flags do not depend on the caller's registers.
+ * and a failure does not return).  Fixed (#1059): the flags are those of
+ * localloc and do not depend on the caller's registers.
  * Third-party callers keep a0/a1 across globalloc and d1/a0 across
  * globfree (analyse-internal-token-callers.md).
  *
@@ -369,40 +373,33 @@ BLITZ_ASM_ROUTINE(locfree,
  * @arg d0 size, the size in bytes.
  * @arg d1 flags, the AllocMem flags.
  * @par Result
- * d0: the memory, the flags of `tst.l d0` (Z clear after a successful
- * allocation).
+ * d0: the memory; Z clear after a successful allocation, Z set with 0.
  *
  * globfree:
  * @arg a1 mem, the memory (d0 = length, ignored).
  */
 BLITZ_ASM_ROUTINE(globalloc,
-        "   move.l  a0,-(sp)\n"
-        "   move.l  _firstdata,a0\n"
-        "   move.l  a0,-(sp)\n"
-        "1: tst.l   (a0)\n"                 /* findglob */
-        "   beq.s   2f\n"
-        "   move.l  (a0),a0\n"
-        "   bra.s   1b\n"
-        "2: move.l  a0,_firstdata\n"
-        "   bsr.w   _localloc\n"
-        "   move.l  (sp)+,_firstdata\n"
-        "   move.l  (sp)+,a0\n"
+        "   movem.l a0-a1/a6,-(sp)\n"       /* localloc's frame */
+        "   addq.l  #8,d0\n"
+        "   move.l  d0,-(sp)\n"
+        "   move.l  4.w,a6\n"
+        "   jsr     -198(a6)\n"             /* AllocMem */
         "   tst.l   d0\n"
-        "   rts");
+        "   beq.w   nomem\n"
+        "   move.l  _firstdata(pc),d1\n"
+        "1: move.l  d1,a1\n"                /* findglob */
+        "   move.l  (a1),d1\n"
+        "   bne.s   1b\n"
+        "   bra.w   link");
 
 BLITZ_ASM_ROUTINE(globfree,
-        "   move.l  a0,-(sp)\n"
-        "   move.l  _firstdata,a0\n"
-        "   move.l  a0,-(sp)\n"
-        "1: tst.l   (a0)\n"                 /* findglob */
-        "   beq.s   2f\n"
-        "   move.l  (a0),a0\n"
-        "   bra.s   1b\n"
-        "2: move.l  a0,_firstdata\n"
-        "   bsr.w   _locfree\n"
-        "   move.l  (sp)+,_firstdata\n"
-        "   move.l  (sp)+,a0\n"
-        "   rts");
+        "   movem.l d1/a0/a6,-(sp)\n"       /* locfree's frame */
+        "   move.l  _firstdata(pc),d1\n"
+        "   beq.w   nolist\n"
+        "1: move.l  d1,a0\n"                /* findglob */
+        "   move.l  (a0),d1\n"
+        "   bne.s   1b\n"
+        "   bra.w   unlink");
 
 /**
  * @brief freelast ($C005, at procedure exit) - free up most recent node
