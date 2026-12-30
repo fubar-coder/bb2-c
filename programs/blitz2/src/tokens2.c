@@ -12,6 +12,7 @@
  *    code pokes the value d1 would have had where it is obvious, else 0.
  *  - the name length after getvname (asm d2) is getvname's out parameter.
  */
+#include <stddef.h>
 #include <string.h>
 #include <proto/exec.h>
 #include "blitz2.h"
@@ -105,7 +106,7 @@ static void endstate(void);
 static void normret(void);
 static void stateret(UWORD c);
 static void funcret(UWORD c);
-static struct label *dogoto2(UWORD op);
+static void dogoto2(struct label *lab, UWORD op);
 static struct ongo *forongo(void);
 static void forgoto(struct label *lab, struct ongo *on);
 static void forfound(UWORD what, WORD line, BOOL late);
@@ -191,25 +192,31 @@ void dogosub(UWORD c)
         pokel(0x2f2cfffcUL);            /* move.l -4(a4),-(a7) */
         pokel(0x294ffffcUL);            /* move.l a7,-4(a4) */
     }
-    dogoto2(gosubcode[0]);
+    dogoto2(makealab(NULL), gosubcode[0]);
 }
 
 /* blitz2.s:13439 dogoto */
 void dogoto(UWORD c)
 {
+    struct label *lab;
+
     (void)c;
-    forgoto(dogoto2(gotocode[0]), NULL);        /* #1440: not in blitz2.s */
+    lab = makealab(NULL);
+    /* the change seterr-scope: the depth from which it removes handlers; code
+       between here and the jmp moves the long that makealab has noted
+       (refs->addr of a label not defined yet) */
+    errscope_goto(lab->pc != 0, lab->pc && lab->refs ? lab->refs->addr : 0);
+    dogoto2(lab, gotocode[0]);
+    forgoto(lab, NULL);                         /* #1440: not in blitz2.s */
     forblockend(FALSE);
 }
 
-/* blitz2.s:13440 dogoto2 - d1 = opcode (jmp.l / jsr.l) */
-static struct label *dogoto2(UWORD op)
+/* blitz2.s:13440 dogoto2, behind its makealab - d1 = opcode (jmp.l / jsr.l) */
+static void dogoto2(struct label *lab, UWORD op)
 {
-    struct label *lab = makealab(NULL);
     pokewd(op);
     addoff();
     pokel(lab->pc);
-    return lab;
 }
 
 /* blitz2.s:13448 eos - jmp to the end of the procedure (patched in
@@ -992,8 +999,9 @@ static void doendif(UWORD kind)
 void freetheifz(struct ifnode *node)
 {
     forblockend(TRUE);
+    errscope_close(&node->scope);
     firstif = node->next;
-    FreeMem(node, 14);
+    FreeMem(node, sizeof(struct ifnode));
 }
 
 /* ================================================================ End */
@@ -1127,51 +1135,75 @@ void freefors(void)
 
 /* ========================================================== For / Next */
 
+/* the node of the block s */
+#define SCOPENODE(s, node) ((struct node *)((UBYTE *)(s) - offsetof(struct node, scope)))
+
 /* the number of open blocks: If, While, Repeat, Select and SetErr */
 static UWORD fordepth(void)
 {
-    const struct node *lists[3] = { (struct node *)firstif, (struct node *)firstrep,
-                                    (struct node *)firstsel };
-    UWORD n = inerr != 0, i;
+    const struct scope *s;
+    UWORD n = inerr != 0;
 
-    for (i = 0; i < 3; i++) {
-        const struct node *p;
-
-        for (p = lists[i]; p; p = p->next)
+    for (s = errscope.open; s; s = s->outer)
+        if (s->kind != SCOPE_FOR)
             n++;
-    }
     return n;
 }
 
-/* no asm counterpart (Fixed (#1451)): the loop a Pop For removes, marked as
-   removed: the innermost open one without the mark, so that several Pop
-   For in a row remove the loops from the inside out; NULL: none left.  The
-   original took the innermost loop each time.  The mark holds the depth
-   of the block it is set in, for forblockend */
+/* no asm counterpart (Fixed (#1451, #1453)): the block a Pop For, Pop Select
+   ... removes, marked as removed: the innermost open one of its kind without
+   the mark, so that several Pop For in a row remove the loops from the
+   inside out; NULL: none left.  The original took the innermost loop each
+   time.  The mark holds the depth of the block it is set in, for
+   forblockend */
+struct scope *scopepop(UBYTE kind)
+{
+    struct scope *s;
+
+    for (s = errscope.open; s && (s->kind != kind || s->popped); s = s->outer)
+        ;
+    if (s) {
+        errscope_event('P', s->number, errscope_removal(s));
+        s->popped = fordepth() + 1;
+    }
+    return s;
+}
+
 struct fornode *forpopped(void)
 {
+    struct scope *s = scopepop(SCOPE_FOR);
     struct fornode *f;
 
-    for (f = firstfor; f && f->popped; f = f->next)
-        ;
-    if (f) {
-        f->popped = fordepth() + 1;
-        f->popline = host_place(linenumat);
-    }
+    if (!s)
+        return NULL;
+    f = SCOPENODE(s, fornode);
+    f->popline = host_place(linenumat);
     return f;
 }
 
-/* no asm counterpart (Fixed (#1453)): the Select a Pop Select removes,
-   marked, as forpopped */
 struct selnode *selpopped(void)
 {
-    struct selnode *s;
+    struct scope *s = scopepop(SCOPE_SELECT);
 
-    for (s = firstsel; s && s->popped; s = s->next)
-        ;
-    if (s)
-        s->popped = fordepth() + 1;
-    return s;
+    return s ? SCOPENODE(s, selnode) : NULL;
+}
+
+/* no asm counterpart (change seterr-scope): the bytes of the block s on the
+   stack here: a loop's values and with runtime error checking its entry, a
+   Select's value in front of its first Case (errscope.h) */
+uint16_t errscope_bytes(const struct scope *s)
+{
+    if (s->kind == SCOPE_FOR)
+        return forsize(SCOPENODE(s, fornode)) + (chklayout ? 4 : 0);
+    if (s->kind == SCOPE_SELECT) {
+        const struct selnode *n = SCOPENODE(s, selnode);
+
+        if (n->type == T_STRING)
+            return n->state < SEL_BODY ? 4 : 0;
+        if (n->state == SEL_PUSHED)
+            return n->type == T_SELWIDE ? 8 : 4;
+    }
+    return 0;
 }
 
 /* no asm counterpart (#1451, #1453): the loops removed by a Pop For and the
@@ -1181,22 +1213,18 @@ struct selnode *selpopped(void)
    unconditional Goto, Return or End stands here */
 void forblockend(BOOL stays)
 {
-    struct fornode *f;
-    struct selnode *s;
+    struct scope *s;
     WORD line = -1;
     UWORD n;
 
-    if (!firstfor && !firstsel)
+    if (!errscope.open)
         return;
     n = fordepth() + 1;
-    for (s = firstsel; s; s = s->next)
-        if (s->popped >= n)
+    for (s = errscope.open; s; s = s->outer)
+        if (s->popped >= n) {
             s->popped = 0;
-    for (f = firstfor; f; f = f->next)
-        if (f->popped >= n) {
-            f->popped = 0;
-            if (stays && f->popline != line) {
-                line = f->popline;
+            if (stays && s->kind == SCOPE_FOR && SCOPENODE(s, fornode)->popline != line) {
+                line = SCOPENODE(s, fornode)->popline;
                 forfound(W_POPFORSTAY, line, TRUE);
             }
         }
@@ -1231,7 +1259,7 @@ static ULONG forplace(void)
 
     for (f = firstfor; f && depth < 127; f = f->next) {
         depth++;
-        if (!leave && !f->popped && (chklayout || (f->flags & (FORF_ADDR | FORF_END | FORF_STEP))))
+        if (!leave && !f->scope.popped && (chklayout || (f->flags & (FORF_ADDR | FORF_END | FORF_STEP))))
             leave = depth;
     }
     return ((ULONG)fornumber << 16) | (depth << 8) | (leave << 1) | 1;
@@ -1328,15 +1356,48 @@ static struct ongo *forongo(void)
     return on;
 }
 
+/* no asm counterpart (change seterr-scope): the reference of the Goto here
+   to lab, a label further down, made a struct gotoref if the first pass has
+   to judge at the label which blocks the Goto leaves: PLACE_GOTO, else 0.  A
+   Goto outside every block leaves none, and a procedure has no SetErr */
+static ULONG gotoref(struct label *lab)
+{
+    struct labref *r = lab->refs;
+    struct gotoref *g;
+
+    if (!errscope_judged() || !errscope.open || procmode)
+        return 0;
+    g = doallocerr(sizeof *g, MEMF_PUBLIC);
+    g->r = *r;
+    g->number = errscope.gotos;
+    g->blocks = errscope.blocks;
+    lab->refs = &g->r;
+    FreeMem(r, sizeof *r);
+    return PLACE_GOTO;
+}
+
+/* the reference is a struct gotoref */
+static BOOL isgotoref(const struct labref *ref)
+{
+    return (ref->jump & (PLACE_GOTO | 1)) == (PLACE_GOTO | 1);
+}
+
+void freelabref(struct labref *ref)
+{
+    FreeMem(ref, isgotoref(ref) ? sizeof(struct gotoref) : sizeof(struct labref));
+}
+
 /* the Goto (on NULL) or On..Goto here to lab, behind makealab: judged now,
    or noted in the reference makealab has made */
 static void forgoto(struct label *lab, struct ongo *on)
 {
     ULONG here = on ? on->place : forplace();
 
-    if (!lab->pc)
+    if (!lab->pc) {
+        if (!on)
+            here |= gotoref(lab);       /* another node in lab->refs */
         lab->refs->jump = on ? (ULONG)on : here;
-    else
+    } else
         forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE);
 }
 
@@ -1345,6 +1406,8 @@ void forforward(const struct labref *ref)
     struct ongo *on = ref->jump & 1 ? NULL : (struct ongo *)ref->jump;
     ULONG then = on ? on->place : ref->jump;
 
+    if (isgotoref(ref))
+        errscope_forward(((const struct gotoref *)ref)->number, ((const struct gotoref *)ref)->blocks);
     forjudge(then, then, on, ref->line, TRUE);
 }
 
@@ -1352,10 +1415,11 @@ void forlabel(struct label *l)
 {
     struct labref *r;
 
-    if (!firstfor)
+    if (!firstfor && !(errscope.open && errscope.any && errscope.pass == ERRSCOPE_LATER))
         return;
     r = doallocerr(sizeof *r, MEMF_PUBLIC);
     r->next = NULL;
+    r->addr = errscope.blocks;
     r->jump = forplace();
     l->refs = r;
 }
@@ -1645,6 +1709,7 @@ static void donext2(struct fornode *f)
     popnext(f, FALSE);      /* error checking for next. */
     forload(f);
     foradd(f);
+    errscope_close(&f->scope);
     firstfor = f->next;
     fordist(f->brapc - 2, pc - f->brapc + 2);
     op = forcompare(f);
@@ -1679,6 +1744,7 @@ void dofor(UWORD c)
     f = (struct fornode *)addhere2((struct node *)&firstfor, NAMEOFF_FOR,
                                    namelen);
     f->number = ++fornumber;
+    errscope_open(&f->scope, SCOPE_FOR);
     c = reget();
     chkstak();
     c = dolet2(c, namelen, &vartype, &offset);

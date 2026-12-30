@@ -1,0 +1,14 @@
+jobline = ["errskew=1"]
+
+[matrix]
+compiler = ["port"]
+libs = ["clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"seterr.bas" = "basic-compile"
+"clrerr.bas" = "basic-compile"
+
+[asserts]
+"data.seterr.bas" = "== \"error 1 Blocks differ between the passes\""
+"data.clrerr.bas" = "== \"ok\""

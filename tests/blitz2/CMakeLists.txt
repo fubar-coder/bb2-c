@@ -16,8 +16,10 @@ set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
 		directmode-libcode.dbgscript.src defaultdbug.dbgscript.src
 		units-directmode-linked.dbgscript.src units-directmode-none.dbgscript.src
-		warn-resclash.r1.src warn-resclash.r2.src select-include.case.src select-include.code.src)
-	string(REGEX REPLACE "\\.src$" "" name "${f}")
+		warn-resclash.r1.src warn-resclash.r2.src select-include.case.src select-include.code.src
+		errscope/errscope.inc.src)
+	get_filename_component(name ${f} NAME)
+	string(REGEX REPLACE "\\.src$" "" name "${name}")
 	set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/${name})
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f})
 	add_custom_command(OUTPUT ${out}
@@ -44,6 +46,12 @@ if(BLITZ2_SIZECHECK)
 	set_tests_properties(blitz2_sizecheck_skew PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 		TIMEOUT ${limit} PASS_REGULAR_EXPRESSION
 		"assertion compile == ok [^\n]* does not hold: \"failed sizecheck: code [0-9]+/[0-9]+ libs [^\n]*\n.*sizecheck-skew\.test\.bas: case skew: FAILED\n")
+endif()
+# the blocks, SetErr and Goto the passes of the compiler meet (errscope/, change seterr-scope):
+# the same option makes tedstub-c check them in every compile and log them on demand
+# (programs/blitz2/src/errscope.h)
+if(BLITZ2_SIZECHECK)
+	basic_test_register(blitz2_errscope_ ${CMAKE_CURRENT_SOURCE_DIR}/errscope "*.test.bas")
 endif()
 # the self test of the model: a text that does not compile on purpose is reported at its
 # line of the test source (selftest/model-compile-error.test.bas, line 7), not at the line
@@ -342,7 +350,7 @@ prev_compile_plain_pass()
 # incwarn_inc.bb2, incnest_inc.bb2, incnest_out_inc.bb2, made by tedsrc tok) placed at its
 # name and line (#1276), inctext_* an include of text tokenised first (#1281; inctext_warn
 # gives the executable of incwarn); incfor* a jump found further down (#1440).
-# oom runs under inject: an allocation of the compile fails ("Out of Memory" with the line,
+# oom and oom_seterr run under inject: an allocation of the compile fails ("Out of Memory" with the line,
 # D-040).  Each case with an error has a twin with broken input
 # (blitz2_compiler_cli_broken_NAME: the input without the error, the case's expectation
 # must fail), and so has the comparison of the executables.  Label emulator.
@@ -383,7 +391,7 @@ add_test(NAME blitz2_compiler_cli COMMAND ${CMAKE_COMMAND} ${ccli_args}
 	-DWORK=${CMAKE_CURRENT_BINARY_DIR}/compiler-cli-run -P ${ccli_dir}/compiler-cli.cmake)
 set_tests_properties(blitz2_compiler_cli PROPERTIES LABELS emulator SKIP_RETURN_CODE 77
 	TIMEOUT ${ccli_limit})
-foreach(c syntax datafrac mode nosource noexe noargs oom warn_datafrac_many
+foreach(c syntax datafrac mode nosource noexe noargs oom oom_seterr warn_seterr warn_datafrac_many
 		warn_divfrac warn_divfrac_many warn_divquick warn_floattop warn_longwrap warn_quickwrap
 		warn_constfrac warn_constfrac_off warn_constfrac_werr
 		warn_decwrap warn_decwrap_off warn_decwrap_werr

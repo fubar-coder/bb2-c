@@ -327,6 +327,8 @@ void dopop(UWORD c)
     }
     if (c == TOK_IF || c == TOK_WHILE || c == TOK_SYNTAX ||
         c == TOK_REPEAT) {              /* If, While, Jimi (SYNTAX), Repeat */
+        if (c != TOK_SYNTAX)            /* nothing on the stack (change seterr-scope) */
+            scopepop(c == TOK_IF ? SCOPE_IF : c == TOK_WHILE ? SCOPE_WHILE : SCOPE_REPEAT);
         getchar3();
         return;
     }
@@ -340,10 +342,11 @@ void dorepeat(UWORD c)
 
     (void)c;
     replineat = linenumat;
-    r = doallocerr(8, MEMF_PUBLIC);
+    r = doallocerr(sizeof(struct repnode), MEMF_PUBLIC);
     r->next = firstrep;
     firstrep = r;
     r->pc = pc;
+    errscope_open(&r->scope, SCOPE_REPEAT);
 }
 
 /* blitz2.s:3522 endininfo - does a0 end in .info? */
@@ -533,6 +536,7 @@ void doendseterr(UWORD c)
         errerr3();
     forblockend(TRUE);
     inerr = 0;
+    errscope_endseterr();
     if (!nomemleft)
         L_(errjmp_) = pc;
     getchar3();
@@ -556,6 +560,7 @@ void doseterr(UWORD c)
     if (inerr)
         errerr2();
     inerr = ~inerr;
+    errscope_seterr();                  /* not in blitz2.s (change seterr-scope) */
     /* DIFF (#1439, #1440): with runtime error checking SetErr keeps a4 and
        the heads of the lists of Gosubs and of open For loops in three longs
        in front of the handler, which starts by loading them: an error can

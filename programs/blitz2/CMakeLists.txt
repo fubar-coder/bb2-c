@@ -75,13 +75,14 @@ endfunction()
 # header, src/libcode.c: a library's code read back from its copy in the
 # library area, src/offlist.c: the relocation offsets of a compile in
 # blocks, src/libent.c: the entry table and the tokejsr table of a
-# library (change acidlibs-on-demand)
+# library (change acidlibs-on-demand), src/errscope.c: the open blocks and
+# the data of the first pass for SetErr (change seterr-scope)
 # (no chunk of blitz2.s; pure C, also compiled by the host test tests/host);
 # shared/libunits/libunits.c: the unit table of a library and the placement
 # of a unit with its closure (change compilerlib-routine-linking; also
 # compiled by the host tool blitzlib units and its tests)
 set(blitz2_core_sources ${chunk_sources} src/exprtype.c src/exprtree.c src/exprarith.c
-	src/exprtyping.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c
+	src/exprtyping.c src/libhdr.c src/libcode.c src/offlist.c src/libent.c src/errscope.c
 	${PROJECT_SOURCE_DIR}/shared/libunits/libunits.c ${glue_sources})
 # blitz2_core_library(TARGET): the core from those sources
 function(blitz2_core_library target)

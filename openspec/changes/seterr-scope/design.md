@@ -191,6 +191,38 @@ per compile, not per pass.
 So a `Pop For` in front of the `SetErr` of its loop has its removal, and needs
 no compile error.
 
+Task 2.1 built this in `programs/blitz2/src/errscope.c` (the interface:
+`errscope.h`). Found there:
+
+- **A Goto up needs no data of the first pass.** Its blocks are still open at the
+  Goto, so whether they get a `SetErr` further down is not known there, and
+  noting it would take memory in every program. The repeated pass keeps the
+  place of each label inside a block and judges the Goto itself.
+- **A Goto down** is judged at its label: an open block that began in front of
+  the Goto was open there too, so the numbers of the open blocks say how many
+  stay. The first pass keeps this count per Goto, and only if a counting `SetErr`
+  stands in front of the label: the blocks left have ended, so none of them can
+  get one later. The `For` without `Pop For` and the `SetErr` of the block are
+  looked at in the repeated pass, where the Goto's own blocks are open.
+- **Memory:** nothing for a program without a counting `SetErr`, but 8 bytes in
+  the reference of a Goto down inside a block (first pass, until its label) and 12
+  in the node of each open block. The data are bits per block and `SetErr` and a
+  word per Goto, in blocks of 136 bytes that exist only where a bit is set.
+- **Checked** in every compile of the test runs (`BLITZ2_SIZECHECK`): both passes
+  meet the same blocks, `SetErr`, labels and Goto at the same d and K, and a Goto
+  finds at its label the count the first pass has kept. The special sources and
+  their numbers: `tests/blitz2/errscope/`.
+- **Statement** in "contains a statement or a label" is every statement that is
+  not empty, also a directive such as `#c=1`.
+- **Pop If, Pop While and Pop Repeat** are marked as Pop For and Pop Select are,
+  so that several in a row belong to blocks from the inside out. The original
+  accepts one without its block; it removes nothing.
+- **`clrerrscope`** (D8) depends on a `SetErr` that can stand behind the `ClrErr`,
+  while warnings are given in the first pass: it has to be given at the end of the
+  block or of that pass, as `forleave` is.
+- **Blocks that do not nest** (`For : If : Next : End If`) compile, as in the
+  original. Behind the `Next` the `If` has a depth one lower than its records.
+
 ### D5 Taking and passing on an error
 
 At an error A7 is the user stack pointer of the interrupted code. The newest

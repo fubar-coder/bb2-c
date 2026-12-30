@@ -1,0 +1,387 @@
+// test_errscope - the open blocks of the source and what the first pass of
+// a compile leaves behind for its SetErr (programs/blitz2/src/errscope.c;
+// change seterr-scope, design D1, D2 and D4).  A small reader stands for the
+// compiler: it goes over a source of one word per statement in two passes, as
+// compile.c does, and notes in the second one what the functions answer.
+// Tested: which SetErr count, the depth and the bytes on the stack at each,
+// which ends of blocks, Pops and Gotos remove handlers and from which depth,
+// which programs get the tests of design D3, a second pass only for a
+// program with a SetErr that counts, no memory for one without, a source
+// with thousands of blocks, SetErr and Goto, out of memory at every block
+// of memory, passes that differ, and no answer outside a compile.
+#include <csetjmp>
+#include <cstdint>
+#include <cstdlib>
+#include <list>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <snitch/snitch.hpp>
+extern "C" {
+#include "errscope.h"
+}
+
+namespace {
+
+long blocksleft = -1;           // blocks of memory the system still has (-1: any)
+long blocksheld = 0;            // given and not back
+long blocksmade = 0;
+std::jmp_buf nomemjmp;
+
+} // namespace
+
+extern "C" {
+
+void *errscope_getblock(void)
+{
+    if (blocksleft == 0)
+        return nullptr;
+    if (blocksleft > 0)
+        blocksleft--;
+    blocksheld++;
+    blocksmade++;
+    return std::malloc(sizeof(struct wordblock));
+}
+
+void errscope_freeblock(void *block)
+{
+    blocksheld--;
+    std::free(block);
+}
+
+void errscope_nomem(void)
+{
+    std::longjmp(nomemjmp, 1);
+}
+
+// a For has 4 bytes on the stack, the part of a Select in front of its first Case 2
+uint16_t errscope_bytes(const struct scope *s)
+{
+    return s->kind == SCOPE_FOR ? 4 : s->kind == SCOPE_SELECT && !s->pad ? 2 : 0;
+}
+
+} // extern "C"
+
+namespace {
+
+// The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
+// Else Case, SetErr EndSetErr, PopFor PopIf ..., :NAME (a label), >NAME (a
+// Goto to it), x (any other statement).
+struct reader {
+    struct ref {
+        std::string label;
+        uint32_t number, blocks;
+    };
+    std::list<struct scope> open;           // the compiler's nodes
+    std::map<std::string, uint32_t> labels; // the blocks at each
+    std::vector<ref> refs;
+    std::string found;                      // the notes of the last pass
+
+    static uint8_t kindof(const std::string &w)
+    {
+        static const char *const names[] = { "For", "While", "Repeat", "If", "Select" };
+        static const char *const ends[] = { "Next", "Wend", "Until", "EndIf", "EndSelect" };
+
+        for (int i = 0; i < 5; i++)
+            if (w == names[i] || w == ends[i] || w == std::string("Pop") + names[i])
+                return (uint8_t)(i + 1);
+        return 0;
+    }
+    void note(const std::string &w, long n)
+    {
+        found += (found.empty() ? "" : " ") + w + std::to_string(n);
+    }
+    std::list<struct scope>::iterator innermost(uint8_t kind)
+    {
+        auto s = open.begin();
+        while (s != open.end() && s->kind != kind)
+            ++s;
+        return s;
+    }
+
+    bool pass(const std::string &source)
+    {
+        std::istringstream in(source);
+        std::string w;
+
+        open.clear();
+        labels.clear();
+        refs.clear();
+        found.clear();
+        errscope_passstart();
+        while (in >> w) {
+            uint8_t kind = kindof(w);
+
+            errscope_statement();
+            if (w == "SetErr") {
+                errscope_seterr();
+                note(errscope_counts() ? "S" : "s", errscope_depth() * 100 + errscope_keep());
+            } else if (w == "EndSetErr") {
+                errscope_endseterr();
+            } else if (w == "Else" || w == "Case") {
+                auto s = innermost(w == "Else" ? SCOPE_IF : SCOPE_SELECT);
+                note(w, errscope_removal(&*s));
+                errscope_branch(&*s);
+                s->pad = 1;
+            } else if (w.rfind("Pop", 0) == 0) {
+                auto s = open.begin();
+                while (s != open.end() && (s->kind != kind || s->popped))
+                    ++s;
+                note(w, errscope_removal(&*s));
+                s->popped = 1;
+            } else if (kind && (w[0] == 'E' || w == "Next" || w == "Wend" || w == "Until")) {
+                auto s = innermost(kind);
+                note(w, errscope_removal(&*s));
+                errscope_close(&*s);
+                open.erase(s);
+            } else if (kind) {
+                open.push_front({});
+                errscope_open(&open.front(), kind);
+            } else if (w[0] == ':') {
+                errscope_label(1);
+                labels[w.substr(1)] = open.empty() ? 0 : errscope.blocks;
+                if (errscope.pass == ERRSCOPE_FIRST)
+                    for (const auto &r : refs)
+                        if (r.label == w.substr(1))
+                            errscope_forward(r.number, r.blocks);
+            } else if (w[0] == '>') {
+                auto l = labels.find(w.substr(1));
+                note(">", errscope_goto(l != labels.end(), l != labels.end() ? l->second : 0));
+                // its Pops end with it (forblockend)
+                for (auto &s : open)
+                    s.popped = 0;
+                refs.push_back({ w.substr(1), errscope.gotos, errscope.blocks });
+            }
+        }
+        return errscope_passend();
+    }
+
+    // a compile: the notes of its last pass, with a letter in front: 1 one
+    // pass, 2 two, t with the tests of design D3
+    std::string compile(const std::string &source)
+    {
+        std::string how = "1";
+
+        errscope_start();
+        if (!pass(source))
+            return "differs";
+        if (errscope.again) {
+            how = errscope.tests ? "t" : "2";
+            if (!pass(source))
+                return "differs";
+        }
+        return how + " " + found;
+    }
+};
+
+std::string compile(const std::string &source)
+{
+    reader r;
+    std::string s = r.compile(source);
+
+    errscope_stop();
+    CHECK(blocksheld == 0);
+    return s;
+}
+
+} // namespace
+
+TEST_CASE("which SetErr count")
+{
+    CHECK(compile("SetErr x EndSetErr") == "2 S0");
+    CHECK(compile("SetErr :l EndSetErr") == "2 S0");
+    CHECK(compile("SetErr >l EndSetErr :l") == "2 S0 >0");
+    CHECK(compile("SetErr EndSetErr") == "1 s0");
+    // an empty one beside one that counts
+    CHECK(compile("If SetErr EndSetErr Else SetErr x EndSetErr EndIf") == "2 s100 Else0 S100 EndIf1");
+    // a block as the only statement: it is in the handler, not around it
+    CHECK(compile("While SetErr If x EndIf EndSetErr Wend") == "2 S100 EndIf0 Wend1");
+}
+
+TEST_CASE("a program without a SetErr that counts has one pass and no memory")
+{
+    long made = blocksmade;
+
+    CHECK(compile(":a For If >b EndIf Next :b Select Case EndSelect >a") == "1 >0 EndIf0 Next0 Case0 EndSelect0 >0");
+    CHECK(compile("For SetErr EndSetErr >b Next :b") == "1 s104 >0 Next0");
+    CHECK(blocksmade == made);
+}
+
+TEST_CASE("the ends of blocks")
+{
+    // only the blocks around it, and each branch for itself
+    CHECK(compile("While If x Else SetErr x EndSetErr EndIf If EndIf Wend Repeat Until") ==
+          "2 Else0 S200 EndIf2 EndIf0 Wend1 Until0");
+    CHECK(compile("Select SetErr x EndSetErr Case x Case SetErr x EndSetErr EndSelect") ==
+          "2 S102 Case1 Case0 S100 EndSelect1");
+    // behind the SetErr of its loop, in the source in front of it
+    CHECK(compile("For If PopFor >o EndIf SetErr x EndSetErr Next :o") == "2 PopFor1 >1 EndIf0 S104 Next1");
+    // several Pops from the inside out
+    CHECK(compile("For For SetErr x EndSetErr If PopFor PopFor >o EndIf Next Next :o") ==
+          "2 S208 PopFor2 PopFor1 >1 EndIf0 Next2 Next1");
+    // blocks that do not nest: "For : If : Next : End If"
+    CHECK(compile("For If SetErr x EndSetErr Next SetErr x EndSetErr EndIf") == "2 S204 Next1 S100 EndIf1");
+}
+
+TEST_CASE("the bytes on the stack")
+{
+    CHECK(compile("For For SetErr x EndSetErr PopFor SetErr x EndSetErr PopFor SetErr x EndSetErr") ==
+          "2 S208 PopFor2 S204 PopFor1 S200");
+    CHECK(compile("For Select If SetErr x EndSetErr") == "2 S306");
+}
+
+TEST_CASE("a Goto down")
+{
+    CHECK(compile("While SetErr >o EndSetErr Wend :o") == "2 S100 >1 Wend1");
+    CHECK(compile("While SetErr >i EndSetErr :i Wend") == "t S100 >0 Wend1");
+    CHECK(compile("While Repeat SetErr >m EndSetErr If >m EndIf >i :i Until :m Wend") ==
+          "t S200 >2 >2 EndIf0 >0 Until2 Wend1");
+    // out of one branch into the next
+    CHECK(compile("If SetErr >e EndSetErr Else :e EndIf") == "2 S100 >1 Else1 EndIf0");
+    // a block without a SetErr, and one that gets it behind the Goto
+    CHECK(compile("If >o EndIf While If >o EndIf SetErr x EndSetErr Wend :o") == "2 >0 EndIf0 >1 EndIf0 S100 Wend1");
+    // into a block
+    CHECK(compile("SetErr >i EndSetErr While :i Wend") == "2 S0 >0 Wend0");
+}
+
+TEST_CASE("a Goto up")
+{
+    CHECK(compile(":s While :i Repeat SetErr >s >i >r EndSetErr :r >r Until Wend") ==
+          "t S200 >1 >2 >0 >0 Until2 Wend1");
+    CHECK(compile("While :i If SetErr >i EndSetErr Else >i EndIf Wend") == "t S200 >2 Else2 >0 EndIf0 Wend1");
+}
+
+TEST_CASE("a Goto out of a For")
+{
+    // without Pop For the loop and what is around it count as not left
+    CHECK(compile("For SetErr >o EndSetErr Next :o") == "2 S104 >0 Next1");
+    CHECK(compile("While For While SetErr >o EndSetErr Wend Next Wend :o") == "2 S304 >3 Wend3 Next2 Wend1");
+    CHECK(compile("While For SetErr PopFor >o EndSetErr Next Wend :o") == "2 S204 PopFor2 >1 Next2 Wend1");
+    CHECK(compile("For For SetErr PopFor >o EndSetErr Next Next :o") == "2 S208 PopFor2 >2 Next2 Next1");
+}
+
+TEST_CASE("the programs with the tests in Return")
+{
+    CHECK(compile(":l SetErr x EndSetErr")[0] == 't');
+    CHECK(compile("SetErr x EndSetErr :l")[0] == '2');
+    CHECK(compile("SetErr x :l EndSetErr SetErr x EndSetErr")[0] == 't');
+    // a label in a loop, behind the SetErr
+    CHECK(compile("Repeat SetErr x EndSetErr :l Until")[0] == 't');
+    CHECK(compile("Repeat SetErr :l EndSetErr Until")[0] == 't');
+    CHECK(compile("While If SetErr x EndSetErr EndIf If :l EndIf Wend")[0] == 't');
+    CHECK(compile("For SetErr x EndSetErr Next :l")[0] == '2');
+    CHECK(compile("If SetErr x EndSetErr :l EndIf")[0] == '2');
+    CHECK(compile("SetErr x EndSetErr For :l Next")[0] == '2');
+    // an empty SetErr does not count
+    CHECK(compile("SetErr x EndSetErr For SetErr EndSetErr :l Next")[0] == '2');
+}
+
+TEST_CASE("a large source")
+{
+    std::string source = ":s ", want = "t";
+
+    for (int i = 0; i < 3000; i++) {
+        std::string l = "l" + std::to_string(i);
+        source += "While SetErr >" + l + " EndSetErr If >" + l + " EndIf Wend :" + l + " ";
+        want += " S100 >1 >1 EndIf0 Wend1";
+    }
+    CHECK(compile(source) == want);
+}
+
+TEST_CASE("words by number")
+{
+    struct wordmap m = { nullptr };
+    long held = blocksheld;
+
+    for (uint32_t n = 0; n < 200000; n += 997)
+        wordmap_or(&m, n, (uint16_t)(n | 1));
+    bool same = true;
+    for (uint32_t n = 0; n < 200000; n++)
+        same = same && wordmap_get(&m, n) == (n % 997 ? 0 : (uint16_t)(n | 1));
+    CHECK(same);
+    // only the blocks that hold one
+    CHECK(blocksheld - held == 200000 / 997 + 1);
+    wordmap_or(&m, 997, 0x8000);
+    CHECK(wordmap_get(&m, 997) == (uint16_t)(997 | 0x8000));
+    wordmap_kill(&m);
+    CHECK(blocksheld == held);
+}
+
+TEST_CASE("out of memory")
+{
+    const std::string source = "While SetErr >o EndSetErr Wend :o";
+    static reader r;
+
+    for (long n = 0; n < 3; n++) {
+        blocksleft = n;
+        if (setjmp(nomemjmp) == 0) {
+            r.compile(source);
+            CHECK(n == 3);
+        }
+        errscope_stop();
+        CHECK(blocksheld == 0);
+        CHECK(errscope.any == 0);
+    }
+    blocksleft = 3;
+    CHECK(compile(source) == "2 S100 >1 Wend1");
+    blocksleft = -1;
+}
+
+TEST_CASE("passes that differ")
+{
+    const char *const sources[] = {
+        "While SetErr x EndSetErr Wend If EndIf >o :o",             // a block more
+        "While SetErr x EndSetErr Wend SetErr EndSetErr >o :o",     // a SetErr more
+        "While SetErr x EndSetErr Wend >o >o :o",                   // a Goto more
+        "While SetErr x EndSetErr Wend",                            // one less
+    };
+    reader r;
+
+    for (const char *s : sources) {
+        errscope_start();
+        CHECK(r.pass("While SetErr x EndSetErr Wend >o :o"));
+        REQUIRE(errscope.again);
+        CHECK(!r.pass(s));
+        errscope_stop();
+    }
+    // without a SetErr that counts nothing depends on it
+    errscope_start();
+    CHECK(r.pass("While Wend"));
+    CHECK(!errscope.again);
+    CHECK(r.pass("While Wend >o :o"));
+    errscope_stop();
+}
+
+TEST_CASE("a retry keeps the data of the first pass")
+{
+    const std::string source = "While SetErr >o EndSetErr Wend :o";
+    reader r;
+
+    errscope_start();
+    for (int i = 0; i < 4; i++) {
+        CHECK(r.pass(source));
+        CHECK(errscope.again == (i == 0));
+    }
+    CHECK(r.found == "S100 >1 Wend1");
+    errscope_stop();
+}
+
+TEST_CASE("outside a compile")
+{
+    // a line of direct mode: no depth, no bytes, nothing removed
+    struct scope s = {}, t = {};
+
+    errscope_stop();
+    errscope.open = nullptr;
+    errscope_open(&s, SCOPE_FOR);
+    errscope_open(&t, SCOPE_IF);
+    CHECK(errscope_depth() == 0);
+    CHECK(errscope_keep() == 0);
+    CHECK(errscope_removal(&t) == 0);
+    CHECK(errscope_goto(1, 0) == 0);
+    CHECK(!errscope_counts());
+    errscope_close(&t);
+    errscope_close(&s);
+    CHECK(errscope.open == nullptr);
+}

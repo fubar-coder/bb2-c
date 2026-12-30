@@ -119,7 +119,7 @@ Error" at the For.
 
 Pop For removes what the innermost open loop of the source has on the
 stack. A further one in the same block removes the next outer loop: the
-compiler marks the loop a Pop For removes (`forpopped`, `fornode.popped`) and
+compiler marks the loop a Pop For removes (`forpopped`, `scope.popped`) and
 takes the innermost one without a mark. A Pop For without a loop left is the
 compile error "Next without For".
 
@@ -184,9 +184,11 @@ how many began in between:
 
 * **Back to a label:** a label defined in a loop keeps its place in a
   `labref` in `label.refs`, freed at the end of the pass (`errchx2`). A label
-  without one is outside every loop.
+  without one is outside every loop. (In a program compiled again for its
+  SetErr a label in any block has one, `errscope.h`.)
 * **Forward:** the place of the Goto is in the reference that waits for the
-  label (`labref.jump`, 4 bytes, which `AllocMem` gives anyway); it is
+  label (`labref.jump`, 4 bytes, which `AllocMem` gives anyway; for a Goto
+  inside a block the first pass takes 8 bytes more, `struct gotoref`); it is
   judged where the label is defined. The references of an On..Goto lead to
   its `struct ongo`, which has the place and the depth of the first target
   resolved.

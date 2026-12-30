@@ -1,0 +1,7 @@
+While i<2
+SetErr
+  Goto over
+End SetErr
+i+1
+.over
+Wend

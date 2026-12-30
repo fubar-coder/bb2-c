@@ -10,6 +10,9 @@
  * rounded, as makeallox takes them; the 1,024 bytes of !makeexec in both).
  * The test program reads the result after a compile
  * (tests/corpus/amiga/tedstub.c).
+ *
+ * The define also builds the check of the blocks, SetErr and Goto the
+ * passes meet (errscope.h, struct errscopecheck).
  */
 #ifndef SIZECHECK_H
 #define SIZECHECK_H

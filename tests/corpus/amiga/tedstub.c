@@ -110,6 +110,11 @@
  *                   N bytes added to the code size the measuring pass of
  *                   "make smallest code" gives (the check's test: a
  *                   deliberately wrong size)
+ *   errskew=N       only tedstub-c with the size check: N added to the
+ *                   Goto counted in the passes behind the first (the test
+ *                   of the comparison: errscope.h)
+ *   errscope=on     only tedstub-c with the size check: the lines ERRSCOPE
+ *                   below
  * Jobs, menu items, runs, command lines, help= and progress= go in the order of
  * the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
@@ -136,6 +141,16 @@
  *                                     G than the measured W; the executable
  *                                     is deleted (a run's: the line behind
  *                                     its lines)
+ *   RESULT ID failed errscope: the passes differ
+ *                                     tedstub-c with the size check: the
+ *                                     passes met other blocks, SetErr or
+ *                                     Goto (errscope.h, errscopecheck); the
+ *                                     executable is deleted
+ *   ERRSCOPE ID EVENT[ EVENT...]      errscope=on: what a pass met, each
+ *                                     event as WHAT NUMBER,DEPTH,BYTES,VALUE
+ *                                     without a blank behind WHAT
+ *                                     (errscope.h, errscopecheck.dump); "."
+ *                                     ends a pass and its line
  *   MENU ID ITEM RET [MESSAGE]        a menu item: what it returned
  *                                     (menuret), the compiler's error
  *   HELP ID list|file TEXT            help=: the help text and where it
@@ -178,6 +193,7 @@
 #include "edstub.h"
 #ifdef BLITZ2_SIZECHECK
 #include "sizecheck.h"
+#include "errscope.h"
 #endif
 
 #define PATHLEN EDSTUB_PATHLEN
@@ -687,6 +703,35 @@ static void log_error(WORD ret)
 }
 
 #ifdef BLITZ2_SIZECHECK
+/* errscope=on: an event of a pass (errscope.h), gathered to one line per
+   pass, or more when it is full */
+static char errbuf[560];
+static struct sb errline = { errbuf, 0, sizeof errbuf };
+
+static void errscope_line(char what, uint32_t number, uint16_t depth, uint16_t keep, uint16_t value)
+{
+    const LONG n[4] = { (LONG)number, depth, keep, value };
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        sbc(&errline, i ? ',' : ' ');
+        if (!i)
+            sbc(&errline, what);
+        sbn(&errline, n[i]);
+    }
+    if (what == '.' || errline.len > sizeof errbuf - 40) {
+        LOG_BEGIN;
+
+        sbs(&L, "ERRSCOPE\t");
+        sbs(&L, cur_id);
+        sbc(&L, '\t');
+        sbs(&L, errbuf + 1);
+        LOG_END;
+        errline.len = 0;
+        errbuf[0] = 0;
+    }
+}
+
 /* tedstub-c with the size check: a mismatch of the compile that ended
    logged as the job's result; 1 if so */
 static int sizecheck_failed(const char *id)
@@ -694,6 +739,15 @@ static int sizecheck_failed(const char *id)
     static const char *const what[4] = { " code ", " libs ", " data1 ", " data2 " };
     int i;
 
+    if (errscopecheck.bad) {
+        LOG_BEGIN;
+
+        sbs(&L, "RESULT\t");
+        sbs(&L, id);
+        sbs(&L, "\tfailed\terrscope: the passes differ");
+        LOG_END;
+        return 1;
+    }
     if (sizecheck.state != SIZECHECK_BAD)
         return 0;
     {
@@ -726,6 +780,7 @@ static void batch_job(char *id, char *src, char *out, char *dirname, int noxtra)
     DeleteFile(outname);                /* no stale executable */
 #ifdef BLITZ2_SIZECHECK
     sizecheck.state = SIZECHECK_NONE;
+    errline.len = 0;
 #endif
     ret = call_menu(MENU_CREATE_EXECUTABLE);
     size = filesize(outname);
@@ -941,6 +996,7 @@ static void run_job(char *id, char *src, char *console, char *panic, char *api)
     edstub_getinput2_hook = getinput2_hook;
 #ifdef BLITZ2_SIZECHECK
     sizecheck.state = SIZECHECK_NONE;
+    errline.len = 0;
 #endif
     panic_api = edstub_streq(api, "api");
     if (panic_api)
@@ -1211,6 +1267,10 @@ void edstub_main(const char *arg)
         else if ((v = value(p, "sizeskew=")))
             while (*v >= '0' && *v <= '9')
                 sizecheck.skew = sizecheck.skew * 10 + (unsigned long)(*v++ - '0');
+        else if ((v = value(p, "errskew=")))
+            errscopecheck.skew = (uint32_t)(*v - '0');
+        else if (value(p, "errscope="))
+            errscopecheck.dump = errscope_line;
 #endif
         else if ((v = value(p, "max="))) {
             UWORD k;

@@ -15,6 +15,7 @@ noexe|-s ok.bb2|-s ok.bb2 -e @EXE@
 noargs||-s ok.bas -e @EXE@
 help|-h|
 oom|-s oom.bas -e @EXE@|-s oom.bas -e @EXE@|@INJECT@ allocfail=211-211/1
+oom_seterr|-s oom_seterr.bas -e @EXE@|-s oom_seterr.bas -e @EXE@|@INJECT@ allocfail=136-136/1+3
 # The includes (spec compiler/command-line-compiler): a message inside an
 # include is placed at the include's name and line (inc*: tokenised
 # includes, made by tedsrc tok; extension #1276, the original names the
@@ -62,6 +63,7 @@ warn_for_checks|-s warn_for.bas -e @EXE@|-s warn_for.bas -e @EXE@ -r
 warn_for_off|-s warn_for.bas -e @EXE@ -r -w none|-s warn_for.bas -e @EXE@ -r
 warn_for_werr|-s warn_for.bas -e @EXE@ -werr popforstay|-s warn_for.bas -e @EXE@
 warn_for_none|-s warn_for_none.bas -e @EXE@|-s warn_for.bas -e @EXE@
+warn_seterr|-s warn_seterr.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_shift|-s warn_shift.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_none|-s warn_none.bas -e @EXE@|-s warn_divfrac.bas -e @EXE@
 typewarn_r|-s typewarn.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r

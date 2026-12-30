@@ -175,3 +175,20 @@ target_compile_options(test_offlist PRIVATE -Wall -Wextra)
 own_warnings(test_offlist)
 set_target_properties(test_offlist PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 add_test(NAME blitz2_offlist COMMAND test_offlist)
+
+#   errscope the open blocks of the source and the data of the first pass
+#            for SetErr (src/errscope.c, change seterr-scope): which SetErr
+#            count, depth and bytes on the stack, what a block's end, a Pop
+#            and a Goto remove, passes that differ, out of memory.
+add_library(blitz2_errscope_host STATIC ${BLITZ2_SRC}/errscope.c)
+set_target_properties(blitz2_errscope_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
+target_compile_options(blitz2_errscope_host PRIVATE -Wall -Wextra -pedantic)
+own_warnings(blitz2_errscope_host)
+target_include_directories(blitz2_errscope_host PUBLIC ${BLITZ2_SRC})
+
+add_executable(test_errscope test_errscope.cpp)
+target_link_libraries(test_errscope PRIVATE blitz2_errscope_host snitch::snitch)
+target_compile_options(test_errscope PRIVATE -Wall -Wextra)
+own_warnings(test_errscope)
+set_target_properties(test_errscope PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+add_test(NAME blitz2_errscope COMMAND test_errscope)

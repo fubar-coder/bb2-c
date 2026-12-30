@@ -1,0 +1,8 @@
+[compile]
+warn_seterr.bas:8: warning: Whole division keeps its fraction [divfrac]
+warn_seterr.bas:10: warning: Goto out of a For loop without Pop For [forleave]
+warn_seterr.bas:12: warning: Pop For without leaving the loop [popforstay]
+warn_seterr.bas:16: warning: Decimal constant beyond the Long range wraps [decwrap]
+rc=5
+[executable]
+yes

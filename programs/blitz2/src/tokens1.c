@@ -312,6 +312,7 @@ void doelse(UWORD c)
     pokel(0x60000000);
     doendif2(ifn, 0);
     forblockend(TRUE);
+    errscope_branch(&ifn->scope);
     ifn->brapc = pc;
     dothen(c);
 }
@@ -1192,6 +1193,7 @@ void doif2(UWORD kind, WORD negate)
     n->startpc = start;
     n->brapc = pc;
     n->kind = kind;
+    errscope_open(&n->scope, kind == IFK_WHILE ? SCOPE_WHILE : SCOPE_IF);
     c = reget();
     if (eos(c))
         return;                                 /* block If */
@@ -1242,6 +1244,7 @@ static void unlinkrep(void)
     struct repnode *r = firstrep;
 
     forblockend(TRUE);
+    errscope_close(&r->scope);
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
 }
@@ -1289,6 +1292,7 @@ void dountil(UWORD c)
         W_(at) = (UWORD)disp;                   /* put in bra dest. */
     }
     n = firstif;                                /* .skip */
+    errscope_close(&n->scope);                  /* its condition was made as an If */
     firstif = n->next;
     FreeMem(n, sizeof(struct ifnode));
     unlinkrep();
@@ -1385,6 +1389,7 @@ void doendsel(UWORD c)
     }
     forblockend(TRUE);
     s = firstsel;
+    errscope_close(&s->scope);
     firstsel = s->next;
     FreeMem(s, sizeof(struct selnode));
     getchar3();
@@ -1406,6 +1411,7 @@ void dodefault(UWORD c)
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
+    errscope_branch(&s->scope);
     s->bnepc = 0;
     endsearch(s, first);
     s->state = SEL_DEFAULT;
@@ -1432,6 +1438,7 @@ void docase(UWORD c)
     fillbra(s);
     fillbne(s);
     forblockend(TRUE);
+    errscope_branch(&s->scope);
     if (s->type == T_STRING) {
         UWORD type = T_STRING;
 
@@ -1490,6 +1497,6 @@ void doselect(UWORD c)
     s->bnepc = 0;                               /* default mode! */
     s->type = type;
     s->state = SEL_VALUE;
-    s->popped = 0;
     s->pc = pc;
+    errscope_open(&s->scope, SCOPE_SELECT);
 }

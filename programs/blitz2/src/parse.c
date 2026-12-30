@@ -658,6 +658,22 @@ void nomemerr(void)
     err(nomemtext);
 }
 
+/* the memory of the blocks of a compile (errscope.h) */
+void *errscope_getblock(void)
+{
+    return doallocmem(sizeof(struct wordblock), MEMF_PUBLIC);
+}
+
+void errscope_freeblock(void *block)
+{
+    FreeMem(block, sizeof(struct wordblock));
+}
+
+void errscope_nomem(void)
+{
+    nomemerr();
+}
+
 void nomemnote(void)
 {
     nomempending = TRUE;
@@ -943,6 +959,7 @@ NORETURN void ongodeptherr(void) { err("On..Goto to different For depths"); }
 NORETURN void casedeferr(void) { err("Case behind Default"); }
 NORETURN void defdeferr(void) { err("Second Default in Select"); }
 NORETURN void caseblockerr(void) { err("Case inside another block"); }
+NORETURN void passdifferr(void) { err("Blocks differ between the passes"); }
 NORETURN void nonexterr(void) { err("For Without Next"); }                                   /* blitz2.s:7608 */
 NORETURN void noconerr(void) { err("Can't Convert Types"); }                                 /* blitz2.s:7617 */
 NORETURN void baddaterr(void) { err("Bad Data"); }                                           /* blitz2.s:7620 */
@@ -1202,7 +1219,7 @@ void freelabels(void)
             while (ref) {
                 deadref = ref;
                 ref = ref->next;
-                FreeMem(deadref, sizeof(struct labref));
+                freelabref(deadref);
             }
         }
         dead = l;

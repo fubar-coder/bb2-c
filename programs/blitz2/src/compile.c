@@ -140,6 +140,7 @@ void compile(void)
     if (hoststop)
         stopvar = hoststop;
     compile2();
+    errscope_stop();            /* not in blitz2.s (change seterr-scope) */
     stopvar = &nostop;
     libsdone();
 }
@@ -211,9 +212,15 @@ static void compile2(void)
     resconrestore();            /* Fixed (#1361): the residents' values, before fixdebugconst */
     fixdebugconst();            /* change debug-constant */
     typewarnstart();            /* the type warnings of this compile */
+    errscope_start();           /* not in blitz2.s (change seterr-scope) */
 
 l_retry:
     dopass();
+    /* a program with a handler once more with what the first pass has found
+       about its blocks (errscope.h; no asm counterpart), in front of
+       alloxadj, which takes the sizes of the pass before */
+    if (errscope.again)
+        dopass();
     if (!(b2opts.smallest & B2OPT_ON))
         goto l_nosmall;
 l_makesmall:
@@ -262,6 +269,7 @@ void qfree(void)
     freeincs();
     freexincs();
     freefors();
+    errscope.open = NULL;   /* the blocks of those nodes: not in blitz2.s */
     freejumps();        /* #1440: not in blitz2.s */
     freeasms();
     freefwdfields();    /* Fixed (#974): not in blitz2.s */
@@ -304,7 +312,7 @@ void frallvars(void)
 /* blitz2.s:2028 freeifs */
 void freeifs(void)
 {
-    freeslist(&firstif, 14);
+    freeslist(&firstif, sizeof(struct ifnode));
 }
 
 /* ===================================================== per line */
@@ -750,6 +758,7 @@ void dopass(void)
 
     resetlibs();
     freeemup();
+    errscope_passstart();       /* not in blitz2.s (change seterr-scope) */
     typewarnpass();             /* only the first pass reports */
 
     for (i = 1; i <= 4; i++)
@@ -795,6 +804,8 @@ void dopass(void)
     pointchk();
     linenumat = 0;
     errchx2();
+    if (!errscope_passend())    /* not in blitz2.s (change seterr-scope) */
+        passdifferr();
 
     if (DEBUGON) {
         debugstuff();
@@ -1253,6 +1264,7 @@ static void handlechar(void)
         handleeol(c);
         return;
     }
+    errscope_statement();       /* not in blitz2.s (change seterr-scope) */
     setsvars();
     if (smode())
         return;
@@ -1352,6 +1364,7 @@ static void handlelab2(UWORD len)
 
     if (!l) {
         l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
+        errscope_label(!procmode);
         goto l_done;
     }
     /* .found */
@@ -1359,6 +1372,7 @@ static void handlelab2(UWORD len)
         illlaberr();
     if (l->pc)
         duplaberr();
+    errscope_label(!procmode);  /* not in blitz2.s (change seterr-scope) */
     l->procnum = procnum;
 
     /* now, we have to fill in blanks in the Bloody past code.... */
@@ -1383,7 +1397,7 @@ static void handlelab2(UWORD len)
             forforward(ref);    /* #1440: not in blitz2.s */
         next = ref->next;
         l->refs = next;         /* new first. */
-        FreeMem(ref, sizeof *ref);
+        freelabref(ref);
         ref = next;
     }
 l_done:

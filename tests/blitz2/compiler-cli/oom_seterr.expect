@@ -1,0 +1,7 @@
+[compile]
+oom_seterr.bas:9: Out of Memory
+inject: allocfail: 1 allocations failed
+inject: rc=10
+rc=0
+[executable]
+no
