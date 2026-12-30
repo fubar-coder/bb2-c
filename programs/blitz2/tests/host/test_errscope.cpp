@@ -9,7 +9,6 @@
 // program with a SetErr that counts, no memory for one without, a source
 // with thousands of blocks, SetErr and Goto, out of memory at every block
 // of memory, passes that differ, and no answer outside a compile.
-#include <csetjmp>
 #include <cstdint>
 #include <cstdlib>
 #include <list>
@@ -27,7 +26,7 @@ namespace {
 long blocksleft = -1;           // blocks of memory the system still has (-1: any)
 long blocksheld = 0;            // given and not back
 long blocksmade = 0;
-std::jmp_buf nomemjmp;
+struct nomem {};                // thrown through errscope.c (-fexceptions)
 
 } // namespace
 
@@ -52,7 +51,7 @@ void errscope_freeblock(void *block)
 
 void errscope_nomem(void)
 {
-    std::longjmp(nomemjmp, 1);
+    throw nomem{};
 }
 
 // a For has 4 bytes on the stack, the part of a Select in front of its first Case 2
@@ -311,14 +310,11 @@ TEST_CASE("words by number")
 TEST_CASE("out of memory")
 {
     const std::string source = "While SetErr >o EndSetErr Wend :o";
-    static reader r;
+    reader r;
 
     for (long n = 0; n < 3; n++) {
         blocksleft = n;
-        if (setjmp(nomemjmp) == 0) {
-            r.compile(source);
-            CHECK(n == 3);
-        }
+        CHECK_THROWS_AS(r.compile(source), nomem);
         errscope_stop();
         CHECK(blocksheld == 0);
         CHECK(errscope.any == 0);

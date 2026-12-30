@@ -182,7 +182,8 @@ add_test(NAME blitz2_offlist COMMAND test_offlist)
 #            and a Goto remove, passes that differ, out of memory.
 add_library(blitz2_errscope_host STATIC ${BLITZ2_SRC}/errscope.c)
 set_target_properties(blitz2_errscope_host PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF)
-target_compile_options(blitz2_errscope_host PRIVATE -Wall -Wextra -pedantic)
+# -fexceptions: the test throws from errscope_nomem
+target_compile_options(blitz2_errscope_host PRIVATE -Wall -Wextra -pedantic -fexceptions)
 own_warnings(blitz2_errscope_host)
 target_include_directories(blitz2_errscope_host PUBLIC ${BLITZ2_SRC})
 
