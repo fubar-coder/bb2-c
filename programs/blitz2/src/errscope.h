@@ -22,7 +22,8 @@
  *                      its handlers are removed, 0: none to remove
  *   errscope_popremoval  the same for a Pop, which removes nothing behind a
  *                      Pop Gosub unless the block has something on the stack
- *   errscope_goto      the same for a Goto
+ *   errscope_goto      the same for a Goto, which removes nothing behind a Pop
+ *                      Gosub
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts
  *   errscope.tests     Return and Pop Gosub test for handlers (design D3)

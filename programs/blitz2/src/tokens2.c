@@ -195,17 +195,22 @@ void dogosub(UWORD c)
     dogoto2(makealab(NULL), gosubcode[0]);
 }
 
-/* blitz2.s:13439 dogoto */
+/* blitz2.s:13439 dogoto.  DIFF (#1466): out of a block that has a SetErr it
+   removes the handlers of the blocks it leaves, in front of the jmp */
 void dogoto(UWORD c)
 {
     struct label *lab;
+    ULONG start = pc;
+    UWORD d;
 
     (void)c;
     lab = makealab(NULL);
-    /* the change seterr-scope: the depth from which it removes handlers; code
-       between here and the jmp moves the long that makealab has noted
-       (refs->addr of a label not defined yet) */
-    errscope_goto(lab->pc != 0, lab->pc && lab->refs ? lab->refs->addr : 0);
+    d = errscope_goto(lab->pc != 0, lab->pc && lab->refs ? lab->refs->addr : 0);
+    if (d) {
+        recclear(d);
+        if (!lab->pc)
+            lab->refs->addr += pc - start;  /* makealab has noted the long of a jmp at start */
+    }
     dogoto2(lab, gotocode[0]);
     forgoto(lab, NULL);                         /* #1440: not in blitz2.s */
     forblockend(FALSE);

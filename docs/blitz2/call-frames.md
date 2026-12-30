@@ -208,6 +208,7 @@ behind its Gosub.
 | SetErr | `move.l #d<<16+K,-(a7)`, `pea handler(pc)`, `jsr recset` (`$D800`), `addq.l #8,a7`, `jmp` behind the handler |
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
 | the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr |
+| Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr |
 
 d is the number of blocks open around the statement, K the bytes they keep
 on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr
@@ -215,6 +216,13 @@ takes the place of the one before it in the same block and call, and ClrErr
 removes only that one. A SetErr that contains nothing registers no handler:
 it is ClrErr, and nothing at all in a program without another SetErr. Such a
 program and one without SetErr contain nothing of seterrlib.
+
+A Goto leaves the blocks that are open at it and not at its label. A For that
+no Pop For has removed counts as not left, and so do the blocks around it: its
+values are still on the stack. On..Goto and a jump of inline assembler remove
+nothing. Behind a Pop Gosub, up to the next Goto, Return, End, label or SetErr
+in the same block, neither a Goto nor a Pop of a block with nothing on the
+stack removes a handler: those it would find are the caller's.
 
 errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
 trap handler returns, so an error that no handler takes reaches the debugger

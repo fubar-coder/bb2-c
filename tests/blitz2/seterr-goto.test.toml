@@ -1,0 +1,67 @@
+# seterr-goto.test.bas: an extension of the port (#1466).  In the original
+# the handler of the block that was left takes the error.  for_open leaves no
+# block, and in without_seterr and pop_gosub only the handler that is to take
+# the error is registered.
+extension = 1466
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig210"]
+"check.guarded_while.outer_handler" = "== fail"
+"check.guarded_while.block_handler" = "== fail"
+"check.guarded_while.stack" = "== fail"
+"check.guarded_repeat.outer_handler" = "== fail"
+"check.guarded_repeat.block_handler" = "== fail"
+"check.guarded_repeat.stack" = "== fail"
+"check.guarded_case.outer_handler" = "== fail"
+"check.guarded_case.block_handler" = "== fail"
+"check.guarded_case.stack" = "== fail"
+"check.up.outer_handler" = "== fail"
+"check.up.block_handler" = "== fail"
+"check.up.stack" = "== fail"
+"check.handler_down.outer_handler" = "== fail"
+"check.handler_down.block_handler" = "== fail"
+"check.handler_down.stack" = "== fail"
+"check.handler_up.outer_handler" = "== fail"
+"check.handler_up.block_handler" = "== fail"
+"check.handler_up.stack" = "== fail"
+"check.other_branch.outer_handler" = "== fail"
+"check.other_branch.block_handler" = "== fail"
+"check.other_branch.stack" = "== fail"
+"check.another_attempt.outer_handler" = "== fail"
+"check.another_attempt.block_handler" = "== fail"
+"check.another_attempt.stack" = "== fail"
+"check.inside_block.outer_handler" = "== fail"
+"check.inside_block.block_handler" = "== fail"
+"check.inside_block.stack" = "== fail"
+"check.nested_all.outer_handler" = "== fail"
+"check.nested_all.block_handler" = "== fail"
+"check.nested_all.stack" = "== fail"
+"check.nested_two.outer_handler" = "== fail"
+"check.nested_two.block_handler" = "== fail"
+"check.nested_two.stack" = "== fail"
+"check.entered_again.outer_handler" = "== fail"
+"check.entered_again.block_handler" = "== fail"
+"check.entered_again.stack" = "== fail"
+"check.for_popped.outer_handler" = "== fail"
+"check.for_popped.block_handler" = "== fail"
+"check.for_popped.stack" = "== fail"
+"check.for_popped_inner.outer_handler" = "== fail"
+"check.for_popped_inner.block_handler" = "== fail"
+"check.for_popped_inner.stack" = "== fail"
+"check.for_popped_before.outer_handler" = "== fail"
+"check.for_popped_before.block_handler" = "== fail"
+"check.for_popped_before.stack" = "== fail"
+"check.for_popped_two.outer_handler" = "== fail"
+"check.for_popped_two.block_handler" = "== fail"
+"check.for_popped_two.stack" = "== fail"
+"check.for_in_while.outer_handler" = "== fail"
+"check.for_in_while.block_handler" = "== fail"
+"check.for_in_while.stack" = "== fail"
+"check.for_handler.outer_handler" = "== fail"
+"check.for_handler.block_handler" = "== fail"
+"check.for_handler.stack" = "== fail"

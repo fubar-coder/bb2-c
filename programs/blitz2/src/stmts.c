@@ -246,7 +246,7 @@ static void recplace(UWORD d)
 
 /* no asm counterpart (change seterr-scope): the handlers of the running
    call from the depth d on are removed (libs/seterrlib) */
-static void recclear(UWORD d)
+void recclear(UWORD d)
 {
     recplace(d);
     tokejsr(recclr);

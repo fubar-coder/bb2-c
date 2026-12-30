@@ -235,18 +235,21 @@ TEST_CASE("the bytes on the stack")
     CHECK(compile("For Select If SetErr x EndSetErr") == "2 S306");
 }
 
-TEST_CASE("a Pop behind a Pop Gosub")
+TEST_CASE("a Pop and a Goto behind a Pop Gosub")
 {
     // S: a SetErr that counts, in each block
     const std::string s = " SetErr x EndSetErr ";
 
     // the records of the call have gone: no removal
-    CHECK(compile("If" + s + "PopGosub PopIf >b EndIf :b") == "2 S100 PopIf0 >1 EndIf1");
-    CHECK(compile("If" + s + "PopGosub If PopIf PopIf >b EndIf EndIf :b") == "2 S100 PopIf0 PopIf0 >1 EndIf0 EndIf1");
+    CHECK(compile("If" + s + "PopGosub PopIf >b EndIf :b") == "2 S100 PopIf0 >0 EndIf1");
+    CHECK(compile("If" + s + "PopGosub If PopIf PopIf >b EndIf EndIf :b") == "2 S100 PopIf0 PopIf0 >0 EndIf0 EndIf1");
     // but of a block with something on the stack
-    CHECK(compile("For" + s + "PopGosub PopFor >b Next :b") == "2 S104 PopFor1 >1 Next1");
+    CHECK(compile("For" + s + "PopGosub PopFor >b Next :b") == "2 S104 PopFor1 >0 Next1");
+    // a Goto without a Pop, one in a deeper block and one up; only up to the next jump
+    CHECK(compile("If" + s + "PopGosub If >b EndIf >b >b EndIf :b") == "2 S100 >0 EndIf0 >0 >1 EndIf1");
+    CHECK(compile(":s If" + s + "PopGosub >s >s EndIf") == "t S100 >0 >1 EndIf1");
     // up to a jump beside it, not to one in a deeper block
-    CHECK(compile("If" + s + "PopGosub >b PopIf EndIf :b") == "2 S100 >1 PopIf1 EndIf1");
+    CHECK(compile("If" + s + "PopGosub >b PopIf EndIf :b") == "2 S100 >0 PopIf1 EndIf1");
     CHECK(compile("If" + s + "PopGosub Return PopIf EndIf") == "2 S100 PopIf1 EndIf1");
     CHECK(compile("If" + s + "PopGosub If Return EndIf PopIf EndIf") == "2 S100 EndIf0 PopIf0 EndIf1");
     // up to a label, a SetErr, the end of its branch, the end of a handler

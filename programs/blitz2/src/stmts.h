@@ -82,6 +82,8 @@ void debugmode(void);
 void popreturn(void);                   /* Pop Gosub, ends with getchar3 */
 /* the block s ends or a Pop removes it: its SetErr handlers removed */
 void scopeclear(const struct scope *s);
+/* the handlers of the running call from the depth d on removed */
+void recclear(UWORD d);
 void popnext2(void);                    /* Pop For: uses firstfor */
 void popnext3(struct fornode *f);       /* emit stack drop of a For (donext 14211) */
 void popnext(struct fornode *f, BOOL keep);     /* debug: the check of Next and Pop For */

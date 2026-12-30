@@ -295,7 +295,7 @@ uint16_t errscope_goto(int defined, uint32_t blocks)
 
     counts();
     errscope.gotos++;
-    if (errscope.pass == ERRSCOPE_LATER && errscope.any) {
+    if (errscope.pass == ERRSCOPE_LATER && errscope.any && !errscope.gosubpopped) {
         depth = errscope_depth();
         if (defined)
             stay = openthen(blocks);

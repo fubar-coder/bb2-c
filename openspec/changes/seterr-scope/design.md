@@ -147,8 +147,10 @@ Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
 - **Behind Pop Gosub**, "the next jump" is a `Goto`, `Return` or `End` in the same
   block as the `Pop Gosub`, as for the marks of `Pop For` (`forblockend`): one in a
   deeper block is conditional, and the code behind that block is still behind the
-  `Pop Gosub`. `errscope.gosubpopped` holds the state; `errscope_goto` does not
-  use it yet (task 3.4).
+  `Pop Gosub`. `errscope.gosubpopped` holds the state.
+- **Goto** gets 14 bytes in front of its `jmp`, also behind the Pops of the same
+  blocks, which have removed the handlers already: another SetErr can stand
+  between them.
 - **Forever** gets no removal: the program does not go on behind it.
 - The first `Case`, `Default` or `End Select` removes in front of its comparison;
   the value of the `Select` is in D0 there, which `recclr` keeps.
