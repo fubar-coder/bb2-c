@@ -90,7 +90,8 @@ on foreign tasks (#1462, #1463) and in interrupts, a warning for an empty
 - Results that change: programs with a `SetErr`,
   `acidlibs`, and every program that links memlib.
 - A compile of a program with such a `SetErr` takes one pass more.
-- Tests: three test files let a handler run on behind `End SetErr` and are
+- Tests and examples: three test files and `examples/errhandler.bas`, which is
+  on the release disks, let a handler run on behind `End SetErr` and are
   adapted.
 - Documentation: `docs/blitz2/call-frames.md`, `docs/*/deviations.md`,
   `docs/blitz2/extensions.md`, the site's "Error handlers: SetErr" and
