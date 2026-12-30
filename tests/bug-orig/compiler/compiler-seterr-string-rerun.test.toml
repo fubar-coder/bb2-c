@@ -1,8 +1,9 @@
 # compiler-seterr-string-rerun.test.bas: in the original the base stays
 # behind the unfinished string, in each run.  With the CD's libraries the
-# child runs without runtime error checking only: a checked program that
-# calls a Function halts the CPU there when it is run from the editor, also
-# without a SetErr.  Each cell has its own session, for the files in RAM:.
+# child runs without runtime error checking only: the CD's debuglib with the
+# CD's debugger module halts the CPU at the first procedure call of a checked
+# program that is run from the editor (#1266).  Each cell has its own
+# session, for the files in RAM:.
 fixed-orig = 1470
 exclude = ["compiler=orig210,libs=clib", "libs=cd,runtime-errors=on"]
 isolate = "on"
