@@ -1,0 +1,32 @@
+# memlib-oom-global-memory.test.bas: with the CD's libraries the global
+# memory is free in the handler, and the program often crashes later
+fixed-orig = 1472
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+runtime-errors = ["off", "on"]
+
+# the base of the string work area: #1470
+[deviations."compiler=orig210"]
+"check.string_work_area.base" = "!= ok"
+
+[ends."libs=cd,case=local_memory"]
+reason = "the original goes on with its global memory freed: whether a later call crashes depends on what lies there"
+abnormal = ["any", "check.local_memory.memory != ok", "check.local_memory.global_string_free != ok", "check.local_memory.global_array_free != ok"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.local_memory.memory == fail", "check.local_memory.global_string_free == fail", "check.local_memory.global_array_free == fail"]
+
+[ends."libs=cd,case=global_memory"]
+reason = "the original goes on with its global memory freed: whether a later call crashes depends on what lies there"
+abnormal = ["any", "check.global_memory.memory != ok", "check.global_memory.global_string_free != ok", "check.global_memory.global_array_free != ok"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.global_memory.memory == fail", "check.global_memory.global_string_free == fail", "check.global_memory.global_array_free == fail"]
+
+[ends."libs=cd,case=string_work_area"]
+reason = "the original goes on with its global memory freed: whether a later call crashes depends on what lies there"
+abnormal = ["any", "check.string_work_area.memory != ok", "check.string_work_area.work_area_free != ok", "check.string_work_area.global_array_free != ok"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.string_work_area.memory == fail", "check.string_work_area.work_area_free == fail", "check.string_work_area.global_array_free == fail"]
+
+[ends."libs=cd,case=procedure_entry"]
+reason = "the original goes on with its global memory freed: whether a later call crashes depends on what lies there"
+abnormal = ["any", "check.procedure_entry.memory != ok", "check.procedure_entry.global_string_free != ok", "check.procedure_entry.global_array_free != ok"]
+returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "requester count == 0", "check.procedure_entry.memory == fail", "check.procedure_entry.global_string_free == fail", "check.procedure_entry.global_array_free == fail"]

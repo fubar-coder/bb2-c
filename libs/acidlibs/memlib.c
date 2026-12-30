@@ -41,7 +41,8 @@
  * Not in the original (#1471): release behind the four routines of
  * membase, which frees the local lists of the procedures an error has
  * left.  seterrlib calls it before a SetErr handler starts.  BL_RECOVER in
- * the header says that it is there.
+ * the header says that it is there.  setlive (#1472) behind it tells err1
+ * how to ask whether a SetErr handler will take the error.
  */
 #include "blitzlib.h"
 #include "blitzexec.h"
@@ -49,7 +50,7 @@
 /* entry points (the tokens in assembler, init/finit thunks; defined below) */
 void localloc(void), locfree(void), globalloc(void), globfree(void);
 void newmem(void), freelast(void), memlib_codeinit(void);
-void memlib_codefinit(void), release(void);
+void memlib_codefinit(void), release(void), setlive(void);
 extern char membase[];
 
 BLITZ_ENTRY_DECL(init);
@@ -104,11 +105,13 @@ _Static_assert(sizeof(struct memlist) == 8
                && __builtin_offsetof(struct memlist, first) == 4,
                "the entry layout of newmem and freelast");
 
-/* firstdata, bklast, memerr and mess2 are also read by the assembler
+/* firstdata, bklast, memerr, memlive and mess2 are also read by the assembler
    entries (used: GCC does not see those references) */
 static struct memlist *firstdata __attribute__((used));
 static struct memlist *bklast __attribute__((used));
 static UWORD memerr __attribute__((used));
+/* set through setlive: the routine err1 asks, 0: none */
+static void *memlive __attribute__((used));
 
 /* the messages of err1/err2 in the normal code (fixed, #956: in the
    original they lie after `errors`, in the error check area, although
@@ -131,6 +134,13 @@ static void BLITZ_ROUTINE codefinit_c(void)
 BLITZ_THUNK(memlib_codefinit, codefinit_c, "d0-d1/a0-a1");
 
 /* err1 - out of memory: free every block of every list, runtime error.
+   Fixed (#1472): nothing is freed when a SetErr handler will take the error
+   (memlive, asked with the caller's stack): the program goes on, and its
+   global strings and arrays, the string work area and the memory of the
+   libraries are blocks of the global list.  seterrlib frees the local lists
+   then (release).  The original frees everything in any case.
+   In a program of the original compiler, which has no seterrlib, nobody sets
+   memlive: there everything is freed as before.
    Fixed (#1071): the global list header stays, empty, as the only list,
    so a program that catches the error (SetErr) and goes on still has a
    list; the original frees the headers too (codefinit), and the next
@@ -152,8 +162,14 @@ static void BLITZ_ROUTINE err1(void)
     struct memlist *g;
     struct memblock *b, *nb;
     ULONG *bk, *up;
+    register ULONG live __asm("d0");
 
-    if (firstdata) {
+    __asm volatile("move.l  _memlive(pc),d0\n"
+                   "   beq.s   1f\n"
+                   "   move.l  d0,a0\n"
+                   "   jsr     (a0)\n"
+                   "1:" : "=d"(live) : : "a0", "cc", "memory");
+    if (!live && firstdata) {
         while (firstdata->next)
             __asm volatile("jsr     _freelast(pc)" : : : "d1", "a0", "a1", "cc", "memory");
         g = firstdata;
@@ -235,7 +251,7 @@ BLITZ_ASM_ROUTINE(newmem,
  * @brief Library init - start with one list (the global one).
  *
  * @return d0: the init value, the jump table membase (localloc, locfree,
- *         globalloc, globfree, release; !libs 65530,#la6 of other libraries).
+ *         globalloc, globfree, release, setlive; !libs 65530,#la6 of other libraries).
  */
 static ULONG BLITZ_ROUTINE codeinit_c(void)
 {
@@ -243,13 +259,14 @@ static ULONG BLITZ_ROUTINE codeinit_c(void)
     bklast = NULL;
     __asm volatile("jsr     _newmem(pc)" : : : "a0", "a1", "cc", "memory");
     memerr = 0;
+    memlive = NULL;
     return (ULONG)membase;
 }
 BLITZ_THUNK(memlib_codeinit, codeinit_c, "d1/a0-a1");
 
 /* membase - the init value: BRA localloc / locfree / globalloc / globfree
-   (4 bytes each, called through the table by other code); at 16, not in
-   the original, release for seterrlib */
+   (4 bytes each, called through the table by other code); at 16 and 20,
+   not in the original, release and setlive for seterrlib */
 BLITZ_ASM_BLOCK(membase,
 "   .globl  _membase\n"
 "_membase:\n"
@@ -258,6 +275,7 @@ BLITZ_ASM_BLOCK(membase,
 "   bra.w   _globalloc\n"
 "   bra.w   _globfree\n"
 "   bra.w   _release\n"
+"   bra.w   _setlive\n"
 );
 
 /**
@@ -488,4 +506,18 @@ BLITZ_ASM_ROUTINE(release,
         "   bsr.w   _freelast\n"
         "   bra.s   1b\n"
         "2: movea.l (sp)+,a2\n"
+        "   rts");
+
+/**
+ * @brief setlive (membase + 20, not in the original) - the routine err1
+ * asks before it frees anything (#1472).
+ *
+ * seterrlib's init calls it; memlib's init, which runs before, has cleared
+ * the pointer.  The routine returns d0 = 0 when no handler will take an
+ * error of its caller and keeps every other register.  Keeps all registers.
+ *
+ * @arg a0 live, the routine.
+ */
+BLITZ_ASM_ROUTINE(setlive,
+        "   move.l  a0,_memlive\n"
         "   rts");

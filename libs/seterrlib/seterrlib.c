@@ -84,6 +84,9 @@
  * error raised in the release goes to the newest live record, that is to start
  * again, with its own message.  release takes a list away before it frees its
  * blocks, so the next call goes on with the list below.
+ * Fixed (#1472): memlib frees all memory of the program before it raises "Out
+ * of Memory!".  The init gives it the address of live (setlive, membase + 20),
+ * and it frees nothing when that finds a handler for the error.
  *
  * The init gets four longs on the stack from the compiler (makeinits,
  * libcall.c): 4(sp) runtime error checking, 8(sp) errtraplib's sethook, 0
@@ -152,7 +155,13 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   clr.l   " FIRSTNEXT "\n"
 "   move.w  18(sp)," CHK "\n"
 "   clr.w   " HOOKED "\n"
-"   move.l  28(sp)," MEMBASE "\n"
+"   move.l  28(sp),a1\n"
+"   move.l  a1," MEMBASE "\n"
+"   cmp.w   #0,a1\n"
+"   beq.s   3f\n"
+"   lea     live(pc),a0\n"
+"   jsr     20(a1)\n"                  /* setlive */
+"3:\n"
 "   move.l  24(sp),a1\n"
 "   move.l  a1," SBASEAT "\n"
 "   cmp.w   #0,a1\n"
@@ -417,26 +426,53 @@ BLITZ_ASM_BLOCK(seterrlib,
 "3: movem.l (sp)+,d0/a0-a1/a3/a6\n"
 "   rts\n"
 
+/* the newest record with a2 <= P: its address in d1, 0 and Z set: none; a1
+   its block; a0 changed */
+"find:\n"
+"   move.l  " TOP ",d1\n"
+"   beq.s   2f\n"
+"   move.l  d1,a0\n"
+"   move.l  " BLK ",a1\n"
+"1: move.l  a0,d1\n"
+"   cmp.l   (a0),a2\n"
+"   bls.s   3f\n"
+"   bsr.w   before\n"
+"   bne.s   1b\n"
+"   moveq   #0,d1\n"
+"2: rts\n"
+"3: tst.l   d1\n"
+"   rts\n"
+
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
    record is live.  Changes d1 only */
 "choose:\n"
 "   movem.l a0-a3,-(sp)\n"
 "   lea     data(pc),a3\n"
 "   move    usp,a2\n"
-"   moveq   #0,d1\n"
-"   move.l  " TOP ",a0\n"
-"   cmp.w   #0,a0\n"
-"   beq.s   3f\n"
-"   move.l  " BLK ",a1\n"
-"1: cmp.l   (a0),a2\n"
-"   bls.s   2f\n"
-"   bsr.w   before\n"
-"   bne.s   1b\n"
-"   bra.s   3f\n"
-"2: bsr.w   newest\n"
+"   bsr.s   find\n"
+"   beq.s   1f\n"
+"   bsr.w   newest\n"
 "   lea     start(pc),a0\n"
 "   move.l  a0,d1\n"
-"3: movem.l (sp)+,a0-a3\n"
+"1: movem.l (sp)+,a0-a3\n"
+"   rts\n"
+
+/* memlib's err1 asks before it frees the program's memory (setlive): d0 = 0,
+   when no handler will take an error its caller raises.  Changes d0 only */
+"live:\n"
+"   movem.l d1/a0-a3/a6,-(sp)\n"
+"   moveq   #0,d1\n"
+"   lea     28(sp),a0\n"              /* the caller's A7 */
+"   move.l  a0,a2\n"
+"   bsr.w   onsys\n"
+"   beq.s   2f\n"
+"   lea     data(pc),a3\n"
+"   tst.w   " HOOKED "\n"
+"   bne.s   1f\n"
+"   suba.l  a2,a2\n"                  /* the newest one takes it, live or not */
+"1: bsr.s   find\n"
+"2: move.l  d1,d0\n"
+"   movem.l (sp)+,d1/a0-a3/a6\n"
 "   rts\n"
 
 /* the newest record takes the error with the message d0; the data at a1,

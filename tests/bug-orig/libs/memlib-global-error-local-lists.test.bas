@@ -19,6 +19,7 @@ End Statement
 Macro handler                         ; !handler{label}: goes on at label
   w=0
   hl_deep{5,0,"x"}
+  x=AllocMem_($70000000,0)            ; a failure makes exec free its caches
   a=AvailMem_(0)
   SetErr
     b=AvailMem_(0)
@@ -33,7 +34,7 @@ End Macro
 .hl_alloc
   ClrErr
   !CheckEq{w,0,"abandoned"}
-  !Check{b>=a,"handler"}
+  !CheckEq{a-b,0,"handler"}
 !EndTestCase
 
 !TestCase{global_free}

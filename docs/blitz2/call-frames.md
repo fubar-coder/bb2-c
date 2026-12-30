@@ -270,6 +270,14 @@ flag `LIBF_RECOVER` for this entry; `seterrargs` gives the init of seterrlib the
 table, 0 without memlib or with the CD's, whose local memory stays until the
 program ends.
 
+"Out of Memory!" is raised by memlib's `err1`, which frees all memory of the
+program first, global memory included. It frees nothing when a handler will take
+the error (#1472): through `setlive`, at 20 of the same table, the init of
+seterrlib gives it the routine `live`, which looks for a handler above the stack
+pointer as `choose` does. With an errtraplib without `sethook` the newest handler
+counts, live or not, since it takes the error there. In a SetInt routine the
+answer is no: no handler takes an error there. memlib's init clears the pointer.
+
 In a SetInt routine, where the stack pointer lies in the system stack
 (`SysStkLower` to `SysStkUpper` of ExecBase), no routine of seterrlib changes
 the handlers: they are those of the interrupted program. A SetErr that the

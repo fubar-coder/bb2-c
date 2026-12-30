@@ -378,9 +378,7 @@ is read from the code.
   strings1lib gets the release too (by the code; no case of its own).
 - **Out of memory:** `err1` frees nothing if a live handler exists. It asks
   through a pointer the runtime sets, so errtraplib is not linked into every
-  program: `setlive` at 20 of the same table, A0 = the runtime's `live`. It
-  returns the current list, at the init the global one, which the runtime keeps
-  as the target of the release. With the CD's errtraplib `live` says yes for any
+  program: `setlive` at 20 of the same table, A0 = the runtime's `live`. With the CD's errtraplib `live` says yes for any
   record, since the newest takes the error there. Without a handler `err1` stays
   as it is. memlib's init clears the pointer.
 - **Hidden lists:** the original's `globalloc` and `globfree` point `firstdata` at
@@ -422,6 +420,27 @@ Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
   lost in 250 calls, until `firstdata` stayed on the current list (#1473). `freelast`
   is a matter of its own and not part of this change.
 - The header of the global list stays usable (#1071).
+
+Built in task 5.3 (`globalloc`, `globfree`, `err1`, `setlive` in memlib, `live` in
+seterrlib):
+
+- `setlive` returns nothing: `release` knows the global list as 0.
+- `live` and `choose` share the search (`find`). `live` sees a stack pointer some
+  bytes below the one of the error. If it finds a record that the error itself no
+  longer finds, the memory stays until the end of the program, which frees it.
+- **Bytes:** the lists that stay in place took 44 from memlib (20 of them code),
+  `setlive` and the question added 44 (36), so memlib has the size it had after task
+  5.2: 1152 bytes as a file, 968 of them code. seterrlib grew by 64.
+- A program of the original compiler has no seterrlib. With the port's memlib it
+  loses its global memory as before, and the header that stays (#1071) is what its
+  handler goes on with.
+- **Mixtures**, run on the A1200 with the tests of #1472, #1473 and #1471: the CD's
+  libraries with the port's memlib, and the port's with the CD's errtraplib, keep the
+  global memory and free the local one; with the CD's memlib it is as in the original.
+  The CD's with the port's errtraplib, checked, run no handler (D5).
+- A failing AllocMem makes exec 3.1 free its caches first, 24752 bytes in one session.
+  The tests therefore let one fail before they measure.
+
 
 ### D7 Start of the handler, SetInt, direct mode
 

@@ -2,6 +2,9 @@
 # handler of the program ends it, so a case has no end entry (the run has)
 runwrap = "@INJECT@|track"
 
+[matrix]
+runtime-errors = ["off", "on"]
+
 [asserts]
 inject = "contains \"inject: track: 0 allocations left, 0 bytes\""
 "end.case" = "not exists"

@@ -2,5 +2,8 @@
 # fails once; track: what the process leaves allocated
 runwrap = "@INJECT@|allocfail=100000-200000/1 track"
 
+[matrix]
+runtime-errors = ["off", "on"]
+
 [asserts]
 inject = "contains \"inject: track: 0 allocations left, 0 bytes\""

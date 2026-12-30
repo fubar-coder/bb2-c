@@ -1,6 +1,6 @@
 ; memlib-free-err1 - "Out of Memory!" inside a recursion: memlib's err1
 ; frees every list and memlib's list headers before the runtime error.
-; Runtime error checking off: at depth 10 the procedure dimensions a local
+; At depth 10 the procedure dimensions a local
 ; array of 400 MB (localloc fails), in the second case a bank of 1.8 GB
 ; (globalloc fails).  The program sets its own trap handler
 ; (tc_TrapCode of its task): a TRAP #0 (exception 32) continues at a label

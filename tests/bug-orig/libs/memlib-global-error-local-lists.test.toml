@@ -12,5 +12,6 @@ runtime-errors = ["off", "on"]
 inject = "contains \"track: 0 allocations left, 0 bytes\""
 
 [deviations."libs=cd"]
+"check.global_alloc.handler" = "== fail"
 "check.global_free.handler" = "== fail"
 inject = "not contains \"track: 0 allocations left\""

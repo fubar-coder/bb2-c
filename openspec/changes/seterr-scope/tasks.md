@@ -42,9 +42,9 @@ runtime error checking.
 
 ## 5. Memory
 
-- [ ] 5.1 Extend `memlib-free-seterr` and `memlib-err1-null-list-deep` to check live allocations inside the handler, and correct their headers, which say who frees the lists; add failures of `localloc`, `globalloc`, `globfree` and a `newmem` bucket at depth; verify that they fail before the change
-- [ ] 5.2 Add memlib's entry that frees down to a given list and call it before the handler (design D6); verify the first requirement of the `libs/local-memory` delta in both modes
-- [ ] 5.3 Keep global memory in `err1` while a live handler exists, and restore `firstdata` before the errors of `globalloc` and `globfree`; verify the second requirement, the KEEPS cases of memlib, and `ctest --preset originals` for memlib
+- [x] 5.1 Extend `memlib-free-seterr` and `memlib-err1-null-list-deep` to check live allocations inside the handler, and correct their headers, which say who frees the lists; add failures of `localloc`, `globalloc`, `globfree` and a `newmem` bucket at depth; verify that they fail before the change
+- [x] 5.2 Add memlib's entry that frees down to a given list and call it before the handler (design D6); verify the first requirement of the `libs/local-memory` delta in both modes
+- [x] 5.3 Keep global memory in `err1` while a live handler exists, and keep `firstdata` through the errors of `globalloc` and `globfree`; verify the second requirement, the KEEPS cases of memlib, and `ctest --preset originals` for memlib
 - [ ] 5.4 Update `docs/libs/deviations.md` and record memlib's new size for `memlib-object-allocator`; verify the perf budgets of the procedure calls
 
 ## 6. Whole change
