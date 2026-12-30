@@ -1,0 +1,342 @@
+# Design
+
+## Context
+
+Motivation and rule: [proposal.md](proposal.md). What exists today:
+
+- `doseterr` emits the handler inline and skips it. errtraplib keeps one
+  handler address and one stack pointer. With runtime error checking, three
+  static longs per `SetErr` keep A4 and the heads of the lists of Gosubs and
+  loops ([call-frames.md](../../../docs/blitz2/call-frames.md)).
+- `SetErr` is refused in procedures, and a label belongs to its procedure
+  (`eval.c:4914`). A handler therefore always belongs to the main program and
+  its root frame.
+- `For` keeps 0 to 12 bytes of values on the stack while its body runs, with
+  checking also its list entry. A `Select` keeps its value until the first
+  `Case`. Nothing else stays there.
+- Without checking a Gosub is a `jsr` and a Return an `rts`. With checking a
+  list entry lies above the return address, and the Return moves the address up
+  one long before its `rts`.
+- `compile.c` can run its pass again: for "smallest", which every executable
+  gets, and after too small object buffers.
+- Programs on the CD: 45 handlers with instructions; all leave with `End`,
+  `Goto` or `ErrFail`, none reaches `End SetErr` (script, heuristic). Most stand
+  at the start. `SHAPESMAKER.BB` (lines 83, 123, 130) puts `SetErr` and the
+  guarded command into one `If`, and the handler leaves with `Goto here2`.
+  `INTUITOOLS.BB` (line 929) has one in a `Repeat`, `Case` and `If`, with
+  `ClrErr`. `FAST21.BB2` (lines 499, 710-714) installs it in a Gosub helper.
+  `ERRHANDLER.BB` reads the message from D0.
+
+The way to this design and the rejected forms:
+[debate/summary.md](debate/summary.md). The rules of D2 to D4 come from the two
+reports of round 8 there, checked in models on the host. **Nothing has run on an
+Amiga yet**; task 1.1 comes before everything else and can stop the change.
+
+## Goals / Non-Goals
+
+**Goals:** the same rule with and without runtime error checking; no change in
+programs without handlers; no allocation during recovery; a handler does not run
+on reused stack, except in the cases listed under "Limits".
+
+**Non-Goals:** the exclusions of the proposal. Closing files or other resources
+an abandoned call opened. Undoing assignments. Repairing a misused `Goto`.
+
+## Decisions
+
+### D1 A block is a scope
+
+The scope of a `SetErr` is the innermost open block in the source: `For`,
+`While`, `Repeat`, a branch of `If` (up to `Else` or its end, for a one-line
+`If` the end of the line), a branch of `Select` (up to the next `Case`,
+`Default` or `End Select`) or the part of a `Select` in front of its first
+`Case`. Outside every block it is the running subroutine, else the main program.
+Conditional compilation (`CNIF`) is no block. The body of a handler belongs to
+the block of its `SetErr` and is no block of its own.
+
+The stack cannot tell the blocks of one call apart, since most keep nothing
+there. The compiler gives each operation two numbers:
+
+- **depth d:** the number of blocks open around it in the source;
+- **K:** the bytes these blocks keep on the stack at that place, without those a
+  `Pop` has removed: values of the loops, with checking 4 more for each, and the
+  value of a `Select` in front of its first `Case`.
+
+A block that begins in front of a `SetErr` must not end inside its handler, since
+depth and K would have no meaning there: `If x Then SetErr` with the handler on
+the next lines, whose `If` ends with its line. This is a compile error, as it is
+for a `Case` (`caseblock`, `tokens1.c:1336`). The CD has no such program.
+The reverse, a block that begins inside a handler and is still open at its
+`End SetErr`, is a compile error too. The CD has none of these either.
+
+`fordepth()` (`tokens2.c:1131`) is not this depth: it also counts an open
+`SetErr`, which `popforstay` needs.
+
+### D2 Records on a stack of their own
+
+A new library that the compiler embeds, as gosublib, keeps one record per
+registered handler, the newest on top: the handler's address, the stack pointer
+at `SetErr` (P), the depth, the message of the error it took, and with checking
+the heads of the Gosubs and of the loops. That is 16 bytes, with checking 24.
+`topsp` holds P of the newest record, $FFFFFFFF if there is none.
+
+Eight records form a block, and each block points to the one before it. The
+first block is part of the runtime, so eight handlers at a time need no
+allocation. Further blocks come from `AllocMem`: at this size memlib's planned
+object pool would pass the request on to exec anyway. They stay allocated until
+the program ends.
+
+A record belongs to the running call if P <= A7 + K; those of outer calls lie
+above. Every operation keeps all registers and works from the top:
+
+| Operation | Effect |
+|---|---|
+| `SetErr` | remove while P < A7; then while P <= A7+K and depth >= d; add the record |
+| `ClrErr`, end of a block, `Pop` of a block, `Goto` out of a block | the same without adding |
+| `Return`, `Pop Gosub` | remove while P <= A7 (D3) |
+
+For a block end, a `Pop` and a `Goto`, d is the depth inside the outermost block
+that ends. The removal runs before the block's values leave the stack. That of a
+loop stands at its exit (behind the test of `Next`, at the target of `While`'s
+branch, behind the branch of `Until`) and not in each pass, so the handler of one
+pass applies in the next. The value of a `Select` without a `Case` leaves at its
+`Default` or `End Select`.
+
+- Block ends and `Pop` get code only where the block, or a block inside it, has
+  a `SetErr`; it may stand behind the `Pop` in the source (D4).
+- **Goto** gets code if it leaves such a block. A `For` that no `Pop For` has
+  removed counts as not left, and neither do the blocks around it. That holds in
+  both modes, also for a loop that keeps nothing on the stack without checking;
+  its handler then stays, but always on a valid stack. A `Goto`
+  inside the same block, for another attempt, removes nothing. In `SHAPESMAKER`
+  the `Goto here2` of the handler ends the handler of the `If`.
+- **Behind Pop Gosub**, up to the next jump, label or `SetErr` or the end of that
+  block, a `Goto` and a `Pop` of a block that keeps nothing on the stack get no
+  removal. The records of the call are gone already, and the removal would hit
+  those of the caller. Block ends keep theirs.
+
+A further block is needed only when `SetErr` has removed nothing. If there is no
+memory for it, `SetErr` raises "Out of Memory!" and has changed nothing. The
+handler registered so far takes it.
+
+The runtime's init empties the records and sets `topsp`, since a program can run
+again from the editor without being loaded again.
+
+### D3 The test in the Return
+
+A record of the ending call has P at the slot of its return address or below;
+those of outer calls have it above. At the Return nothing else is on the stack,
+so one comparison is exact. At an error it would not be: another call can run at
+the same height by then.
+
+```
+drop:   cmpa.l  topsp(pc),a7    ; A7 as the jmp or jsr has left it
+        bcc.s   1f
+        rts
+1:      on the system stack (D7): rts
+        remove from the top while P <= A7, A7 being that of the entry; rts
+```
+
+| Statement | Code in a program with the tests | Bytes more | Cycles more |
+|---|---|---|---|
+| Return, unchecked | `jmp drop` in place of the `rts` | 4 | 38 |
+| Return, checked | a copy of `gosubret` that ends in `drop` | 0 | 26 |
+| Return behind `RunErrsOff` | as today, `jmp drop` in place of the `rts` | 4 | 38 |
+| Pop Gosub, unchecked and behind `RunErrsOff` | as today, then `jsr drop` | 6 | 62 |
+| Pop Gosub, checked | a copy of `gosubpop` that ends in `drop` | 0 | 26 |
+
+The cycles are counted from the tables of the 68000, not measured. The copies
+belong to the new runtime, so gosublib and programs without `SetErr` do not
+change. `drop` compares with A7 at its own entry: with A7 of the statement,
+`Pop Gosub` would remove a live handler of the caller. The condition codes are
+lost.
+
+*Rejected:* the test inline in every Return: 8 cycles faster, 10 bytes longer.
+A test at the end of loops: it helps only the misuse named under "Limits".
+
+### D4 Which programs, and the repeated pass
+
+A `SetErr` counts only if it contains a statement or a label. An empty one
+registers nothing. It emits the code of `ClrErr` in a program with a counting
+`SetErr`, and nothing in one without. The latter is an intended change: today an
+empty `SetErr` makes the program go on behind it after an error.
+
+A program gets the tests of D3 if
+
+- a counting `SetErr` stands behind a label of the main program, or
+- a label stands in a loop behind a counting `SetErr` anywhere inside that loop. `While` and
+  `Repeat` jump back without a label, so a call that enters the loop behind the
+  `SetErr` can reach it.
+
+Else no call can run a `SetErr`, and Return and Pop Gosub stay as they are.
+Procedures need no tests.
+
+All this is known only at the end of the source. A program with a counting
+`SetErr` is therefore compiled again. The first pass leaves behind: the condition
+above, for each block whether it has a `SetErr`, for each `SetErr` whether it is
+empty, and for each `Goto` the depth to remove from. Blocks, `SetErr` and `Goto`
+are numbered in the order of the source, which both passes share. The first pass
+runs to its end, since it reports the warnings; the repeat comes before
+`alloxadj`, which takes the sizes of the pass before. The data are cleared once
+per compile, not per pass.
+
+So a `Pop For` in front of the `SetErr` of its loop has its removal, and needs
+no compile error.
+
+### D5 Taking and passing on an error
+
+At an error A7 is the user stack pointer of the interrupted code. The newest
+record with A7 <= P takes the error:
+
+- **Found:** the records above it are dropped, it keeps the message, A4 becomes
+  the root frame, the heads are those of the record, and the handler starts with
+  A7 = P. The record stays, so an error inside the handler enters it again, as
+  today.
+- **None:** the error goes to the old trap handler with the place and the stack
+  of the error, as without a `SetErr`.
+
+**End SetErr** in the course of a handler, and **ErrFail** inside a handler,
+remove the handlers of the block the `SetErr` stands in, as `ClrErr` there would,
+and raise again the message of the record that has this handler's address among
+the removed ones. If there is none, for example after a `ClrErr`, they raise the
+last message. The handler is found by its place in the
+source and not as "the one that took the last error": a handler can call a
+subroutine that traps an error of its own. Then the last error is that other one,
+and passing it on would enter the same handler again without end.
+
+**ErrFail elsewhere** removes the newest record that holds a message, and those
+above it, and raises that message; without such a record it raises the last
+message. Every such `ErrFail` removes a record or finds none that has taken an
+error, so it cannot enter the same handler without end. With no stored error
+`ErrFail` and `End SetErr` do nothing, as `ErrFail` today.
+
+These two rules were compared with a reference model over random programs with
+recursion, handlers that call subroutines, `ClrErr` and `ErrFail` (658,000
+programs, 248,000 of them with a handler entered): no difference. Two other
+forms failed there: a pointer to the record that took the last error, and the
+search for the handler's address among all records, which finds the record of
+another call in a recursion ([review-3.md](review-3.md)).
+
+An error passed on and not taken is reported at the place of the `End SetErr` or
+`ErrFail`, as today for `ErrFail`.
+
+**errtraplib.** The record must be chosen in `newtrap` before its `rte`, so that
+an error without a live handler reaches the debugger unchanged. The port's
+errtraplib gets a hook for it.
+
+The CD's errtraplib loads the stack pointer stored by its own `seterr` and then
+jumps. The runtime registers its entry there once at every `SetErr`. The entry
+loads P of the newest record before it uses the stack, and with the tests of D3
+the newest record is the right one. When the last record goes, the runtime calls
+the library's `ClrErr`. It must not register again at a Return or block end: the
+call would overwrite live stack. The runtime does `ErrFail` itself, since the
+library's would bypass the outer handlers. Local memory is not freed there.
+
+### D6 Memory
+
+- **Local lists:** recovery frees every local list, newest first, before the
+  handler, in user mode on the handler's stack; it reads nothing from the
+  abandoned part. memlib gets an entry that frees down to a given list, here the
+  global one; `memlib-object-allocator` expects a target chosen by the runtime.
+  Each list is unlinked before its blocks are freed, so an error or a damaged
+  block cannot start the release again from the same list. A program without
+  memlib must not get memlib through this call; task 1.2 finds the way to link
+  it.
+- **Out of memory:** `err1` frees nothing if a live handler exists. It asks
+  through a pointer the runtime sets, so errtraplib is not linked into every
+  program. Without a handler `err1` stays as it is.
+- **Hidden lists:** `globalloc` and `globfree` point `firstdata` at the global
+  list during the call. Both restore it before they raise an error, else the
+  local lists are missed ("Out of Memory!", "Unable to Free Memory").
+- The header of the global list stays usable (#1071).
+
+### D7 Start of the handler, SetInt, direct mode
+
+A string function abandoned in an expression leaves the shared base slot
+shifted. The handler starts with the base a statement of the main program
+normally has, in the slot and in A3. This is the handler's saved state that
+`string-memory-management` asks for, as long as handlers belong to the main
+program. D0 still holds the message at the first statement.
+
+`SetErr` between `SetInt` and `End SetInt` becomes a compile error. A SetInt
+routine can still reach a `SetErr` through a Gosub. The records belong to the
+interrupted program, so every operation of the runtime leaves them alone there.
+It recognises the routine by A7 between `SysStkLower` and `SysStkUpper` of
+ExecBase. Comparing with the program's stack is no test: on the emulated A1200
+the system stack lies below it. Task 1.3 checks the range on Kickstart 1.3 and in
+Blitz mode.
+
+A `SetErr` typed as an EXC line in the debugger is refused with "Illegal direct
+mode command", since its record would outlive the line. Such a line has no data of
+a first pass: it is compiled with d = 0 and K = 0 and without a removal at a
+`Goto`.
+
+### D8 Warnings
+
+- `clrerrscope`: a `ClrErr` in a block with no `SetErr` in that block, before or
+  behind it: in a loop it can remove the handler of the pass before.
+- `seterrreturn`: a `Return` outside blocks directly behind the `End SetErr` of
+  a `SetErr` outside blocks. The handler ends before it can take an error. This
+  is the helper of `FAST21.BB2`.
+
+### Limits
+
+Documented, not repaired:
+
+- A `Goto` out of a `For` without `Pop For` leaves the loop open: `ClrErr`,
+  `SetErr` and block ends then can leave handlers from before the loop alone. If
+  a `SetErr` runs there and the loop then goes on to its end, its handler stays
+  and can start on reused stack. `Pop For` avoids both. (Without checking, a loop
+  that keeps nothing on the stack has no such effect.)
+- A subroutine with a `SetErr` that ends with an assembler `RTS` keeps its
+  handler, as today, and it can start on reused stack. `ClrErr` in front of the
+  `RTS` avoids it.
+- `On..Goto` and assembler jumps out of a block leave its handler registered
+  until the next `SetErr`, `ClrErr` or block end at the same or a lower depth, or
+  the Return. So does a `Goto` behind `Pop Gosub` for the caller's blocks.
+- Behind `Pop Gosub` the rest of the subroutine's text acts on the handlers of
+  the caller: a block end, `ClrErr` or `SetErr` there can remove them. The `Goto`
+  should follow at once.
+- A `Goto` out of the part of a `Select` in front of its first `Case` leaves the
+  value on the stack, as one out of a `For` does.
+- A `Goto` or `Gosub` to a label inside a handler, without an error, can pass on
+  an old message at the `End SetErr`. After `ClrErr` in a handler, a subroutine
+  that traps an error of its own replaces the message.
+- A handler that leaves with a `Goto` out of a `For` of its own, without
+  `Pop For`, and then reaches its `End SetErr` can enter itself again.
+- `ClrErr` as an EXC line does not remove the program's handler.
+- The text of a subroutine should not stand inside a `For`: K then counts a loop
+  the call does not have, and `ClrErr` can remove a handler of the caller.
+- A program that continued behind `End SetErr` needs a `Goto` to a label there.
+
+### Installing the handler without a helper
+
+```blitzbasic
+SetErr
+  Goto fatal_error
+End SetErr
+```
+
+## Risks / Trade-offs
+
+- [The rules are checked in models only] → Task 1.1 runs them as 68000 code
+  first and stops the change if they fail.
+- [The data of the first pass in D4 are in no model] → Task 2.1 dumps the numbers
+  of both passes for all sources of the tests and compares them.
+- [The model of D5 and its reference come from the same author] → Tests for each
+  scenario, with recursion.
+- [Programs that rely on a handler after its block or subroutine, or on going on
+  behind `End SetErr`] → Named in `docs/blitz2/deviations.md` and on the site,
+  with the alternatives.
+- [Both passes must number blocks, `SetErr` and `Goto` alike] → The compile
+  compares the counts at the end of the second pass; a difference is a compile
+  error, not wrong code.
+- [A block end reached without its code] → Tests for loops with no pass, one pass
+  and several passes, and for every branch of `If` and `Select`.
+- [memlib grows, and `memlib-object-allocator` has a limit of 4 KiB] → Measure
+  the size and record it for that change.
+
+## Open Questions
+
+- Which of the three symptoms in #1466 the original compiler shows too. Each of
+  those gets its own issue and fix commit (`docs/development.md`, "Fixing an
+  original bug"); #1466 keeps the extension.
