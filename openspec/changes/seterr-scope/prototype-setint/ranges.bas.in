@@ -1,0 +1,322 @@
+; ranges.bas.in - the stacks of a program and of its SetInt routines (task 1.3
+; of seterr-scope).  run.cmake replaces the names between @.  The program
+; measures in Amiga mode and in Blitz mode and writes KEY VALUE lines (hex) to
+; TEST:shell.txt, or to TEST:wb.txt if it was started from the Workbench.
+;
+; The routines sit on PORTS (level 2), VERTB (level 3) and EXTER (level 6).
+; Software raises them through INTREQ, so that each interrupts the one before.
+; A block of results (56 bytes), one per place:
+;   0 calls  4 lowest A7  8 highest A7  12 calls with A7 outside Lower..Upper
+;   16 calls with A7 = Lower or Upper  20 calls with S clear  24 with M set
+;   28 the last USP  32 most routines active at once
+;   36 calls that interrupted user mode directly (the frame at SysStkUpper
+;      holds the USER SR)  40 of those, the interrupted PC was in the ROM
+;   44 calls that interrupted supervisor mode, no routine being active
+DEFTYPE .l
+
+Macro probe                           ; block
+  LEA `1,a0
+  JSR m_probe
+End Macro
+Macro raise                           ; the bit to set in INTREQ
+  MOVE.w #`1,$dff09c
+  NOP
+  NOP
+  NOP
+End Macro
+Macro putlong                            ; key, address
+  MOVE.l `2,d0
+  PutReg d0,v
+  NPrint pre$,"`1 ",Hex$(v)
+End Macro
+Macro putblock                           ; key, block
+  !putlong{`1.calls,`2}
+  !putlong{`1.low,`2+4}
+  !putlong{`1.high,`2+8}
+  !putlong{`1.outside,`2+12}
+  !putlong{`1.at_end,`2+16}
+  !putlong{`1.user_mode,`2+20}
+  !putlong{`1.m_bit,`2+24}
+  !putlong{`1.usp,`2+28}
+  !putlong{`1.nested,`2+32}
+  !putlong{`1.from_user,`2+36}
+  !putlong{`1.from_rom,`2+40}
+  !putlong{`1.from_super,`2+44}
+End Macro
+
+; SetInt is compiled for the mode the text is in (BLITZ, AMIGA), so each mode
+; has its own copy
+Macro measure
+  JSR m_clear
+  JSR m_probemain
+  SetInt 3
+    ADDQ.l #1,m_depth
+    !probe{b_ports}
+    !raise{$8020}
+    SUBQ.l #1,m_depth
+  End SetInt
+  SetInt 5
+    ADDQ.l #1,m_depth
+    !probe{b_vertb}
+    Gosub vsub
+    SUBQ.l #1,m_depth
+  End SetInt
+  SetInt 13
+    ADDQ.l #1,m_depth
+    !probe{b_exter}
+    Gosub esub
+    SUBQ.l #1,m_depth
+  End SetInt
+  For i=1 To 100
+    !raise{$8008}
+    JSR m_fromsuper
+    JSR m_superstate
+    JSR m_exec
+  Next i
+  VWait 20                            ; Amiga mode: exec waits in STOP
+  ClrInt 3
+  ClrInt 5
+  ClrInt 13
+End Macro
+
+  Goto start
+
+.m_cpu
+  Dc.l 0                              ; AttnFlags
+.m_depth
+  Dc.l 0
+.m_main
+  Dc.l 0,0,0,0,0,0,0,0,0,0
+.m_first                              ; the results, cleared per mode
+.b_ports
+  Ds.b 56
+.b_vertb
+  Ds.b 56
+.b_vertbsub
+  Ds.b 56
+.b_exter
+  Ds.b 56
+.b_extersub
+  Ds.b 56
+.b_super
+  Ds.b 56
+.m_last
+.m_which
+  Dc.l 0                              ; <>0: in SuperState(), count in b_super
+.m_ssp
+  Dc.l 0
+.m_supsr
+  Dc.l 0
+.m_supa7
+  Dc.l 0
+.m_supret
+  Dc.l 0
+
+.m_clear
+  LEA m_first,a0
+  LEA m_last,a1
+.m_clear1
+  CLR.l (a0)+
+  CMPA.l a1,a0
+  BCS m_clear1
+  MOVEQ #-1,d0
+  MOVE.l d0,b_ports+4
+  MOVE.l d0,b_vertb+4
+  MOVE.l d0,b_vertbsub+4
+  MOVE.l d0,b_exter+4
+  MOVE.l d0,b_extersub+4
+  MOVE.l d0,b_super+4
+  CLR.l m_depth
+  RTS
+
+.m_probe                              ; in a routine; a0 = the block
+  MOVE.w SR,-(a7)
+  MOVEM.l d0-d2/a0-a2/a6,-(a7)
+  TST.l m_which
+  BEQ m_probe0
+  LEA b_super,a0
+.m_probe0
+  LEA 34(a7),a1                       ; A7 of the statement
+  MOVEA.l 4,a6
+  ADDQ.l #1,(a0)
+  CMPA.l 4(a0),a1
+  BCC m_probe1
+  MOVE.l a1,4(a0)
+.m_probe1
+  CMPA.l 8(a0),a1
+  BLS m_probe2
+  MOVE.l a1,8(a0)
+.m_probe2
+  CMPA.l 58(a6),a1
+  BCS m_probe3
+  CMPA.l 54(a6),a1
+  BLS m_probe4
+.m_probe3
+  ADDQ.l #1,12(a0)
+.m_probe4
+  CMPA.l 58(a6),a1
+  BEQ m_probe5
+  CMPA.l 54(a6),a1
+  BNE m_probe6
+.m_probe5
+  ADDQ.l #1,16(a0)
+.m_probe6
+  BTST #5,28(a7)
+  BNE m_probe7
+  ADDQ.l #1,20(a0)
+.m_probe7
+  BTST #4,28(a7)
+  BEQ m_probe8
+  ADDQ.l #1,24(a0)
+.m_probe8
+  MOVE USP,a2
+  MOVE.l a2,28(a0)
+  MOVE.l m_depth,d0
+  CMP.l 32(a0),d0
+  BLS m_probe9
+  MOVE.l d0,32(a0)
+.m_probe9
+  CMP.l #1,d0
+  BNE m_probe11
+  MOVEA.l 54(a6),a2                   ; the first frame on an empty stack
+  SUBQ.l #6,a2
+  TST.l m_cpu
+  BEQ m_probe10
+  SUBQ.l #2,a2
+.m_probe10
+  BTST #5,(a2)
+  BNE m_probe12
+  ADDQ.l #1,36(a0)
+  MOVE.l 2(a2),d1
+  CMP.l #$f80000,d1
+  BCS m_probe11
+  CMP.l #$1000000,d1
+  BCC m_probe11
+  ADDQ.l #1,40(a0)
+  BRA m_probe11
+.m_probe12
+  ADDQ.l #1,44(a0)
+.m_probe11
+  MOVEM.l (a7)+,d0-d2/a0-a2/a6
+  ADDQ.l #2,a7
+  RTS
+
+.m_probemain                          ; A7, the task, ExecBase, SR
+  MOVEM.l d0-d1/a0-a2/a5-a6,-(a7)
+  MOVEA.l 4,a6
+  LEA m_main,a2
+  LEA 32(a7),a0
+  MOVE.l a0,(a2)+
+  MOVEA.l 276(a6),a0
+  MOVE.l 58(a0),(a2)+                 ; tc_SPLower
+  MOVE.l 62(a0),(a2)+                 ; tc_SPUpper
+  MOVE.l 58(a6),(a2)+                 ; SysStkLower
+  MOVE.l 54(a6),(a2)+                 ; SysStkUpper
+  MOVE.l a5,-(a7)
+  LEA m_super,a5
+  JSR -30(a6)                         ; Supervisor
+  MOVEA.l (a7)+,a5
+  MOVE.l m_supsr,(a2)+
+  MOVE.l m_supa7,(a2)+
+  MOVEM.l (a7)+,d0-d1/a0-a2/a5-a6
+  RTS
+.m_super                              ; A7 at entry, the SR of the caller
+  MOVE.l a7,m_supa7
+  MOVE.w (a7),m_supsr+2
+  RTE
+
+.m_fromsuper                          ; interrupts while Supervisor() runs
+  MOVEM.l d0-d1/a0-a1/a5-a6,-(a7)
+  MOVEA.l 4,a6
+  LEA m_super2,a5
+  JSR -30(a6)
+  MOVEM.l (a7)+,d0-d1/a0-a1/a5-a6
+  RTS
+.m_super2
+  !raise{$8008}
+  !raise{$8020}
+  !raise{$a000}
+  RTE
+
+.m_superstate                         ; interrupts in SuperState()
+  MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  MOVEA.l 4,a6
+  ADDQ.l #1,m_which                   ; set a little too long, not too short
+  JSR -150(a6)
+  !raise{$8008}
+  !raise{$8020}
+  !raise{$a000}
+  JSR -156(a6)
+  CLR.l m_which
+  MOVEM.l (a7)+,d0-d1/a0-a1/a6
+  RTS
+
+.m_exec                               ; exec's own code for the VBlank to hit
+  MOVEM.l d0-d2/a0-a1/a6,-(a7)
+  MOVEA.l 4,a6
+  MOVE.w #100,d2
+.m_exec1
+  MOVEQ #64,d0
+  MOVEQ #1,d1
+  JSR -198(a6)
+  TST.l d0
+  BEQ m_exec2
+  MOVEA.l d0,a1
+  MOVEQ #64,d0
+  JSR -210(a6)
+.m_exec2
+  SUBQ.w #1,d2
+  BNE m_exec1
+  MOVEM.l (a7)+,d0-d2/a0-a1/a6
+  RTS
+
+.vsub                                 ; subroutines of the routines
+  !probe{b_vertbsub}
+  !raise{$a000}
+  Return
+.esub
+  !probe{b_extersub}
+  Return
+
+.report
+  !putlong{a7,m_main}
+  !putlong{task.lower,m_main+4}
+  !putlong{task.upper,m_main+8}
+  !putlong{sys.lower,m_main+12}
+  !putlong{sys.upper,m_main+16}
+  !putlong{sr,m_main+20}
+  !putlong{super.a7,m_main+24}
+  !putblock{ports,b_ports}
+  !putblock{vertb,b_vertb}
+  !putblock{vertbsub,b_vertbsub}
+  !putblock{exter,b_exter}
+  !putblock{extersub,b_extersub}
+  !putblock{superstate,b_super}
+  Return
+
+.start
+  WBStartup
+  MOVEA.l 4,a0
+  MOVEQ #0,d0
+  MOVE.w 296(a0),d0
+  MOVE.l d0,m_cpu
+  MOVEA.l 276(a0),a0
+  MOVE.l 172(a0),d0                   ; pr_CLI
+  PutReg d0,cli
+  f$="TEST:wb.txt"
+  If cli Then f$="TEST:shell.txt"
+  w=WriteFile(0,f$)
+  FileOutput 0
+  pre$=""
+  !putlong{attn,m_cpu}
+  !measure
+  pre$="amiga."
+  Gosub report
+  BLITZ
+  !measure
+  AMIGA
+  pre$="blitz."
+  Gosub report
+  NPrint "end 1"
+  CloseFile 0
+  End

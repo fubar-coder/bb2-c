@@ -337,8 +337,28 @@ routine can still reach a `SetErr` through a Gosub. The records belong to the
 interrupted program, so every operation of the runtime leaves them alone there.
 It recognises the routine by A7 between `SysStkLower` and `SysStkUpper` of
 ExecBase. Comparing with the program's stack is no test: on the emulated A1200
-the system stack lies below it. Task 1.3 checks the range on Kickstart 1.3 and in
-Blitz mode.
+the system stack lies below it.
+
+Task 1.3 measured the range ([setint.md](prototype-setint/setint.md)). It is the same
+from the Shell, from the Workbench and in Blitz mode:
+
+| Machine | SysStkLower | SysStkUpper | A7 in SetInt routines |
+|---|---|---|---|
+| Kickstart 1.3, 68000 and 68010 | 00CFE800 | 00D00000 | 00CFFE64-00CFFFB0 |
+| Kickstart 2.04, 68000 | 00C00D08 | 00C02508 | 00C02368-00C024B2 |
+| Kickstart 3.1, 68000 | 00C00DA0 | 00C025A0 | 00C023FA-00C0254A |
+| Kickstart 3.1, 68020, 68030 and 68040 | 40000AA8 | 400022A8 | 400020FA-40002250 |
+
+No routine used a master stack, and no A7 was equal to an end. The bounds of the
+task are no test either: from the Shell of Kickstart 1.3 the program's A7 is outside
+them.
+
+**Open:** while the program is in exec's `SuperState()`, interrupts run on its own
+stack, and the range does not recognise the routine. Its `SetErr` then adds a record,
+which its Return removes again; the program's handlers stayed intact in the runs, but
+with eight handlers live the `SetErr` would call `AllocMem` in an interrupt. A flag
+counted by the start and the end of a SetInt routine recognised these too. Whether to
+use it or to document the limit is not decided.
 
 A `SetErr` typed as an EXC line in the debugger is refused with "Illegal direct
 mode command", since its record would outlive the line. Such a line has no data of

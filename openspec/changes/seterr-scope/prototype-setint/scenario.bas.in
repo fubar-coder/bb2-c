@@ -1,0 +1,546 @@
+; scenario.bas.in - interrupt routines with SetErr in their subroutines while
+; the main program works with handlers (task 1.3 of seterr-scope).  run.cmake
+; replaces the names between @ and puts in the runtime of task 1.1
+; (../prototype/runtime.bas.in), whose test for a routine is that of design D7
+; in the programs scenario and superstate, always "no routine" in control, and a
+; flag that the routines set in flag.  superstate and flag also have routines
+; run while the program is in SuperState().  The results go to TEST:shell.txt or
+; TEST:wb.txt.
+;
+; run is the loop of the main program.  In the first passes, without
+; interrupts, each !snap keeps what it sees: A7, A4, topsp, the newest record,
+; its block, the blocks, the heads and the record itself.  Later passes compare.
+; bad (hex): 0 no difference, 1xx at snap xx, 2 a wrong handler, 3 a
+; difference in the two blocks at the end of a pass, 4 went on behind the
+; error, 5 the last error, 6 a routine outside SuperState() has changed topsp
+; or the newest record, 7 a routine did not come back from its subroutines.
+; control and superstate only count 3 and 6, so what remains is a difference
+; the main program itself sees.
+DEFTYPE .l
+
+Macro handler                         ; name, d, K
+  MOVE.w #`3,-(a7)
+  MOVE.w #`2,-(a7)
+  PEA h_`1
+  JSR p_seterr
+  ADDQ.l #8,a7
+  JMP x_`1
+.h_`1
+End Macro
+Macro endhandler                      ; name
+  MOVEQ #4,d0
+  JMP s_fail
+.x_`1
+End Macro
+Macro started                         ; the first statement of a handler: id
+  MOVE.l d0,s_msg
+  MOVEQ #`1,d1
+  JSR s_started
+End Macro
+Macro scope                           ; ClrErr, end of a block: d, K
+  MOVE.w #`2,-(a7)
+  MOVE.w #`1,-(a7)
+  JSR p_clr
+  ADDQ.l #4,a7
+End Macro
+Macro ret                             ; Return
+@RET@
+End Macro
+Macro popgosub                        ; Pop Gosub
+@POPGOSUB@
+End Macro
+Macro want                            ; the handler the next error must start
+  MOVE.l #`1,s_want
+End Macro
+Macro raise                           ; a runtime error in a procedure
+  deep{$1234}
+  MOVEQ #4,d0
+  JMP s_fail
+End Macro
+Macro snap                            ; number
+  MOVE.l a0,-(a7)
+  LEA s_tab+~`1*64~,a0
+  JSR s_snap
+  MOVEA.l (a7)+,a0
+End Macro
+Macro putlong                         ; key, address
+  MOVE.l `2,d0
+  PutReg d0,v
+  NPrint pre$,"`1 ",Hex$(v)
+End Macro
+Macro routine                         ; the text of the routines
+@ENTER@
+  MOVE.l #`1,i_popto
+  JSR i_begin
+  Gosub i_sub
+  Gosub i_pop
+.`1
+  JSR i_end
+@LEAVE@
+End Macro
+; SetInt is compiled for the mode the text is in (BLITZ, AMIGA), so each mode
+; has its own copy
+Macro measure                         ; mode, a letter
+  JSR s_clear
+  MOVEQ #1,d0
+  MOVE.l d0,s_learn
+  Gosub run
+  CLR.l s_learn
+  SetInt 4
+    !routine{`1c}
+  End SetInt
+  SetInt 5
+    ADDQ.l #1,i_vertb
+    JSR i_place
+    !routine{`1v}
+  End SetInt
+  SetInt 13
+@ENTER@
+    Gosub i_sub3
+@LEAVE@
+  End SetInt
+  Gosub run
+  ClrInt 4
+  ClrInt 5
+  ClrInt 13
+End Macro
+
+Statement deep{m}                     ; frame, loop on the stack, then TRAP
+  a=1
+  b=2
+  c=1
+  For i=a To b Step c
+    GetReg d0,m
+    TRAP #0
+  Next i
+End Statement
+
+  Goto start
+
+.i_flag                               ; routines that run
+  Dc.l 0
+.s_learn
+  Dc.l 0
+.s_want
+  Dc.l 0
+.s_msg
+  Dc.l 0
+.s_second
+  Dc.l 0                              ; 1024 in the second m_first of a pass
+.s_pass
+  Dc.l 0
+.s_n
+  Dc.l 0
+.s_sp
+  Dc.l 0,0
+.s_super                              ; <>0: in SuperState()
+  Dc.l 0
+.i_popto
+  Dc.l 0
+.i_state                              ; topsp, newest record
+  Dc.l 0,0
+.s_first                              ; the results, cleared per mode
+.s_bad
+  Dc.l 0
+.s_passes
+  Dc.l 0
+.s_errors                             ; errors the right handler took
+  Dc.l 0
+.s_differ                             ; passes with a difference in the blocks
+  Dc.l 0
+.i_vertb
+  Dc.l 0
+.i_calls
+  Dc.l 0
+.i_back
+  Dc.l 0
+.i_exter
+  Dc.l 0
+.i_touch                              ; SetErr in a routine that was carried out
+  Dc.l 0
+.i_touchsuper                         ; the same, in SuperState()
+  Dc.l 0
+.i_place0                             ; where VERTB has interrupted the program
+  Dc.l 0,0,0,0,0,0,0,0
+.s_tab                                ; the entries of the snaps, 64 bytes each,
+  Ds.b 2048                           ; those of the second m_first behind 1024
+.s_blocks
+  Ds.b 400
+.s_last
+
+.s_clear
+  LEA s_first,a0
+  LEA s_last,a1
+.s_clear1
+  CLR.l (a0)+
+  CMPA.l a1,a0
+  BCS s_clear1
+  CLR.l p_sysn
+  RTS
+
+; ---- the checks of the main program
+.s_begin
+  LEA 4(a7),a0
+  MOVE.l a0,s_sp
+  MOVE.l a4,s_sp+4
+  RTS
+.s_started                            ; d1 = the handler
+  MOVEQ #2,d0
+  CMP.l s_want,d1
+  BNE s_fail
+  CMPI.l #$1234,s_msg
+  BNE s_fail
+  ADDQ.l #1,s_errors
+  RTS
+.s_fail                               ; d0 = the code
+  TST.l s_bad
+  BNE s_fail1
+  MOVE.l d0,s_bad
+.s_fail1
+  MOVEA.l s_sp,a7
+  MOVEA.l s_sp+4,a4
+  JMP run_end
+
+.s_now
+  Ds.b 64
+.s_snap                               ; a0 = the entry
+  MOVEM.l d0-d2/a0-a3,-(a7)
+  ADDA.l s_second,a0
+  LEA s_now,a1
+  MOVEA.l a1,a3
+  LEA 36(a7),a2
+  MOVE.l a2,(a1)+                     ; A7
+  MOVE.l a4,(a1)+
+  MOVE.l p_topsp,(a1)+
+  MOVE.l p_top,(a1)+
+  MOVE.l p_blk,(a1)+
+  MOVE.l p_allocs,(a1)+
+  MOVE.l p_first+4,(a1)+
+@HEADS_KEEP@
+  MOVE.l p_top,d0
+  BEQ s_snap2
+  MOVEA.l d0,a2
+  MOVEQ #@RSZ@/4-1,d1
+.s_snap1
+  MOVE.l (a2)+,(a1)+
+  DBF d1,s_snap1
+.s_snap2
+  TST.l s_learn
+  BNE s_snap4
+.s_snap3
+  CMPM.l (a3)+,(a0)+
+  BNE s_snap6
+  CMPA.l a1,a3
+  BCS s_snap3
+  MOVEM.l (a7)+,d0-d2/a0-a3
+  RTS
+.s_snap4
+  MOVE.l (a3)+,(a0)+
+  CMPA.l a1,a3
+  BCS s_snap4
+  MOVEM.l (a7)+,d0-d2/a0-a3
+  RTS
+.s_snap6
+  MOVE.l 12(a7),d0                    ; a0 of the entry
+  SUBI.l #s_tab,d0
+  LSR.l #6,d0
+  ADDI.l #$100,d0
+  JMP s_fail
+
+.s_full                               ; both blocks
+  LEA s_blocks,a0
+  LEA p_first,a1
+  BSR s_full1
+  MOVE.l p_first+4,d0
+  BEQ s_full4
+  MOVEA.l d0,a1
+.s_full1
+  MOVEQ #@BLOCK@/4-1,d1
+.s_full2
+  TST.l s_learn
+  BEQ s_full3
+  MOVE.l (a1),(a0)
+.s_full3
+  CMPM.l (a1)+,(a0)+
+  BNE s_full5
+  DBF d1,s_full2
+.s_full4
+  RTS
+.s_full5
+  ADDQ.l #1,s_differ
+@STRICT3@
+  RTS
+
+.s_superstate                         ; two routines while in SuperState()
+  MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  MOVEA.l 4,a6
+  ADDQ.l #1,s_super                   ; set a little too long, not too short
+  JSR -150(a6)
+  MOVE.w #$8010,$dff09c
+  NOP
+  NOP
+  NOP
+  MOVE.w #$8010,$dff09c
+  NOP
+  NOP
+  NOP
+  JSR -156(a6)
+  CLR.l s_super
+  MOVEM.l (a7)+,d0-d1/a0-a1/a6
+  RTS
+
+; ---- the interrupt routines
+.i_begin
+  ADDQ.l #1,i_calls
+  MOVE.l p_topsp,i_state
+  MOVE.l p_top,i_state+4
+  RTS
+.i_same                               ; behind a SetErr of a routine
+  MOVEM.l d0-d1,-(a7)
+  MOVE.l p_topsp,d0
+  CMP.l i_state,d0
+  BNE i_same1
+  MOVE.l p_top,d0
+  CMP.l i_state+4,d0
+  BNE i_same1
+  MOVEM.l (a7)+,d0-d1
+  RTS
+.i_same1
+  TST.l s_super
+  BNE i_same2
+  ADDQ.l #1,i_touch
+  MOVEM.l (a7)+,d0-d1
+  RTS
+.i_same2
+  ADDQ.l #1,i_touchsuper
+  MOVEM.l (a7)+,d0-d1
+  RTS
+.i_end
+  ADDQ.l #1,i_back
+  JSR i_same
+  RTS
+.i_place                              ; count the place that was interrupted
+  MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  MOVEA.l 4,a6
+  MOVEA.l 54(a6),a0                   ; the first frame of the system stack
+  SUBQ.l #6,a0
+  TST.w 296(a6)
+  BEQ i_place1
+  SUBQ.l #2,a0
+.i_place1
+  BTST #5,(a0)
+  BNE i_place3
+  MOVE.l 2(a0),d0                     ; the PC
+  LEA i_bounds,a0
+  LEA i_place0,a1
+.i_place2
+  MOVE.l (a0)+,d1
+  BEQ i_place3
+  CMP.l d1,d0
+  BCS i_place3
+  CMP.l (a0),d0
+  BCS i_place4
+  ADDQ.l #4,a1
+  BRA i_place2
+.i_place4
+  ADDQ.l #1,(a1)
+.i_place3
+  MOVEM.l (a7)+,d0-d1/a0-a1/a6
+  RTS
+.i_bounds
+  Dc.l p_rem1,p_onsys,p_scope,p_seterr,p_clr,p_drop,p_trap,0
+
+.i_sub                                ; blocks, a call without and with SetErr
+  !handler{i1,0,0}
+    !started{99}
+  !endhandler{i1}
+  JSR i_same
+  MOVE.w #$a000,$dff09c               ; EXTER interrupts this routine
+  NOP
+  NOP
+  !handler{i2,1,0}
+    !started{99}
+  !endhandler{i2}
+  !scope{1,0}
+  Gosub i_sub2
+  Gosub i_sub3
+  !scope{0,0}
+  !handler{i3,0,0}
+    !started{99}
+  !endhandler{i3}
+  !ret
+.i_sub2
+  !ret
+.i_sub3
+  !handler{i4,0,0}
+    !started{99}
+  !endhandler{i4}
+  !ret
+.i_pop                                ; left by Pop Gosub and Goto
+  !handler{i5,0,0}
+    !started{99}
+  !endhandler{i5}
+  !popgosub
+  MOVEA.l i_popto,a0
+  JMP (a0)
+
+; ---- the main program
+.m_first                                 ; a handler, a call, a block
+  !handler{b1,0,0}
+    !started{99}
+  !endhandler{b1}
+  !snap{0}
+  Gosub m_plain
+  !snap{1}
+  !handler{b2,1,0}
+    !started{99}
+  !endhandler{b2}
+  !snap{2}
+  !scope{1,0}
+  !snap{3}
+  !ret
+.m_plain
+  !ret
+.m_error                                 ; the caller's handler takes the error
+  Gosub m_error2
+.m_error2
+  !raise
+.m_rec                                  ; ten handlers, two blocks
+  !handler{r1,0,0}
+    !started{99}
+  !endhandler{r1}
+  SUBQ.l #1,s_n
+  BEQ m_rec1
+  Gosub m_rec
+.m_rec1
+  !ret
+
+.run
+  JSR p_reset
+  JSR s_begin
+  CLR.l s_second
+  CLR.l s_pass
+.run_loop
+  !handler{a1,0,0}
+    !started{1}
+    JMP run1
+  !endhandler{a1}
+  !snap{4}
+  Gosub m_first
+  !snap{5}
+  MOVEQ #9,d0
+  MOVE.l d0,s_n
+  Gosub m_rec
+  !snap{6}
+  !want{1}
+  Gosub m_error
+.run1
+  !snap{7}
+  !want{98}
+  !scope{0,0}
+  !snap{8}
+  MOVE.l #1024,s_second
+  Gosub m_first
+  CLR.l s_second
+  Gosub m_plain
+  !snap{9}
+  !handler{a2,0,0}
+    !started{2}
+    JMP run2
+  !endhandler{a2}
+  !snap{10}
+  TST.l s_learn
+  BNE run3
+@SUPER@
+.run3
+  !snap{11}
+  !want{2}
+  Gosub m_error
+.run2
+  !want{98}
+  !snap{12}
+  !handler{a3,0,0}
+    !started{99}
+  !endhandler{a3}
+  !snap{13}
+  !scope{0,0}
+  JSR s_full
+  ADDQ.l #1,s_pass
+  ADDQ.l #1,s_passes
+@STRICT6@
+  TST.l s_learn
+  BNE run4
+  CMPI.l #@INTS@,i_vertb
+  BCS run_loop
+  BRA run5
+.run4
+  CMPI.l #3,s_pass
+  BCS run_loop
+  BRA run_end
+.run5                                 ; a handler, interrupts, then an error
+  !handler{a4,0,0}
+    !started{3}
+    JMP run_end
+  !endhandler{a4}
+  !want{3}
+  MOVE.l i_vertb,d0
+  ADDQ.l #3,d0
+.run6
+  CMP.l i_vertb,d0
+  BHI run6
+  MOVEQ #7,d0
+  MOVE.l i_calls,d1
+  SUB.l i_back,d1
+  BNE s_fail
+  Gosub m_error
+  MOVEQ #5,d0
+  JMP s_fail
+.run_end
+  Return
+
+.report
+  !putlong{bad,s_bad}
+  !putlong{passes,s_passes}
+  !putlong{errors,s_errors}
+  !putlong{vertb,i_vertb}
+  !putlong{routines,i_calls}
+  !putlong{back,i_back}
+  !putlong{refused,p_sysn}
+  !putlong{touched,i_touch}
+  !putlong{touched.superstate,i_touchsuper}
+  !putlong{blocks.differ,s_differ}
+  !putlong{in.remove,i_place0}
+  !putlong{in.test,i_place0+4}
+  !putlong{in.scope,i_place0+8}
+  !putlong{in.seterr,i_place0+12}
+  !putlong{in.clear,i_place0+16}
+  !putlong{in.return,i_place0+20}
+  !putlong{blocks,p_allocs}
+  Return
+
+@RUNTIME@
+
+.start
+  WBStartup
+  MOVEA.l 4,a0
+  MOVEA.l 276(a0),a0
+  MOVE.l 172(a0),d0                   ; pr_CLI
+  PutReg d0,cli
+  f$="TEST:wb.txt"
+  If cli Then f$="TEST:shell.txt"
+  JSR p_init
+  w=WriteFile(0,f$)
+  FileOutput 0
+  NPrint "start 1"
+  !measure{ra}
+  pre$="amiga."
+  Gosub report
+  BLITZ
+  !measure{rb}
+  AMIGA
+  pre$="blitz."
+  Gosub report
+  JSR p_exit
+  NPrint "end 1"
+  CloseFile 0
+  End
