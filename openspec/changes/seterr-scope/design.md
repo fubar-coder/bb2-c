@@ -391,10 +391,10 @@ is read from the code.
   part of `localloc` and `locfree`. Nothing has to be put back before an error, and
   a SetInt routine finds the right list at any moment (the prototype kept the hidden
   list in one long, which such a routine would have cleared).
-- **Conflict:** `memlib-object-allocator` plans `AllocObject` and `FreeObject` at
+- **Conflict, resolved:** `memlib-object-allocator` had planned `AllocObject` and `FreeObject` at
   16 and 20 of `membase`, the places of `release` and `setlive` here. Neither is
-  built. This change comes first, so that one has to move its entries to 24 and
-  28 (task 6.4).
+  built. This change comes first, so that one moved its entries to 24 and 28
+  (task 6.4).
 - memlib grew by 200 bytes in the prototype, in every program that links it.
 
 Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
