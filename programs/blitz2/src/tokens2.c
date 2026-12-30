@@ -530,6 +530,11 @@ static void endstate(void)
     p = thisproc;
     p->nstatics = statics;
     locdatast = tab;
+    /* BUG(orig) (#1467): the procedure gets a memory list of its own only if
+       memlib was marked while it was compiled.  A Dim calls arrayslib, and
+       uselib marks the libraries that one needs only at its first use: from
+       the second procedure with a Dim on the array goes into the caller's
+       list and is not freed here (test compiler-local-array-leak) */
     if ((WORD)memlib->flags < 0) {
         p->nstatics |= 0x8000;          /* bset #7,8(a0) */
         tokejsr2(freelast);

@@ -1,0 +1,10 @@
+# compiler-local-array-leak.test.bas: with and without runtime error checking;
+# a call loses the 20004 bytes of the array and memlib's header
+[matrix]
+runtime-errors = ["off", "on"]
+
+[deviations."compiler=orig195"]
+"check.one_call.second" = "== fail"
+"check.one_call.second.actual" = "== 20016"
+"check.one_call.function" = "== fail"
+"check.one_call.function.actual" = "== 20016"
