@@ -500,7 +500,9 @@ deals with the error itself. The lines from `SetErr` to `End SetErr` are its
 the handler there and goes on behind `End SetErr`. When an error happens
 later, the program leaves the statement that failed, and all procedures and
 subroutines it was called from up to the one with the `SetErr`, and runs the
-handler.
+handler. This section is the short description;
+[Error handlers in depth](/docs/language/error-handlers/) shows every case with
+examples and pictures.
 
 Most errors, such as an array index out of range, are only found with
 [runtime error checking](/docs/how-blitz2-works/editor-and-compiler/#runtime-error-checking-and-the-debugger).

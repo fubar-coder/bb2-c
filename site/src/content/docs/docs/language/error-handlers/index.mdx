@@ -1,0 +1,757 @@
+---
+title: Error handlers in depth
+description: Which SetErr handler takes an error and how long a handler lives,
+  for every block, subroutine and procedure, with examples and pictures.
+sidebar:
+  order: 9
+next:
+  link: /docs/libraries/
+  label: Libraries
+---
+
+import HandlerStack from "./handler-stack.svg";
+import HandlerLifetimes from "./handler-lifetimes.svg";
+
+This page is for you if you know what `SetErr` does and want to know exactly
+which handler takes an error, and when a handler is gone. The short
+description, enough for most programs, is on
+[Program flow](/docs/language/program-flow/#error-handlers-seterr).
+
+## The basic idea
+
+Two rules explain almost everything on this page:
+
+1. **A handler belongs to the block or the subroutine call in which its `SetErr`
+   ran, and it ends with it.**
+2. **An error goes to the newest handler that is still there.**
+
+A program can therefore have several handlers at the same time. They lie on top
+of one another like a pile of plates. A `SetErr` in an inner block puts a new
+one on top, and the end of the block takes it away again. The handlers below it
+wait untouched.
+
+This program installs three handlers, and each of them takes one error:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr                     ; moment 1
+x=1
+If x=1
+  SetErr
+    NPrint "handler of the If"
+    Goto goon
+  End SetErr                   ; moment 2
+  Gosub load                   ; moment 4
+  InitBank 0,2000000000,0      ; fails
+goon:
+EndIf                          ; moment 5
+InitBank 0,2000000000,0        ; fails
+End
+
+load:
+  SetErr
+    NPrint "handler of load"
+    Return
+  End SetErr                   ; moment 3
+  InitBank 0,2000000000,0      ; fails
+  Return
+```
+
+`InitBank` fails here because no Amiga has that much memory. All examples on
+this page use it to cause an error. The program prints:
+
+```text
+handler of load
+handler of the If
+handler of the program
+```
+
+The picture shows the pile at the five moments marked in the program:
+
+<HandlerStack width="560" height={null} role="img" aria-label="The pile of handlers at five moments. 1: the handler of the program. 2: that of the If on top of it. 3: that of load on top of both. 4, behind the Return of load: the handler of the If is on top again. 5, behind the EndIf: only the handler of the program is left." />
+
+The coloured handler on top takes the next error. The others only wait.
+
+`SetErr` is a statement that the program has to reach. Until then its handler
+does not exist, and if the program jumps past the `SetErr`, it is never
+installed.
+
+### Replaced or covered
+
+What happens to the handler before depends on where the new `SetErr` stands:
+
+* In the **same block** or the same subroutine call, outside its blocks, the new
+  handler *replaces* the one before. The old one is gone for good.
+* In an **inner block**, or in a subroutine called from there, the new handler
+  only *covers* the one before. When the inner one ends, the other applies
+  again.
+
+```blitzbasic
+SetErr
+  NPrint "A"
+  End
+End SetErr
+SetErr
+  NPrint "B"                   ; replaces A
+  End
+End SetErr
+x=1
+If x=1
+  SetErr
+    NPrint "C"                 ; covers B
+    End
+  End SetErr
+EndIf                          ; C ends
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+It prints `B`. `ClrErr` in front of the failing line would remove `B`, and no
+handler would be left. `A` does not come back.
+
+## The scopes, one by one
+
+The part of a program in which a handler applies is its *scope*. In each example
+below, the handler of the program stands at the start, so that you see when it
+gets its turn again.
+
+### The main program
+
+A `SetErr` outside every block belongs to the main program. The handler begins
+when the `SetErr` runs. It applies to everything that follows, also to the
+subroutines and procedures the program calls, until the program ends. Only
+`ClrErr` or another `SetErr` outside every block ends it earlier.
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+Gosub work
+NPrint "not reached"
+End
+
+work:
+  InitBank 0,2000000000,0      ; fails
+  Return
+```
+
+The subroutine has no handler of its own, so the error goes to
+`handler of the program`.
+
+### If and Else
+
+The part after `If` and the part after `Else` are two blocks. A handler in one
+of them ends at the `Else` or `EndIf` that closes its part.
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+x=1
+If x=1
+  SetErr
+    NPrint "handler of the If"
+    Goto goon
+  End SetErr
+  InitBank 0,2000000000,0      ; fails
+goon:
+EndIf
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+It prints `handler of the If` and `handler of the program`. The label `goon`
+stands inside the block, so the handler stays installed until the `EndIf`.
+
+An `If … Then` is a block too, and ends with its line. So a handler that is
+installed only under a condition ends at once. Jump past the `SetErr` instead:
+
+```blitzbasic
+careful=1
+If careful=0 Then Goto start
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+start:
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+### While, Repeat and For
+
+A loop is one block for all its passes. A handler installed in one pass still
+applies at the top of the next. It ends where the program leaves the loop: when
+the condition of `While` is false, when that of `Until` is true, or when `Next`
+has done the last pass.
+
+This loop runs its `SetErr` only in the first pass, and jumps past it in the
+others:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+For i=1 To 3
+  If i>1 Then Goto guarded
+  SetErr
+    NPrint "handler of the loop, pass ",i
+    Goto nextpass
+  End SetErr
+guarded:
+  InitBank 0,2000000000,0      ; fails
+nextpass:
+Next
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+```text
+handler of the loop, pass 1
+handler of the loop, pass 2
+handler of the loop, pass 3
+handler of the program
+```
+
+Usually the `SetErr` stands at the top of the loop and runs in every pass. Then
+each pass replaces the handler of the pass before by the same one. The handlers
+do not pile up, however often the loop runs.
+
+`While` and `Repeat` behave in the same way.
+
+### Select
+
+The part of each `Case` and the part of `Default` is a block of its own. A
+handler ends at the next `Case`, at `Default` or at `End Select`:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+For n=1 To 2
+  Select n
+    Case 1
+      SetErr
+        NPrint "handler of Case 1"
+        Goto goon
+      End SetErr
+      InitBank 0,2000000000,0  ; fails
+    Case 2
+      InitBank 0,2000000000,0  ; fails
+  End Select
+goon:
+Next
+End
+```
+
+It prints `handler of Case 1` and `handler of the program`.
+
+The lines between `Select` and the first `Case` are a block too. A handler
+installed there does not reach into the `Case`s. To guard a whole `Select`,
+write the `SetErr` in front of it.
+
+### A subroutine
+
+A `SetErr` in a subroutine, outside the blocks in it, belongs to the call. It
+begins when the `SetErr` runs and ends at the `Return` or `Pop Gosub` of this
+call. Until then it also takes the errors of the subroutines called from there.
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+Gosub load
+NPrint "back from load"
+InitBank 0,2000000000,0        ; fails
+End
+
+load:
+  SetErr
+    NPrint "handler of load"
+    Return
+  End SetErr
+  Gosub fetch
+  NPrint "not reached"
+  Return
+
+fetch:
+  InitBank 0,2000000000,0      ; fails
+  Return
+```
+
+```text
+handler of load
+back from load
+handler of the program
+```
+
+The error happens in `fetch`, which has no handler. The handler of `load` takes
+it. `fetch` is over then, so the `Return` in the handler is the one of `load`,
+and the program goes on behind `Gosub load`.
+
+It does not help to put a `SetErr` into a subroutine only to install a handler
+for the rest of the program: it ends with the `Return`
+([One handler for the whole program](/docs/language/program-flow/#one-handler-for-the-whole-program)).
+
+**Pop Gosub** ends the handler as `Return` does, because it ends the call. Write
+the `Goto` directly behind it:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+Gosub load
+End
+
+load:
+  SetErr
+    NPrint "handler of load"
+    Return
+  End SetErr
+  Pop Gosub : Goto menu        ; the call ends
+
+menu:
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+It prints `handler of the program`.
+
+**Recursion.** When a subroutine calls itself, every call has a handler of its
+own. Here three calls each install one, and the error goes from the innermost
+call to the outermost, because every handler
+[passes it on](#passing-the-error-on):
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+Gosub deeper
+End
+
+deeper:
+  depth+1
+  SetErr
+    NPrint "handler of call ",depth
+    depth-1
+  End SetErr                   ; passes the error on
+  If depth<3 Then Gosub deeper
+  InitBank 0,2000000000,0      ; fails in the third call
+  Return
+```
+
+```text
+handler of call 3
+handler of call 2
+handler of call 1
+handler of the program
+```
+
+A very deep recursion can need more memory for its handlers than is left. Then
+the `SetErr` itself fails with "Out of Memory!", and the newest handler installed
+before takes this error.
+
+### Statements and Functions
+
+A `Statement` or `Function` cannot install a handler: a `SetErr` in it is the
+compile error "SetErr not allowed in Procedures". But an error in it is not
+lost. It goes to the newest handler of the code that called the procedure,
+however many procedures lie between them:
+
+```blitzbasic
+Statement inner{}
+  InitBank 0,2000000000,0      ; fails
+  NPrint "not reached"
+End Statement
+
+Statement outer{}
+  text$="a local string"
+  inner{}
+  NPrint "not reached"
+End Statement
+
+SetErr
+  NPrint "handler of the program"
+  Goto goon
+End SetErr
+outer{}
+NPrint "not reached"
+goon:
+NPrint "the program goes on"
+End
+```
+
+It prints `handler of the program` and `the program goes on`. The procedures are
+over: the program does not go back into them, and the memory of their local
+variables, such as `text$`, is freed before the handler starts.
+
+A `ClrErr` in a procedure removes nothing. `ErrFail` works there as it does
+[outside a handler](#errfail-outside-the-handler).
+
+### A SetErr for the handler itself
+
+A handler is not a scope of its own. Its lines belong to the block in which its
+`SetErr` stands, and a second `SetErr` between `SetErr` and `End SetErr` is the
+compile error "Can't nest SetErr".
+
+An error in the handler starts the same handler again from its beginning. If the
+same statement fails each time, this never ends. There are two ways to deal with
+a statement in a handler that can fail:
+
+* Write `ClrErr` in front of it. The error then goes to the next handler around.
+* Put the statement into a subroutine that has its own `SetErr`, and call it from
+  the handler:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+x=1
+If x=1
+  SetErr
+    NPrint "handler of the If"
+    Gosub report
+    NPrint "back from report"
+  End SetErr                   ; passes the first error on
+  InitBank 0,2000000000,0      ; fails
+EndIf
+End
+
+report:
+  SetErr
+    NPrint "handler of report"
+    Return
+  End SetErr
+  InitBank 0,2000000000,0      ; fails too
+  Return
+```
+
+```text
+handler of the If
+handler of report
+back from report
+handler of the program
+```
+
+The handler of `report` deals with the second error only. The `End SetErr` in
+the `If` passes on the first one, the error its own handler has taken.
+
+### Interrupts: SetInt
+
+The code between `SetInt` and `End SetInt` interrupts the program at any place,
+so handlers do not apply to it:
+
+* A `SetErr` there is the compile error "SetErr not allowed in SetInt".
+* If the interrupt calls a subroutine with a `SetErr`, this `SetErr` installs
+  nothing.
+* An error in the interrupt goes to no handler, not even to that of the program.
+* The handlers of the program stay as they are while the interrupt runs.
+
+An interrupt should therefore contain nothing that can fail. Let it set a
+variable, and do the work in the main program.
+
+### Lines typed into the debugger
+
+The [debugger](/docs/editor/debugger/) can run a line while the program is
+stopped. Such a line has no scope of its own:
+
+* `SetErr` is refused with "Illegal direct mode command".
+* `ClrErr` does not remove a handler of the program.
+* `ErrFail` works as in the program: it passes on the error that a handler has
+  taken.
+* A runtime error in the line goes to the newest handler of the program, if there is
+  one.
+
+## How a handler ends
+
+These are all the ways:
+
+| What happens | Which handlers end |
+|---|---|
+| The block ends: `EndIf`, `Else`, `Wend`, `Until`, `Next`, the next `Case`, `Default`, `End Select`, or the end of the line of an `If … Then` | those of the block |
+| `Goto` to a label outside the block | those of every block it leaves; a `For` needs its `Pop For` first |
+| `Pop For`, `Pop While`, `Pop Repeat`, `Pop If`, `Pop Select` | those of that block and of the blocks in it |
+| `Return`, `Pop Gosub` | all those of this subroutine call |
+| `ClrErr` | the one of its own block; outside every block, those of the running subroutine or main program |
+| Another `SetErr` in the same block or call | the one it replaces |
+| `End SetErr` reached after an error, or `ErrFail` | the one that took the error, while the error goes on |
+| The program ends | all |
+
+Two things do *not* end a handler:
+
+* **An error.** The handler that takes it stays installed. After a `Goto` to a
+  label in the same block, it takes the next error as well.
+* **A `Goto` within the block.**
+
+`ClrErr` looks only at its own block. In an `If` without a `SetErr` it does
+nothing, even if a handler applies there. Write it in the block of the `SetErr`.
+
+### All lifetimes in one picture
+
+Read the program from top to bottom. Each bar is one handler, from the line
+where it begins to the line where it ends. "…" stands for lines that may fail,
+and `SetErr` for a whole handler up to its `End SetErr`.
+
+<HandlerLifetimes width="560" height={null} role="img" aria-label="A program with four handlers and a bar for the life of each. A begins at the SetErr at the start of the program and ends when C replaces it; while B lives, A is covered. B begins at the SetErr in the For loop and ends at the Next; from the second pass on it applies from the top of the loop. C begins at the second SetErr outside the blocks and lives until the End; while D lives, C is covered. D begins at the SetErr in the If and ends at the ClrErr, in front of the EndIf." />
+
+`B` ends at the `Next` that leaves the loop, and `A` applies again. `C` stands
+outside every block, as `A` does, and replaces it. `D` ends at the `ClrErr` in
+its own block, before the `EndIf` would end it.
+
+### Table of all scopes
+
+Every handler begins when the program runs its `SetErr`. It ends at the latest at
+the place in the last column:
+
+| The `SetErr` stands in | Applies to | Ends at |
+|---|---|---|
+| the main program, outside every block | the rest of the program | the end of the program |
+| `If` or `Else` | the rest of this part | `Else`, `EndIf` |
+| `If … Then` in one line | the rest of the line | the end of the line |
+| `While`, `Repeat`, `For` | the rest of this pass and all later passes | the exit of the loop |
+| `Select`, in front of the first `Case` | the lines up to the first `Case` | the first `Case`, `Default` or `End Select` |
+| `Case` or `Default` | the rest of this part | the next `Case`, `Default`, `End Select` |
+| a subroutine, outside its blocks | the rest of this call | `Return`, `Pop Gosub` |
+| a handler | not allowed | |
+| `Statement` or `Function` | not allowed | |
+| `SetInt` | not allowed | |
+| a line in the debugger | refused | |
+
+## The life of an error
+
+### The handler starts
+
+When a statement fails, the program looks for the newest handler that is still
+there. Then it goes back to the place of that handler's `SetErr`:
+
+* The failed statement is not finished, and the lines behind it do not run.
+* The subroutines and procedures called since the `SetErr` are over. The
+  procedures' local variables are freed.
+* `For` loops that began behind the `SetErr` are over too. The handler needs no
+  `Pop For` for them.
+* All other variables keep the values they have. Files stay open, and memory
+  banks stay reserved.
+
+Then the handler runs from its first line.
+
+### The message in D0
+
+At the start of the handler, the processor's register D0 holds the address of the
+error message. Almost every statement changes D0, so fetch it with the very first
+one:
+
+```blitzbasic
+SetErr
+  PutReg d0,err.l
+  NPrint "Error: ",Peek$(err)
+  End
+End SetErr
+InitBank 0,2000000000,0        ; fails
+End
+```
+
+```text
+Error: Out of Memory!
+```
+
+### Going on after the error
+
+A handler has dealt with the error when it leaves in one of three ways:
+
+* `Goto` to a label. The program goes on there.
+* `Return`, in a subroutine. The program goes on behind the `Gosub`.
+* `End`. The program is over.
+
+Where the label stands decides what becomes of the handler. A label **inside**
+the block of the `SetErr` keeps it installed. The same holds for a label in the
+same subroutine or main program when the `SetErr` stands outside every block.
+That is good for another attempt:
+
+```blitzbasic
+size.l=2000000000
+tries=0
+SetErr
+  NPrint size," bytes: too large"
+  size=1000
+  tries+1
+  If tries=5 Then End
+  Goto again
+End SetErr
+again:
+InitBank 0,size,0
+NPrint size," bytes: done"
+End
+```
+
+```text
+2000000000 bytes: too large
+1000 bytes: done
+```
+
+Count the attempts as here, or a command that always fails keeps the program busy
+for ever. A label **outside** the block ends the handler, and the one before
+applies again.
+
+### Passing the error on
+
+A handler that reaches its `End SetErr` has not dealt with the error. The handler
+ends, and the same error is raised again. Now the next handler is on top, so it
+takes the error. `ErrFail` does the same at once, from any place in the handler.
+
+```mermaid
+flowchart TB
+  accTitle: The way of an error that every handler passes on
+  accDescr: A statement in load fails. The error goes to the handler of load, then to the handler of the If, then to the handler of the program, each time by End SetErr or ErrFail. When no handler is left, the program ends with the message.
+  E(["A statement in load fails"]) --> L["Handler of load"]
+  L -- "End SetErr or ErrFail" --> I["Handler of the If"]
+  I -- "End SetErr or ErrFail" --> P["Handler of the program"]
+  P -- "End SetErr or ErrFail" --> N(["The program ends with the message"])
+```
+
+At every step a `Goto`, `Return` or `End` in the handler stops this journey.
+
+This lets an inner handler clean up without having to know what comes next:
+
+```blitzbasic
+SetErr
+  PutReg d0,err.l
+  NPrint "The program says: ",Peek$(err)
+  End
+End SetErr
+
+Gosub load
+NPrint "not reached"
+End
+
+load:
+  SetErr
+    NPrint "load cleans up"
+    ErrFail
+    NPrint "not reached"
+  End SetErr
+  InitBank 0,2000000000,0      ; fails
+  Return
+```
+
+```text
+load cleans up
+The program says: Out of Memory!
+```
+
+The outer handler finds the same message in D0. It does not matter that the
+`NPrint` of the inner handler has changed the register: the program remembers
+which error each handler has taken.
+
+If no handler is left, the program ends as it does without a `SetErr`: the
+debugger or a requester shows the message. A program compiled without runtime
+error checking ends with a "Software Failure" requester instead.
+
+### ErrFail outside the handler
+
+The code behind the label that a handler has jumped to can still pass the error
+on. There `ErrFail` ends the newest handler that has taken an error, and raises
+that error again:
+
+```blitzbasic
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+x=1
+If x=1
+  SetErr
+    Goto failed
+  End SetErr
+  InitBank 0,2000000000,0      ; fails
+  NPrint "not reached"
+failed:
+  NPrint "clean up"
+  ErrFail
+EndIf
+End
+```
+
+It prints `clean up` and `handler of the program`. If there has been no error at
+all, `ErrFail` does nothing.
+
+## Old programs
+
+The original Blitz Basic 2 has a single handler for the whole program. It does not
+matter where a `SetErr` stands: it replaces the handler, and only `ClrErr` removes
+it. Three habits from old programs need a look:
+
+* **Going on behind `End SetErr`.** In the original the program simply goes on
+  there. In the BB2 C port the error is passed on. Write a `Goto` to a label
+  behind the `End SetErr`.
+* **A `SetErr` in a loop, an `If` or a subroutine, meant for the code after it.**
+  Move it to the place where the handler shall apply.
+* **`ClrErr` in another block than the `SetErr`.** Move it into the block of the
+  `SetErr`.
+
+A program with one `SetErr` at its start, whose handler leaves with `End` or
+`Goto`, works with both. All differences are on
+[Error handlers belong to their block](/docs/compared-with-original/extensions/#error-handlers).
+
+## Limits
+
+In a few cases a handler lives longer or shorter than the rules say. Each has a
+simple remedy:
+
+| Case | What happens | What to do |
+|---|---|---|
+| `Goto` out of a `For` without `Pop For` | The loop still counts as running. Its handler stays, and so do those of blocks around it that the `Goto` leaves. | Write `Pop For` in front of the `Goto`. |
+| `Goto` out of a `Select` from the lines in front of its first `Case` | The `Select` keeps its value on the stack. | Write `Pop Select` in front of the `Goto`. |
+| `On … Goto` out of a block | The handler of the block stays installed. | Write `ClrErr` in front of it, in the block of the `SetErr`. |
+| A jump by inline assembler out of a block | The same. | The same. |
+| A subroutine that ends with an assembler `RTS` | Its handler stays installed and can start when the subroutine is long over. The program can crash then. | End it with `Return`, or write `ClrErr` in front of the `RTS`. |
+| `ClrErr`, `SetErr` or the end of a block behind `Pop Gosub` | They act on the handlers of the caller, because the call is over. | Write the `Goto` directly behind `Pop Gosub`. |
+| The text of a subroutine inside a `For` loop | A `ClrErr` in the subroutine can remove a handler of the caller. | Write the subroutine outside the loop. |
+| A `Goto` or `Gosub` from outside to a label in a handler | The `End SetErr` there can pass on an old error. | Put shared code into a subroutine of its own. |
+
+A block and a handler must also lie completely inside one another. The compiler
+refuses a source in which they cross
+([Rules and limits](/docs/language/program-flow/#rules-and-limits)).
+
+## How it works inside
+
+You do not need this section to use `SetErr`.
+
+The program keeps a record for every handler that is installed. The records lie on
+a stack of their own, apart from the processor's stack, with the newest on top.
+Two things in a record decide how long it stays: where the stack pointer was at the
+`SetErr`, and how many blocks were open around it in the source.
+
+The **stack pointer** tells the calls apart. A `Gosub` or a procedure uses more of
+the processor's stack, and a `Return` gives it back. By comparing the stack
+pointer now with the one in a record, the program sees whether the call that ran
+the `SetErr` is still running. So the same `SetErr` can have several records in a
+recursion, one for each call.
+
+The **number of blocks** tells the blocks of one call apart, since most blocks
+leave no trace on the processor's stack. The compiler counts them while it reads
+the source. At the end of a block that contains a `SetErr`, it adds a call that
+removes the records of this block and of the blocks in it. `ClrErr`, `Pop` and a
+`Goto` out of the block use the same call.
+
+This also explains the limits above. An assembler `RTS`, or an assembler jump out
+of a block, passes no place where the compiler could add its call, and so nothing
+removes the record.
+
+After an error, the program takes the newest record whose stack pointer still
+fits, sets the stack pointer back to that value, and jumps to the handler. When
+the handler passes the error on, its record is removed and the search begins
+again.
+
+A program without `SetErr` contains none of this. What else happens on the stack
+is described on
+[The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/).

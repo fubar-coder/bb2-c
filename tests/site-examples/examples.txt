@@ -58,6 +58,22 @@ page-language-program-flow-seterr-goto run src/content/docs/docs/language/progra
 page-language-program-flow-seterr-nested run src/content/docs/docs/language/program-flow.md#8
 page-language-program-flow-seterr-fatal run src/content/docs/docs/language/program-flow.md#9
 page-language-program-flow-seterr-pop-for run src/content/docs/docs/language/program-flow.md#10
+page-language-error-handlers-stack run src/content/docs/docs/language/error-handlers/index.mdx#1
+page-language-error-handlers-replaced run src/content/docs/docs/language/error-handlers/index.mdx#2
+page-language-error-handlers-program run src/content/docs/docs/language/error-handlers/index.mdx#3
+page-language-error-handlers-if run src/content/docs/docs/language/error-handlers/index.mdx#4
+page-language-error-handlers-if-then run src/content/docs/docs/language/error-handlers/index.mdx#5
+page-language-error-handlers-loop run src/content/docs/docs/language/error-handlers/index.mdx#6
+page-language-error-handlers-select run src/content/docs/docs/language/error-handlers/index.mdx#7
+page-language-error-handlers-gosub run src/content/docs/docs/language/error-handlers/index.mdx#8
+page-language-error-handlers-pop-gosub run src/content/docs/docs/language/error-handlers/index.mdx#9
+page-language-error-handlers-recursion run src/content/docs/docs/language/error-handlers/index.mdx#10
+page-language-error-handlers-procedures run src/content/docs/docs/language/error-handlers/index.mdx#11
+page-language-error-handlers-in-handler run src/content/docs/docs/language/error-handlers/index.mdx#12
+page-language-error-handlers-message run src/content/docs/docs/language/error-handlers/index.mdx#13
+page-language-error-handlers-again run src/content/docs/docs/language/error-handlers/index.mdx#14
+page-language-error-handlers-errfail run src/content/docs/docs/language/error-handlers/index.mdx#15
+page-language-error-handlers-errfail-behind run src/content/docs/docs/language/error-handlers/index.mdx#16
 page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
 page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib

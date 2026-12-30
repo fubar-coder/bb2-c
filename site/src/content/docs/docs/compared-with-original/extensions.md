@@ -455,7 +455,9 @@ The original has one error handler for the whole program. Every `SetErr`
 replaces it, every `ClrErr` removes it, and it does not matter where they
 stand. In the port a handler belongs to the block or the subroutine its
 `SetErr` is written in, and handlers can lie inside one another
-([Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr)).
+([Error handlers: SetErr](/docs/language/program-flow/#error-handlers-seterr);
+every case with examples:
+[Error handlers in depth](/docs/language/error-handlers/)).
 This changes programs that use `SetErr`. "Ends the program" means that the
 debugger or a requester shows the error; without runtime error checking the
 program crashes instead:

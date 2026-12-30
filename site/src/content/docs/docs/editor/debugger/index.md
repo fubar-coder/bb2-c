@@ -164,7 +164,8 @@ part of the compiled program.
 `SetErr` is refused with "Illegal direct mode command". A `ClrErr` in a line
 does not remove a handler of the program. `ErrFail` works as in the program:
 after an error that a handler took, it passes that error on to the next
-handler around.
+handler around. When the program has a handler, a runtime error in a line goes to
+that handler and not to the message line.
 
 ## Runtime errors
 

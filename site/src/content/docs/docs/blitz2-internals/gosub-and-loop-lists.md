@@ -592,7 +592,7 @@ notices that its a4 was away.
 **SetErr.** An error may happen deep inside procedures, subroutines and loops,
 but the handler goes on in the part of the program where `SetErr` stands. The
 program therefore keeps a record for every
-[handler that is installed](/docs/language/program-flow/#how-long-a-handler-applies),
+[handler that is installed](/docs/language/error-handlers/),
 with the stack pointer and both heads at the moment of its `SetErr`. The error
 goes to the newest record whose place on the stack is still in use. Before the
 handler starts, the stack pointer and the heads get the values of the record,

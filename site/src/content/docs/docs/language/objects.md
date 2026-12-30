@@ -5,9 +5,6 @@ description: Screens, windows, bitmaps, shapes and the other numbered objects
   Maximum, and the object maximums.
 sidebar:
   order: 8
-next:
-  link: /docs/libraries/
-  label: Libraries
 ---
 
 Before this page you should know how a program uses libraries
