@@ -1,7 +1,6 @@
 # Issues for the inherited bugs (task 1.6)
 
-A to D are on GitHub. E and F are ready to be created. Every one is a bug of the
-original, measured with and without runtime error checking, A to D in
+All six are on GitHub. Every one is a bug of the original, measured with and without runtime error checking, A to D in
 [probes.md](probes.md), E and F below. Each gets one fix commit with its test (`fixed-orig = N`), the
 kind-F entry in the deviations and `Fixes #N` (`docs/development.md`, "Fixing an
 original bug"). Everything else in this change is an extension and stays with
@@ -79,7 +78,7 @@ memlib's `freelast`.
 **Fix.** Recovery frees the local lists before the handler starts (design D6).
 **Tasks:** 5.1, 5.2.
 
-## E. [memlib] "Out of Memory!" frees the program's global memory although a SetErr handler takes the error
+## E (#1472). [memlib] "Out of Memory!" frees the program's global memory although a SetErr handler takes the error
 
 Labels: bug, bug-orig, memory, crash
 
@@ -144,7 +143,7 @@ know whether a handler will take the error.
 the program ends, and memlib frees all as before.
 **Tasks:** 5.1, 5.3.
 
-## F. [memlib] A failing global allocation or free in a procedure loses its local memory until the next reboot
+## F (#1473). [memlib] A failing global allocation or free in a procedure loses its local memory until the next reboot
 
 Labels: bug, bug-orig, memory
 
@@ -204,8 +203,7 @@ first hidden list for its own list.
 
 ### The cases for E and F
 
-For the fix commits of task 5.3, which give them their numbers (`#E`, `#F`,
-`fixed-orig`). Both run as open bugs: the cells of the port and those of the CD's
+For the fix commits of task 5.3, which add `fixed-orig`. Both run as open bugs: the cells of the port and those of the CD's
 libraries and compiler show the declared deviations in both modes, before the fix of
 #1471 and after it. The header size in `og_alloc` is 8 in the original and 68 in the
 port.
@@ -213,7 +211,7 @@ port.
 `tests/bug-orig/libs/memlib-oom-global-memory.test.bas`:
 
 ```blitzbasic
-; memlib-oom-global-memory (#E) - "Out of Memory!" that a SetErr handler
+; memlib-oom-global-memory (#1472) - "Out of Memory!" that a SetErr handler
 ; takes: the program goes on, so its global strings and arrays must stay
 ; allocated.
 ; Correct: in the handler no global memory has gone, and it does not lie in
@@ -391,7 +389,7 @@ returns = ["session == done", "rc == 0", "end.case exists", "end.run exists", "r
 `tests/bug-orig/libs/memlib-global-error-local-lists.test.bas`:
 
 ```blitzbasic
-; memlib-global-error-local-lists (#F) - a global allocation or free that
+; memlib-global-error-local-lists (#1473) - a global allocation or free that
 ; fails in a procedure, the error taken by a SetErr handler: the local
 ; memory of the procedures it has left.  The program runs through inject
 ; (track: what the process leaves allocated).
