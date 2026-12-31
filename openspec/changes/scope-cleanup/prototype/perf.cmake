@@ -2,8 +2,8 @@
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX] [-DGENERATE=ON] -P openspec/changes/scope-cleanup/prototype/perf.cmake
 #
-# Runs: today (the compiler of BUILD, SetErr only: the control of the method), R and F, each -off and
-# -on (runtime error checking).  The values: WORK/perf-RUN.txt, in cycles.
+# Runs: today (the compiler of BUILD, SetErr only: the control of the method), R, each -off and -on
+# (runtime error checking).  The values: WORK/perf-RUN.txt, in cycles.
 cmake_minimum_required(VERSION 3.25)
 foreach(v BUILD WORK)
     if(NOT DEFINED ${v})
@@ -15,10 +15,9 @@ set(here "${CMAKE_CURRENT_LIST_DIR}")
 file(READ "${here}/macros.bas" macros)
 file(READ "${here}/perf.bas.in" perf)
 file(READ "${here}/perf-defer.bas.in" defer)
-file(READ "${here}/perf-frame.bas.in" frame)
 file(READ "${BUILD}/tests/perf/perf_bproc.pass" pass)
 string(REGEX REPLACE "(file|source|config|test|work|report)=[^\n]*\n" "" pass "${pass}")
-foreach(variant today R F)
+foreach(variant today R)
 foreach(mode off on)
     set(name "perf-${variant}-${mode}")
     if(DEFINED ONLY AND NOT name MATCHES "${ONLY}")
@@ -30,20 +29,14 @@ foreach(mode off on)
         set(parts "${defer}")
         set(dir "${WORK}/${variant}")
     endif()
-    if(variant STREQUAL "F")
-        string(APPEND parts "${frame}")
-    endif()
     if(mode STREQUAL "on")
         set(KFOR 12)
-        set(PLACE -32)
     else()
         set(KFOR 8)
-        set(PLACE -24)
     endif()
     set(text "${macros}${perf}")
     string(REPLACE "@PARTS@" "${parts}" text "${text}")
     string(REPLACE "@KFOR@" "${KFOR}" text "${text}")
-    string(REPLACE "@PLACE@" "${PLACE}" text "${text}")
     file(WRITE "${WORK}/${name}.bas" "${text}")
     execute_process(COMMAND "${BUILD}/host/ted-tools/tedsrc/tedsrc" tok "${BUILD}/tests/model-tokens.txt"
         "${WORK}/${name}.bas" "${WORK}/${name}.bb2" COMMAND_ERROR_IS_FATAL ANY)

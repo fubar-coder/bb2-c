@@ -16,7 +16,7 @@ End Macro
 Macro blockend                        ; d, K: the end of a block with a Defer and no SetErr
   MOVE.w #`2,-(a7)
   MOVE.w #`1,-(a7)
-  TokeJsr $d80d
+  TokeJsr $d80b
   ADDQ.l #4,a7
 End Macro
 Macro clrerrd                         ; d, K: ClrErr in a program with a Defer

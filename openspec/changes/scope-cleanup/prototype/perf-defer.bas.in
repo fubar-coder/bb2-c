@@ -1,4 +1,4 @@
-; perf-defer.bas.in - the part of perf.bas.in for the prototype's runtime (R and F)
+; perf-defer.bas.in - the part of perf.bas.in for the prototype's runtime
 Goto d_start
 .s_def1
   !defer{q_s1,0,0}
@@ -100,7 +100,7 @@ End Function
       !defer{q_2,1,0}
       !enddefer{q_2}
       JSR tb
-      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
       JSR te
     EndIf
   !endloop{q_defer_blockend,17,0,1}
@@ -137,7 +137,7 @@ End Function
       !defer{q_4,1,0}
       !enddefer{q_4}
       JSR tb
-      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
       JSR te
     EndIf
     !clrerrd{0,0}
@@ -206,7 +206,7 @@ End Function
       !defer{q_12,1,0}
       !enddefer{q_12}
       JSR tb
-      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
       JSR te
     EndIf
   !endloop{q_blockend_2,24,0,1}
@@ -224,7 +224,7 @@ End Function
       !defer{q_17,1,0}
       !enddefer{q_17}
       JSR tb
-      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
       JSR te
     EndIf
   !endloop{q_blockend_5,25,0,1}
@@ -241,7 +241,7 @@ End Function
         CloseFile 0
       !enddefer{q_18}
       JSR tb
-      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
       JSR te
     EndIf
   !endloop{q_blockend_closefile,27,0,1}
@@ -251,7 +251,7 @@ End Function
     For i=1 To 10
       !defer{q_19,1,@KFOR@}
       !enddefer{q_19}
-      MOVE.l #$10000+@KFOR@,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      MOVE.l #$10000+@KFOR@,-(a7):TokeJsr $d80b:ADDQ.l #4,a7
     Next
     JSR te
   !endloop{q_for10_defer,28,6,10}
@@ -334,4 +334,3 @@ End Function
 .e5_on
     ClrErr
   !endloop{q_error_defer5,38,0,1}
-

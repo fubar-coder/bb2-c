@@ -336,7 +336,7 @@ End Statement
     Gosub gs_sub
     MOVEM.l d0-d7/a0-a3,gs_got
     n=0
-    LEA gs_regs(pc),a0:LEA gs_got(pc),a1:MOVEQ #11,d1:MOVEQ #0,d0
+    LEA gs_regs(pc),a0:LEA gs_got(pc),a1:MOVEQ #0,d1:MOVEQ #0,d0 ; d0
 .re_cmp
     CMPM.l (a0)+,(a1)+
     BEQ re_eq
@@ -363,6 +363,7 @@ End Statement
   n+1
   Return
 Statement nested{}                     ; a Defer in a statement that is deferred itself
+  own=1
   Shared t$
   !defer{q_n1,0,0}
     t$=t$+"1"
@@ -375,7 +376,7 @@ Statement nested{}                     ; a Defer in a statement that is deferred
   EndIf
   !procend
 End Statement
-!TestCase{nested_exits}                ; down to the place of the outermost exit, no further
+!TestCase{nested_exits}                ; what the failing statement has open runs, and the outer block
   t$="":h=0
   SetErr
     h+1
@@ -397,9 +398,346 @@ End Statement
     !blockend{1,0}
   EndIf
 .ne_on
-  !CheckStrEq{t$,"b2o","order"}
+  !CheckStrEq{t$,"b21o","order"}
   !CheckEq{h,1,"handler"}
   ClrErr
+!EndTestCase
+
+; A procedure whose end is told by a4 needs a frame: own is its local variable.
+; ---- an entry that runs stays in the chain; v is the way through the case, a digit a statement
+Statement dig{n}
+  Shared v
+  v=v*10+n
+End Statement
+Statement failing{}                   ; an error in a statement that has a Defer open
+  own=1
+  !defer{q_f1,0,0}
+    dig{2}
+  !enddefer{q_f1}
+  dig{1}
+  !boom
+  !procend
+End Statement
+Statement failing2{}                  ; the same with an exit of its own that fails
+  own=1
+  !defer{q_f2,0,0}
+    dig{2}
+  !enddefer{q_f2}
+  If 1
+    !defer{q_f3,1,0}
+      dig{4}
+    !enddefer{q_f3}
+    !defer{q_f4,1,0}
+      dig{1}:!bang
+    !enddefer{q_f4}
+    !blockend{1,0}
+  EndIf
+  !procend
+End Statement
+Statement failing3{}                  ; its Defer fails at its end
+  own=1
+  !defer{q_f5,0,0}
+    dig{1}:!bang
+  !enddefer{q_f5}
+  !procend
+End Statement
+Statement failing4{}                  ; ... at an End
+  own=1
+  !defer{q_f6,0,0}
+    dig{1}:!bang
+  !enddefer{q_f6}
+  !programend
+End Statement
+Statement ending{}                    ; End alone
+  own=1
+  dig{1}
+  !programend
+End Statement
+Macro outside                         ; a Defer and the handler of the main program
+  v=0
+  !defer{`1,0,0}
+    dig{9}
+  !enddefer{`1}
+  SetErr
+    dig{8}
+    Goto `2
+  End SetErr
+End Macro
+
+!TestCase{failing_statement}          ; what it has executed itself runs, the rest does not
+  !outside{q_g1,ga_on}
+  If 1
+    !defer{q_g2,1,0}
+      dig{7}
+    !enddefer{q_g2}
+    !defer{q_g3,1,0}
+      failing{}
+    !enddefer{q_g3}
+    !programend
+  EndIf
+.ga_on
+  !programend
+  !CheckEq{v,1289,"at_end"}
+  !outside{q_g4,gb_on}
+  If 1
+    !defer{q_g5,1,0}
+      dig{7}
+    !enddefer{q_g5}
+    !defer{q_g6,1,0}
+      failing2{}
+    !enddefer{q_g6}
+    !blockend{1,0}
+  EndIf
+.gb_on
+  !programend
+  !CheckEq{v,1289,"exit_inside"}
+!EndTestCase
+
+.mi_sub                               ; the handler lies between the Defer and the place
+  !defer{q_m0,0,0}
+    dig{5}
+  !enddefer{q_m0}
+  SetErr
+    dig{8}
+    Return
+  End SetErr
+  !defer{q_m1,0,0}
+    dig{6}
+  !enddefer{q_m1}
+  If 1
+    !defer{q_m2,1,0}
+      dig{7}
+      If f=3
+        !bang
+      EndIf
+    !enddefer{q_m2}
+    !defer{q_m3,1,0}
+      If f=1
+        dig{1}:!bang
+      EndIf
+      If f=2 Then failing4{}
+      If f=3 Then ending{}
+    !enddefer{q_m3}
+    Return
+  EndIf
+!TestCase{handler_in_exit}
+  If 1
+    !defer{q_m4,1,0}
+      dig{9}
+    !enddefer{q_m4}
+    v=0:f=1:Gosub mi_sub
+    !CheckEq{v,18,"rest_dropped"}
+    v=0:f=2:Gosub mi_sub              ; an End inside: the Return drops its rest all the same
+    !CheckEq{v,18,"end_inside"}
+    v=0:f=3:Gosub mi_sub              ; the End has taken the Return's entry off: its rest stays
+    !CheckEq{v,17865,"end_goes_on"}
+    v=0
+    !blockend{1,0}
+  EndIf
+  !CheckEq{v,9,"caller"}
+!EndTestCase
+
+!TestCase{exits_inside}               ; each exit drops its rest
+  !outside{q_x1,xa_on}
+  If 1
+    !defer{q_x2,1,0}
+      dig{7}
+    !enddefer{q_x2}
+    !defer{q_x3,1,0}
+      failing3{}
+    !enddefer{q_x3}
+    !programend
+  EndIf
+.xa_on
+  !programend
+  !CheckEq{v,189,"end_outside"}
+!EndTestCase
+
+.pg_sp
+  Dc.l 0
+!TestCase{place_gone}                 ; End takes the entry off to which the block goes down
+  !outside{q_p1,pg_on}
+  If 1
+    !defer{q_p2,1,0}
+      dig{7}
+    !enddefer{q_p2}
+    !defer{q_p3,1,0}
+      dig{3}:!bang
+    !enddefer{q_p3}
+    If 1
+      !defer{q_p4,2,0}
+        dig{6}
+      !enddefer{q_p4}
+      !defer{q_p5,2,0}
+        ending{}
+      !enddefer{q_p5}
+      !blockend{2,0}
+    EndIf
+    !blockend{1,0}
+  EndIf
+.pg_on
+  !programend
+  !CheckEq{v,16389,"error"}
+  v=0                                 ; and without an error: each once, then the end
+  MOVE.l a7,pg_sp
+  If 1
+    !defer{q_p6,1,0}
+      dig{3}
+    !enddefer{q_p6}
+    !defer{q_p7,1,0}
+      dig{1}
+      !programend
+      MOVEA.l pg_sp(pc),a7            ; the program would have ended
+      JMP pg_end
+    !enddefer{q_p7}
+    !blockend{1,0}
+  EndIf
+.pg_end
+  !CheckEq{v,13,"end"}
+!EndTestCase
+
+.st_sub                               ; a call that ends with an RTS: its Defers stay behind
+  !defer{q_t1,0,0}
+    dig{4}
+  !enddefer{q_t1}
+  !defer{q_t2,0,0}
+    dig{4}
+  !enddefer{q_t2}
+  RTS
+!TestCase{left_behind}
+  v=0
+  If 1
+    !defer{q_t3,1,0}
+      dig{2}
+    !enddefer{q_t3}
+    !defer{q_t4,1,0}
+      dig{1}:JSR st_sub
+    !enddefer{q_t4}
+    !blockend{1,0}
+  EndIf
+  !CheckEq{v,12,"block_one"}
+  v=0
+  If 1
+    !defer{q_t5,1,0}
+      dig{1}:JSR st_sub
+    !enddefer{q_t5}
+    !blockend{1,0}
+  EndIf
+  If 1
+    !defer{q_t6,1,0}
+      dig{3}
+    !enddefer{q_t6}
+    !blockend{1,0}
+  EndIf
+  !CheckEq{v,13,"block_only"}
+  !outside{q_t7,lb_on}
+  If 1
+    !defer{q_t8,1,0}
+      dig{7}
+    !enddefer{q_t8}
+    !defer{q_t9,1,0}
+      dig{1}:JSR st_sub
+      !bang
+    !enddefer{q_t9}
+    !blockend{1,0}
+  EndIf
+.lb_on
+  !programend
+  !CheckEq{v,189,"error"}
+!EndTestCase
+
+Statement deep{n}                     ; n entries run inside one another
+  Shared c1,c2,f
+  If n
+    !defer{q_d1,1,0}
+      c1+1
+    !enddefer{q_d1}
+    !defer{q_d2,1,0}
+      deep{n-1}
+      c2+1
+    !enddefer{q_d2}
+    !blockend{1,0}
+  Else
+    If f Then !boom
+  EndIf
+End Statement
+!TestCase{many_running}
+  c1=0:c2=0:f=0
+  deep{20}
+  !CheckEq{c1*100+c2,2020,"each_once"}
+  !outside{q_d3,de_on}
+  c1=0:c2=0:f=1
+  deep{20}
+.de_on
+  !CheckEq{c1*100+c2,0,"rest_dropped"}
+  !programend
+  !CheckEq{v,89,"others"}
+!EndTestCase
+
+; ---- the registers
+Macro wreck                           ; a statement that keeps nothing
+  MOVEM.l gs_regs(pc),d0-d7/a0-a3:SUBA.l a6,a6
+End Macro
+.rk_got
+  Ds.b 16
+.rk_sub                               ; a handler, but no Defer: a Return changes nothing
+  SetErr
+    dig{8}
+  End SetErr
+  MOVEM.l gs_regs(pc),d0-d7/a0-a3
+  Return
+Statement results{}                   ; a Function's: d0, of a string the end of it in a3
+  own=1
+  !defer{q_r1,0,0}
+    !wreck
+  !enddefer{q_r1}
+  MOVE.l #$12345678,d0:MOVEA.l #$23456789,a3
+  !procend
+  MOVEM.l d0/a3,rk_got
+End Statement
+!TestCase{registers_kept}
+  results{}
+  MOVE.l rk_got(pc),d0:PutReg d0,p:MOVE.l rk_got+4(pc),d0:PutReg d0,n
+  !CheckEq{p,$12345678,"result"}
+  !CheckEq{n,$23456789,"string_end"}
+  If 1
+    !defer{q_r2,1,0}
+      !wreck
+    !enddefer{q_r2}
+    MOVE.l #$12345678,d0
+    !blockend{1,0}
+    MOVE.l d0,rk_got
+  EndIf
+  MOVE.l rk_got(pc),d0:PutReg d0,p
+  !CheckEq{p,$12345678,"d0"}
+  Gosub rk_sub
+  MOVEM.l d0-d7/a0-a3,gs_got
+  LEA gs_regs(pc),a0:LEA gs_got(pc),a1:MOVEQ #11,d1:MOVEQ #0,d0
+.rk_cmp
+  CMPM.l (a0)+,(a1)+
+  BEQ rk_eq
+  ADDQ.l #1,d0
+.rk_eq
+  DBRA d1,rk_cmp
+  PutReg d0,n
+  !CheckEq{n,0,"return_without_defer"}
+!EndTestCase
+
+!TestCase{select_value}               ; in front of the first Case the value is on the stack: 48.16
+  q.q=1.25:v=0
+  Select q*3+0.5
+    !defer{q_s1,1,8}
+      dig{1}:!wreck
+    !enddefer{q_s1}
+    !blockend{1,8}                    ; in front of the code that takes the value back
+    Case 4
+      dig{3}
+    Case 4.25
+      dig{2}
+    Default
+      dig{4}
+  End Select
+  !CheckEq{v,12,"value"}
 !EndTestCase
 
 !TestCase{recursion}
@@ -496,7 +834,7 @@ End Statement
   ANDI.w #$7fff,(a7)
   RTE
 .tr_step                              ; what an interrupt could see here
-  MOVEM.l d0-d4/a0-a1,-(a7)
+  MOVEM.l d0-d7/a0-a6,-(a7)
   ADDQ.l #1,tr_count
   MOVEA.l h_top+2,a0
   MOVEA.l 4(a0),a1                    ; the newest entry
@@ -527,7 +865,7 @@ End Statement
   MOVE.l d0,d1
   MOVE.w 6(a1),d2
   MOVE.w 4(a1),d3
-  CMPI.w #1,d3
+  CMPI.w #2,d3
   BHI tr_wrong
   TST.l 16(a1)
   BEQ tr_wrong
@@ -575,7 +913,7 @@ End Statement
   MOVE.l (a7)+,d1:CMP.l (a0),d1:BEQ tr_o5:ADDQ.l #1,d0
 .tr_o5
   ADD.l d0,tr_bad
-  MOVEM.l (a7)+,d0-d4/a0-a1
+  MOVEM.l (a7)+,d0-d7/a0-a6
   RTE
 .tr_ret                               ; a Return
   TokeJsr $d804
@@ -621,7 +959,10 @@ End Statement
   MOVEA.l 4,a0:MOVEQ #0,d0:MOVE.w $128(a0),d0:PutReg d0,attn
   If attn=0                           ; a 68000
     MOVE.l #0,tr_count:MOVE.l #0,tr_bad:MOVE.l #0,tr_mixed
-    JSR tr_on
+    again=0
+.ev_go
+    c=0
+    If again Then JSR tr_on
     f=0:Gosub tr_sub
     f=2:Gosub tr_sub
     SetErr
@@ -638,7 +979,10 @@ End Statement
       !blockend{2,0}
     EndIf
 .ev_on
+    ClrErr
+    If again=0 Then plain=c:again=1:Goto ev_go
     JSR tr_off
+    !CheckEq{c,plain,"each_once"}
     MOVE.l tr_count,d0:PutReg d0,n
     MOVE.l tr_bad,d0:PutReg d0,b
     MOVE.l tr_mixed,d0:PutReg d0,m
@@ -648,7 +992,6 @@ End Statement
     !Check{n>1000,"traced"}
     !Check{m>0,"head_seen_mixed"}
     !Check{z>4,"entries"}
-    ClrErr
   EndIf
   NPrint "count ",c
 !EndTestCase

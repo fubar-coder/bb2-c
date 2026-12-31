@@ -191,9 +191,8 @@ runtime, further ones by `AllocMem`. A place in the frame was the other candidat
   from a stack that is no longer in use; a record outlives it.
 
 The price, measured on the prototype ([prototype.md](prototype/prototype.md)): to add a `Defer` costs what a
-`SetErr` costs, 319 cycles, but the end of its block 699 against 421. With more than eight entries at a
-time it can need memory (decided, 24). A fixed place in the frame may come later as a faster way, if the measurements
-ask for it. The entries of the two later changes are to be looked at again there.
+`SetErr` costs, 319 cycles, and the end of its block 446 against 421. With more than eight entries at a
+time it can need memory (decided, 24). The entries of the two later changes are to be looked at again there.
 
 **The handler is the newest entry of its block.** Checked against a literal reading of the decisions
 on a host model, 2.1 million random programs without a difference ([model.md](model/model.md)). A `Defer` that is executed when the newest
@@ -209,8 +208,8 @@ A `Defer` in the body of a handler belongs to the block of the `SetErr`.
 The **head of the chain** is what seterrlib keeps of its newest record today: P, the address and d,
 which the test in front of a removal reads without a call. An error can happen in a library, with
 any values in A4 and A5, so nothing in a register can lead to it. A program has one chain.
-Every change writes the finished entry first and the head last, and every removal moves the head
-before the entry runs. **The three values are written in the order P, address, d.** Each is one
+Every change writes the finished entry first and the head last. A `Defer` that runs stays in the chain, and
+the head moves when its statement has ended. **The three values are written in the order P, address, d.** Each is one
 write, and only the address is followed: P and d repeat what the entry holds and are only compared
 by the test in front of a call, and a routine that is called on the system stack changes
 nothing. So an interrupt routine that calls a subroutine sees a valid chain at every instruction, in any
@@ -224,14 +223,19 @@ writes").
 | at | handler | `Defer` |
 |---|---|---|
 | 0 | P, A7 at the statement | the same |
-| 4, word | kind, 0 | kind, 1 |
+| 4, word | kind, 0 | kind, 1; 2 while its statement runs |
 | 6, word | d | the same |
 | 8 | the entry before it | the same |
 | 12 | the record behind it | the same |
 | 16 | the handler | the routine |
 | 20 | the message of its error | A4 at the `Defer` |
-| 24 | head of the list of Gosubs (checking) | free |
+| 24 | head of the list of Gosubs (checking) | the place while its statement runs: the entry that stays, 0 at `End` |
 | 28 | head of the list of For loops (checking) | free |
+
+**The place of an exit is the address of the entry that stays,** 0 for "all". The key (P, d) of "The structure" is not
+needed: every removal works from the top, so the entry that stays cannot leave the chain before the running one
+above it, also at an `End`. At an error the `Defer`s to be dropped get an empty routine and leave the chain
+with their block, so nothing is taken from the middle.
 
 The records do not stay in the order of their addresses, so a block of `AllocMem` has a link of its own
 in front (260 bytes).
@@ -381,40 +385,34 @@ handler in addition:
 | | Original | Today | With this change |
 |---|---|---|---|
 | `SetErr`, new; replacing one | 108 | 319; 450 | 323; 369 |
-| the end of a block with one handler | 0 | 421 | 380 |
+| the end of a block with one handler | 0 | 421 | 381 |
 | the end of a block with nothing to remove | 0 | 60 | 60 |
 | a pass of a loop with a `SetErr` in its body | 108 | 740 | 704 |
 | a Return in a program with a handler that a call can reach | 16 | 54 | 54 |
 | a Return with one handler to remove | - | 289 | 309 |
-| an error to its handler | - | 1182 | 1127 |
+| an error to its handler | - | 1182 | 1103 |
 | a `Defer` | - | - | 319 |
-| the end of its block | - | - | 699 and the statement; two 1173, five 2066 |
-| a pass of a loop with a `Defer` in its body | - | - | 1017 and the statement |
-| the same with a `SetErr` and a `Defer` | - | - | 2006 and the statement |
+| the end of its block | - | - | 446 and the statement; two 1001, five 2073 |
+| a pass of a loop with a `Defer` in its body | - | - | 764 and the statement |
+| the same with a `SetErr` and a `Defer` | - | - | 1800 and the statement |
 
-**A `Defer` costs clearly more than a `SetErr`** at the end of its block, because its statement runs
-there: 278 cycles more, and 37 % more for a pass. The place in the frame saves 6 % of it (361 to add, 598
-at the end of the block, together 959 against 1017), makes every other add 28 to 31 cycles dearer and
-takes 24 bytes of the frame for each `Defer`. What to do about it is the user's decision.
+A `Defer` costs what a `SetErr` costs: 764 for a pass against 740 today.
 
 Measured beside these:
 
-- the registers saved around the `Defer`s of one unwinding: 261 cycles, once for all of them;
+- the registers: an unwinding saves D0, at the end of a procedure also A3. All 15 would cost 261 cycles;
 - the search whether the `Defer` is reached again: 293 for a `Defer` that is the newest entry, 86 more
   for each entry in front of it;
-- a Return with a `Defer` to run: 876, each further one 277. Every Return in a program with an entry that
+- a Return with a `Defer` to run: 663, each further one 338. Every Return in a program with an entry that
   a call can reach pays the test, 54. Of the procedures only one with a `Defer` in its own body pays
-  at its end, 32 for the test; with one `Defer` to run the procedure costs 1251 more;
-- keeping the place of the exit while a `Defer` runs, that of the outermost running exit: 89 at the end of
-  a block, 145 at a Return and at an error;
-- an error that passes 0, 1 and 5 `Defer`s: 1127, 1724 and 2914;
-- the size of a program with a `Defer` and no `SetErr`: 3380 bytes against 304 of the empty one (with checking
-  6472 against 3400). seterrlib grows from 1780 to 3072 bytes, and with it a program with a `SetErr`
-  and no `Defer` by 1144 bytes. In the code a `Defer` takes 22 to 24 bytes and its statement, the end of
+  at its end, 32 for the test; with one `Defer` to run the procedure costs 986 more, and a frame where it has none
+  (about 28, estimated);
+- keeping the place of the exit while a `Defer` runs is in these values: two writes into the entry;
+- an error that passes 0, 1 and 5 `Defer`s: 1103, 1800 and 3528;
+- the size of a program with a `Defer` and no `SetErr`: 3316 bytes against 304 of the empty one (with checking
+  6408 against 3400). seterrlib grows from 1780 to 2960 bytes, and with it a program with a `SetErr`
+  and no `Defer` by 1080 bytes. In the code a `Defer` takes 22 to 24 bytes and its statement, the end of
   its block 14, the end of a procedure 14.
-
-Estimated, not built: if the compiler said at the end of a block which registers it needs (D0
-behind a `Select`), about 230 cycles there could be saved.
 
 A program with a `Defer` is compiled twice, as one with a `SetErr`. A program
 without a `Defer` and a `SetErr` has to stay byte-identical; Ctrl-C needs no change of runerrlib.

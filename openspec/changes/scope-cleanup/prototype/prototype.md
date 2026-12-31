@@ -1,8 +1,7 @@
 # The prototype of `Defer`: results (tasks 1.3 and 1.4)
 
-A prototype of the runtime, not part of the build: a copy of seterrlib with entries of a kind
-(**R**, all entries in the records), and with a fixed place in the frame as a faster way for the
-`Defer`s of a procedure (**F**). The compiler is not changed; the calls stand in inline
+A prototype of the runtime, not part of the build: a copy of seterrlib with `Defer`s beside the handlers in
+its records (**R**). The compiler is not changed; the calls stand in inline
 assembler, as the compiler would emit them. Every number is **measured** unless it is marked
 *estimated*.
 
@@ -10,11 +9,11 @@ assembler, as the compiler would emit them. Every number is **measured** unless 
 
 | File | What |
 |---|---|
-| `seterrlib.c` | the runtime; `-DFRAME`: variant F |
+| `seterrlib.c` | the runtime |
 | `macros.bas` | the statements as macros |
-| `cases.bas.in`, `run.cmake` | the 16 cases, on a500 (68000, Kickstart 1.3), a600 (68000, 3.1) and a1200 (68020, 3.1) |
+| `cases.bas.in`, `run.cmake` | the 24 cases, on a500 (68000, Kickstart 1.3), a600 (68000, 3.1) and a1200 (68020, 3.1) |
 | `perf*.bas.in`, `perf.cmake` | the cycles, on the cycle-exact A500 |
-| `build.cmake` | copies the sources to `WORK`, puts the prototype in and builds the compiler with it: R, F, and the broken controls M1 and M2 |
+| `build.cmake` | copies the sources to `WORK`, puts the prototype in and builds the compiler with it: R, and the broken controls M1, M2 and M3 |
 
 After `cmake --preset amiga && cmake --build --preset amiga`, with `W` a directory for the results:
 
@@ -34,111 +33,101 @@ unchecked and the checked program differs by less than 2 cycles. "Today" is the 
 | cycles, unchecked | add | end of the block | together |
 |---|---|---|---|
 | `SetErr`, today | 319 | 421 | 740 |
-| `SetErr`, R | 323 | 380 | 703 |
-| `Defer`, R, empty statement | 319 | 699 | 1017 |
-| `Defer`, F, the compiler knows the place | 361 | 598 | 959 |
+| `SetErr`, R | 323 | 381 | 704 |
+| `Defer`, R, empty statement | 319 | 446 | 764 |
 
-Adding a `Defer` costs what a `SetErr` costs. The end of its block is **clearly dearer** (278 cycles
-more), so a pass with a `Defer` costs 37 % more than one with a `SetErr`. F does not change that: it
-saves 6 % and makes every other add 28 to 31 cycles dearer. What costs is running the routine:
-saving and restoring all registers (261) and keeping the place of the exit (89).
-
-An option, *estimated*, not built: the compiler knows at the end of a block which registers it
-needs (D0 after a `Select`). Keeping only these would save about 230 cycles there, so the pass would come
-to about 790. It touches "all registers are kept" and is a decision.
+A `Defer` costs what a `SetErr` costs, 3 % more than today's and 9 % more than one with this runtime.
 
 ## Cycles
 
 Unchecked. With runtime error checking the runtime itself costs the same; a statement of the source
 has the debugger's trap in addition (433), and the exceptions are named.
 
-| Row | What | Today | R | F |
-|---|---|---|---|---|
-| | `SetErr`, new | 319 | 323 | 354 |
-| | `SetErr`, new, a handler of the call around it | 413 | 381 | 409 |
-| | `SetErr`, replacing one | 450 | 369 | 369 |
-| | end of a block with one handler | 421 | 380 | 381 |
-| 9 | end of a block, nothing to remove | 60 | 60 | 60 |
-| 1 | `Defer`, new | - | 319 | 347; at its place 361 |
-| 1 | `Defer`, new, a handler of the call around it | - | 394 | 422 |
-| 1 | `Defer`, new, at its place, another entry of the call before it | - | - | 377 |
-| 1 | end of the block, one `Defer`, empty | - | 699 | 718; at its place 598 |
-| 1 | the same with the general routine (`recclr`) | - | 903 | 923 |
-| 1 | the same, the place not in use | - | 60 | 26 |
-| 1 | end of the block, `Defer CloseFile 0` | - | 1023 (`CloseFile 0` alone 326) | 1044 |
-| | end of the block, 2 and 5 `Defer`s | - | 1173, 2066 | 1214, 2166 |
-| 2 | `Defer` reached again: one entry in the block; the oldest of three | - | 293; 465 | 293; 466; at its place 90 |
-| 3 | `For`, a pass with a `Defer` | - | 1017 | 1065 |
-| 4 | `For`, a pass with a `SetErr` | 740 | 704 | 736 |
-| 4 | `For`, a pass with a `SetErr` and a `Defer` | - | 2006 | 2058 |
-| 4 | `Defer` below the handler of its block | - | 549 | 550 |
-| 4 | end of a block with a handler and a `Defer` (`recclr`) | - | 1135 | 1154 |
-| 5 | Return, no entry of the call | 54 | 54 | 54 |
-| 5 | Return, one handler | 289 | 309 | 309 |
-| 5 | Return, 1, 2, 5 `Defer`s | - | 876, 1153, 1985 | 897, 1193, 2085 |
-| 6 | end of a procedure, the test, no entry | - | 32 | 32 |
-| 6 | procedure with one `Defer`, more than without | - | 1251 | 1300 |
-| 6 | string Function with one `Defer`, more than with the test only | - | 1280 | 1328 |
-| 7 | error to its handler, past no `Defer` | 1182 | 1127 | 1128 |
-| 7 | error past 1 and 5 `Defer`s | - | 1724, 2914 | 1744, 3013 |
-| | save and restore 15 registers; 12 registers | 261; 213 | | |
+| Row | What | Today | R |
+|---|---|---|---|
+| | `SetErr`, new | 319 | 323 |
+| | `SetErr`, new, a handler of the call around it | 413 | 381 |
+| | `SetErr`, replacing one | 450 | 369 |
+| | end of a block with one handler | 421 | 381 |
+| 9 | end of a block, nothing to remove | 60 | 60 |
+| 1 | `Defer`, new | - | 319 |
+| 1 | `Defer`, new, a handler of the call around it | - | 392 |
+| 1 | end of the block, one `Defer`, empty (`recblk`) | - | 446 |
+| 1 | the same with the general routine (`recclr`) | - | 706 |
+| 1 | end of the block, `Defer CloseFile 0` | - | 770 (`CloseFile 0` alone 326) |
+| | end of the block, 2 and 5 `Defer`s | - | 1001, 2073 |
+| 2 | `Defer` reached again: one entry in the block; the oldest of three | - | 293; 466 |
+| 3 | `For`, a pass with a `Defer` | - | 764 |
+| 4 | `For`, a pass with a `SetErr` | 740 | 704 |
+| 4 | `For`, a pass with a `SetErr` and a `Defer` | - | 1800 |
+| 4 | `Defer` below the handler of its block | - | 550 |
+| 4 | end of a block with a handler and a `Defer` (`recclr`) | - | 929 |
+| 5 | Return, no entry of the call | 54 | 54 |
+| 5 | Return, one handler | 289 | 309 |
+| 5 | Return, 1, 2, 5 `Defer`s | - | 663, 1001, 2014 |
+| 6 | end of a procedure, the test, no entry | - | 32 |
+| 6 | procedure with one `Defer`, more than without | - | 986 |
+| 6 | string Function with one `Defer`, more than with the test only | - | 1015 |
+| 7 | error to its handler, past no `Defer` | 1182 | 1103 |
+| 7 | error past 1 and 5 `Defer`s | - | 1800, 3528 |
+| | save and restore 15 registers; 12 registers | 261; 213 | |
 
-With checking: a `For` pass with a `SetErr` 1306 today, 1270 with R; with a `Defer` 1018, without
-the trap a real `Defer` would have; with both 2572. A Return with one handler 885 today, 985 with
-R (that way is not tuned in the prototype); with 1, 2, 5 `Defer`s 1553, 1830, 2662. An error 1235
-today, 1181 with R, past 1 and 5 `Defer`s 1779, 2968.
+With checking: a `For` pass with a `SetErr` 1306 today, 1270 with R; with a `Defer` 765, without
+the trap a real `Defer` would have; with both 2367. A Return with one handler 885 today, 969 with
+R (that way is not tuned in the prototype); with 1, 2, 5 `Defer`s 1324, 1662, 2674. An error 1235
+today, 1157 with R, past 1 and 5 `Defer`s 1856, 3583.
 
-**The control.** 319, 421, 449, 60, 54, 289 and 1180 of `seterr-scope` come out again. **760 for the
-pass of a loop does not:** 740, in a `For` and in a `While`, which is 319 and 421. The 760
-have the jump over the handler in addition (design of `seterr-pass-scope`, the table of the costs).
+**The control.** 319, 421, 449, 60, 54, 289 and 1180 of `seterr-scope` come out again. The pass of a loop
+with a `SetErr` is 740, in a `For` and in a `While`, which is 319 and 421; the 760 of
+`seterr-pass-scope` have the jump over the handler in addition.
 
 **The values asked for in design.md:**
 
-- *the registers* around the `Defer`s of one unwinding: 261 cycles, once, not for each `Defer`;
+- *the registers:* only D0 is saved around the `Defer`s of an unwinding, at the end of a procedure also A3.
+  All 15 would cost 261 cycles;
 - *the search whether it is reached again:* 86 cycles for each entry it passes. A `Defer` that is
   reached for the first time in its block, without another entry there, does not search;
-- *a Return with a `Defer`:* 876; each further one 277. A Return pays the test (54) in every program
+- *a Return with a `Defer`:* 663; each further one 338. A Return pays the test (54) in every program
   with a `SetErr` or `Defer` that a call can reach, as today. At the end of a procedure only a
   procedure with a `Defer` in its own body pays, 32 cycles;
-- *keeping the place of the exit* while a `Defer` runs, the outermost one of several: 89 cycles at the
-  end of a block, 145 at a Return and at an error. Measured against the same runtime without the
-  place; at a Return and an error the loop of the two also differs, further `Defer`s are about 80
-  cycles cheaper in the form here;
-- *an error* past 0, 1, 5 `Defer`s: 1127, 1724, 2914; each further one 297.
+- *keeping the place of the exit* while a `Defer` runs is part of the values above: two writes into the entry, and
+  its address on the stack. Nothing is put back afterwards;
+- *an error* past 0, 1, 5 `Defer`s: 1103, 1800, 3528; each further one 432. It walks the entries twice, once to
+  find those that run and once to run them;
+- a further `Defer` at the end of a block costs 357.
 
 ## Bytes
 
-| | today | R | F |
-|---|---|---|---|
-| `seterrlib.obj` | 1780 | 3072 | 3296 |
-| program without both, unchecked/checked | 304/3400 | 304/3400 | 304/3400 |
-| one `SetErr` | 2252/5368 | 3396/6512 | 3620/6736 |
-| one `Defer`, no `SetErr` | - | 3380/6472 | 3604/6696 |
-| two `Defer`s | - | 3428/6532 | 3652/6756 |
-| a `SetErr` and a `Defer` | - | 3444/6568 | 3668/6792 |
+| | today | R |
+|---|---|---|
+| `seterrlib.obj` | 1780 | 2960 |
+| program without both, unchecked/checked | 304/3400 | 304/3400 |
+| one `SetErr` | 2252/5368 | 3332/6448 |
+| one `Defer`, no `SetErr` | - | 3316/6408 |
+| two `Defer`s | - | 3364/6468 |
+| a `SetErr` and a `Defer` | - | 3380/6504 |
 
-A program with a `Defer` and no `SetErr` so grows by about 3,080 bytes. **A program with a `SetErr` and
-no `Defer` grows by 1,144 bytes** while there is one seterrlib. In the code a `Defer` is 22 to 24
-bytes and its statement, the end of the block 14, the end of a procedure 14. F needs 24 bytes
-of the frame for each `Defer`.
+A program with a `Defer` and no `SetErr` so grows by 3,012 bytes, one with a `SetErr` and
+no `Defer` by 1,080. In the code a `Defer` is 22 to 24
+bytes and its statement, the end of the block 14, the end of a procedure 14.
 
 ## The entry
 
-It fits the record of 32 bytes; a place in the frame has the first 24.
+It fits the record of 32 bytes.
 
 | at | handler | `Defer` |
 |---|---|---|
 | 0 | P, A7 at the statement | the same |
-| 4, word | kind, 0 | kind, 1 |
+| 4, word | kind, 0 | kind, 1; 2 while its statement runs |
 | 6, word | d | the same |
 | 8 | the entry before it | the same |
 | 12 | the record behind it | the same |
 | 16 | the handler | the routine |
 | 20 | the message of its error | A4 at the `Defer` |
-| 24 | head of the list of Gosubs (checking) | free |
+| 24 | head of the list of Gosubs (checking) | the place while its statement runs: the entry that stays, 0 at `End` |
 | 28 | head of the list of For loops (checking) | free |
 
-Two longs of a `Defer` are free, for example for the address of a capture list. The kind and d are
+One long of a `Defer` is free, and the place is used only while the statement runs. The kind and d are
 written by a `SetErr` as one long, so d0 has to be a clean long there: `moveq` up to d = 127,
 `move.l` from 128 on.
 
@@ -149,7 +138,8 @@ the order of their addresses. A block of `AllocMem` therefore has a link of its 
 ## The order of the writes
 
 Adding: all fields of the entry with its link to the one before it; then P of the head; the address; d.
-Removing: P, address and d of the entry that stays; only then the routine of the removed one runs.
+Removing: P, address and d of the entry that stays. A `Defer` first gets the place and the kind 2 and its
+routine runs; the head moves when that has ended.
 Below a handler: all links of the new entry and those by which the free records are found; last the
 link of the handler to it. That is six links, not two.
 
@@ -161,6 +151,7 @@ Each step is one instruction, so an interrupt sees one of these states:
 | behind P | old address and d, both valid. P is only compared: with the new P a test calls a routine or does not |
 | behind the address | the new chain, complete. P repeats the entry, d is still the old one and is only compared |
 | behind d | the new chain |
+| while the statement of a `Defer` runs, and at the two writes in front of it | the old chain; no exit of an interrupt reads the kind or the place |
 | at a removal | the same with the entry that stays, which is complete all the time; the removed record is not written before the next add |
 | below a handler, before the last link | the old chain; the other links are read only by an add, and an interrupt routine adds nothing |
 | below a handler, behind it | the new chain |
@@ -178,11 +169,12 @@ statement of an interrupt reads its fields.
 
 **Verified** by `every_instruction` (68000): the trace exception stops behind each instruction of adds,
 removals, links below a handler and unwindings at an error, walks the chain, and runs a `Defer`,
-a `SetErr`, ends of blocks, `ClrErr` and a Return on the system stack from there. 3,176
-instructions on a500, 3,184 on a600: none wrong, at 32 of them the head was being written. The test
+a `SetErr`, ends of blocks, `ClrErr` and a Return on the system stack from there. 3,297
+instructions on a500, 3,305 on a600: none wrong, at 34 of them the head was being written. The same statements
+run once without the trace, and each `Defer` runs as often in both. The test
 finds the two controls on both machines: M1 (the address is written before the entry is complete)
-with 8 wrong of 3,224, M2 (the link of the handler before that of the entry below it) with 15 of
-3,191. `interrupt` does the same with a real interrupt (`SetInt 5`) whose Gosub reaches a routine
+with 8 wrong of 3,345, M2 (the link of the handler before that of the entry below it) with 15 of
+3,312. `interrupt` does the same with a real interrupt (`SetInt 5`) whose Gosub reaches a routine
 with `Defer`s, on all machines.
 
 ## Cleanups at an error (task 1.4)
@@ -203,20 +195,88 @@ its variables, and in (a) closes the file, which is complete afterwards; a strin
 order three, two, one.
 
 The other cases, PASSED on all three machines in both modes as well: `order`, `pass`, `removed`,
-`end_seterr`, `at_return`, `nested_exits`, `recursion`, `grow_below`, `error_at_end`, `at_end`.
+`end_seterr`, `at_return`, `nested_exits`, `recursion`, `grow_below`, `error_at_end`, `at_end`, and those of
+the next two sections.
 
 ## An error in a `Defer`
 
-The outermost exit that runs something notes the entry that stays, exits inside it leave the note
-alone. An error that finds a note drops the entries down to it. When the handler that takes the error
-is nearer than the noted place, the handler stays and the `Defer`s between the two get an
-empty routine, so the exit that is still running passes them by. `End` notes that it has
-no place; then only what lies above the handler is dropped.
+The entry of a `Defer` stays in the chain while its statement runs, with the kind 2 and the place of its exit. An
+error first walks from the top down to the handler that takes it. At each running entry the `Defer`s below it
+down to its place get an empty routine; with the place 0 (`End`) that ends at the handler. Then
+everything above the handler is unwound: `Defer`s run, running entries only go. Nothing is taken from the middle: a
+`Defer` below the handler that was dropped goes with its block. Its place in the text can be reached again
+and adds a new entry then.
+
+**The place is the address of the entry that stays, not a key (P, d).** That entry cannot leave the chain before the
+running one above it: every removal works from the top, and an `End` takes the running entry off before it comes
+to what lies below. So the address is right as long as it can be read, and one long is enough.
+
+| case | what it runs |
+|---|---|
+| `failing_statement` | a deferred Statement with a `Defer` of its own fails, at `End`; the same with an exit inside that fails, at the end of a block (model.md, 1): its own `Defer`s run, the rest does not |
+| `handler_in_exit` | the handler lies between the `Defer` that fails at a Return and the place (2); the same with an `End` in the deferred Statement (4); and an `End` that has gone on to the rest of the Return |
+| `exits_inside` | `End`, and in a deferred Statement the end of the procedure fails (3) |
+| `place_gone` | an `End` in a deferred statement runs the entry down to which the block unwinds; with and without an error there |
+| `left_behind` | the statement leaves entries behind with an own `RTS`: they go without running, at the end of the block and at an error |
+| `many_running` | 20 entries running inside one another, and 20 waiting; without and with an error |
+
+The control M3 (the error does not drop the rest) is found by all of these and by `order`, `at_return`,
+`nested_exits` and `error_at_end`.
+
+**One difference from the model,** in `handler_in_exit`: a Return runs a deferred Statement whose `End` goes on to an older
+`Defer` of the same Return, which fails; a handler of the subroutine takes the error.
+
+```
+sub: SetErr : Return : End SetErr
+     Defer A : If 1 : Defer Fail : Defer P{} : Return : EndIf
+Statement P{} : End : End Statement
+```
+
+The `End` has taken the entry of `P` off, and with it the place of the Return. So A stays and runs at the Return
+of the handler, as after any `End` that ends in a handler. The model still knows the Return and drops A. With
+the error inside P (model.md, 4) both drop it. To match the model the `End` would have to
+hand the places on, for this case only.
+
+## The registers
+
+Everything that runs a `Defer` keeps D0, and A4 and A5 as every statement does; the end of a procedure also A3. Without a
+`Defer` to run nothing changes. What the generated code holds in a register at each exit (files in
+`programs/blitz2/src`):
+
+| exit | removal | in registers there |
+|---|---|---|
+| end of an If, Else | `tokens2.c:1030`, `tokens1.c:311` | nothing: the start of a statement |
+| Wend, Next, Until, Forever: the pass | `tokens2.c:968`, `:1772`, `tokens1.c:1288`, `:1265` | nothing: in front of the condition, the counter and the step; what they need is loaded behind it (`forload`, `tokens2.c`) |
+| the exit of a loop | `tokens2.c:1028`, `:1786`, `tokens1.c:1250` | nothing: behind the branch of the condition |
+| Case, Default, End Select behind a body | `tokens1.c:1446`, `:1418`, `:1378` | nothing: the branch of a Case that does not match goes behind the removal (`fillbne`) |
+| the first Case, Default or End Select behind other statements | the same | **the value of a number, in D0, with a fraction (48.16) in D0 and D1**: `selbefore` (`compile.c:1210`) takes it from the stack in front of the removal |
+| Goto | `tokens2.c:210` | nothing: in front of the jmp, behind the branch of an If |
+| Pop | `stmts.c:344` | nothing: loop and Select have their values on the stack |
+| SetErr, ClrErr, End SetErr, Defer | `stmts.c:654`, `:742` | nothing |
+| the end of a procedure | `endstate`, `tokens2.c:514` | the result: D0 for every type (`funcret`, `tokens2.c:260`; `procresult`, `eval.c:5278`), of a string its length, and **A3, the end of the string in the work area** (`eval.c:5289`). The caller has saved what else it needs (`savem`, `eval.c:5256`) |
+| Return, Pop Gosub | `tokens2.c:281`, `stmts.c:243` | nothing |
+
+A string expression loads A3 at its start (`makesbase`, `eval.c:4765`), so no statement relies on it.
+
+**At the first Case the order has to change,** for another reason than the registers: `selbefore` takes the value off the
+stack first, so A7 is 4 or 8 higher at the removal than at the `Defer`, whose entry then looks like
+one of a call that has ended and goes without running. Tried with the code the compiler emits today for a
+`SetErr`: the `Defer` did not run. With the removal in front of `selpull`, and K with the
+value, it runs and the value is right (`select_value`, 48.16). Then no exit but the end of a procedure holds
+anything, and D0 would be needed only there; keeping it everywhere costs about 25 cycles (*estimated*).
 
 ## What the implementation has to know
 
+- **The end of a procedure needs a frame.** `cmpa.l rectop,a4` tells the entries of the procedure by A4, but a
+  procedure without parameters and local variables has none (`linksize` 0, `tokens2.c:545`): A4 is that of
+  the caller, whose `Defer`s run then. Seen in a case; a procedure with a `Defer` has to
+  get a `LINK` always (28 cycles for `LINK` and `UNLK`, *estimated*).
+- The removal at the first Case has to stand in front of the code that takes the value of the Select back, see "The
+  registers".
 - `choose` of seterrlib must not change the chain any more; it notes the handler, and `start` runs the
   `Defer`s with the stack pointer of the error.
+- The block end with a `Defer` of its own has a routine of its own (`recblk`), 260 cycles cheaper than the one of today's
+  removals, which keeps every register when it only removes handlers.
 - `ClrErr` needs an entry of its own (`recclh`): the end of a block runs the `Defer`s of its depth,
   `ClrErr` keeps them. `End SetErr` keeps them as well.
 - An entry of a call that has ended without its end (an own `RTS`) is dropped without running:

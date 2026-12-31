@@ -12,24 +12,20 @@
  *                  behind the routine, which ends with rts.  Changes d0, a0, a1
  *   $D809 recproc  the end of a procedure: cmpa.l rectop,a4 : bls.s behind : jsr recproc
  *   $D80A recall   End, the end of the source: jsr recall
- *   $D80B recfix   variant F (-DFRAME), a Defer of a procedure with a place in its frame:
- *                  moveq #d,d0 : lea place(a4),a1 : lea routine(pc),a0 : jsr recfix : jmp
- *   $D80C recfixe  variant F, the end of the block of that Defer: tst.l place(a4) : beq.s behind :
- *                  lea place(a4),a1 : jsr recfixe
- *   $D80D recblk   the end of a block with a Defer of its own, the arguments of recclr: the same as
- *                  recclr, but it saves all registers first and has a short way for one Defer
+ *   $D80B recblk   the end of a block with a Defer of its own, the arguments of recclr: the same as
+ *                  recclr, but with a short way for one Defer.  Keeps only d0, a4 to a6
  *
- * An entry (a record of 32 bytes; a place in the frame has the first 24):
+ * An entry (a record of 32 bytes):
  *
  *                 handler                          Defer
  *   0             P, A7 at the statement           the same
- *   4  word       0                                1
+ *   4  word       0                                1, while its statement runs 2
  *   6  word       d                                the same
  *   8             the entry before it              the same
  *   12            the record behind it             the same
  *   16            the handler                      the routine
  *   20            the message of its error         a4 at the Defer
- *   24            the head of the Gosubs           free
+ *   24            the head of the Gosubs           the place, while its statement runs
  *   28            the head of the For loops        free
  *
  * The free records are what lies behind the newest one, by the links at 12.  A Defer that goes in
@@ -41,15 +37,19 @@
  * The address is the one that counts, the other two repeat what the entry holds.  A record is
  * complete before the address or the link of the entry above it leads to it.
  *
- * unwind runs entries: the head goes to the entry before, then the routine runs.  The outermost
- * exit that runs something keeps its place in PLACE, the entry that stays (-1: End, which has
- * none); exits inside one another leave it as it is.  An error that finds a place comes from a
- * Defer: the entries down to the place go without running.  When the handler that takes the error
- * lies above the place it stays, and the Defers between the two get an empty routine; at End they
- * stay as they are.
+ * unwind runs entries.  An entry stays in the chain while its statement runs, with the kind 2 and the
+ * place of its exit: the address of the entry that stays, 0 at End.  It goes when the statement has
+ * ended, and with it whatever the statement has left above it.  So the place cannot have
+ * left the chain before the entry that names it: only the end of that entry uncovers what lies
+ * below.  End takes a running entry off without running it again.
  *
- * An error: choose (supervisor mode) only notes the handler, start runs what lies above it with the
- * stack pointer of the error and goes on as before.
+ * An error: choose (supervisor mode) only notes the handler.  start walks from the top down to it,
+ * and the Defers between a running entry and its place get an empty routine; at End that ends at the
+ * handler.  Then what lies above the handler is unwound with the stack pointer of the error.
+ *
+ * Registers: everything that runs a Defer keeps d0 (unwind), and a4 to a6 as a statement does;
+ * the end of a procedure also a3 (prototype.md, "The registers").  Without a Defer to run nothing
+ * changes, as in seterrlib today.
  *
  * Not in the prototype: an errtraplib without sethook (the CD's) with Defers, and Pop Gosub behind
  * RunErrsOff, where the compiler has to call the runtime before it takes the address off.
@@ -58,14 +58,14 @@
 
 void recset(void), recclr(void), recend(void), recclh(void);
 void recdrop(void), recret(void), recpop(void), rectop(void);
-void recdef(void), recproc(void), recall(void), recfix(void), recfixe(void), recblk(void);
+void recdef(void), recproc(void), recall(void), recblk(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d80e,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80e, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d80c,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80c, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
@@ -77,9 +77,7 @@ BLITZ_NULLSUB(rectop, 0, 0);            /* $D807 rectop, data */
 BLITZ_NULLSUB(recdef, 0, 0);            /* $D808 recdef */
 BLITZ_NULLSUB(recproc, 0, 0);           /* $D809 recproc */
 BLITZ_NULLSUB(recall, 0, 0);            /* $D80A recall */
-BLITZ_NULLSUB(recfix, 0, 0);            /* $D80B recfix */
-BLITZ_NULLSUB(recfixe, 0, 0);           /* $D80C recfixe */
-BLITZ_NULLSUB(recblk, 0, 0);            /* $D80D recblk */
+BLITZ_NULLSUB(recblk, 0, 0);            /* $D80B recblk */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -94,7 +92,6 @@ BLITZ_LIBFIN();
 #define SBASE  "24"
 #define MEMBASE "28"
 #define TAKER  "32"             /* the handler choose has found */
-#define PLACE  "36"             /* the place of the outermost running exit, 0: none, -1: End */
 #define A5AT   "40"             /* a5 of the program */
 #define BLOCKS "44"             /* the blocks of AllocMem */
 #define FIRST  "64"             /* the first records, behind the sentinel at 48 */
@@ -109,6 +106,7 @@ BLITZ_LIBFIN();
 #define FRAMEA4 "20"
 #define GOSUBS "24"
 #define FORS   "28"
+#define PLACE  "24"             /* of a running entry: the entry that stays, 0: End */
 #define RSIZE  "32"
 #define BSIZE  "260"            /* a block: the link, 8 records */
 
@@ -132,21 +130,10 @@ BLITZ_LIBFIN();
 "   move.l  a0," ROUTINE "(" r ")\n" \
 "   move.l  a4," FRAMEA4 "(" r ")\n"
 
-#ifdef FRAME
-#define GROWB   "w"            /* a branch over the longer add */
-/* the entry below a free record may lie in a frame: every add writes the link */
-#define LINKPREV "   move.l  data+" TOP "(pc)," PREV "(a1)\n"
-#define UNUSED   "   clr.l   (a3)\n"
-#else
-#define GROWB   "s"
-#define LINKPREV ""
-#define UNUSED   ""
-#endif
-
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recinit,_recfinit,_recclh\n"
 "   .globl  _recdrop,_recret,_recpop,_rectop\n"
-"   .globl  _recdef,_recproc,_recall,_recfix,_recfixe,_recblk\n"
+"   .globl  _recdef,_recproc,_recall,_recblk\n"
 "_rectop:\n"
 "data:   .long   -1,0\n"
 "   .word   -1,0\n"
@@ -167,7 +154,6 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   move.l  a4," ROOT "(a3)\n"
 "   move.l  a5," A5AT "(a3)\n"
 "   clr.l   " LASTMSG "(a3)\n"
-"   clr.l   " PLACE "(a3)\n"
 "   clr.l   " BLOCKS "(a3)\n"
 "   tst.w   22(sp)\n"
 "   sne     " CHK "(a3)\n"
@@ -279,36 +265,36 @@ SETHEAD("a2")
 "   rts\n"
 
 /* the entries from the newest down to a1, which stays, are taken off, the newest first, and the
-   Defers among them run.  There is at least one.  The caller saves the registers */
+   Defers among them run.  There is at least one.  unwindto: a0 = the place.  Keeps d0;
+   a4 and a5 are those of the program then */
 "unwind:\n"
-"   lea     data(pc),a2\n"
-"   move.l  " PLACE "(a2),-(sp)\n"
-"   bne.s   1f\n"
-"   move.l  a1," PLACE "(a2)\n"
-"1: move.l  a1,-(sp)\n"
-"2: movea.l " TOP "(a2),a3\n"
-"   movea.l " PREV "(a3),a0\n"
-"   move.l  (a0),(a2)\n"
-"   move.l  a0," TOP "(a2)\n"
-"   move.w  " DEPTH "(a0)," TOPDEPTH "(a2)\n"
-"   tst.w   " KIND "(a3)\n"
-"   beq.s   3f\n"
-UNUSED
+"   movea.l a1,a0\n"
+"unwindto:\n"
+"   movem.l d0/a0-a1,-(sp)\n"
+"2: lea     data(pc),a2\n"
+"   movea.l " TOP "(a2),a3\n"
+"   cmpi.w  #1," KIND "(a3)\n"
+"   bne.s   3f\n"
+"   move.l  4(sp)," PLACE "(a3)\n"
+"   move.w  #2," KIND "(a3)\n"
+"   move.l  a3,-(sp)\n"
 "   movem.l " ROUTINE "(a3),a0/a4\n"
 "   movea.l " A5AT "(a2),a5\n"
 "   jsr     (a0)\n"
+"   movea.l (sp)+,a3\n"
 "   lea     data(pc),a2\n"
-"3: movea.l (sp),a1\n"
-"   cmpa.l  " TOP "(a2),a1\n"
+"3: movea.l " PREV "(a3),a1\n"
+SETHEAD("a2")
+"   cmpa.l  8(sp),a1\n"
 "   bne.s   2b\n"
-"   addq.l  #4,sp\n"
-"   move.l  (sp)+," PLACE "(a2)\n"
+"   move.l  (sp)+,d0\n"
+"   addq.l  #8,sp\n"
 "norun:\n"
 "   rts\n"
 
 /* a0 = A7 of the statement, a1 = A7+K, d0.w = d: the entries of calls that have ended go, those of
-   the running call deeper than d go and their Defers run.  a2 = the newest entry then; everything
-   else is kept.  Not on the system stack */
+   the running call deeper than d go and their Defers run.  a2 = the newest entry then;
+   changes d2, d4-d7 and a3 when a Defer runs.  Not on the system stack */
 "trim:\n"
 "   cmpa.l  data(pc),a0\n"
 "   bhi.s   5f\n"
@@ -317,15 +303,15 @@ UNUSED
 "   bcs.s   4f\n"
 "   cmp.w   " DEPTH "(a2),d0\n"
 "   bge.s   4f\n"
-"   movem.l d0-d7/a0-a6,-(sp)\n"
+"   movem.l d3/a0-a1,-(sp)\n"
 "2: movea.l " PREV "(a2),a2\n"
 "   cmpa.l  (a2),a1\n"
 "   bcs.s   3f\n"
 "   cmp.w   " DEPTH "(a2),d0\n"
 "   blt.s   2b\n"
 "3: movea.l a2,a1\n"
-"   bsr.s   unwind\n"
-"   movem.l (sp)+,d0-d7/a0-a6\n"
+"   bsr.w   unwind\n"
+"   movem.l (sp)+,d3/a0-a1\n"
 "   bra.s   1b\n"
 "4: rts\n"
 "5: move.l  a1,-(sp)\n"
@@ -337,7 +323,7 @@ UNUSED
 /* d0 = d, a0 = the handler, a1 = A7+K; changes d0, a0, a1.  A7 of the statement is 4(sp) */
 "_recset:\n"
 "   cmpa.l  data(pc),a1\n"
-"   bcc." GROWB "   inside\n"
+"   bcc.s   inside\n"
 "   movea.l 4.w,a1\n"                   /* UNLESS_SYSTEM, the short way first */
 "   cmpa.l  58(a1),sp\n"
 "   bcc.s   3f\n"
@@ -348,7 +334,6 @@ UNUSED
 "   cmpa.w  #0,a1\n"
 "   beq.s   7f\n"
 "2:\n"
-LINKPREV
 "store:\n"
 "   move.l  d0," KIND "(a1)\n"          /* 0 and d */
 "   move.l  a0," HANDLER "(a1)\n"
@@ -425,7 +410,6 @@ UNLESS_SYSTEM("a2", "3f")
 "   cmpa.w  #0,a1\n"
 "   beq.s   7f\n"
 "2:\n"
-LINKPREV
 DEFERIN("a1")
 "   move.l  sp,d0\n"
 "   addq.l  #4,d0\n"
@@ -563,59 +547,54 @@ UNLESS_SYSTEM("a1", "1f")
 "   bra.w   4b\n"
 "9: bsr.w   nohook\n"
 "   bra.w   6b\n"
-"10: movem.l d1-d7/a2-a6,-(sp)\n"       /* a1 is a Defer: find the entry that stays */
+"10:\n"                             /* a1 is a Defer: find the entry that stays */
 "1: movea.l " PREV "(a1),a1\n"
 "   cmpa.l  (a1),a0\n"
 "   bcs.s   2f\n"
 "   cmp.w   " DEPTH "(a1),d0\n"
 "   ble.s   1b\n"
 "2: bsr.w   unwind\n"
-"   movem.l (sp)+,d1-d7/a2-a6\n"
 "   bra.w   6b\n"
 
-/* the end of a block with a Defer of its own: 4(sp) = d.w, 6(sp) = K.w */
+/* the end of a block with a Defer of its own: 4(sp) = d.w, 6(sp) = K.w.  Changes d1-d7/a0-a3 */
 "_recblk:\n"
-"   movem.l d0-d7/a0-a6,-(sp)\n"
-"   lea     data(pc),a2\n"
-"   movea.l " TOP "(a2),a3\n"
-"   lea     68(sp),a1\n"
-"   cmpa.l  (a3),a1\n"
+"   move.l  d0,-(sp)\n"
+"   movea.l data+" TOP "(pc),a3\n"
+"   lea     12(sp),a2\n"
+"   cmpa.l  (a3),a2\n"
 "   bhi.s   4f\n"                      /* entries of calls that have ended */
-"   movem.w 64(sp),d0-d1\n"
-"   adda.w  d1,a1\n"
-"   cmpa.l  (a3),a1\n"
+"   movem.w 8(sp),d0-d1\n"
+"   adda.w  d1,a2\n"
+"   cmpa.l  (a3),a2\n"
 "   bcs.s   3f\n"
 "   cmp.w   " DEPTH "(a3),d0\n"
 "   bgt.s   3f\n"
-"   movea.l " PREV "(a3),a0\n"
-"   cmpa.l  (a0),a1\n"
+"   movea.l " PREV "(a3),a1\n"
+"   cmpa.l  (a1),a2\n"
 "   bcs.s   1f\n"
-"   cmp.w   " DEPTH "(a0),d0\n"
+"   cmp.w   " DEPTH "(a1),d0\n"
 "   ble.s   5f\n"
-"1: move.l  (a0),(a2)\n"               /* one entry: a4 and a5 are right */
-"   move.l  a0," TOP "(a2)\n"
-"   move.w  " DEPTH "(a0)," TOPDEPTH "(a2)\n"
-"   tst.w   " KIND "(a3)\n"
-"   beq.s   3f\n"
-UNUSED
-"   move.l  " PLACE "(a2),-(sp)\n"
-"   bne.s   2f\n"
-"   move.l  a0," PLACE "(a2)\n"
-"2: movea.l " ROUTINE "(a3),a0\n"
+"1: tst.w   " KIND "(a3)\n"            /* one entry: a4 and a5 are right */
+"   beq.s   2f\n"
+"   move.l  a1," PLACE "(a3)\n"
+"   move.w  #2," KIND "(a3)\n"
+"   move.l  a3,-(sp)\n"
+"   movea.l " ROUTINE "(a3),a0\n"
 "   jsr     (a0)\n"
-"   lea     data(pc),a2\n"
-"   move.l  (sp)+," PLACE "(a2)\n"
-"3: movem.l (sp)+,d0-d7/a0-a6\n"
+"   movea.l (sp)+,a3\n"
+"   movea.l " PREV "(a3),a1\n"
+"2: lea     data(pc),a2\n"
+SETHEAD("a2")
+"3: move.l  (sp)+,d0\n"
 "   rts\n"
-"4: movem.l (sp)+,d0-d7/a0-a6\n"
+"4: move.l  (sp)+,d0\n"
 "   bra.w   _recclr\n"
-"5: movea.l " PREV "(a0),a0\n"
-"   cmpa.l  (a0),a1\n"
+"5: movea.l " PREV "(a1),a1\n"
+"   cmpa.l  (a1),a2\n"
 "   bcs.s   6f\n"
-"   cmp.w   " DEPTH "(a0),d0\n"
+"   cmp.w   " DEPTH "(a1),d0\n"
 "   ble.s   5b\n"
-"6: movea.l a0,a1\n"
-"   bsr.w   unwind\n"
+"6: bsr.w   unwind\n"
 "   bra.s   3b\n"
 
 /* ClrErr: the arguments of recclr */
@@ -715,6 +694,8 @@ UNLESS_SYSTEM("a0", "1f")
 /* a0 = 4 behind the place of the return address, with P < a0 */
 "callends:\n"
 "   movem.l a0-a1,-(sp)\n"
+"   cmpa.l  data(pc),sp\n"
+"   bls.s   1f\n"                      /* P at or above A7: not the system stack */
 UNLESS_SYSTEM("a1", "1f")
 "   bra.s   2f\n"
 "1: subq.l  #4,a0\n"
@@ -750,8 +731,7 @@ SETHEAD("a0")
 "   tst.w   (a0)\n"
 "   bmi.w   nohook\n"
 "   rts\n"
-"2: movem.l d0-d7/a2-a6,-(sp)\n"
-"   cmpa.l  data(pc),a0\n"
+"2: cmpa.l  data(pc),a0\n"
 "   beq.s   3f\n"
 "   bsr.w   find\n"
 "   bsr.w   settop\n"
@@ -762,25 +742,24 @@ SETHEAD("a0")
 "   cmpa.l  (a1),a0\n"
 "   beq.s   4b\n"
 "   bsr.w   unwind\n"
-"5: movem.l (sp)+,d0-d7/a2-a6\n"
-"   rts\n"
+"5: rts\n"
 
-/* the end of the procedure with the frame a4: its entries, P < a4 */
+/* the end of the procedure with the frame a4: its entries, P < a4.  Keeps d0, a3 */
 "_recproc:\n"
-"   movem.l d0-d7/a0-a6,-(sp)\n"
-UNLESS_SYSTEM("a0", "1f")
-"   bra.s   4f\n"
-"1: lea     64(sp),a0\n"
+"   move.l  a3,-(sp)\n"
+"   lea     8(sp),a0\n"
 "   cmpa.l  data(pc),a0\n"
-"   bls.s   2f\n"
-"   bsr.w   find\n"
+"   bls.s   2f\n"                      /* P is in this call: not the system stack */
+UNLESS_SYSTEM("a1", "1f")
+"   bra.s   4f\n"
+"1: bsr.w   find\n"
 "   bsr.w   settop\n"
 "2: movea.l a4,a0\n"
 "   bsr.w   find\n"
 "   cmpa.l  data+" TOP "(pc),a1\n"
 "   beq.s   4f\n"
 "   bsr.w   unwind\n"
-"4: movem.l (sp)+,d0-d7/a0-a6\n"
+"4: movea.l (sp)+,a3\n"
 "   rts\n"
 
 /* the end of the program */
@@ -792,87 +771,10 @@ UNLESS_SYSTEM("a0", "1f")
 "   lea     sentinel(pc),a1\n"
 "   cmpa.l  data+" TOP "(pc),a1\n"
 "   beq.s   2f\n"
-"   lea     data(pc),a2\n"
-"   move.l  " PLACE "(a2),-(sp)\n"
-"   bne.s   1f\n"
-"   moveq   #-1,d0\n"
-"   move.l  d0," PLACE "(a2)\n"
-"1: bsr.w   unwind\n"
-"   lea     data(pc),a2\n"
-"   move.l  (sp)+," PLACE "(a2)\n"
+"   suba.l  a0,a0\n"
+"   bsr.w   unwindto\n"
 "2: movem.l (sp)+,d0-d7/a0-a6\n"
 "   rts\n"
-
-#ifdef FRAME
-/* d0 = d, a0 = the routine, a1 = the place in the frame a4; changes d0, a0, a1 */
-"_recfix:\n"
-"   tst.l   (a1)\n"                    /* P: the entry is in the chain */
-"   bne.s   3f\n"
-"   move.l  a2,-(sp)\n"
-"   cmpa.l  data(pc),a4\n"
-"   bhi.s   4f\n"
-"   movea.l 4.w,a2\n"
-"   cmpa.l  58(a2),sp\n"
-"   bcc.s   5f\n"
-"1: lea     data(pc),a2\n"
-DEFERIN("a1")
-"   movea.l " TOP "(a2),a0\n"
-"   move.l  a0," PREV "(a1)\n"
-"   move.l  " NEXT "(a0)," NEXT "(a1)\n"
-"   lea     8(sp),a0\n"
-"   move.l  a0,(a1)\n"
-"   move.l  a0,(a2)+\n"
-"   move.l  a1,(a2)+\n"
-"   move.w  d0,(a2)+\n"
-"2: movea.l (sp)+,a2\n"
-"3: rts\n"
-"4: lea     8(sp),a2\n"
-"   cmpa.l  data(pc),a2\n"
-"   bhi.s   6f\n"
-"   cmp.w   data+" TOPDEPTH "(pc),d0\n"
-"   bge.s   1b\n"
-"   bra.s   7f\n"
-"5: cmpa.l  54(a2),sp\n"
-"   bhi.s   1b\n"
-"   bra.s   2b\n"
-"6:\n"
-UNLESS_SYSTEM("a2", "7f")
-"   bra.s   2b\n"
-"7: movem.l a0-a1,-(sp)\n"
-"   lea     16(sp),a0\n"
-"   lea     -1(a4),a1\n"
-"   bsr.w   trim\n"
-"   movem.l (sp)+,a0-a1\n"
-"   bra.s   1b\n"
-
-/* a1 = the place, in use */
-"_recfixe:\n"
-"   movem.l d0-d7/a0-a6,-(sp)\n"
-"   lea     data(pc),a2\n"
-"   cmpa.l  " TOP "(a2),a1\n"
-"   movea.l " PREV "(a1),a0\n"
-"   bne.s   1f\n"
-"   move.l  (a0),(a2)\n"
-"   move.l  a0," TOP "(a2)\n"
-"   move.w  " DEPTH "(a0)," TOPDEPTH "(a2)\n"
-"   clr.l   (a1)\n"
-"   move.l  " PLACE "(a2),-(sp)\n"
-"   bne.s   3f\n"
-"   move.l  a0," PLACE "(a2)\n"
-"3: movea.l " ROUTINE "(a1),a0\n"
-"   jsr     (a0)\n"
-"   lea     data(pc),a2\n"
-"   move.l  (sp)+," PLACE "(a2)\n"
-"   bra.s   2f\n"
-"1: movea.l a0,a1\n"                    /* entries of blocks inside are left */
-"   bsr.w   unwind\n"
-"2: movem.l (sp)+,d0-d7/a0-a6\n"
-"   rts\n"
-#else
-"_recfix:\n"
-"_recfixe:\n"
-"   rts\n"
-#endif
 
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
    handler is live.  Changes d1 only */
@@ -920,36 +822,31 @@ UNLESS_SYSTEM("a0", "1f")
 "leave:\n"
 "   move.l  d0,-(sp)\n"
 "   move.l  a0,-(sp)\n"
-"   move.l  " PLACE "(a1),d1\n"
-"   beq.s   5f\n"
-"   clr.l   " PLACE "(a1)\n"           /* the error came from a Defer */
-"   addq.l  #1,d1\n"
-"   beq.s   4f\n"                      /* at End */
-"   subq.l  #1,d1\n"
-"   movea.l " TOP "(a1),a1\n"
-"1: cmpa.l  d1,a1\n"                   /* which is nearer, the place or the handler? */
-"   beq.s   3f\n"
-"   cmpa.l  a0,a1\n"
-"   beq.s   2f\n"
-"   movea.l " PREV "(a1),a1\n"
-"   bra.s   1b\n"
-"2: lea     norun(pc),a4\n"
-"   bra.s   22f\n"
-"21: tst.w  " KIND "(a1)\n"
-"   beq.s   22f\n"
-"   move.l  a4," ROUTINE "(a1)\n"
-"22: movea.l " PREV "(a1),a1\n"
-"   cmpa.l  d1,a1\n"
-"   bne.s   21b\n"
-"4: movea.l (sp),a1\n"
-"3: bsr.w   settop\n"
-"5: lea     8(sp),a0\n"
+"   lea     8(sp),a0\n"
 "   cmpa.l  data(pc),a0\n"
-"   bls.s   6f\n"
+"   bls.s   1f\n"
 "   bsr.w   find\n"                    /* entries of calls that have ended */
 "   bsr.w   settop\n"
-"6: movea.l (sp),a1\n"
-"   cmpa.l  data+" TOP "(pc),a1\n"
+"1: movea.l data+" TOP "(pc),a1\n"
+"   lea     norun(pc),a2\n"
+"2: cmpa.l  (sp),a1\n"
+"   beq.s   6f\n"
+"   cmpi.w  #2," KIND "(a1)\n"
+"   bne.s   5f\n"
+"   move.l  " PLACE "(a1),d1\n"        /* a Defer has failed: the rest of its exit */
+"   movea.l a1,a0\n"
+"3: movea.l " PREV "(a0),a0\n"
+"   cmpa.l  d1,a0\n"
+"   beq.s   5f\n"
+"   tst.w   " KIND "(a0)\n"
+"   beq.s   4f\n"
+"   move.l  a2," ROUTINE "(a0)\n"
+"   bra.s   3b\n"
+"4: tst.l   d1\n"                      /* a handler, this one or one further out */
+"   bne.s   3b\n"
+"5: movea.l " PREV "(a1),a1\n"
+"   bra.s   2b\n"
+"6: cmpa.l  data+" TOP "(pc),a1\n"
 "   beq.s   7f\n"
 "   bsr.w   unwind\n"
 "7: movea.l (sp)+,a0\n"
@@ -959,8 +856,6 @@ UNLESS_SYSTEM("a0", "1f")
 "start:\n"
 "   lea     data(pc),a1\n"
 "   movea.l " TAKER "(a1),a0\n"
-"   tst.l   " PLACE "(a1)\n"
-"   bne.s   leave\n"
 "   cmpa.l  " TOP "(a1),a0\n"
 "   bne.s   leave\n"
 "took:\n"
