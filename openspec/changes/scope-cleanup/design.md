@@ -56,6 +56,36 @@ If there is no memory for the entry of a `Defer`, the resource would stay open w
 nothing to close it. Proposed: the cleanup runs at once, and then "Out of Memory!" is
 raised.
 
+### The table as a C library
+
+Required by the user (2026-12-31): the table has to be analysed and generated
+by a static C library, in a way
+that is fast and easy to test
+
+One static library in C owns the format; nothing else knows its layout. Proposed parts:
+
+| Part | Used by |
+|---|---|
+| write: from a list of fields (offset, type, count, nested type) to a table | the compiler |
+| walk: every place in an area that a table describes, nested types and arrays included | the runtime: free, later copy; libraries of others |
+| check and print: is this a table, what does it say | tests, the tools, checks in the build |
+
+- **Testable:** it does not call exec, memlib or the compiler; what happens at a place is
+  up to the caller. So it runs on the host with the sanitizers: written and read again,
+  random nested types against a simple reference model, broken tables refused by the check.
+  The same source is compiled for both sides, as in `shared/`; the format has a fixed byte
+  order, since the tests and tools run on another machine.
+- **Fast:** the walk is an inline function, so that a caller with a fixed action gets one
+  loop without a call through a pointer for each field. It trusts the table: the check runs
+  in the build and in the tests, not on the Amiga. Its cycles on the 68000 are measured
+  against hand-written assembler for 1 and 5 strings and a nested type, with a budget in
+  `tests/perf`.
+- **For a type** the table also holds its size, so that a library can later get the
+  table of an argument from the compiler and copy or compare any NewType, its strings
+  included. `rilinkedlistlib` shows the need: it reads the size from the memory in front of
+  the variable, which is wrong for an array element, and copies only the pointer of a
+  string. The new kind of parameter itself is not part of this change (`TODO.md`).
+
 ### Where the entries lie
 
 Proposed, to be confirmed by measurements (question 2). The entries are a chain, each
