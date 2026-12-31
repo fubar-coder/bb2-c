@@ -51,8 +51,8 @@ and calls through memlib's jump table were not followed.
 
 ## Open questions
 
-1. **Where the entry lies:** at a fixed place in the frame of the procedure, at most one for
-   each call, as proposed for the entries in scope-cleanup.
+1. **Where the entry lies:** in the records of seterrlib, as the `Defer`s of scope-cleanup, or at a fixed
+   place in the frame. To be looked at when scope-cleanup is built and measured.
 2. **Telling libraries apart:** for `localloc` the token suffices. A flag in the header for each
    property is a topic of its own (`TODO.md`).
 3. **The libraries of the CD,** whose memlib has no `release`: which part works with them?

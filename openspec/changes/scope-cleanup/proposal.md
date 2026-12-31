@@ -43,6 +43,7 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 - **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. In a loop the
   handler now ends with each pass and no longer with the loop. When a block ends, its handler is
   removed before its `Defer`s run.
+- **`ErrFail` stands only in a handler;** elsewhere it is a compile error. No program found uses it there.
 - Programs that use none of it keep their code and their speed, except for what Ctrl-C needs in
   runerrlib.
 
@@ -67,8 +68,8 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 
 ### Modified Capabilities
 
-- `compiler/error-handlers`: a handler in a loop ends with the pass (the scenario
-  "The next pass" changes); cleanups run before a handler starts; an error in a `Defer`.
+- `compiler/error-handlers`: a handler in a loop ends with the pass; `ErrFail` outside a handler is a
+  compile error; eight handlers and `Defer`s together need no memory.
 
 ## Impact
 

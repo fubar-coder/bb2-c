@@ -17,6 +17,14 @@ or Function, or of the program. A Defer that is not reached SHALL run nothing.
 - **WHEN** an If opens a file, executes `Defer CloseFile 0` and goes on using the file
 - **THEN** the file is open up to the End If and closed behind it
 
+#### Scenario: ClrErr and SetErr in the same block
+- **WHEN** a block executes a Defer, a SetErr, ClrErr, a second SetErr and an empty SetErr and ends
+- **THEN** the statement runs once, at the end of the block
+
+#### Scenario: A Defer in a handler
+- **WHEN** the handler of a block takes an error, executes a Defer and goes on in the block by Goto
+- **THEN** the statement runs once, at the end of the block
+
 #### Scenario: A branch that does not run
 - **WHEN** a Defer stands in the Else of an If whose condition is true
 - **THEN** its statement does not run
@@ -33,6 +41,14 @@ Forever.
 #### Scenario: Each pass of a loop
 - **WHEN** a For loop opens file `i` in each pass and executes `Defer CloseFile i`
 - **THEN** each file is closed at the end of its pass, with the `i` of that pass
+
+#### Scenario: Next i,j
+- **WHEN** two nested For loops, each with a Defer in its body, end with one `Next j,i`
+- **THEN** each Defer runs at the end of each pass of its own loop
+
+#### Scenario: A loop without a pass
+- **WHEN** the condition of a While with a Defer in its body is false at once
+- **THEN** no statement runs
 
 ### Requirement: Leaving a block runs its Defers
 A Goto out of a block SHALL run the Defers of the blocks it leaves, from the inside out.
@@ -54,9 +70,11 @@ the same block SHALL run none.
 - **THEN** both statements run, that of the If first, and the program goes on behind the Gosub
 
 ### Requirement: Exits that do not run Defers
-A For left by Goto without Pop For SHALL count as still open: its Defers wait. An
-`On..Goto` out of a block and an assembler jump or `RTS` MAY leave the Defers waiting or
-drop them.
+A For left by Goto without Pop For SHALL count as still open: its Defers wait,
+at the latest until the call ends. The next Defer, SetErr, ClrErr or end of a block outside
+that loop in the same call MAY run them. An
+`On..Goto` out of a block and an assembler jump or `RTS` MAY leave the Defers waiting, drop
+them, or let them run later in another call.
 
 #### Scenario: A For left without Pop For
 - **WHEN** a For loop in a subroutine executes a Defer and is left with Goto and without Pop For, and the subroutine returns
@@ -82,6 +100,10 @@ Gosub or of a procedure.
 #### Scenario: A recursion by Gosub
 - **WHEN** a subroutine opens file `i`, executes `Defer CloseFile i`, calls itself with `i` one higher and sets `i` back behind the Gosub, to depth 20
 - **THEN** each Return closes the file of its call
+
+#### Scenario: A subroutine inside a procedure
+- **WHEN** a Statement executes a Defer and calls a subroutine of its own that executes a Defer and returns
+- **THEN** the statement of the subroutine runs at the Return, and that of the Statement at its end
 
 #### Scenario: A subroutine without a Defer
 - **WHEN** a block executes a Defer and then calls a subroutine that returns
@@ -110,33 +132,44 @@ to the SetErr, since that block goes on.
 - **WHEN** a pass of a loop executes a SetErr and a Defer and an error enters the handler, which goes on in the pass by Goto
 - **THEN** the statement runs once, at the end of the pass and behind the handler
 
+#### Scenario: End SetErr
+- **WHEN** handler A is installed and handler B of a block with a Defer takes an error and reaches its End SetErr
+- **THEN** the statement of the Defer runs, then A with the message of that error
+
 #### Scenario: The handler leaves the block
 - **WHEN** a While body executes a SetErr and a Defer and the handler leaves the loop with Goto
 - **THEN** the statement runs at that Goto
 
 ### Requirement: An error in a deferred statement
-An error in a deferred statement SHALL replace an error that is on its way, SHALL not run
-that statement again and SHALL not keep the other Defers from running. When a block ends,
-its handler SHALL be removed before its Defers run, so an error in them SHALL go to the next
-handler outside.
+An error in a deferred statement SHALL be raised as any other runtime error and SHALL not
+run that statement again. Beyond the scenarios here it is undefined which handler takes it and
+which of the Defers that still wait run. A handler that takes it SHALL be able to leave with Goto, Return or End.
 
-#### Scenario: Two errors
-- **WHEN** a handler is installed and error A leaves a block with Defers X, Y and Z, of which Y raises error B
-- **THEN** Z, Y and X are run once each, and the handler runs once with the message of B
+#### Scenario: At a Return
+- **WHEN** a subroutine installs a handler that ends with Return, and returns from an If whose Defer fails
+- **THEN** the failed statement has run once, the program goes on behind the Gosub, and later Gosubs return as usual, with and without runtime error checking
 
-#### Scenario: The handler of the same block
-- **WHEN** handler A is installed, a block installs handler B, executes a Defer whose statement fails, and ends
-- **THEN** A runs, also when the Defer stands in front of the SetErr of B
+#### Scenario: At the end of a block
+- **WHEN** handler A is installed and a block executes a Defer whose statement fails, and ends
+- **THEN** A runs with the message of that error, and the statement has run once
+
+#### Scenario: In a loop
+- **WHEN** handler A is installed in front of a loop and the statement of a Defer fails at the end of a pass or at a Pop
+- **THEN** A runs once
 
 ### Requirement: The end of the program runs the open Defers
 The open Defers of all calls and blocks SHALL run, the newest first, at `End`, at the end
 of the source, when Ctrl-C ends the program, and at an error without a handler, there before
 the message is shown when the program runs without the debugger. They SHALL not run when
-the debugger ends the program. The statements SHALL run before the libraries end.
+the debugger ends the program, also when it had stopped there at an error. The statements SHALL run before the libraries end.
 
 #### Scenario: End in a procedure
 - **WHEN** the main program executes a Defer and a procedure with a Defer of its own executes `End`
 - **THEN** the statement of the procedure runs, then that of the main program
+
+#### Scenario: End in a deferred statement
+- **WHEN** a block with two Defers ends and the one that runs first calls a Statement that executes `End`
+- **THEN** the other one runs once and the program ends
 
 #### Scenario: An error without a handler
 - **WHEN** a program with runtime error checking runs without the debugger, executes a Defer and raises an error without a handler
@@ -168,23 +201,27 @@ at it.
 The deferred statement SHALL be one call: of a Statement, of the operating system, of a
 command or function of a library, or `Free` with an object. The result of a function SHALL
 be dropped. Any other statement SHALL be a compile error at its line with the text
-`Not allowed in Defer`. `Defer(` SHALL be a compile error with the text
+`Not allowed in Defer`; a call of a Function of the program MAY keep the error it gives as a
+statement elsewhere. `Defer(` SHALL be a compile error with the text
 `Defer with a variable list is not supported`.
+
+#### Scenario: Functions of a library
+- **WHEN** a Defer holds a numeric function and another a string function of a library, and the program builds strings behind the end of the block
+- **THEN** both functions run at the end of the block, and the strings are right
 
 #### Scenario: Allowed statements
 - **WHEN** a program contains `Defer CloseFile 0`, `Defer Free BitMap 0`, `Defer MyCleanup{i}` and `Defer CloseLibrary_ *base`
 - **THEN** it compiles
 
 #### Scenario: Refused statements
-- **WHEN** a Defer holds a Goto, Return, Pop, SetErr, ClrErr, ErrFail, Dim, End, If, a second Defer, a label, an assignment or a call of a Function of the program
+- **WHEN** a Defer holds a Goto, Return, Pop, SetErr, ClrErr, ErrFail, Dim, End, If, a second Defer, a label or an assignment
 - **THEN** the compiler reports `Not allowed in Defer` at its line
 
 ### Requirement: Where a Defer is refused
 A Defer between SetInt and End SetInt SHALL be a compile error with the text `Defer not
 allowed in SetInt`. In a line executed by the debugger it SHALL be refused with "Illegal
 direct mode command". A Defer in a subroutine or procedure that a SetInt routine calls
-SHALL register nothing, SHALL not run its statement, and SHALL leave the Defers of the
-interrupted program unchanged.
+SHALL leave the Defers of the interrupted program unchanged; its statement MAY never run.
 
 #### Scenario: In an interrupt routine
 - **WHEN** a SetInt block contains a Defer
@@ -195,13 +232,12 @@ interrupted program unchanged.
 - **THEN** only the statement of the main program runs, once, at the end of its block
 
 ### Requirement: No memory for a Defer
-When a Defer cannot get memory for its entry, it SHALL raise "Out of Memory!" as any other
-runtime error, without registering or running its statement and without changing what is
-registered.
+When a Defer cannot get memory for its entry, it SHALL run its statement at once and then
+raise "Out of Memory!", without changing what is registered.
 
 #### Scenario: An allocation fails in a recursion
-- **WHEN** a recursion executes Defers until an allocation for one fails and a handler takes the error
-- **THEN** the statements of the Defers registered before run once each, and that of the failed one does not
+- **WHEN** each call of a recursion opens a file and executes a Defer that closes it, until an allocation for a Defer fails, and a handler outside takes the error
+- **THEN** every file is closed, each once, when the handler starts
 
 ### Requirement: Running Defers keeps results
 The Defers that run at an end SHALL not change the result of a Function, the value of a
@@ -210,6 +246,14 @@ Select, or the registers that a Return hands to the code behind the Gosub.
 #### Scenario: A string result
 - **WHEN** a Function returns a string and a Defer in it calls a Statement that builds strings, and the Function is called in `"abc"+f{1}`
 - **THEN** the expression has the same value as without the Defer
+
+#### Scenario: A numeric result
+- **WHEN** a Function returns a number and a Defer in it calls a library command
+- **THEN** the result is the same as without the Defer
+
+#### Scenario: The value of a Select
+- **WHEN** a Defer stands in a Select in front of its first Case
+- **THEN** its statement runs at the first Case, and the Case that matches the value is taken
 
 #### Scenario: Registers at a Return
 - **WHEN** a subroutine with a Defer sets data and address registers in assembler in front of its Return
