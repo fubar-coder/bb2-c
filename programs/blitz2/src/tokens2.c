@@ -298,7 +298,7 @@ void doreturn(UWORD c)
         }
     }
     if (tests && !(chklayout && debugga)) {
-        ULONG drop = tokecode(recdrop, 0);
+        ULONG drop = tokeaddr(recdrop);
 
         pokewd(0x4ef9);                 /* jmp recdrop */
         addoff();

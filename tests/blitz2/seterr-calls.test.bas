@@ -348,3 +348,14 @@ End Macro
   MOVEM.l (a7)+,d2-d7/a2-a3/a6
   !CheckEq{sc_bad{?sc_regs,?sc_in},0,"kept"}
 !EndTestCase
+
+!TestCase{blitz_mode}                 ; a Return leaves the source in Blitz mode
+  Goto bm_on
+  BLITZ
+.bm_sub
+  Return
+  BlitzKeys On                        ; refused in Amiga mode; not run
+  AMIGA
+.bm_on
+  !CheckEq{b,b,"compiled"}
+!EndTestCase

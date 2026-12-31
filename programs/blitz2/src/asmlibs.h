@@ -156,6 +156,8 @@ void fixjsrs(void);
    address to jsr (asm d7): the lib routine itself or a stub generated at
    pc (cutejsr / makelibsub + rts).  tokeerr on bad tokens. */
 ULONG tokecode(UWORD tok, UWORD form);
+/* tokecode in the mode of the source here, for an address poked at once */
+ULONG tokeaddr(UWORD tok);
 /* 6138 free tokeslist */
 void freetlist(void);
 /* 6158 token-jsr relocs of lib: relocs = first token-jsr reloc entry,

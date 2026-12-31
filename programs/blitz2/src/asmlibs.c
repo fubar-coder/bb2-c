@@ -1566,6 +1566,14 @@ be4it:
     return putcode_lsub(bl, (ULONG)(sub - (UBYTE *)bl));
 }
 
+/* no asm counterpart (change seterr-scope): the address of a routine for code
+   that is written now.  tokecode takes the mode from the form and leaves
+   blitzmode at it, so the form is that of the source here */
+ULONG tokeaddr(UWORD tok)
+{
+    return tokecode(tok, blitzmode < 0 ? 0x4000 : 0);
+}
+
 /* blitz2.s:6138 freetlist */
 void freetlist(void)
 {
