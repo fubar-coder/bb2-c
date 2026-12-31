@@ -1256,13 +1256,19 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   user, 2026-12-31: a parameter for the element size, given by the
   compiler if not specified explicitly): a library command that takes a
   variable gets its size from the compiler, or the table of its type
-  (`openspec/changes/scope-cleanup/design.md`, "The table as a C library"),
+  (`openspec/changes/local-variable-cleanup/design.md`, "The table as a C library"),
   with which it can copy the strings in a NewType as well. The value of the
   argument's type byte is new, so such a library needs the port's compiler. First
   user: `rilinkedlistlib`, which reads the size from the memory in front of
   the variable (wrong for an array element: 48 for `e(0)` of six elements of
   8 bytes). To be settled with the string parameters by reference that
   `string-memory-management` names as a later change.
+
+- [ ] **A flag in the library header for each property** (agreed
+  2026-12-31, for a change of its own): it tells the compiler what a library
+  built with bb2-c can do, as `BL_RECOVER` does, which is 0 in the original
+  libraries. One flag for each property and not one for the origin, since
+  libraries change one by one.
 
 ## 3 Only once §1 is done
 

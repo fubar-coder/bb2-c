@@ -1,7 +1,7 @@
 # Proposal
 
-Status: a sketch. What is decided about it, and what is only proposed, is in
-[design.md](design.md), "Decided" and "Proposed, not decided".
+Status: a sketch, the first of three changes. What is decided about it, and what is open, is in
+[design.md](design.md).
 
 ## Why
 
@@ -22,26 +22,17 @@ describes the resource to be released.
 
 ## What Changes
 
-This change is a framework; the gain comes with those who use it. The first
-is to be `Defer`, then the local memory of a call, then the local variables; how these are
-divided into changes is open (design, "Order of the work").
+The chain of cleanups and its first user, `Defer`. The local memory of a call
+([call-memory-cleanup](../call-memory-cleanup/proposal.md)) and the local variables
+([local-variable-cleanup](../local-variable-cleanup/proposal.md)) follow as changes of their own.
 
 - **A list of cleanups.** An entry names a release routine and what it releases.
   The end of a scope runs the entries of that scope, the newest first; a runtime
   error runs all entries between it and the handler that takes it.
-- **Local variables.** The compiler writes a table for each procedure and each NewType
-  that says what has to be released and where it lies; one routine of the runtime works
-  through all of them (agreed as the direction, to be confirmed by measurements).
-- Programs that use none of it keep their code and their speed.
-- **Fixes with it:** #1461 (a list a procedure does not need) and #1467 (the memory of a
-  local array is not freed), during this change or after it.
-
-## Not in scope
-
-- **`Defer`, an extension of the port:** a feature of its own, to be
-  revised here if it becomes the first part of this change. The
-  compiler would make a routine of the deferred statement and enter it like every other
-  cleanup, so the entry is designed with room for it. The groundwork is in the design.
+- **`Defer <statement>`, an extension of the port:** the statement runs when the block around it
+  ends, on every way out; in a loop at the end of each pass. The compiler makes a routine of it and
+  enters it like every other cleanup. As a handler of `SetErr` it belongs to its call, also in a
+  recursion by `Gosub`.
 
   ```
   If ReadFile(0,"data")
@@ -50,6 +41,13 @@ divided into changes is open (design, "Order of the work").
   EndIf
   ```
 
+- Programs that use none of it keep their code and their speed.
+
+## Not in scope
+
+- The local memory of a call and the local variables, with #1461, #1467 and #1455: the two changes
+  named above.
+- The capture list of `Defer`, a block as its body, and a switch for the cleanup at the end.
 - Freeing strings behind pointers when a scope ends: the program allocated what holds
   them and frees them itself.
 - The format and the allocation of strings
@@ -66,19 +64,18 @@ divided into changes is open (design, "Order of the work").
 
 ### Modified Capabilities
 
-- `libs/local-memory`: to be checked; the local lists become one kind of cleanup.
 - `compiler/error-handlers` (added by `seterr-scope`): to be checked; cleanups run
   before a handler starts.
 
 ## Impact
 
 - After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
-  whose start of a handler it extends. Decided:
-  the design of this change first, then `memlib-object-allocator` is
-  measured against it and cut, then `string-memory-management` is built on it.
+  whose start of a handler it extends. Then `call-memory-cleanup` and `local-variable-cleanup`.
+  Decided: `memlib-object-allocator` is measured against the design of the cleanups and cut, then
+  `string-memory-management` is built on it.
 - [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven
   places where the plans of these two changes do not fit the recovery as built. None is
-  settled. This change is expected to settle the first (how the strings of an abandoned
+  settled. `local-variable-cleanup` is expected to settle the first (how the strings of an abandoned
   call are found); the others are to be read again when the two changes are taken up.
 - `programs/blitz2/src/` (procedure entry and exit), `libs/seterrlib`, memlib,
   `strings2lib`, the site.

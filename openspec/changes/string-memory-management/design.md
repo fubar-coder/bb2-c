@@ -274,6 +274,12 @@ with the pool, inside and outside procedures. Preserve the original
 operand values when aliases coincide. Fixing #1455 is independent of
 that performance decision.
 
+## Open: strings in one list of the program
+
+A leaning, still to be clarified. Every string of the runtime in one doubly linked list, used only to free what is left at
+the end of the program. It takes 4 bytes more for each string than today's header and
+needs no search when a string is freed.
+
 ## Risks / Trade-offs
 
 - **Shared empty string.** Assign empty results to two fresh variables.
