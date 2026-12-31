@@ -359,3 +359,28 @@ End Macro
 .bm_on
   !CheckEq{b,b,"compiled"}
 !EndTestCase
+
+!TestCase{ended_by_rts}               ; an assembler RTS keeps the handler of its
+  !outer{er_on}                       ; call; the end of a block removes it, also
+  Goto er_go                          ; one that has no SetErr of its own
+.er_sub
+  !inner{er_on}
+  RTS
+.er_go
+  k=1
+  Gosub er_sub
+  If k
+    If k=2
+      SetErr
+        b+100
+        Goto er_on
+      End SetErr
+    EndIf
+  EndIf
+  !boom
+.er_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,0,"handler_of_the_call"}
+  !CheckEq{v-sp0,0,"stack"}
+!EndTestCase

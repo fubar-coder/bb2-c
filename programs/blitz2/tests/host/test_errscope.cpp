@@ -86,6 +86,7 @@ struct reader {
     std::map<std::string, uint32_t> labels; // the blocks at each
     std::vector<ref> refs;
     std::string found;                      // the notes of the last pass
+    bool tests = false;                     // note the removals that expect no handler
 
     static uint8_t kindof(const std::string &w)
     {
@@ -100,6 +101,12 @@ struct reader {
     void note(const std::string &w, long n)
     {
         found += (found.empty() ? "" : " ") + w + std::to_string(n);
+    }
+    void removal(const std::string &w, uint16_t d)
+    {
+        note(w, d);
+        if (tests && d && !errscope_expects(d))
+            found += "t";
     }
     std::list<struct scope>::iterator innermost(uint8_t kind)
     {
@@ -135,7 +142,7 @@ struct reader {
                 errscope_endseterr();
             } else if (w == "Else" || w == "Case") {
                 auto s = innermost(w == "Else" ? SCOPE_IF : SCOPE_SELECT);
-                note(w, errscope_removal(&*s));
+                removal(w, errscope_removal(&*s));
                 errscope_branch(&*s);
                 incase.insert(&*s);
             } else if (w == "PopGosub") {
@@ -148,11 +155,11 @@ struct reader {
                 auto s = open.begin();
                 while (s != open.end() && (s->kind != kind || s->popped))
                     ++s;
-                note(w, errscope_popremoval(&*s));
+                removal(w, errscope_popremoval(&*s));
                 s->popped = 1;
             } else if (kind && (w[0] == 'E' || w == "Next" || w == "Wend" || w == "Until")) {
                 auto s = innermost(kind);
-                note(w, errscope_removal(&*s));
+                removal(w, errscope_removal(&*s));
                 errscope_close(&*s);
                 open.erase(s);
             } else if (kind) {
@@ -168,7 +175,7 @@ struct reader {
                             errscope_forward(r.number, r.blocks);
             } else if (w[0] == '>') {
                 auto l = labels.find(w.substr(1));
-                note(">", errscope_goto(l != labels.end(), l != labels.end() ? l->second : 0));
+                removal(">", errscope_goto(l != labels.end(), l != labels.end() ? l->second : 0));
                 // its Pops end with it (forblockend)
                 for (auto &s : open)
                     s.popped = 0;
@@ -197,9 +204,11 @@ struct reader {
     }
 };
 
-std::string compile(const std::string &source)
+std::string compile(const std::string &source, bool tests = false)
 {
     reader r;
+
+    r.tests = tests;
     std::string s = r.compile(source);
 
     errscope_stop();
@@ -244,6 +253,26 @@ TEST_CASE("the ends of blocks")
           "2 S208 PopFor2 PopFor1 >1 EndIf0 Next2 Next1");
     // blocks that do not nest: "For : If : Next : End If"
     CHECK(compile("For If SetErr x EndSetErr Next SetErr x EndSetErr EndIf") == "2 S204 Next1 S100 EndIf1");
+}
+
+TEST_CASE("a removal that expects no handler")
+{
+    const std::string s = " SetErr x EndSetErr ";
+
+    // the block has a SetErr of its own, or only one inside it that has ended
+    CHECK(compile("While" + s + "Wend", true) == "2 S100 Wend1");
+    CHECK(compile("While If" + s + "EndIf Wend", true) == "2 S200 EndIf2 Wend1t");
+    // one behind the place does not count, an empty one does
+    CHECK(compile("While If x >o EndIf" + s + "Wend :o", true) == "2 >1t EndIf0 S100 Wend1");
+    CHECK(compile("While SetErr EndSetErr If" + s + "EndIf Wend", true) == "2 s100 S200 EndIf2 Wend1");
+    // each branch for itself
+    CHECK(compile("If" + s + "Else If" + s + "EndIf EndIf", true) == "2 S100 Else1 S200 EndIf2 EndIf1t");
+    // a Goto: any of the blocks it leaves; behind the Pop of the block none
+    CHECK(compile("While If" + s + ">o EndIf Wend :o", true) == "2 S200 >1 EndIf2 Wend1t");
+    CHECK(compile("While" + s + "If >o EndIf Wend :o", true) == "2 S100 >1 EndIf0 Wend1");
+    CHECK(compile("For" + s + "PopFor >o Next :o", true) == "2 S104 PopFor1 >1t Next1");
+    // blocks that do not nest
+    CHECK(compile("For If" + s + "Next EndIf", true) == "2 S204 Next1 EndIf1");
 }
 
 TEST_CASE("the bytes on the stack")

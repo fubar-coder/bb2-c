@@ -28,6 +28,9 @@ runtime-errors = ["off", "on"]
 "check.inner_loop.gosub_and_for" = "== fail"
 "check.inner_loop.behind_the_gosub" = "== fail"
 "check.registers_return.kept" = "== fail"
+"check.ended_by_rts.outer_handler" = "== fail"
+"check.ended_by_rts.handler_of_the_call" = "== fail"
+"check.ended_by_rts.stack" = "== fail"
 
 [deviations."compiler=orig210,case=clrerr_other_call"]
 requester = "contains \"Boom\""

@@ -24,6 +24,7 @@
  *                      Pop Gosub unless the block has something on the stack
  *   errscope_goto      the same for a Goto, which removes nothing behind a Pop
  *                      Gosub
+ *   errscope_expects   a removal finds a handler as a rule
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts
  *   errscope_tests     Return and Pop Gosub test for handlers (design D3)
@@ -222,6 +223,12 @@ uint16_t errscope_removal(const struct scope *s);
  *         removal would find belong to the caller: 0 for a block that has
  *         nothing on the stack. */
 uint16_t errscope_popremoval(const struct scope *s);
+
+/** @brief A removal from the depth d on finds a handler as a rule: a SetErr stands
+ *         in front of it in one of the open blocks from that depth on that no
+ *         Pop has removed, not only in a block inside them that has ended.  1
+ *         for d = 0, the ClrErr outside every block. */
+int errscope_expects(uint16_t d);
 
 /** @brief A Pop Gosub; an unconditional jump (Goto, Return, End). */
 void errscope_popgosub(void);

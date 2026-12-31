@@ -418,6 +418,19 @@ uint16_t errscope_popremoval(const struct scope *s)
     return errscope.gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);
 }
 
+int errscope_expects(uint16_t d)
+{
+    const struct scope *s;
+    uint16_t n = errscope_depth();
+
+    if (!d)
+        return 1;
+    for (s = errscope.open; s && n >= d; s = s->outer, n--)
+        if (s->seterr && !s->popped)
+            return 1;
+    return 0;
+}
+
 int errscope_counts(void)
 {
     return errscope.pass == ERRSCOPE_LATER && errscope.any && bitget(&errscope.counted, errscope.seterrs);

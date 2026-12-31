@@ -276,9 +276,26 @@ static void recplace(UWORD d)
 }
 
 /* no asm counterpart (change seterr-scope): the handlers of the running
-   call from the depth d on are removed (libs/seterrlib) */
+   call from the depth d on are removed (libs/seterrlib).  Where none is
+   expected, a test stands in front of the 14 bytes of the call: the newest
+   handler has a smaller depth and does not belong to a call that has ended,
+   whose handlers go too.  60 cycles instead of 140 or, inside a block with a
+   handler, 250; 30 more when there is one */
 void recclear(UWORD d)
 {
+    if (!errscope_expects(d)) {
+        ULONG top = tokeaddr(rectop);
+
+        pokewd(0x0c79);                 /* cmpi.w #d,top+8 */
+        pokewd(d);
+        addoff();
+        pokel(top + 8);
+        pokewd(0x6c08);                 /* bge.s the call */
+        pokewd(0xbff9);                 /* cmpa.l top,a7 */
+        addoff();
+        pokel(top);
+        pokewd(0x630e);                 /* bls.s behind the call */
+    }
     recplace(d);
     tokejsr(recclr);
     pokewd(0x588f);                     /* addq.l #4,a7 */

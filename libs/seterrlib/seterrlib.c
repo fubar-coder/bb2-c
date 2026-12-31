@@ -1,5 +1,5 @@
 /*
- * seterrlib - system library 64010 ($D800-$D806), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D807), the port's, not in the
  * original: the registered SetErr handlers of a program (OpenSpec change
  * seterr-scope, #1466).  The compiler embeds it with compilerlib, so it
  * works with every library set; a program without a SetErr that contains
@@ -18,6 +18,11 @@
  *                  recdrop behind its code
  *   $D805 recret   Return with runtime error checking: jsr recret : rts
  *   $D806 recpop   Pop Gosub with it: jsr recpop
+ *   $D807 rectop   no routine: P of the newest record, a long, its address and,
+ *                  8 behind, its d, a word.  Where a block ends that has no SetErr
+ *                  of its own the call of recclr stands behind a test of the two:
+ *                  cmpi.w #d,rectop+8 : bge.s 1f : cmpa.l rectop,a7 : bls.s behind
+ *                  : 1
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -33,7 +38,10 @@
  * Every statement removes from the top down to a place: recset and recclr
  * the handlers of the calls that have ended and those of the running call from
  * the depth d on; recset then adds its own, so it replaces that of its block.
- * With nothing to remove recclr returns after one or two comparisons.
+ * With nothing to remove recclr returns after one or two comparisons, and the
+ * test in front of its call needs no K: from an older handler to a newer one of the
+ * same call d grows, so with a newest one of a smaller d there is none to
+ * remove, unless that one belongs to a call that has ended (P < A7).
  *
  * recset changes d0, a0 and a1 (the original's SetErr d0 and a0); every other
  * routine keeps every register, d0 can hold the value of a Select.  The CCR is
@@ -54,17 +62,17 @@
  * A handler has a record of 32 bytes:
  *
  *   0  P
- *   4  the record before it, the next one further out
- *   8  the record behind it, where the next handler goes, 0: no memory yet
- *   12 the handler's address
- *   16 the message of the error it took, 0: none
- *   20 with runtime error checking the head of the list of Gosubs,
- *   24 and that of the list of For loops (gosublib)
- *   28 d, a word (30: free)
+ *   4  d, a word (6: free)
+ *   8  the record before it, the next one further out
+ *   12 the record behind it, where the next handler goes, 0: no memory yet
+ *   16 the handler's address
+ *   20 the message of the error it took, 0: none
+ *   24 with runtime error checking the head of the list of Gosubs,
+ *   28 and that of the list of For loops (gosublib)
  *
- * In front of the first one stands the sentinel, with P = $FFFFFFFF: a search
- * from the top ends there at the latest, and the newest record is the sentinel
- * when there is none.  The first eight records are part of the library, further
+ * In front of the first one stands the sentinel, with P = $FFFFFFFF and
+ * d = -1: a search from the top ends there at the latest, and the newest record
+ * is the sentinel when there is none.  The first eight records are part of the library, further
  * blocks of eight come from AllocMem, stay linked behind the last one and go
  * when the program ends.  Without memory for one recset raises "Out of Memory!"
  * and has changed nothing: a block is needed only when no record was removed.
@@ -114,14 +122,14 @@
 #include "blitzlib.h"
 
 void recset(void), recclr(void), recend(void), recfail(void);
-void recdrop(void), recret(void), recpop(void);
+void recdrop(void), recret(void), recpop(void), rectop(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d807,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd807, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d808,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd808, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
@@ -129,31 +137,33 @@ BLITZ_NULLSUB(recfail, 0, 0);           /* $D803 recfail */
 BLITZ_NULLSUB(recdrop, 0, 0);           /* $D804 recdrop */
 BLITZ_NULLSUB(recret, 0, 0);            /* $D805 recret */
 BLITZ_NULLSUB(recpop, 0, 0);            /* $D806 recpop */
+BLITZ_NULLSUB(rectop, 0, 0);            /* $D807 rectop, data */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
 
-/* The data, behind the label data: */
+/* The data, behind the label data; the compiler knows the first three (rectop): */
 #define TOP    "4"              /* the newest record, the sentinel: none; at 0 its P */
-#define MODE   "8"              /* a byte: errtraplib does not ask choose; it makes the word negative */
-#define CHK    "9"              /* a byte: runtime error checking */
+#define TOPDEPTH "8"            /* its d, a word */
+#define MODE   "10"             /* a byte: errtraplib does not ask choose; it makes the word negative */
+#define CHK    "11"             /* a byte: runtime error checking */
 #define ROOT   "12"             /* a4 of the main program */
 #define LASTMSG "16"            /* the message of the last error taken, 0: none */
 #define SBASEAT "20"            /* the address of the string base, 0: none */
 #define SBASE  "24"             /* its value at the program's start */
 #define MEMBASE "28"            /* memlib's jump table with release, 0: none */
-#define FIRST  "44"             /* the first block, behind the sentinel at 32 */
+#define FIRST  "48"             /* the first block, behind the sentinel at 32 */
 /* a record: P at 0 */
-#define PREV   "4"
-#define NEXT   "8"
-#define HANDLER "12"
-#define MSG    "16"
-#define GOSUBS "20"
-#define FORS   "24"
-#define DEPTH  "28"
+#define DEPTH  "4"
+#define PREV   "8"
+#define NEXT   "12"
+#define HANDLER "16"
+#define MSG    "20"
+#define GOSUBS "24"
+#define FORS   "28"
 #define RSIZE  "32"
 #define BSIZE  "256"            /* a block: 8 records */
-#define LASTNEXT "232"          /* NEXT of its last one: the block behind */
+#define LASTNEXT "236"          /* NEXT of its last one: the block behind */
 
 /* on to the local label ON unless sp lies in the system stack (SysStkLower to
    SysStkUpper), an address register changed.  sp is a few bytes below A7 of the
@@ -167,11 +177,12 @@ BLITZ_LIBFIN();
 
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recfail,_recinit,_recfinit\n"
-"   .globl  _recdrop,_recret,_recpop\n"
+"   .globl  _recdrop,_recret,_recpop,_rectop\n"
+"_rectop:\n"
 "data:   .long   -1,0\n"
-"   .word   0,0\n"
+"   .word   -1,0\n"
 "   .long   0,0,0,0,0\n"
-"sentinel: .long -1,0,0\n"
+"sentinel: .long -1,-1,0,0\n"
 "   .space  " BSIZE "\n"
 "nomem:  .asciz  \"Out of Memory!\"\n"
 "   .even\n"
@@ -190,7 +201,9 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   lea     sentinel(pc),a1\n"
 "   moveq   #-1,d0\n"
 "   move.l  d0,(a1)\n"
+"   move.w  d0," DEPTH "(a1)\n"
 "   move.l  d0,(a3)\n"
+"   move.w  d0," TOPDEPTH "(a3)\n"
 "   move.l  a1," TOP "(a3)\n"
 "   lea     " FIRST "(a3),a0\n"
 "   bsr.s   link\n"
@@ -247,6 +260,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   lea     data(pc),a2\n"
 "   move.l  (a1),(a2)+\n"
 "   move.l  a1,(a2)+\n"
+"   move.w  " DEPTH "(a1),(a2)+\n"
 "   tst.w   (a2)\n"
 "   bmi.s   nohook\n"
 "   rts\n"
@@ -317,6 +331,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   lea     data(pc),a0\n"
 "   move.l  d0,(a0)+\n"
 "   move.l  a1,(a0)+\n"
+"   move.w  " DEPTH "(a1),(a0)+\n"
 "   tst.w   (a0)\n"
 "   bne.s   4f\n"
 "   rts\n"
@@ -385,6 +400,7 @@ UNLESS_SYSTEM("a1", "2f")
 "5: lea     data(pc),a0\n"
 "   move.l  (a1),(a0)+\n"
 "   move.l  a1,(a0)+\n"
+"   move.w  " DEPTH "(a1),(a0)+\n"
 "   tst.w   (a0)\n"
 "   bmi.s   1f\n"
 "6: movem.l (sp)+,d0/a1\n"
@@ -498,6 +514,7 @@ UNLESS_SYSTEM("a0", "3f")
 "   lea     data(pc),a0\n"
 "   move.l  (a1),(a0)+\n"
 "   move.l  a1,(a0)+\n"
+"   move.w  " DEPTH "(a1),(a0)+\n"
 "   tst.w   (a0)\n"
 "   bpl.s   5f\n"
 "   bsr.w   nohook\n"

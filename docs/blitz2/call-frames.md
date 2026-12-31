@@ -198,7 +198,7 @@ SetErr is allowed in the main program only (`doseterr`,
 subroutine reached by Gosub, and the error can come from a procedure
 called from a deeper subroutine. The handlers are therefore kept by
 seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
-`$D806`), which the compiler embeds with compilerlib: one record per
+`$D807`), which the compiler embeds with compilerlib: one record per
 registered handler, with the handler's address, the stack pointer at its
 SetErr, the number of blocks open around it in the source and, with runtime
 error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
@@ -222,8 +222,8 @@ its End SetErr, or with ErrFail, the error goes to the handler further out.
 |---|---|
 | SetErr | `moveq #d,d0`, `lea K(a7),a1`, `lea handler(pc),a0`, `jsr recset` (`$D800`), `jmp` behind the handler |
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
-| the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr |
-| Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr |
+| the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
+| Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr; with the test, if none stands in front of the Goto in one of them itself, or a Pop has removed that block |
 | End SetErr, ErrFail inside a handler | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
 | ErrFail elsewhere | `jsr recfail` (`$D803`) |
 | Return | `jsr recret` (`$D805`), `rts`; without runtime error checking `jmp recdrop` (`$D804`), behind `RunErrsOff` the inline code and `jmp recdrop` in place of its `rts` |
