@@ -1,6 +1,7 @@
 /*
  * errscope.c - the open blocks of the source and the data the first pass of
- * a compile leaves behind for SetErr (errscope.h; change seterr-scope).
+ * a compile leaves behind for SetErr and Defer (errscope.h; changes
+ * seterr-scope and scope-cleanup).
  * No asm counterpart.
  */
 #include <stddef.h>
@@ -103,7 +104,8 @@ static void clear(void)
     wordmap_kill(&errscope.held);
     wordmap_kill(&errscope.counted);
     wordmap_kill(&errscope.left);
-    errscope.any = errscope.tests = errscope.again = 0;
+    wordmap_kill(&errscope.proctests);
+    errscope.any = errscope.anydefer = errscope.tests = errscope.again = 0;
 }
 
 void errscope_start(void)
@@ -125,9 +127,10 @@ void errscope_stop(void)
 void errscope_passstart(void)
 {
     errscope.open = NULL;
-    errscope.blocks = errscope.seterrs = errscope.gotos = 0;
+    errscope.blocks = errscope.seterrs = errscope.defers = errscope.gotos = 0;
     errscope.statements = errscope.ended = errscope.handler = 0;
     errscope.label = errscope.begun = 0;
+    errscope.labelproc = 0;
     errscope.gosubpopped = 0;
     errscope.again = 0;
 #ifdef BLITZ2_SIZECHECK
@@ -137,10 +140,11 @@ void errscope_passstart(void)
 
 int errscope_passend(void)
 {
-    errscope_event('.', (uint32_t)errscope.any << 1 | errscope.tests, 0);
+    errscope_event('.', (uint32_t)errscope.anydefer << 2 | (uint32_t)errscope.any << 1 | errscope.tests, 0);
     if (errscope.pass == ERRSCOPE_FIRST) {
         errscope.firstblocks = errscope.blocks;
         errscope.firstseterrs = errscope.seterrs;
+        errscope.firstdefers = errscope.defers;
         errscope.firstgotos = errscope.gotos;
         errscope.again = errscope.any;
         errscope.pass = ERRSCOPE_LATER;
@@ -156,28 +160,35 @@ int errscope_passend(void)
 #endif
     return !errscope.any || (errscope.blocks == errscope.firstblocks &&
                              errscope.seterrs == errscope.firstseterrs &&
+                             errscope.defers == errscope.firstdefers &&
                              errscope.gotos == errscope.firstgotos);
 }
 
 /* ----------------------------------------------------------- the blocks */
 
-/* the SetErr just begun counts: a statement was in it that was not its End
-   SetErr.  The open blocks still are those of the SetErr: the callers come
-   here before they begin or end one.  A block that is marked has marked
-   those around it */
-static void counts(void)
+/* a SetErr that counts or a Defer stands here (first pass): the open blocks
+   are marked.  One that is marked has marked those around it */
+static void hold(void)
 {
     const struct scope *s;
 
+    for (s = errscope.open; s && !bitget(&errscope.held, s->number); s = s->outer)
+        bitset(&errscope.held, s->number);
+    errscope.any = 1;
+}
+
+/* the SetErr just begun counts: a statement was in it that was not its End
+   SetErr.  The open blocks still are those of the SetErr: the callers come
+   here before they begin or end one */
+static void counts(void)
+{
     if (!errscope.begun || !errscope.filled)
         return;
     errscope.begun = 0;
     if (errscope.pass != ERRSCOPE_FIRST)
         return;
     bitset(&errscope.counted, errscope.seterrs);
-    for (s = errscope.open; s && !bitget(&errscope.held, s->number); s = s->outer)
-        bitset(&errscope.held, s->number);
-    errscope.any = 1;
+    hold();
     errscope.tests |= errscope.behind;
     errscope_event('C', errscope.seterrs, 0);
 }
@@ -208,7 +219,7 @@ void errscope_open(struct scope *s, uint8_t kind)
     s->number = ++errscope.blocks;
     s->popped = 0;
     s->kind = kind;
-    s->seterr = 0;
+    s->own = 0;
     errscope.open = s;
     errscope_event('B', s->number, kind);
 }
@@ -227,7 +238,7 @@ void errscope_branch(struct scope *s)
     errscope_event('b', s->number, errscope_removal(s));
     gosubend(s);
     s->number = ++errscope.blocks;
-    s->seterr = 0;
+    s->own = 0;
 }
 
 /* the innermost block as a rule; "For : If : Next : End If" is accepted, as
@@ -263,7 +274,7 @@ void errscope_seterr(void)
     errscope.gosubpopped = 0;
     errscope.handler = errscope.blocks + 1;
     if (errscope.open)
-        errscope.open->seterr = 1;
+        errscope.open->own |= SCOPE_SETERR;
     errscope_event('S', errscope.seterrs, (uint16_t)errscope_counts());
 }
 
@@ -274,6 +285,33 @@ void errscope_endseterr(void)
     errscope.begun = 0;
     errscope.gosubpopped = 0;
     errscope.handler = 0;
+}
+
+/* a call in the procedure proc, 0: in the main program, can run the SetErr or
+   Defer that is judged (first pass) */
+static void callruns(uint16_t proc)
+{
+    if (proc)
+        bitset(&errscope.proctests, proc);
+    else
+        errscope.tests = 1;
+}
+
+/* its own statement has been met (errscope_statement), so a SetErr around it
+   counts already */
+void errscope_defer(uint16_t proc)
+{
+    errscope.defers++;
+    errscope.gosubpopped = 0;
+    if (errscope.open)
+        errscope.open->own |= SCOPE_DEFER;
+    if (errscope.pass == ERRSCOPE_FIRST) {
+        hold();
+        errscope.anydefer = 1;
+        if (proc ? errscope.labelproc == proc : errscope.label)
+            callruns(proc);
+    }
+    errscope_event('D', errscope.defers, (uint16_t)errscope_tests(proc));
 }
 
 int errscope_open_inside(void)
@@ -288,7 +326,7 @@ int errscope_open_inside(void)
 
 int errscope_clrerr(void)
 {
-    return errscope.pass != ERRSCOPE_OFF && errscope.open && !errscope.open->seterr;
+    return errscope.pass != ERRSCOPE_OFF && errscope.open && !(errscope.open->own & SCOPE_SETERR);
 }
 
 int errscope_returns(void)
@@ -296,7 +334,7 @@ int errscope_returns(void)
     return !errscope.open && errscope.ended && errscope.statements == errscope.ended + 1;
 }
 
-void errscope_label(int inmain)
+void errscope_label(uint16_t proc)
 {
     const struct scope *s;
 
@@ -304,14 +342,15 @@ void errscope_label(int inmain)
     errscope_event('l', errscope.blocks, 0);
     errscope.gosubpopped = 0;
     errscope.ended = 0;
-    if (!inmain)
-        return;
-    errscope.label = 1;
+    if (proc)
+        errscope.labelproc = proc;
+    else
+        errscope.label = 1;
     if (errscope.pass != ERRSCOPE_FIRST || !errscope.any)
         return;
     for (s = errscope.open; s; s = s->outer)
         if (s->kind <= SCOPE_REPEAT && bitget(&errscope.held, s->number))
-            errscope.tests = 1;
+            callruns(proc);
 }
 
 /* ------------------------------------------------------------- the Goto */
@@ -371,8 +410,8 @@ void errscope_forward(uint32_t number, uint32_t blocks)
         return;
     }
 #endif
-    /* the blocks it leaves have ended: without a SetErr that counts so far
-       there is none in them */
+    /* the blocks it leaves have ended: without a SetErr that counts or a Defer
+       so far there is none in them */
     if (errscope.any)
         wordmap_or(&errscope.left, number, stay);
 }
@@ -415,7 +454,7 @@ uint16_t errscope_removal(const struct scope *s)
 
 int errscope_own(const struct scope *s)
 {
-    return s->seterr;
+    return s->own != 0;
 }
 
 uint16_t errscope_popremoval(const struct scope *s)
@@ -431,9 +470,14 @@ int errscope_expects(uint16_t d)
     if (!d)
         return 1;
     for (s = errscope.open; s && n >= d; s = s->outer, n--)
-        if (s->seterr && !s->popped)
+        if (s->own && !s->popped)
             return 1;
     return 0;
+}
+
+int errscope_tests(uint16_t proc)
+{
+    return errscope_handlers() && (proc ? bitget(&errscope.proctests, proc) : errscope.tests);
 }
 
 int errscope_counts(void)

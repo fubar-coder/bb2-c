@@ -226,13 +226,14 @@ static BOOL hasrecords(void)
     return bl && (bl->flags & LIBF_USED);
 }
 
-/* no asm counterpart (#1469): Return and Pop Gosub remove the handlers of the
-   call that ends: in a program in which a call can run a SetErr, but not in
-   a procedure, which has none.  A line of direct mode takes seterrlib's
-   routines when the program has them: gosublib need not be in it then */
+/* no asm counterpart (#1469): Return and Pop Gosub remove the handlers and
+   Defers of the call that ends: in a program in which a call can run a SetErr
+   or a Defer, in a procedure where one in it can run a Defer.  A line of direct
+   mode takes seterrlib's routines when the program has them: gosublib need not
+   be in it then */
 BOOL callremoves(void)
 {
-    return dirmode ? hasrecords() : errscope_tests() && !procmode;
+    return dirmode ? hasrecords() : errscope_tests((UWORD)procnum);
 }
 
 /* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
@@ -795,6 +796,7 @@ void dodefer(UWORD c)
     bakup();
     if (procmode)
         procdefer = TRUE;
+    errscope_defer((UWORD)procnum);
     at = recregister(recdef, errscope_depth());
     deferred();
     pokewd(0x4e75);                     /* rts */

@@ -143,8 +143,8 @@
  *                                     its lines)
  *   RESULT ID failed errscope: the passes differ
  *                                     tedstub-c with the size check: the
- *                                     passes met other blocks, SetErr or
- *                                     Goto (errscope.h, errscopecheck); the
+ *                                     passes met other blocks, SetErr,
+ *                                     Defer or Goto (errscope.h, errscopecheck); the
  *                                     executable is deleted
  *   ERRSCOPE ID EVENT[ EVENT...]      errscope=on: what a pass met, each
  *                                     event as WHAT NUMBER,DEPTH,BYTES,VALUE

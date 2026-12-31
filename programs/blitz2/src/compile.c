@@ -219,8 +219,8 @@ static void compile2(void)
 
 l_retry:
     dopass();
-    /* a program with a handler once more with what the first pass has found
-       about its blocks (errscope.h; no asm counterpart), in front of
+    /* a program with a handler or a Defer once more with what the first pass
+       has found about its blocks (errscope.h; no asm counterpart), in front of
        alloxadj, which takes the sizes of the pass before */
     if (errscope.again)
         dopass();
@@ -1367,7 +1367,7 @@ static void handlelab2(UWORD len)
 
     if (!l) {
         l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
-        errscope_label(!procmode);
+        errscope_label((UWORD)procnum);
         goto l_done;
     }
     /* .found */
@@ -1375,7 +1375,7 @@ static void handlelab2(UWORD len)
         illlaberr();
     if (l->pc)
         duplaberr();
-    errscope_label(!procmode);  /* not in blitz2.s (change seterr-scope) */
+    errscope_label((UWORD)procnum);  /* not in blitz2.s (change seterr-scope) */
     l->procnum = procnum;
 
     /* now, we have to fill in blanks in the Bloody past code.... */

@@ -11,7 +11,7 @@
  * The test program reads the result after a compile
  * (tests/corpus/amiga/tedstub.c).
  *
- * The define also builds the check of the blocks, SetErr and Goto the
+ * The define also builds the check of the blocks, SetErr, Defer and Goto the
  * passes meet (errscope.h, struct errscopecheck).
  */
 #ifndef SIZECHECK_H

@@ -2,8 +2,8 @@
  * seterrlib - system library 64010 ($D800-$D808), the port's, not in the
  * original: the registered SetErr handlers of a program (OpenSpec change
  * seterr-scope, #1466).  The compiler embeds it with compilerlib, so it
- * works with every library set; a program without a SetErr that contains
- * something gets nothing of it.
+ * works with every library set; a program without a Defer and without a
+ * SetErr that contains something gets nothing of it.
  *
  *   $D800 recset   SetErr: moveq #d,d0 : lea K(a7),a1 : lea handler(pc),a0 :
  *                  jsr recset : jmp behind the handler

@@ -9,7 +9,8 @@
 // program with a SetErr that counts, no memory for one without, a source
 // with thousands of blocks, SetErr and Goto, out of memory at every block
 // of memory, passes that differ, blocks that end in a handler or are open at
-// its end, the ClrErr and Return with a warning (design D8), and no answer
+// its end, the ClrErr and Return with a warning (design D8), a Defer in the
+// main program and in procedures (change scope-cleanup, #1477), and no answer
 // outside a compile.
 #include <cstdint>
 #include <cstdlib>
@@ -75,8 +76,8 @@ uint16_t errscope_bytes(const struct scope *s)
 namespace {
 
 // The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
-// Else Case, SetErr EndSetErr ClrErr, PopFor PopIf ..., PopGosub, Return, :NAME (a
-// label), >NAME (a Goto to it), x (any other statement).
+// Else Case, SetErr EndSetErr ClrErr, Defer, Proc EndProc, PopFor PopIf ...,
+// PopGosub, Return, :NAME (a label), >NAME (a Goto to it), x (any other statement).
 struct reader {
     struct ref {
         std::string label;
@@ -127,6 +128,7 @@ struct reader {
         refs.clear();
         found.clear();
         errscope_passstart();
+        uint16_t proc = 0, procs = 0;
         while (in >> w) {
             uint8_t kind = kindof(w);
 
@@ -134,6 +136,15 @@ struct reader {
             if (w == "SetErr") {
                 errscope_seterr();
                 note(errscope_counts() ? "S" : "s", errscope_depth() * 100 + errscope_keep());
+            } else if (w == "Defer") {
+                errscope_defer(proc);
+                note("D", errscope_depth() * 100 + errscope_keep());
+            } else if (w == "Proc") {
+                proc = ++procs;
+            } else if (w == "EndProc") {
+                proc = 0;
+            } else if (w == "tests?") {
+                note("t", errscope_tests(proc));
             } else if (w == "ClrErr") {
                 note("c", errscope_clrerr());
             } else if (w == "EndSetErr") {
@@ -169,7 +180,7 @@ struct reader {
                 incase.erase(&open.front());
                 errscope_open(&open.front(), kind);
             } else if (w[0] == ':') {
-                errscope_label(1);
+                errscope_label(proc);
                 labels[w.substr(1)] = open.empty() ? 0 : errscope.blocks;
                 if (errscope.pass == ERRSCOPE_FIRST)
                     for (const auto &r : refs)
@@ -248,6 +259,7 @@ TEST_CASE("a program without a SetErr that counts has one pass and no memory")
 
     CHECK(compile(":a For If >b EndIf Next :b Select Case EndSelect >a") == "1 >0 EndIf0 Next0 Case0 EndSelect0 >0");
     CHECK(compile("For SetErr EndSetErr >b Next :b") == "1 s104 >0 Next0");
+    CHECK(compile("Proc :a If Return EndIf >a EndProc") == "1 EndIf0 >0");
     CHECK(blocksmade == made);
 }
 
@@ -429,6 +441,63 @@ TEST_CASE("the programs with the tests in Return")
     CHECK(compile("SetErr x EndSetErr For SetErr EndSetErr :l Next")[0] == '2');
 }
 
+TEST_CASE("a Defer ends like a handler")
+{
+    // a second pass, and the depth and bytes of its place
+    CHECK(compile("Defer") == "2 D0");
+    CHECK(compile("For If Defer EndIf Next") == "2 D204 EndIf2 Next1");
+    // each branch for itself, and the ends in front of it in the source
+    CHECK(compile("If x Else Defer EndIf Select Defer Case Case Defer EndSelect") ==
+          "2 Else0 D100 EndIf1 D102 Case1 Case0 D100 EndSelect1");
+    CHECK(compile("While If PopWhile >o EndIf Defer Wend :o") == "2 PopWhile1 >1 EndIf0 D100 Wend1");
+    // a Goto down and up, one out of a For without a Pop For
+    CHECK(compile(":s While If Defer >o >s EndIf Wend :o") == "t D200 >1 >1 EndIf2 Wend1");
+    CHECK(compile("For Defer >o Next :o") == "2 D104 >0 Next1");
+    // directly in the body of its loop, or only in a block inside it
+    CHECK(compile("While own? Defer own? If own? EndIf own? Wend") ==
+          "2 own0 D100 own1 own0 EndIf0 own1 Wend1");
+    CHECK(compile("While If Defer EndIf own? Wend", true) == "2 D200 EndIf2 own0 Wend1t");
+    CHECK(compile("While Defer If >o EndIf Wend :o", true) == "2 D100 >1 EndIf0 Wend1");
+    // behind a Pop Gosub it is one of the caller's, as a SetErr is
+    CHECK(compile("If Defer PopGosub PopIf EndIf") == "2 D100 PopIf0 EndIf1");
+    CHECK(compile("If PopGosub Defer PopIf EndIf") == "2 D100 PopIf1 EndIf1");
+}
+
+TEST_CASE("a Defer beside a SetErr")
+{
+    // in a handler: it belongs to the block of the SetErr, which counts by it
+    CHECK(compile("If SetErr Defer EndSetErr EndIf") == "2 S100 D100 EndIf1");
+    // an empty SetErr does not count because of it, a ClrErr and a Return
+    // have the warnings of a program without it
+    CHECK(compile("Defer SetErr EndSetErr") == "2 D0 s0");
+    CHECK(compile("While Defer ClrErr Wend") == "2 D100 c1 Wend1");
+    CHECK(compile("SetErr x EndSetErr Defer Return") == "2 S0 D0");
+    CHECK(compile("Defer Return") == "2 D0");
+}
+
+TEST_CASE("the calls that can run a Defer")
+{
+    // in the main program: the Returns in front of it too
+    CHECK(compile(":l tests? Return Defer tests?") == "t t1 D0 t1");
+    CHECK(compile("Defer :l tests?") == "2 D0 t0");
+    CHECK(compile("While Defer :l Wend tests?") == "t D100 Wend1 t1");
+    CHECK(compile("While Defer Wend :l tests?") == "2 D100 Wend1 t0");
+    // each procedure for itself, and the main program without them
+    CHECK(compile(":m tests? Proc :l tests? Defer EndProc Proc :l tests? EndProc tests?") ==
+          "2 t0 t1 D0 t0 t0");
+    CHECK(compile("Proc Defer :l tests? EndProc Proc Defer tests? EndProc") == "2 D0 t0 D0 t0");
+    CHECK(compile("Proc :l EndProc Proc Defer tests? EndProc") == "2 D0 t0");
+    CHECK(compile("Proc Repeat Defer :l Until tests? EndProc tests?") == "2 D100 Until1 t1 t0");
+    // a label of the main program is none of a procedure's and the other way round
+    CHECK(compile(":m Proc Defer tests? EndProc") == "2 D0 t0");
+    CHECK(compile("Proc :l EndProc Defer tests?") == "2 D0 t0");
+    CHECK(compile(":m Proc EndProc Defer tests?") == "t D0 t1");
+    // the SetErr of the main program gives a procedure none
+    CHECK(compile(":m SetErr x EndSetErr Proc :l tests? EndProc tests?") == "t S0 t0 t1");
+    // the Gotos of a procedure
+    CHECK(compile("Proc If >o Defer EndIf :o EndProc") == "2 >1 D100 EndIf1");
+}
+
 TEST_CASE("a large source")
 {
     std::string source = ":s ", want = "t";
@@ -484,6 +553,7 @@ TEST_CASE("passes that differ")
         "While SetErr x EndSetErr Wend SetErr EndSetErr >o :o",     // a SetErr more
         "While SetErr x EndSetErr Wend >o >o :o",                   // a Goto more
         "While SetErr x EndSetErr Wend",                            // one less
+        "While SetErr x EndSetErr Wend Defer >o :o",                // a Defer more
     };
     reader r;
 
@@ -531,6 +601,9 @@ TEST_CASE("outside a compile")
     CHECK(errscope_goto(1, 0) == 0);
     CHECK(!errscope_counts());
     CHECK(!errscope_clrerr());
+    CHECK(!errscope_tests(0));
+    CHECK(!errscope_tests(1));
+    CHECK(!errscope_defers());
     errscope_statement();
     CHECK(!errscope_returns());
     errscope_close(&t);

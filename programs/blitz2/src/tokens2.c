@@ -1427,13 +1427,13 @@ static struct ongo *forongo(void)
 /* no asm counterpart (change seterr-scope): the reference of the Goto here
    to lab, a label further down, made a struct gotoref if the first pass has
    to judge at the label which blocks the Goto leaves: PLACE_GOTO, else 0.  A
-   Goto outside every block leaves none, and a procedure has no SetErr */
+   Goto outside every block leaves none */
 static ULONG gotoref(struct label *lab)
 {
     struct labref *r = lab->refs;
     struct gotoref *g;
 
-    if (!errscope_judged() || !errscope.open || procmode)
+    if (!errscope_judged() || !errscope.open)
         return 0;
     g = doallocerr(sizeof *g, MEMF_PUBLIC);
     g->r = *r;
