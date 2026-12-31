@@ -137,16 +137,28 @@ its list and moves the return addresses, and a Pop Gosub takes the address off t
 Both run the `Defer`s before that. So a handler of the call that takes an error of a `Defer` finds
 its call as it was, and its `Return` goes behind the Gosub.
 
-**An error in a `Defer` drops the rest of the exit** (decided, 15). While a deferred statement runs, the
-runtime keeps the place down to which its exit unwinds: the block, the call, the handler that takes
-an error, or the whole chain at `End`. When an error comes from the statement, the entries down to
-that place are taken off without running. `Defer`s further out, whose turn had not come, stay and
-run at the end of their own block or call. A deferred `Statement` cannot hold a `SetErr`, so its
-error always leaves it.
+**An error in a `Defer` drops the rest of the exit** (decided, 15), and nothing else. The entry of a
+`Defer` stays in the chain while its statement runs, with the kind "running" and the place down to which its exit
+unwinds: a key (P, d) for a block, a call or the handler that takes an error, "all" at `End`. It leaves the chain
+when the statement has ended. What the statement opens itself lies above it. So an error, or an `End` in the statement, finds
+everything it needs by walking the chain from the top down to the handler:
+
+- a `Defer` is run, also one that the failing `Statement` has executed itself (decided);
+- a running entry is taken off and not run again. At an error the `Defer`s below it down to its place are taken off
+  without running; handlers among them stay. With the place "all" that ends at the handler that takes the error:
+  the `Defer`s of its block and those further out stay, since the program goes on there (decided).
+
+Exits that lie inside one another need nothing of their own: each has its running entry. When the handler that
+takes an error lies above the place of a `Return`, `Pop Gosub`, `Goto` or `Pop`, the `Defer`s below it are taken out
+of the middle, the one case that does not work from the top. A deferred `Statement` cannot hold a `SetErr`,
+so no handler lies above a running entry. To be confirmed by the model and the prototype.
 
 At `End` and after Ctrl-C a handler that is still registered can take such an error, and the program goes
-on in it (decided). Then only the entries above that handler are dropped: the `Defer`s of its block and
-those further out stay, since the program still needs them (decided). Without a handler all are dropped.
+on in it (decided).
+
+**The registers.** The end of a block, a pass, a `Goto`, a `Pop` and the end of a procedure keep D0, the value of a
+`Select` or the result of a Function, and what the generated code relies on (A4, A5, the string work area). Only a
+Return and a Pop Gosub keep all registers, since a subroutine in assembler can hand over any of them.
 
 The pointer names the variable, not the memory it owns at the moment. A new buffer for
 `a$` changes nothing in the list, and nothing is searched.
@@ -248,8 +260,8 @@ After two errors no `Defer` runs (run; decided: a limit to be documented): one i
 rundebuglib shows from the next statement of the main program, and one in a run from the editor
 without the debugger's module `blitz2:defaultdbug`: debuglib is linked, and it ends the program without a message.
 
-When an exit lies inside another, as an `End` in a deferred statement, an error drops the entries down
-to the place of the outermost one, since it leaves them all.
+When an exit lies inside another, as an `End` in a deferred statement, an error ends them all, and each
+drops its own rest ("The structure").
 
 A deferred statement has a debugger's trap with its source line, as a handler's statements
 have, so a step stops there.
