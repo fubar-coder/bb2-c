@@ -1252,6 +1252,18 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   (`programs/blitz2/src/main.c`), measured against expr-stack and
   expr-limits.
 
+- [ ] **A kind of library parameter for the type of an argument** (idea of the
+  user, 2026-12-31: a parameter for the element size, given by the
+  compiler if not specified explicitly): a library command that takes a
+  variable gets its size from the compiler, or the table of its type
+  (`openspec/changes/scope-cleanup/design.md`, "The table as a C library"),
+  with which it can copy the strings in a NewType as well. The value of the
+  argument's type byte is new, so such a library needs the port's compiler. First
+  user: `rilinkedlistlib`, which reads the size from the memory in front of
+  the variable (wrong for an array element: 48 for `e(0)` of six elements of
+  8 bytes). To be settled with the string parameters by reference that
+  `string-memory-management` names as a later change.
+
 ## 3 Only once §1 is done
 
 - [x] **C23** done (2026-10-29): `gnu23` instead of `gnu11` on both
