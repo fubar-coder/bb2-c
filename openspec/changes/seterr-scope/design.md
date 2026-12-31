@@ -206,7 +206,8 @@ Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
     block and for a `ClrErr` in a block without a `SetErr`, which gives a warning
     (D8). The end of a block with a `SetErr` of its own, the `Goto` out of it, its
     `Pop` and `ClrErr` find a handler as a rule, and there the test would cost 30
-    cycles and 18 bytes for nothing.
+    cycles and 18 bytes for nothing. A `ClrErr` outside every block has no test
+    either: no block is open there that could lack a `SetErr`.
   - *Address:* absolute, from `$D807` `rectop`, a token whose "routine" is the runtime's
     data. It holds in the main program and in both modes; a variable at A5 would save
     4 bytes and 8 cycles, but the runtime would need A5 then, also in the supervisor
@@ -309,8 +310,8 @@ empty `SetErr` makes the program go on behind it after an error.
 A program gets the tests of D3 if
 
 - a counting `SetErr` stands behind a label of the main program, or
-- a label stands in a loop behind a counting `SetErr` anywhere inside that loop. `While` and
-  `Repeat` jump back without a label, so a call that enters the loop behind the
+- a label stands in a loop behind a counting `SetErr` anywhere inside that loop. A loop
+  (`For`, `While`, `Repeat`) jumps back without a label, so a call that enters the loop behind the
   `SetErr` can reach it.
 
 Else no call can run a `SetErr`, and Return and Pop Gosub stay as they are.
