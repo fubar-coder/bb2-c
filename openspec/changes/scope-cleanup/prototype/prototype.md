@@ -89,7 +89,8 @@ R (that way is not tuned in the prototype); with 1, 2, 5 `Defer`s 1553, 1830, 26
 today, 1181 with R, past 1 and 5 `Defer`s 1779, 2968.
 
 **The control.** 319, 421, 449, 60, 54, 289 and 1180 of `seterr-scope` come out again. **760 for the
-pass of a loop does not:** 740, in a `For` and in a `While`, which is 319 and 421.
+pass of a loop does not:** 740, in a `For` and in a `While`, which is 319 and 421. The 760
+have the jump over the handler in addition (design of `seterr-pass-scope`, the table of the costs).
 
 **The values asked for in design.md:**
 

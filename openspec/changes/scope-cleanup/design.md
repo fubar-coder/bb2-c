@@ -361,7 +361,8 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 
 On a 68000 without checking, in cycles. "Original" is from `seterr-scope`, the other columns are measured
 with the prototype of the runtime (records; [prototype.md](prototype/prototype.md), with all values
-and the method):
+and the method). A pass is that of the statement alone; the 760 of `seterr-pass-scope` have the jump over the
+handler in addition:
 
 | | Original | Today | With this change |
 |---|---|---|---|
@@ -402,5 +403,4 @@ Estimated, not built: if the compiler said at the end of a block which registers
 behind a `Select`), about 230 cycles there could be saved.
 
 A program with a `Defer` is compiled twice, as one with a `SetErr`. A program
-without a `Defer` and a `SetErr` has to stay byte-identical, except for what Ctrl-C needs in
-runerrlib.
+without a `Defer` and a `SetErr` has to stay byte-identical; Ctrl-C needs no change of runerrlib.
