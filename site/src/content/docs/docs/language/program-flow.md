@@ -632,6 +632,8 @@ the error goes to the next handler around.
 ### One handler for the whole program
 
 A handler for the whole program is installed at its start, outside every block.
+In front of the first label it does not slow the program down
+([The main program](/docs/language/error-handlers/#the-main-program)).
 It does not work to put the `SetErr` into a subroutine that only installs it,
 because the handler ends with the `Return`:
 

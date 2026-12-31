@@ -141,6 +141,12 @@ work:
 The subroutine has no handler of its own, so the error goes to
 `handler of the program`.
 
+**Write it in front of the first label.** Put this `SetErr` in front of the first
+label of the program. If it is the only one, the program then runs as fast as
+without a handler: no `Return` and no end of a block has anything to check. Behind
+a label, a `Gosub` to that label could run the `SetErr` in a subroutine, and every
+`Return` has to check whether a handler ends with it.
+
 ### If and Else
 
 The part after `If` and the part after `Else` are two blocks. A handler in one
