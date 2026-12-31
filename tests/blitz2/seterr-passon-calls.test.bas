@@ -1,7 +1,7 @@
 ; seterr-passon-calls (OpenSpec change seterr-scope, #1466) - as
 ; seterr-passon, with subroutines: a handler that calls one with an error of
-; its own, a recursion whose calls each pass the error on, and ErrFail in a
-; subroutine the handler calls.
+; its own, one that changes d0 as well, a recursion whose calls each pass the
+; error on, and ErrFail in a subroutine the handler calls.
 ; Correct: each handler runs once, from the innermost call to the outermost,
 ; and handler A of the case last, all with the message of the first error.
 DEFTYPE .l
@@ -33,6 +33,15 @@ Macro outer                           ; !outer{label}: handler A, goes on at lab
   End SetErr
 End Macro
 
+Macro spoil                           ; the registers a handler may change
+  MOVEM.l d2-d7/a2-a3/a6,-(a7)
+  MOVEM.l sp_junk,d0-d7/a0-a3/a6
+  MOVEM.l (a7)+,d2-d7/a2-a3/a6
+  MOVE.l #sp_other,d0
+End Macro
+.sp_junk
+  Dcb.l 13,$55555554
+
 !TestCase{second_error}               ; the handler calls a subroutine with one
   !outer{se_on}
   Goto se_go
@@ -59,6 +68,74 @@ End Macro
   !CheckEq{v-sp0,0,"stack"}
   !CheckStrEq{Peek$(msg),"Boom","message"}
   !CheckEq{c,1,"handler_of_the_subroutine"}
+!EndTestCase
+
+!TestCase{message_end_seterr}  ; the handler changes d0 before its End SetErr
+  !outer{me_on}
+  Goto me_go
+.me_sub
+  SetErr
+    c+1
+    Goto me_back
+  End SetErr
+  !other
+.me_back
+  Return
+.me_go
+  If k
+    SetErr
+      PutReg d0,w
+      b+1
+      w$=Str$(b*1000)+"x"             ; BASIC
+      !spoil
+      Gosub me_sub                    ; an error of its own
+      !spoil
+    End SetErr
+    !boom
+  EndIf
+.me_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,1,"block_handler"}
+  !CheckEq{c,1,"handler_of_the_subroutine"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckEq{msg-w,0,"same_message"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
+!EndTestCase
+
+!TestCase{message_errfail}  ; the handler changes d0 before ErrFail
+  !outer{mf_on}
+  Goto mf_go
+.mf_sub
+  SetErr
+    c+1
+    Goto mf_back
+  End SetErr
+  !other
+.mf_back
+  Return
+.mf_go
+  If k
+    SetErr
+      PutReg d0,w
+      b+1
+      w$=Str$(b*1000)+"x"             ; BASIC
+      !spoil
+      Gosub mf_sub                    ; an error of its own
+      !spoil
+      ErrFail
+      b+100
+    End SetErr
+    !boom
+  EndIf
+.mf_on
+  ClrErr
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,1,"block_handler"}
+  !CheckEq{c,1,"handler_of_the_subroutine"}
+  !CheckEq{v-sp0,0,"stack"}
+  !CheckEq{msg-w,0,"same_message"}
+  !CheckStrEq{Peek$(msg),"Boom","message"}
 !EndTestCase
 
 !TestCase{second_error_same}          ; the subroutine is that of the handler
