@@ -1270,6 +1270,25 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   libraries. One flag for each property and not one for the origin, since
   libraries change one by one.
 
+- [ ] **The Triton programs of the CD in the corpus, with instructions**
+  (user decision 2026-12-31): `corpus_cd` skips `TOOLMANAGER1`, `1A`, `2`
+  and `3` in `INTERNET/TRITONBLITZ/TRITONBLITZ/DEMOS`, since they are plain
+  text. Compile them there, and describe in `docs/` how a Triton program is
+  compiled. All parts are on the CD, so nothing more has to be fetched
+  (`tritonblitz_21.lha` of Aminet lacks `TRITON.LIBRARY1`). Compiled by
+  hand on 2026-12-31 (compile only, not run) with:
+  * `TRITON.LIBRARY1` in `deflibs`, with its length as a long in front, in
+    the place of `colorwheellib`: both have the number 219
+    (`docs/v2.10/libs.md` §4). In `userlibs` it had no effect.
+  * `TAGLISTLIB.OBJ` (26, `InitTagList`), `ELMORESYSLIB.OBJ` (107, `Null`,
+    in `EXTRAS/BLITZLIBS/OTHERLIBS`) and, for `1A`, `DBASELIB.OBJ` (48,
+    `DBInit`), added to `deflibs` the same way.
+  * `amigalibs.res` as a resident in the source's `.xtra` (`TAG_USER`,
+    `MinList`), and the include `blitz2:bbincludes/libraries/triton.bb2`.
+
+  Running them needs `triton.library` as well (Aminet
+  `dev/gui/TRITON14usr.lha`), which is not part of this item.
+
 ## 3 Only once §1 is done
 
 - [x] **C23** done (2026-10-29): `gnu23` instead of `gnu11` on both
