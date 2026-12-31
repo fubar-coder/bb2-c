@@ -78,6 +78,12 @@ hold for all three.
 21. **`Defer(` is a compile error** until the capture list exists.
 22. **An assembler `RTS`** out of a procedure or subroutine runs no cleanups. A program that
     leaves this way has to answer for the result, see "Where the entries lie".
+23. **A pass of `While` and `Repeat` ends in front of the condition,** as that of `For` ends in
+    front of `Next`. An error in the condition of `While` or `Until` goes to the handler
+    outside the loop, in the first pass as in all others.
+24. **"Out of Memory!" in a `Defer` statement** is an error like any other, without a special
+    treatment. As for a `SetErr` nothing has changed then: the `Defer` is not registered, its
+    statement does not run, and what it was to release is left to the handler.
 
 Not part of this change: to hand a local array over to a global one. It becomes possible
 once the memory of variables is managed in one way.
@@ -139,9 +145,8 @@ points to the one before, so they can lie in two places:
 
 **A recursion by `Gosub`** has no frame for each call, so there the fixed place can already
 belong to an outer call: its entry is in the chain and names another A7. Proposed: then,
-and only then, a further entry is allocated, and freed when it has run. If there is no
-memory for it, the statement runs at once and then "Out of Memory!" is raised, so that
-nothing is left open. Whether the `Defer` was reached before in the same call is seen at
+and only then, a further entry is allocated, and freed when it has run. Without memory for
+it the `Defer` raises "Out of Memory!" (decided, 24). Whether the `Defer` was reached before in the same call is seen at
 the entries of the running call, which are the first of the chain.
 
 To compare: records on a stack of their own as those of seterrlib, eight in the
@@ -268,9 +273,6 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 6. **Without a `SetErr`** an error ends the program and all memory is freed. Do the
    `Defer`s run then? Yes (decided, 16). The end of the program then
    has to unwind before memlib and the other libraries end.
-7. **Where a pass ends** in a `While` and a `Repeat`: does the condition of `While` and `Until`
-   still belong to it, so that the handler of the pass takes an error in it? Proposed: no, the
-   pass ends in front of the condition, as it does in front of `Next`.
 
 ## Costs (D-056)
 
