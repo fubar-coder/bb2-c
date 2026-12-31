@@ -32,6 +32,33 @@ The pointer names the variable, not the memory it owns at the moment. A new buff
 | `Defer` | generated from the deferred statement | the values kept in the entry |
 | the local list of memlib | `release` | the list to keep |
 
+### The entry and the table
+
+Agreed with the user as the direction (2026-12-31, accepted):
+
+- **An entry** is made at run time on a stack of entries. All have the same head: the
+  entry before, the scope (call and block), the release routine. Behind it lie the data
+  of the entry, whose size the compiler knows: for the variables of a call the table and
+  the frame, for a `Defer` the values of its arguments, as many as the command or
+  procedure has. Constants need no place, they are in the generated routine.
+- **A table** is fixed data in the program and says where something lies and of what type
+  it is. It describes an area of memory: the frame of a procedure, a NewType, or the data
+  of a `Defer` entry, whose copies of strings have to be freed after it has run. One
+  routine of the runtime works through all of them.
+
+```
+Defer SaveIt{i,a$,x+1}     head (Defer1) | i | copy of a$ | x+1
+Defer CloseFile i          head (Defer2) | i
+the call's variables       head (free the list) | table of the procedure | frame
+```
+
+If there is no memory for the entry of a `Defer`, the resource would stay open with
+nothing to close it. Proposed: the cleanup runs at once, and then "Out of Memory!" is
+raised.
+
+Open: one stack for handlers and cleanups, which gives the order between them by itself,
+or two; the path of `SetErr` must not become slower.
+
 ## What is given already
 
 - Local variables are cleared at the entry of a procedure (`clrloc`). A routine that
