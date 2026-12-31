@@ -72,10 +72,11 @@ hold for all three.
     the block run, wherever the `SetErr` stands between them. A block has at most one
     handler, a second `SetErr` in it replaces the first. So an error of a `Defer` at the end
     of a block is not taken by the handler of that block but by the next one outside.
-19. **What a `Defer` can hold:** in the first version only a call, of a procedure without a result
-    (`Statement`) or of the operating system. A `Function` may come later, perhaps with a
-    warning. Everything else is refused, so also `Goto`, `Return`, `Pop` and `SetErr`. Open:
-    commands of the libraries (question 7).
+19. **What a `Defer` can hold:** a call: of a `Statement`, of the operating system, or of a command
+    or function of a library, whose result is dropped. A `Function` of the program may come
+    later, perhaps with a warning. The statements of the compiler itself are refused, so
+    `Goto`, `Return`, `Pop`, `SetErr`, `ClrErr`, `Dim` and `End`. Proposed as the one
+    exception: `Free`, which only calls the library of the object (`Defer Free BitMap 0`).
 20. **One statement,** no block. A block may come later, for example as `Defer With` up to
     `End Defer`, or in a better form.
 21. **`Defer(` is a compile error** until the capture list exists.
@@ -294,8 +295,6 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 6. **Without a `SetErr`** an error ends the program and all memory is freed. Do the
    `Defer`s run then? Yes (decided, 16). The end of the program then
    has to unwind before memlib and the other libraries end.
-7. **Commands of the libraries in a `Defer`,** as `Defer CloseFile i` in the examples here: allowed
-   directly (proposed), or only inside a `Statement`?
 
 ## Costs (D-056)
 
