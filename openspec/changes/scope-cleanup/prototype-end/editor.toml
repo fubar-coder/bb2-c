@@ -1,0 +1,14 @@
+runtime-errors = "on"
+editor-run = "on"
+
+[asserts]
+"end.case" = "not exists"
+
+[asserts."case=no_module"]
+"check.no_module.before" = "== ok"
+"check.no_module.defer_ran" = "== not-run"
+"check.no_module.went_on" = "== not-run"
+
+[asserts."case=ctrl_c"]
+"check.ctrl_c.defer_ran" = "== ok"
+"check.ctrl_c.went_on" = "== not-run"

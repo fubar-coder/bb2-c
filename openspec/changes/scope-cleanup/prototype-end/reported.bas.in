@@ -1,0 +1,164 @@
+; reported.bas.in - an error without a handler, runtime error checking, no
+; debugger: the Defers run, then the requester shows the message of the error
+@DEFER@
+!TestCase{main_program}
+  BRA mp_go
+.mp_1
+  hit{1}
+  !CheckEq{ran,21,"order"}
+  RTS
+.mp_2
+  hit{2}
+  RTS
+.mp_go
+  Dim a(5)
+  !defer{mp_1}
+  !defer{mp_2}
+  !ExpectError{"Array Subscript out of Range","reported"}
+  a(9)=1
+!EndTestCase
+
+!TestCase{guru}
+  BRA gu_go
+.gu_1
+  hit{1}
+  !CheckEq{ran,1,"ran"}
+  RTS
+.gu_go
+  !defer{gu_1}
+  !ExpectError{"GURU! - Division by Zero","reported"}
+  MOVEQ #0,d1
+  DIVU d1,d0
+!EndTestCase
+
+Statement inner{x}
+  y=x*2
+  BRA in_go
+.in_1
+  hit{y}
+  RTS
+.in_go
+  !defer{in_1}
+  y=y+1
+  For i=1 To 3
+    Select i
+      Case 2
+        !raise{boom}
+    End Select
+  Next
+End Statement
+Function.s outer{x}
+  y=x+1
+  BRA ou_go
+.ou_1
+  hit{y}
+  RTS
+.ou_go
+  !defer{ou_1}
+  Gosub ou_sub
+  Function Return "never"
+.ou_sub
+  inner{2}
+  Return
+End Function
+!TestCase{procedures}
+  BRA pr_go
+.pr_1
+  u$=u$+"<"+Str$(ran)+">"
+  !CheckEq{ran,53,"locals_and_order"}
+  !CheckStrEq{u$,"text<53>","string"}
+  RTS
+.pr_go
+  u$="text"
+  !defer{pr_1}
+  !ExpectError{"Boom","reported"}
+  v$="part"+Str$(7)+outer{2}
+!EndTestCase
+
+!TestCase{error_in_defer}
+  BRA ed_go
+.ed_1
+  hit{1}
+  RTS
+.ed_2
+  !raise{second}
+  hit{2}
+  RTS
+.ed_3
+  hit{3}
+  RTS
+.ed_go
+  !defer{ed_1}
+  !defer{ed_2}
+  !defer{ed_3}
+  !ExpectError{"Second","reported"}
+  !raise{boom}
+!EndTestCase
+
+Statement wrong{size,s$}
+  t$=s$+"!"
+  MOVE.l d2,-(a7)
+  MOVEQ #-1,d0
+  LSR.l #1,d0
+  TokeJsr $c000
+  NPrint "went on"
+End Statement
+!TestCase{out_of_memory}
+  BRA om_go
+.om_1
+  !CheckStrEq{g$,"global","string"}
+  g$=g$+" kept"
+  !CheckStrEq{g$,"global kept","new_string"}
+  RTS
+.om_go
+  g$="global"
+  !defer{om_1}
+  !ExpectError{"Out of Memory!","reported"}
+  wrong{3,g$}
+!EndTestCase
+
+!TestCase{end_of_source}
+  BRA eo_go
+.eo_1
+  hit{1}
+  RTS
+.eo_go
+  !defer{eo_1}
+  !endall
+  !CheckEq{ran,1,"ran_first"}
+  !ExpectError{"End of Program","reported"}
+  MOVEQ #3,d0
+  TRAP #0
+!EndTestCase
+
+Statement inner2{x}
+  y=x*2
+  BRA i2_go
+.i2_1
+  hit{y}
+  RTS
+.i2_2
+  hit{5}
+  RTS
+.i2_go
+  !defer{i2_1}
+  !defer{i2_2}
+  !raise{boom}
+End Statement
+
+!TestCase{handler_outside}
+  BRA ho_go
+.ho_1
+  hit{1}
+  RTS
+.ho_go
+  SetErr
+    !CheckEq{ran,541,"before_the_handler"}
+    ran=9
+    Goto ho_on
+  End SetErr
+  !defer{ho_1}
+  inner2{2}
+.ho_on
+  !CheckEq{ran,9,"went_on"}
+!EndTestCase

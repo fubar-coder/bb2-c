@@ -204,15 +204,26 @@ happened, below all frames that are left, so their variables are still there. On
 it goes back to P of the handler, and the handler starts.
 
 **An error without a handler.** Three cases, told apart by the runtime error handling the program
-is built with:
+is built with (run, [prototype-end/end.md](prototype-end/end.md)). The compiler links debuglib or
+rundebuglib (`compile.c:778-787`) and says so in the word that the init of seterrlib gets today for the
+checking (`libcall.c:989`), a value of its own for the debugger, in the same bytes:
 
 - *under the debugger:* nothing is unwound. The debugger shows the place and waits. As today
   the program can then go on: a step or RUN executes the statement again, SKP passes over
   it. The `Defer`s run when their blocks end. Running them at the error would take from the
   program what it still needs. Ending the program there is an abort (16);
 - *with runtime error checking, without the debugger:* the `Defer`s run, then the error is raised
-  again at its own place, so that the requester shows it. Supposed, not run;
-- *without checking:* the `Defer`s run, then the error goes to exec as today.
+  again at its own place: with its stack pointer and registers but D1, which no trap handler reads.
+  The requester shows the message of the error. It shows no place, today neither;
+- *without checking:* the `Defer`s run, then the error is raised again in the same way and goes to
+  exec as today ("Software Failure").
+
+After two errors no `Defer` runs (run): one in a SetInt routine, which
+rundebuglib shows from the next statement of the main program, and one in a run from the editor
+without the debugger's module `blitz2:defaultdbug`: debuglib is linked, and it ends the program without a message.
+
+When an exit lies inside another, as an `End` in a deferred statement, an error drops the entries down
+to the place of the outermost one, since it leaves them all.
 
 A deferred statement has a debugger's trap with its source line, as a handler's statements
 have, so a step stops there.
@@ -221,8 +232,18 @@ have, so a step stops there.
 `Defer`s run in front of it, so also under the debugger.
 
 **Ctrl-C** ends the program through `ctrlcend` of runerrlib, which jumps to the end and leaves the
-stack. It needs a hook in front of that, which changes runerrlib and with it the programs
-that contain it, also those without a `Defer`. To be looked for: a way that does not.
+stack. Proposed: in a program with a `Defer` the compiler links the calls of `ctrlcend` (token `$C321`,
+`fixjsrs`) to a routine of seterrlib. That one runs the chain and then jumps to `ctrlcend`, whose
+address the init gets. runerrlib and exitslib stay as they are, and so does every program without a `Defer`. Run
+at an NPrint ([prototype-end/end.md](prototype-end/end.md), with the other ways looked at):
+
+- the statements run on the stack of the place, with A4 and A5 right and before the libraries end, and the
+  return code is 20;
+- Ctrl-C while a `Defer` runs ends that statement, and the older ones run; so also after an error
+  without a handler, whose requester does not come then;
+- a handler does not start. While one runs, its `Defer`s and those around it run;
+- an error in a `Defer` that runs after Ctrl-C is raised as at `End`: a handler still registered takes
+  it and the program goes on; without one the requester comes and the return code is 0.
 
 **The end of a pass** is where `seterr-pass-scope` removes the handler: in a loop with a `SetErr`
 directly in its body, and here also in one with a `Defer` there. A loop that has them only in a
@@ -261,7 +282,8 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 
 1. **Records or a place in the frame:** the records are chosen, see "Where the entries lie". To
    be confirmed by the measurements.
-2. **Ctrl-C** without a change of runerrlib, see above and task 1.6.
+2. **Ctrl-C:** a way without a change of runerrlib or exitslib has been run, see "Ctrl-C". Open: that
+   the program goes on in a handler after Ctrl-C when a `Defer` fails.
 3. **`Defer`**, in its first, simple form (decided, 10):
    - Proposed: its routine reads the variables when it runs. A program must not rely on
      that, so a later version may keep the values from the `Defer`. The entries of a call

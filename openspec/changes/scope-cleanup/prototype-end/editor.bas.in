@@ -1,0 +1,26 @@
+; editor.bas.in - a run from the editor (debuglib) without a debugger module
+; (blitz2:defaultdbug): debuglib's default handler ends the program at an error
+@DEFER@
+!TestCase{no_module}
+  BRA ne_go
+.ne_1
+  !Check{0,"defer_ran"}
+  RTS
+.ne_go
+  !defer{ne_1}
+  !Check{-1,"before"}
+  !raise{boom}
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{ctrl_c}
+  BRA nc_go
+.nc_1
+  !Check{-1,"defer_ran"}
+  RTS
+.nc_go
+  !defer{nc_1}
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase

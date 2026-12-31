@@ -1,0 +1,219 @@
+; ctrlc.bas.in - Ctrl-C at a Print: the Defers run, then the program ends with
+; "***Break" and the return code 20
+@DEFER@
+!TestCase{main_program}
+  BRA cm_go
+.cm_1
+  hit{1}
+  !CheckEq{ran,21,"order"}
+  RTS
+.cm_2
+  hit{2}
+  RTS
+.cm_go
+  !defer{cm_1}
+  !defer{cm_2}
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase
+
+Statement ci{x}
+  y=x*2
+  s$="local"+Str$(x)
+  BRA ci_go
+.ci_1
+  hit{y}
+  NPrint s$
+  RTS
+.ci_go
+  !defer{ci_1}
+  For i=1 To 2
+    Select i
+      Case 2
+        Gosub ci_sub
+    End Select
+  Next
+  Statement Return
+.ci_sub
+  y=y+1
+  !break
+  NPrint "signalled"
+  NPrint "went on"
+  Return
+End Statement
+Function.s co{x}
+  y=x+1
+  BRA co_go
+.co_1
+  hit{y}
+  RTS
+.co_go
+  !defer{co_1}
+  ci{2}
+  Function Return "never"
+End Function
+!TestCase{procedures}
+  BRA cp_go
+.cp_1
+  u$=u$+"<"+Str$(ran)+">"
+  !CheckEq{ran,53,"locals_and_order"}
+  !CheckStrEq{u$,"text<53>","string"}
+  !Check{Addr BitMap(0),"before_the_libraries_end"}
+  !CheckEq{Peek.w(Addr BitMap(0)),40,"bitmap"}
+  RTS
+.cp_go
+  BitMap 0,320,8,1
+  u$="text"
+  !defer{cp_1}
+  v$="part"+Str$(7)+co{2}
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{in_a_defer}                   ; at the end of a block
+  BRA cd_go
+.cd_1
+  hit{1}
+  !CheckEq{ran,321,"order"}
+  RTS
+.cd_2
+  !break
+  hit{2}
+  !Check{0,"statement_went_on"}
+  RTS
+.cd_3
+  hit{3}
+  RTS
+.cd_go
+  !defer{cd_1}
+  Repeat
+    !defer{cd_2}
+    !defer{cd_3}
+    !ends
+  Until -1
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{twice}                        ; again while the Defers of the first run
+  BRA cw_go
+.cw_1
+  hit{1}
+  !CheckEq{ran,321,"order"}
+  RTS
+.cw_2
+  !break
+  hit{2}
+  !Check{0,"statement_went_on"}
+  RTS
+.cw_3
+  hit{3}
+  RTS
+.cw_go
+  !defer{cw_1}
+  !defer{cw_2}
+  !defer{cw_3}
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{after_an_error}               ; while the Defers of an error run: no requester
+  BRA cq_go
+.cq_1
+  hit{1}
+  !CheckEq{ran,21,"order"}
+  RTS
+.cq_2
+  !break
+  hit{2}
+  !Check{0,"statement_went_on"}
+  RTS
+.cq_go
+  !defer{cq_1}
+  !defer{cq_2}
+  !raise{boom}
+!EndTestCase
+
+!TestCase{with_a_handler}               ; it does not start
+  BRA ch_go
+.ch_1
+  hit{1}
+  RTS
+.ch_2
+  hit{2}
+  !CheckEq{ran,12,"order"}
+  RTS
+.ch_go
+  !defer{ch_2}
+  SetErr
+    !Check{0,"handler_started"}
+  End SetErr
+  !defer{ch_1}
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{in_a_handler}
+  BRA cr_go
+.cr_1
+  hit{1}
+  !CheckEq{ran,321,"order"}
+  RTS
+.cr_2
+  hit{2}
+  RTS
+.cr_3
+  hit{3}
+  RTS
+.cr_go
+  !defer{cr_1}
+  SetErr
+    !defer{cr_2}
+    !break
+    NPrint "signalled"
+    !Check{0,"went_on"}
+  End SetErr
+  !defer{cr_3}
+  !raise{boom}
+!EndTestCase
+
+!TestCase{only_a_handler}
+  SetErr
+    !Check{0,"handler_started"}
+  End SetErr
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{error_in_a_defer}             ; no handler: the requester, no code 20
+  BRA ce_go
+.ce_1
+  !raise{second}
+  RTS
+.ce_go
+  !defer{ce_1}
+  !break
+  !ExpectError{"Second","reported"}
+  NPrint "signalled"
+  !Check{0,"went_on"}
+!EndTestCase
+
+!TestCase{error_and_handler}            ; the program goes on in the handler
+  BRA ca_go
+.ca_1
+  !raise{second}
+  RTS
+.ca_go
+  SetErr
+    !Check{-1,"handler"}
+    Goto ca_on
+  End SetErr
+  !defer{ca_1}
+  !break
+  NPrint "signalled"
+  !Check{0,"went_on"}
+.ca_on
+  NPrint "after the handler"
+!EndTestCase

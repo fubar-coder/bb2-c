@@ -1,0 +1,15 @@
+runtime-errors = "off"
+
+[asserts]
+session = "== crash"
+requester = "contains \"Software Failure\""
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+
+[asserts."case=defers"]
+"check.defers.order" = "== ok"
+"check.defers.went_on" = "== not-run"
+
+[asserts."case=no_defer"]
+"check.no_defer.went_on" = "== not-run"

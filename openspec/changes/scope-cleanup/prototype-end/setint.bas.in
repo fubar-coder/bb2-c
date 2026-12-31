@@ -1,0 +1,20 @@
+; setint.bas.in - an error in a SetInt routine, runtime error checking, no
+; debugger: rundebuglib keeps it and shows its requester from the TRAP #1 of the
+; next statement of the main program, so no TRAP #0 comes to the runtime
+@DEFER@
+!TestCase{int_error}
+  BRA si_go
+.si_1
+  !Check{0,"defer_ran"}
+  RTS
+.si_go
+  !defer{si_1}
+  !ExpectError{"Boom","reported"}
+  SetInt 5
+    !raise{boom}
+  End SetInt
+  For i=1 To 20
+    VWait
+  Next
+  !Check{0,"went_on"}
+!EndTestCase

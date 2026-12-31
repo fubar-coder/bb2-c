@@ -1,0 +1,3 @@
+[matrix]
+runtime-errors = ["off", "on"]
+machine = ["a1200", "a600"]

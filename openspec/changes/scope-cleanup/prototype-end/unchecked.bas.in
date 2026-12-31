@@ -1,0 +1,25 @@
+; unchecked.bas.in - an error without a handler and without runtime error
+; checking: the Defers run, then exec has the TRAP #0, as without a Defer
+@DEFER@
+!TestCase{defers}
+  BRA un_go
+.un_1
+  hit{1}
+  !CheckEq{ran,21,"order"}
+  RTS
+.un_2
+  hit{2}
+  RTS
+.un_go
+  !defer{un_1}
+  !defer{un_2}
+  !raise{boom}
+  !Check{0,"went_on"}
+!EndTestCase
+!TestCase{no_defer}
+  SetErr
+  End SetErr
+  ClrErr
+  !raise{boom}
+  !Check{0,"went_on"}
+!EndTestCase

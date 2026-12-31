@@ -1,0 +1,5 @@
+runtime-errors = "on"
+
+[asserts]
+"check.int_error.defer_ran" = "== not-run"
+"check.int_error.went_on" = "== not-run"

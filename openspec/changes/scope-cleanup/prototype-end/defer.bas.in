@@ -1,0 +1,36 @@
+; ---- what the compiler would write for a Defer; run.cmake puts this in
+; ---- front of every program
+DEFTYPE .l
+Macro defer                             ; the routine: the statement and an RTS
+  MOVEQ #1,d0
+  LEA `1(pc),a0
+  TokeJsr $d803
+End Macro
+Macro ends                              ; the end of a block: what has P <= A7
+  PEA (a7)
+  TokeJsr $d808
+  ADDQ.l #4,a7
+End Macro
+Macro endall                            ; End, the end of the source
+  MOVE.l #-2,-(a7)
+  TokeJsr $d808
+  ADDQ.l #4,a7
+End Macro
+Macro raise
+  MOVE.l #sr_`1,d0
+  TRAP #0
+End Macro
+Macro break                             ; Ctrl-C to this program
+  SetSignal_ $1000,$1000
+End Macro
+.sr_boom
+  Dc.b "Boom",0
+  Even
+.sr_second
+  Dc.b "Second",0
+  Even
+Statement hit{k}
+  Shared ran
+  ran=ran*10+k
+  NPrint "defer ",k
+End Statement

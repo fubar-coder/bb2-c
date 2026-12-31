@@ -1,0 +1,32 @@
+runtime-errors = "on"
+
+[asserts]
+rc = "== 20"
+output = "contains \"***Break\""
+"end.case" = "not exists"
+"check.main_program.went_on" = "== not-run"
+"check.procedures.went_on" = "== not-run"
+"check.in_a_defer.went_on" = "== not-run"
+"check.in_a_defer.statement_went_on" = "== not-run"
+"check.twice.went_on" = "== not-run"
+"check.twice.statement_went_on" = "== not-run"
+"check.after_an_error.statement_went_on" = "== not-run"
+"check.with_a_handler.went_on" = "== not-run"
+"check.with_a_handler.handler_started" = "== not-run"
+"check.in_a_handler.went_on" = "== not-run"
+"check.only_a_handler.went_on" = "== not-run"
+"check.only_a_handler.handler_started" = "== not-run"
+"check.error_in_a_defer.went_on" = "== not-run"
+"check.error_and_handler.went_on" = "== not-run"
+
+[asserts."case=error_in_a_defer"]
+rc = "== 0"
+"end.case" = "exists"
+
+[asserts."case=error_and_handler"]
+rc = "== 0"
+output = "contains \"after the handler\""
+"end.case" = "exists"
+
+[matrix]
+machine = ["a1200", "a600", "a500"]

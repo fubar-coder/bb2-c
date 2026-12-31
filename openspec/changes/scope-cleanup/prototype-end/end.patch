@@ -1,0 +1,312 @@
+diff --git a/libs/seterrlib/seterrlib.c b/libs/seterrlib/seterrlib.c
+index 46fe26856..c9d7f0c65 100644
+--- a/libs/seterrlib/seterrlib.c
++++ b/libs/seterrlib/seterrlib.c
+@@ -123,20 +123,23 @@
+ void recset(void), recclr(void), recend(void);
+ void recdrop(void), recret(void), recpop(void), rectop(void);
+ void recinit(void), recfinit(void);
++void recdefer(void), recrun(void), recctrlc(void);
+ 
+ BLITZ_ENTRY_DECL(init);
+ BLITZ_ENTRY_DECL(finit);
+ 
+-/* !syslibheader{64010,$d800,$d808,init,0,finit,0} */
+-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd808, init, BL_NORET, finit, 0);
++/* !syslibheader{64010,$d800,$d80a,init,0,finit,0} */
++BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80a, init, BL_NORET, finit, 0);
+ BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
+ BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
+ BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
+-BLITZ_NULLSUB_AT(free3, 0, 0, 0);       /* $D803, free: the others keep their numbers */
++BLITZ_NULLSUB(recdefer, 0, 0);          /* $D803 prototype-end: a Defer */
+ BLITZ_NULLSUB(recdrop, 0, 0);           /* $D804 recdrop */
+ BLITZ_NULLSUB(recret, 0, 0);            /* $D805 recret */
+ BLITZ_NULLSUB(recpop, 0, 0);            /* $D806 recpop */
+ BLITZ_NULLSUB(rectop, 0, 0);            /* $D807 rectop, data */
++BLITZ_NULLSUB(recrun, 0, 0);            /* $D808 prototype-end: the end of a scope */
++BLITZ_NULLSUB(recctrlc, 0, 0);          /* $D809 prototype-end: in place of ctrlcend */
+ BLITZ_NULLSUB_AT(init, recinit, 0, 0);
+ BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
+ BLITZ_LIBFIN();
+@@ -154,6 +157,7 @@ BLITZ_LIBFIN();
+ #define FIRST  "48"             /* the first block, behind the sentinel at 32 */
+ /* a record: P at 0 */
+ #define DEPTH  "4"
++#define KIND   "6"              /* prototype-end: a word, 0 a handler, -1 a Defer; its a4 in GOSUBS */
+ #define PREV   "8"
+ #define NEXT   "12"
+ #define HANDLER "16"
+@@ -177,12 +181,21 @@ BLITZ_LIBFIN();
+ BLITZ_ASM_BLOCK(seterrlib,
+ "   .globl  _recset,_recclr,_recend,_recinit,_recfinit\n"
+ "   .globl  _recdrop,_recret,_recpop,_rectop\n"
++"   .globl  _recdefer,_recrun,_recctrlc\n"
+ "_rectop:\n"
+ "data:   .long   -1,0\n"
+ "   .word   -1,0\n"
+ "   .long   0,0,0,0,0\n"
+-"sentinel: .long -1,-1,0,0\n"
++"sentinel: .long -1,0xffff0000,0,0\n"
+ "   .space  " BSIZE "\n"
++/* prototype-end */
++"runstop: .long  0\n"                  /* the record down to which the running exit goes, 0: none runs */
++"target: .long   0\n"                  /* the handler that takes the error */
++"glob:   .long   0\n"                  /* a5 of the program */
++"ccend:  .long   0\n"                  /* runerrlib's ctrlcend, 0: none */
++"errpc:  .long   0\n"                  /* the TRAP #0 of an error without a handler */
++"errregs: .space 64\n"
++"dbg:    .word   0\n"                  /* the debugger */
+ "nomem:  .asciz  \"Out of Memory!\"\n"
+ "   .even\n"
+ "noreturn: .asciz \"Return without Gosub\"\n"
+@@ -195,6 +208,11 @@ BLITZ_ASM_BLOCK(seterrlib,
+ "   clr.l   " LASTMSG "(a3)\n"
+ "   tst.w   22(sp)\n"
+ "   sne     " CHK "(a3)\n"
++"   btst    #1,23(sp)\n"
++"   sne     dbg\n"
++"   clr.l   runstop\n"
++"   move.l  a5,glob\n"
++"   move.l  36(sp),ccend\n"
+ "   tst.l   24(sp)\n"
+ "   seq     " MODE "(a3)\n"
+ "   lea     sentinel(pc),a1\n"
+@@ -321,6 +339,7 @@ BLITZ_ASM_BLOCK(seterrlib,
+ "   beq.s   grow\n"
+ "store:\n"
+ "   move.w  d0," DEPTH "(a1)\n"
++"   clr.w   " KIND "(a1)\n"
+ "   move.l  a0," HANDLER "(a1)\n"
+ "   moveq   #0,d0\n"
+ "   move.l  d0," MSG "(a1)\n"
+@@ -501,19 +520,138 @@ UNLESS_SYSTEM("a0", "3f")
+ "5: movem.l (sp)+,a0-a1\n"
+ "   rts\n"
+ 
+-/* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
+-   record is live.  Changes d1 only */
++/* prototype-end: the next handler outwards from the newest record with
++   a0 <= P, the sentinel: none */
++"findh:\n"
++"   movea.l data+" TOP "(pc),a1\n"
++"1: tst.w   " KIND "(a1)\n"
++"   bmi.s   2f\n"
++"   cmpa.l  (a1),a0\n"
++"   bls.s   3f\n"
++"2: movea.l " PREV "(a1),a1\n"
++"   bra.s   1b\n"
++"3: rts\n"
++
++/* prototype-end: a7 = the statement's at 4(sp), d0.w = d, a0 = the routine.
++   Eight entries at most */
++"_recdefer:\n"
++"   movem.l d0/a1-a2,-(sp)\n"
++"   movea.l data+" TOP "(pc),a2\n"
++"   movea.l " NEXT "(a2),a1\n"
++"   move.w  d0," DEPTH "(a1)\n"
++"   move.w  #-1," KIND "(a1)\n"
++"   move.l  a0," HANDLER "(a1)\n"
++"   move.l  a4," GOSUBS "(a1)\n"
++"   clr.l   " MSG "(a1)\n"
++"   lea     16(sp),a2\n"
++"   move.l  a2,(a1)\n"
++"   bsr.w   settop\n"
++"   movem.l (sp)+,d0/a1-a2\n"
++"   rts\n"
++
++/* prototype-end: a scope ends: 4(sp) = the highest P that goes; -2: all.
++   Keeps every register */
++"_recrun:\n"
++"   movem.l d0-d7/a0-a6,-(sp)\n"
++"   move.l  64(sp),d0\n"
++"   movea.l data+" TOP "(pc),a2\n"
++"1: cmp.l   (a2),d0\n"
++"   bcs.s   2f\n"
++"   movea.l " PREV "(a2),a2\n"
++"   bra.s   1b\n"
++"2: bsr.s   runto\n"
++"   movem.l (sp)+,d0-d7/a0-a6\n"
++"   rts\n"
++
++/* run and remove what is newer than the record a2, the newest first */
++"runto:\n"
++"   move.l  runstop(pc),-(sp)\n"
++"   beq.s   3f\n"                      /* an exit in a deferred statement of another */
++"   lea     sentinel(pc),a0\n"
++"   cmpa.l  a0,a2\n"
++"   bne.s   1f\n"
++"3: move.l  a2,runstop\n"
++"1: movea.l data+" TOP "(pc),a0\n"
++"   cmpa.l  a0,a2\n"
++"   beq.s   2f\n"
++"   move.l  a2,-(sp)\n"
++"   movea.l " PREV "(a0),a1\n"
++"   bsr.w   settop\n"
++"   tst.w   " KIND "(a0)\n"
++"   bpl.s   4f\n"                      /* a handler: only removed */
++"   movea.l " GOSUBS "(a0),a4\n"
++"   movea.l glob(pc),a5\n"
++"   movea.l " HANDLER "(a0),a0\n"
++"   jsr     (a0)\n"
++"4: movea.l (sp)+,a2\n"
++"   bra.s   1b\n"
++"2: move.l  (sp)+,runstop\n"
++"   rts\n"
++
++/* prototype-end: Ctrl-C at a console input or output, on the stack of the
++   place; the compiler leads the calls of runerrlib's ctrlcend here */
++"_recctrlc:\n"
++"   lea     sentinel(pc),a2\n"
++"   bsr.s   runto\n"
++"   move.l  ccend(pc),-(sp)\n"
++"   rts\n"
++
++/* prototype-end: an error without a handler, not under the debugger: user
++   mode, the registers of the error (d1: errtraplib's) and its stack */
++"final:\n"
++"   movem.l d0-d7/a0-a7,errregs\n"
++"   lea     sentinel(pc),a2\n"
++"   bsr.s   runto\n"
++"   movem.l errregs(pc),d0-d7/a0-a7\n"
++"   move.l  errpc(pc),-(sp)\n"
++"   rts\n"
++
++/* the exit that was running is given up: its entries go without running, but
++   nothing from the handler a1 on; a0, a2, d0 changed */
++"giveup:\n"
++"   move.l  runstop(pc),d0\n"
++"   beq.s   3f\n"
++"   clr.l   runstop\n"
++"   movea.l data+" TOP "(pc),a0\n"
++"1: cmpa.l  a0,a1\n"
++"   beq.s   2f\n"
++"   cmpa.l  d0,a0\n"
++"   beq.s   2f\n"
++"   movea.l " PREV "(a0),a0\n"
++"   bra.s   1b\n"
++"2: exg     a0,a1\n"
++"   bsr.w   settop\n"
++"   exg     a0,a1\n"
++"3: rts\n"
++
++/* the hook of errtraplib's newtrap, in supervisor mode: d1 = where the
++   program goes on, 0: the error goes to the trap handler before.  The frame
++   of the TRAP #0 is behind the return address: SR, PC.  Changes d1 only */
+ "choose:\n"
+-"   movem.l a0-a2,-(sp)\n"
++"   movem.l d0/a0-a2,-(sp)\n"
+ "   move    usp,a0\n"
+-"   bsr.w   find\n"
++"   bsr.w   findh\n"
+ "   move.l  (a1),d1\n"
+ "   addq.l  #1,d1\n"
+-"   beq.s   1f\n"                      /* the sentinel */
+-"   bsr.w   settop\n"
++"   bne.s   3f\n"
++"   cmpa.l  data+" TOP "(pc),a1\n"
++"   beq.s   1f\n"                      /* nothing to run (d1 = 0) */
++"   tst.b   dbg\n"
++"   bne.s   1f\n"                      /* the debugger: nothing changes */
++"   bsr.s   giveup\n"
++"   moveq   #0,d1\n"
++"   cmpa.l  data+" TOP "(pc),a1\n"
++"   beq.s   1f\n"
++"   move.l  22(sp),d1\n"
++"   subq.l  #2,d1\n"
++"   move.l  d1,errpc\n"
++"   lea     final(pc),a0\n"
++"   bra.s   2f\n"
++"3: bsr.s   giveup\n"
++"   move.l  a1,target\n"
+ "   lea     start(pc),a0\n"
+-"   move.l  a0,d1\n"
+-"1: movem.l (sp)+,a0-a2\n"
++"2: move.l  a0,d1\n"
++"1: movem.l (sp)+,d0/a0-a2\n"
+ "   rts\n"
+ 
+ /* memlib's err1 asks before it frees the program's memory (setlive): d0 = 0,
+@@ -528,7 +666,11 @@ UNLESS_SYSTEM("a0", "1f")
+ "   tst.w   " MODE "(a1)\n"
+ "   bpl.s   2f\n"
+ "   suba.l  a0,a0\n"                  /* the newest one takes it, live or not */
+-"2: bsr.w   find\n"
++"2: movea.l data+" TOP "(pc),a1\n"
++"   move.w  " KIND "(a1),d0\n"
++"   ext.l   d0\n"
++"   bmi.s   3f\n"                     /* prototype-end: a Defer still runs */
++"   bsr.w   findh\n"
+ "   move.l  (a1),d0\n"
+ "   addq.l  #1,d0\n"                  /* 0: the sentinel */
+ "3: movem.l (sp)+,a0-a1\n"
+@@ -537,6 +679,10 @@ UNLESS_SYSTEM("a0", "1f")
+ /* the newest record takes the error with the message d0; the data at a1,
+    since a3 belongs to the program */
+ "start:\n"
++"   move.l  d0,-(sp)\n"
++"   movea.l target(pc),a2\n"
++"   bsr.w   runto\n"
++"   move.l  (sp)+,d0\n"
+ "   lea     data(pc),a1\n"
+ "   movea.l " TOP "(a1),a0\n"
+ "   move.l  (a0),sp\n"
+diff --git a/programs/blitz2/src/asmlibs.c b/programs/blitz2/src/asmlibs.c
+index 7a59716b2..4485fb6f7 100644
+--- a/programs/blitz2/src/asmlibs.c
++++ b/programs/blitz2/src/asmlibs.c
+@@ -1447,7 +1447,11 @@ void fixjsrs(void)
+             struct addrnode *otill = NULL;
+             struct addrnode *ofirst;
+             while ((ofirst = node->offs) != otill) {
+-                ULONG addr = tokecode(node->token, node->form);
++                /* prototype-end: Ctrl-C ends the program through seterrlib,
++                   which runs the open Defers first */
++                const struct blitzlib *rec = node->token == 0xc321 ? findlibnoerr(seterrlib) : NULL;
++                ULONG addr = rec && (rec->flags & LIBF_USED) ? tokecode(0xd809, 0)
++                                                             : tokecode(node->token, node->form);
+                 if (!nomemleft) {
+                     struct addrnode *o;
+                     for (o = ofirst; o != otill; o = o->next)
+diff --git a/programs/blitz2/src/libcall.c b/programs/blitz2/src/libcall.c
+index f16d990a5..26a8f5a37 100644
+--- a/programs/blitz2/src/libcall.c
++++ b/programs/blitz2/src/libcall.c
+@@ -964,7 +964,18 @@ static void rootframe(void)
+    nor gives a procedure a local list */
+ static void seterrargs(void)
+ {
+-    const struct blitzlib *bl = findlibnoerr(65530);
++    const struct blitzlib *bl;
++
++    /* prototype-end: runerrlib's ctrlcend, only the port's has it */
++    if (chklayout && (bl = findlibnoerr(65500)) && bl->firsttoken + 0x21 < bl->lasttoken) {
++        ULONG end = tokecode(0xc321, 0);
++
++        pokewd(0x4879);                 /* pea ctrlcend */
++        addoff();
++        pokel(end);
++    } else
++        pokewd(0x42a7);
++    bl = findlibnoerr(65530);
+ 
+     if (bl && (bl->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER)) {
+         pokewd(0x2f2d);                 /* move.l x(a5),-(a7) */
+@@ -986,7 +997,7 @@ static void seterrargs(void)
+         pokel(hook);
+     } else
+         pokewd(0x42a7);                 /* clr.l -(a7) */
+-    pokel(0x48780000UL | (chklayout ? 1 : 0));  /* pea n.w */
++    pokel(0x48780000UL | (chklayout ? makeexec ? 1 : 3 : 0));  /* pea n.w; 2: the debugger */
+ }
+ 
+ /* blitz2.s:11140 makeinits - make any initialing jsr's */
+@@ -1037,7 +1048,7 @@ void makeinits(void)
+         lasta6 = -1;
+         makelibsub(bl, bl->initsub);
+         if (n == seterrlib)
+-            pokel(0x4fef0010UL);        /* lea 16(a7),a7 */
++            pokel(0x4fef0014UL);        /* lea 20(a7),a7 */
+         if ((UWORD)bl->libnum == allocvars && intdata1) {
+             pokewd(putidata1[0]);
+             addoff();

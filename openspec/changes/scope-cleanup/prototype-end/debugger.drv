@@ -1,0 +1,176 @@
+; The debugger at an error without a handler while Defers are open (debugger.bas):
+; nothing is unwound, and the program goes on by STP, SKP and RUN. Every value
+; EVL shows has another number of thousands, so that no older row passes for it.
+; The lines of the macros and of the assembler have no stop.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+log "RUN into the error: stopped, no Defer has run"
+wgad 6
+dbgtext "Array Subscript out of Range"
+dbgtext "q(j)=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+1000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1000"
+log "STP runs the statement again: the error again, still nothing has run"
+wgad 2
+dbgtext "Array Subscript out of Range"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+2000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2000"
+log "the same with RUN"
+wgad 6
+dbgtext "Array Subscript out of Range"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+3000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "3000"
+log "the cause repaired by EXC, STP: the statement is done, the program goes on"
+wgad 9
+win "Execute..."
+wstr 1 "j=3"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "q(3)*1000+3001"
+wgad 1
+win "Blitz Debugger"
+dbgtext "4001"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+5000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "5000"
+log "STP over a=1, the end of the block follows: stopped at the statement of the newer Defer"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "a+6000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "6001"
+dbgtext "note{2}"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+7000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "7000"
+log "OVR over it: stopped at the statement of the older one"
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+8000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "8002"
+dbgtext "note{1}"
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+9000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "9021"
+log "behind the end of the block"
+dbgtext "b=1"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "b+10000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "10001"
+log "RUN to the second Stop and into the error, SKP, RUN: the Defers run at the end of the block"
+wgad 6
+wgad 6
+dbgtext "Array Subscript out of Range"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+11000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "11021"
+wgad 4
+wgad 10
+win "Evaluate..."
+wstr 1 "a+12000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "12001"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+13000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "13211"
+wgad 10
+win "Evaluate..."
+wstr 1 "a+14000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "14002"
+log "an error that a handler takes: STP stops at the statement of the Defer, then in the handler"
+wgad 2
+dbgtext "q(j)=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+15000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "15211"
+wgad 2
+dbgtext "note{1}"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+16000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "16211"
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+17000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "19111"
+dbgtext "h=ran"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "h+20000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "22111"
+log "RUN to the last Stop and into the error; the close gadget: no Defer runs"
+wgad 6
+wgad 6
+dbgtext "Array Subscript out of Range"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran+30000"
+wgad 1
+win "Blitz Debugger"
+dbgtext "32111"
+wclose
+timeout 60
+wait screen
+menu 0 9
+wait exit
