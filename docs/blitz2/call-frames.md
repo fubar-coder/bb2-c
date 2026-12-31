@@ -220,7 +220,7 @@ its End SetErr, or with ErrFail, the error goes to the handler further out.
 
 | Statement | Code |
 |---|---|
-| SetErr | `move.l #d<<16+K,-(a7)`, `pea handler(pc)`, `jsr recset` (`$D800`), `addq.l #8,a7`, `jmp` behind the handler |
+| SetErr | `moveq #d,d0`, `lea K(a7),a1`, `lea handler(pc),a0`, `jsr recset` (`$D800`), `jmp` behind the handler |
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
 | the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr |
 | Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr |
@@ -230,7 +230,12 @@ its End SetErr, or with ErrFail, the error goes to the handler further out.
 | Pop Gosub | `jsr recpop` (`$D806`); without checking and behind `RunErrsOff` the code of a program without SetErr and `jsr recdrop` |
 
 d is the number of blocks open around the statement, K the bytes they keep
-on the stack there; with d = 0 the first instruction is `pea K.w`. A SetErr
+on the stack there. Where `move.l #d<<16+K,-(a7)` has d = 0 it is `pea K.w`; a
+SetErr with K = 0 has `movea.l a7,a1`, one in more than 127 blocks
+`move.w #d,d0`. SetErr changes D0, A0 and A1 (the original's D0 and A0), every
+other statement here keeps all registers; the condition codes are lost. The
+routines are in the header comment of `seterrlib.c`, their structure and their
+costs in the design of the change seterr-scope (D2, "Measured costs"). A SetErr
 takes the place of the one before it in the same block and call, and ClrErr
 removes only that one. A SetErr that contains nothing registers no handler:
 it is ClrErr, and nothing at all in a program without another SetErr. Such a

@@ -41,9 +41,6 @@ requester = "contains \"Boom\""
 requester = "contains \"Boom\""
 "end.case" = "not exists"
 
-[deviations."compiler=orig210,case=registers"]
-"check.registers.kept" = "== fail"
-
 [deviations."compiler=orig210,case=empty"]
 "check.empty.same_size" = "== fail"
 "check.empty.runtime_found" = "== fail"

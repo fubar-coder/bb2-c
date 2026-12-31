@@ -30,7 +30,7 @@ End Macro
   Dc.l 0
 .sr_regs
   Dcb.b 120,0
-Function sr_look{n$}                  ; recset's first two instructions in the file n$
+Function sr_look{n$}                  ; two instructions of seterrlib in the file n$
   l=Exists(n$)
   m=AllocMem_(l+8,$10001)
   f=0
@@ -38,8 +38,8 @@ Function sr_look{n$}                  ; recset's first two instructions in the f
     ReadMem 0,m,l
     CloseFile 0
     For p=m To m+l Step 2
-      If Peek.l(p)=$48e7f0f2
-        If Peek.l(p+4)=$45ef002c Then f=-1
+      If Peek.l(p)=$22780004          ; MOVEA.l 4.w,a1
+        If Peek.l(p+4)=$bfe9003a Then f=-1 ; CMPA.l 58(a1),a7
       EndIf
     Next
   EndIf
@@ -75,7 +75,7 @@ End Macro
   Goto rc_go
 .sr_alloc
   MOVE.l a0,-(a7)
-  CMPI.l #200,d0
+  CMPI.l #256,d0
   BNE sr_alloc1
   MOVEA.l 276(a6),a0
   CMPA.l sr_task,a0
@@ -242,7 +242,7 @@ End Macro
   !CheckEq{a,1,"outer_handler"}
 !EndTestCase
 
-!TestCase{registers}                  ; SetErr and ClrErr keep them
+!TestCase{registers}                  ; ClrErr keeps them, SetErr all but d0, a0 and a1
   MOVEM.l d2-d7/a2-a3/a6,-(a7)
   For k=1 To 2
     MOVEM.l rg_in,d0-d7/a0-a3/a6
@@ -257,7 +257,9 @@ End Macro
   MOVEM.l (a7)+,d2-d7/a2-a3/a6
   bad=0
   For i=0 To 12
-    If Peek.l(?sr_regs+i*4)<>Peek.l(?rg_in+i*4) Then bad+1
+    If i<>0 AND i<>8 AND i<>9
+      If Peek.l(?sr_regs+i*4)<>Peek.l(?rg_in+i*4) Then bad+1
+    EndIf
     If Peek.l(?sr_regs+52+i*4)<>Peek.l(?rg_in+i*4) Then bad+100
   Next
   !CheckEq{bad,0,"kept"}

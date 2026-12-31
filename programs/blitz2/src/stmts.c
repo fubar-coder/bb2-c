@@ -681,6 +681,8 @@ void doerrfail(UWORD c)
    the program has no handler */
 void doseterr(UWORD c)
 {
+    UWORD keep;
+
     (void)c;
     if (dirmode)
         baddirerr();
@@ -702,10 +704,20 @@ void doseterr(UWORD c)
         return;
     }
     errdepth = errscope_depth();
-    recplace(errdepth);
-    pokel(0x487a0010UL);                /* pea handler(pc) */
+    keep = errscope_keep();
+    if (errdepth < 128)
+        pokewd(0x7000 | errdepth);      /* moveq #d,d0 */
+    else {
+        pokewd(0x303c);                 /* move.w #d,d0 */
+        pokewd(errdepth);
+    }
+    if (keep) {
+        pokewd(0x43ef);                 /* lea K(a7),a1 */
+        pokewd(keep);
+    } else
+        pokewd(0x224f);                 /* movea.l a7,a1 */
+    pokel(0x41fa000eUL);                /* lea handler(pc),a0 */
     tokejsr(recset);
-    pokewd(0x508f);                     /* addq.l #8,a7 */
     pokewd(0x4ef9);                     /* JMP */
     errjmp_ = pc;
     addoff();

@@ -80,28 +80,31 @@ The reverse, a block that begins inside a handler and is still open at its
 
 ### D2 Records on a stack of their own
 
-A new library that the compiler embeds, as gosublib, keeps one record per
-registered handler, the newest on top: the handler's address, the stack pointer
-at `SetErr` (P), the depth, the message of the error it took, and with checking
-the heads of the Gosubs and of the loops. That is 24 bytes; one runtime serves
-both modes, so without checking the last 8 are unused.
-`topsp` holds P of the newest record, $FFFFFFFF if there is none.
+**The structure.** The registered handlers are a stack. Its key is the place of a
+handler in the nesting of the program: first the call, then the block in it (depth
+d). Calls and blocks end from the inside out, and a new handler always stands in
+the innermost call and block, so the stack is ordered by the key without sorting.
+Behind every statement this holds: the handlers on the stack belong to calls that
+run and blocks that are open, the innermost on top, and each block has at most one.
 
-Eight records form a block, and the blocks are linked in both directions, so
-that a later handler finds a block allocated before. The
-first block is part of the runtime, so eight handlers at a time need no
-allocation. Further blocks come from `AllocMem`: at this size memlib's planned
-object pool would pass the request on to exec anyway. They stay allocated until
-the program ends.
+- **The call** has no number, but it has a part of the stack. P, the stack pointer
+  at the `SetErr`, tells which call a handler belongs to: P < A7 is a call that has
+  ended, A7 <= P <= A7+K the running one, P > A7+K a call around it. K, the bytes of
+  the open blocks, is the size of the running call's part.
+- **The block** cannot be seen on the stack, since most blocks keep nothing there
+  (D1). The compiler knows d.
 
-A record belongs to the running call if P <= A7 + K; those of outer calls lie
-above. Every operation keeps all registers and works from the top:
+**The operations** are two: *remove down to a place* (call, d), which takes every
+handler from the top that lies at the place or further inside, and *add*.
 
-| Operation | Effect |
-|---|---|
-| `SetErr` | remove while P < A7; then while P <= A7+K and depth >= d; add the record |
-| `ClrErr`, end of a block, `Pop` of a block, `Goto` out of a block | the same without adding |
-| `Return`, `Pop Gosub` | remove while P <= A7 (D3) |
+| Statement | Remove down to | Then |
+|---|---|---|
+| `SetErr` | the running call, d of its block | add; with the one removed this replaces the handler of the block |
+| `ClrErr`, end of a block, `Pop` of a block, `Goto` out of a block | the running call, d | - |
+| `Return`, `Pop Gosub` | the call that ends, d = 0: every P <= A7 (D3) | - |
+| taking an error | the running call, without its blocks: every P < A7 of the error | the newest handler starts (D5) |
+| `End SetErr`, `ErrFail` in the handler | the running call, d of its `SetErr` | the error is raised again with the message in the handler's record |
+| `ErrFail` elsewhere | the newest handler that has taken an error, that one included | the same |
 
 For a block end, a `Pop` and a `Goto`, d is the depth inside the outermost block
 that ends. The removal runs before the block's values leave the stack. That of a
@@ -109,6 +112,44 @@ loop stands at its exit (behind the test of `Next`, at the target of `While`'s
 branch, behind the branch of `Until`) and not in each pass, so the handler of one
 pass applies in the next. The value of a `Select` without a `Case` leaves at its
 `Default` or `End Select`.
+
+Two questions about the key, checked with the models of "The rework" below:
+
+- **Is K needed?** Yes, in every removal and in `SetErr`. It is no special case but
+  the other end of the running call's part of the stack; with K = 0 the test is
+  P = A7. Leaving it out fails in two ways. `Pop While` in a `For` inside that
+  `While` removes a block whose handler lies above the values of the `For`. And after
+  a `Goto` out of a `For` without `Pop For`, back to the start of that loop, the values
+  of the abandoned loop stay on the stack: only A7+K reaches the handler of the same
+  block below them, and `SetErr` replaces it. Without K in `SetErr` it stays under the
+  new one, and an `ErrFail` in a subroutine of the new handler finds it.
+- **Does the compiler know something better?** The place of the block itself, A7 plus
+  the bytes of the blocks inside it, is 0 bytes away for everything but such a `Pop`,
+  and P and d would then be a pure lexicographic key. It is right for all programs
+  that leave a loop with `Pop For`. After the `Goto` above it leaves the handler of
+  the abandoned loop registered even behind the end of the new one. *Rejected* for
+  that; the cost of K is 0 to 4 cycles in a `SetErr` and 20 in a removal.
+
+**The records.** A new library that the compiler embeds, as gosublib, keeps one record
+of 32 bytes per handler: P, the record before and the one behind it, the handler's
+address, the message of the error it took, with checking the heads of the lists of
+Gosubs and of loops, and d. One runtime serves both modes, so without checking the
+two heads are unused. `topsp` holds P of the newest record, so that a Return and a
+removal with nothing to do need one comparison.
+
+In front of the first record stands a sentinel with P = $FFFFFFFF, which belongs to
+no call: every search from the top ends there without a test for the end. The record
+behind the newest one is where the next handler goes. Eight records form a block, but
+only the allocation knows it. The first eight are part of the runtime, so eight
+handlers at a time need no allocation. Further blocks come from `AllocMem`, 256 bytes
+each: at this size memlib's planned object pool would pass the request on to exec
+anyway. They are linked behind the last record and stay allocated until the program
+ends.
+
+Every removal removes first while P < A7, then while P <= A7+K and the depth is at
+least d. The first step finds something only behind an assembler `RTS` or jump. P
+never grows from an older record to a newer one, since `SetErr` removes P < A7 before
+it adds, so the first record that stays ends the search.
 
 - Block ends and `Pop` get code only where the block, or a block inside it, has
   a `SetErr`; it may stand behind the `Pop` in the source (D4).
@@ -132,18 +173,25 @@ again from the editor without being loaded again.
 
 Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
 
-- d and K are pushed as one long, for `SetErr` also the handler's address. They
-  do not stand behind the `jsr`, since a debugger may run a library call through
-  with a replaced return address (call-frames.md).
+- `SetErr` passes d in D0, A7+K in A1 and the handler's address in A0. As a
+  statement of its own it may change these three; the original's changes D0 and A0.
+  Every other statement keeps all registers, since D0 can hold the value of a
+  `Select` or a result there: d and K are pushed as one long. The arguments do not
+  stand behind the `jsr`, since a debugger may run a library call through with a
+  replaced return address (call-frames.md).
+- A removal compares before it saves registers: when P of the newest record is above
+  A7+K, it returns. `recdrop` does the same for a Return (D3).
+- The test for the system stack (D7) stands inline in front of every change.
 - The init gets checking or not and `sethook`'s address or 0 on the stack from
   `makeinits`.
 - The first pass writes nothing for a `SetErr`: its code is used only if no
   `SetErr` counts.
 - The refusal of `SetErr` in an EXC line (D7) came with it: the line has no first
   pass, so the handler's body would have run as part of the line.
-- **Bytes:** `SetErr` 22, inside a block 24 (before: 18, with checking 68);
+- **Bytes:** `SetErr` 20, with K 22 (before: 18, with checking 68);
   `ClrErr` 12, inside a block 14 (before: 6); a block end and a `Pop` 14. The
-  library is 940 bytes with its declaration, 220 of them data with the first block.
+  library is 1796 bytes as a file; 1444 of them are code and data in the program, 300
+  data with the first block.
 - **Behind Pop Gosub**, "the next jump" is a `Goto`, `Return` or `End` in the same
   block as the `Pop Gosub`, as for the marks of `Pop For` (`forblockend`): one in a
   deeper block is conditional, and the code behind that block is still behind the
@@ -156,7 +204,6 @@ Built in `libs/seterrlib` (library 64010, `$D800` `recset`, `$D801` `recclr`):
   and K at the statement. End SetErr and an `ErrFail` in a handler take 16 bytes,
   inside a block 18 (2 more when the handler begins more than 32 KB in front);
   `ErrFail` elsewhere takes 6, as before.
-- `seterrlib` grows by 180 bytes.
 - Both first remove the records whose stack has gone (P < A7), as D2 does.
 - If the handler's own record has no message, no error led there (a `Goto` into the
   handler), and the program goes on behind the statement.
@@ -200,7 +247,7 @@ lost.
 Built as `$D804` `recdrop`, `$D805` `recret` (the copy of `gosubret`) and `$D806`
 `recpop` (that of `gosubpop`); `callremoves` (`stmts.c`) says where they are used:
 
-- The bytes are those of the table. The library's file grows by 208 bytes.
+- The bytes are those of the table.
 - A Return and a Pop Gosub in a procedure keep today's code, gosublib's routines
   included, also in a program with the tests: no SetErr can stand there.
 - A Return typed as an EXC line uses `recret` if the program has `seterrlib`, as D7
@@ -210,7 +257,7 @@ Built as `$D804` `recdrop`, `$D805` `recret` (the copy of `gosubret`) and `$D806
   A `Next` in such a line still needs gosublib in the program, as in a program
   without a Return.
 - `recdrop` clears the entry of the CD's errtraplib when the last record goes
-  (`none`, as every removal does) and registers nothing when others stay.
+  (`nohook`, as every removal does) and registers nothing when others stay.
 
 *Rejected:* the test inline in every Return: 8 cycles faster, 10 bytes longer.
 A test at the end of loops: it helps only the misuse named under "Limits".
@@ -405,7 +452,7 @@ Built in task 5.2 (`release` in memlib, `start` of seterrlib, `seterrargs`):
   are those of the handler before it, the string base and A3 follow. An error in it
   finds the record again, since A7 is just below P, and runs `start` from the
   beginning. The string work area is a block of the global list and stays.
-- **Bytes:** memlib 34 (its file 32, with less padding), seterrlib 32 with its data,
+- **Bytes:** memlib 34 (its file 32, with less padding),
   the start code of a program with a handler 4, without a memlib that has `release`
   2.
 - **Mixtures**, run on the A1200 with the test of #1471 and `seterr-calls`: the CD's
@@ -426,13 +473,14 @@ Built in task 5.3 (`globalloc`, `globfree`, `err1`, `setlive` in memlib, `live` 
 seterrlib):
 
 - `setlive` returns nothing: `release` knows the global list as 0.
-- `live` and `choose` share the search (`find`). `live` sees a stack pointer some
-  bytes below the one of the error. If it finds a record that the error itself no
-  longer finds, the memory stays until the end of the program, which frees it.
+- `live`, `choose` and the first step of a removal share the search (`find`). `live`
+  sees a stack pointer some bytes below the one of the error. If it finds a record that
+  the error itself no longer finds, the memory stays until the end of the program, which
+  frees it.
 - **Bytes:** the lists that stay in place took 44 from memlib (20 of them code),
   `setlive` and the question added 44 (36), so memlib has the size it had after task
   5.2: 1152 bytes as a file, 968 of them code. The order for interrupts (#1474) takes
-  8 more. seterrlib grew by 64.
+  8 more.
 - A program of the original compiler has no seterrlib. With the port's memlib it
   loses its global memory as before, and the header that stays (#1071) is what its
   handler goes on with.
@@ -455,17 +503,15 @@ start value into the slot and into A3. Compiled statements load A3 themselves;
 it is set for inline assembler at the start of a handler. D0 still holds the
 message at the first statement.
 
-The runtime keeps the start value in one long and the slot's address in another,
-both taken once at the start of the program, behind the init of strings1lib: the
-start code passes the address (0 without strings1lib) as a third argument of
-seterrlib's init. That is 6 bytes in the start code, 4 without strings1lib, and
-40 in seterrlib. Before, an error in the Function called in `"abc"+f{}` left the
-slot 3 bytes too high, ten of them 30. *Rejected:* a copy at every `SetErr`:
-one reached from a SetInt routine can run in the middle of a string expression
-and would copy a shifted value. A program without strings1lib has no slot and
-gets no restore. This is the handler's saved state that
-`string-memory-management` asks for, as long as handlers belong to the main
-program.
+The runtime keeps the start value in one long and the slot's address in another, both
+taken once at the start of the program, behind the init of strings1lib: the start code
+passes the address (0 without strings1lib) as a third argument of seterrlib's init. That
+is 6 bytes in the start code, 4 without strings1lib. Before, an error in the Function
+called in `"abc"+f{}` left the slot 3 bytes too high, ten of them 30. *Rejected:* a copy
+at every `SetErr`: one reached from a SetInt routine can run in the middle of a string
+expression and would copy a shifted value. A program without strings1lib has no slot and
+gets no restore. This is the handler's saved state that `string-memory-management` asks
+for, as long as handlers belong to the main program.
 
 `SetErr` between `SetInt` and `End SetInt` becomes a compile error. A SetInt
 routine can still reach a `SetErr` through a Gosub. The records belong to the
@@ -496,11 +542,11 @@ routine. It recognised these too, but every SetInt routine of an unchecked progr
 would pay for it, the debugger would have to take it back after an error, and it does
 not see interrupt servers a program installs by hand, which the range does.
 
-Every operation has the test, `recdrop` only when A7 is at or above `topsp`: on
-Kickstart 2.0 and later a routine's Return never gets that far. The test
-`seterr-setint-calls` runs all operations in a vertical blank routine while the
-program works with ten nested handlers, on Kickstart 1.3 and 3.1; with the range
-test taken out it fails on both.
+Every operation has the test before it changes something, a removal and `recdrop` only
+when there is something to remove: on Kickstart 2.0 and later a routine's Return never
+gets that far. The test `seterr-setint-calls` runs all operations in a vertical blank
+routine while the program works with ten nested handlers, on Kickstart 1.3 and 3.1;
+with the range test taken out it fails on both.
 
 A `SetErr` typed as an EXC line in the debugger is refused with "Illegal direct
 mode command", since its record would outlive the line. Such a line has no data of
@@ -548,23 +594,23 @@ recovery below P; what the trap handlers use of the system stack is not in it.
 
 | Statement | Bytes | Cycles, unchecked | Cycles, checked | Stack | Before: bytes, cycles unchecked / checked, stack |
 |---|---|---|---|---|---|
-| `SetErr`, no handler in its block | 22, in a block 24 | 730, in a block 733 | 785, in a block 789 | 56 | 18 (checked 68), 108 / 192, 4 |
-| `SetErr` that replaces one | the same | 1063 in a block | 1117 in a block | 60 | the same |
-| `ClrErr`, no handler | 12, in a block 14 | 471, in a block 475 | 470, in a block 475 | 48 | 6, 182 / 183, 24 |
-| `ClrErr`, one handler | the same | 800, in a block 805 | 800, in a block 805 | 52 | the same |
-| Block end, `Goto` out of a block: no handler | 14 | 475 | 475 | 48 | 0 |
-| the same, one handler; each further one | 14 | 805; 286 | 805; 286 | 52 | 0 |
+| `SetErr`, no handler registered in the call | 20, with K 22 | 304, in a block 303 | 400 | 4 | 18 (checked 68), 108 / 192, 4 |
+| the same, in a block with a handler of the call around it | the same | 397, in a `For` 401 | 494 | 8 | the same |
+| `SetErr` that replaces one; the same with such a handler around it | the same | 433; 457, in a `For` 461 | 529 | 8 | the same |
+| `ClrErr` or block end, no handler; the same with a handler of the call around it | 12, in a block and block end 14 | 137, in a block 140; 250 | 136 | 12; 20 | 6, 182 / 183, 24; block end 0 |
+| the same, one handler; the same with a handler of the call around it | the same | 402, in a block 405; 423, in a `For` 456 | 401, block end 406 | 20 | the same |
+| `Goto` out of a block, its `jmp` included; each further handler | 14 | 416; 61 | 417 | 20 | 0 |
 | Return | 6 (checked 8) | 54 | 216 | 4, checked 16 | 2 (checked 8), 16 / 155, 4, checked 12 |
-| Return, one handler; each further one | the same | 593; 222 | 756; 222 | 36, checked 40 | as above |
+| Return, one handler; each further one | the same | 273; 40 | 435; 40 | 12, checked 16 | as above |
 | Return behind `RunErrsOff` | 6 (checked 14) | 54 | 102 | 4, checked 8 | 2 (checked 10), 16 / 64, the same |
 | Pop Gosub | 8 (checked 6) | 70 | 190 | 4, checked 16 | 2 (checked 6), 8 / 154, the same |
 | Pop Gosub behind `RunErrsOff` | 8 (checked 14) | 70 | 98 | 4, checked 8 | 2 (checked 8), 8 / 36, the same |
-| End SetErr or `ErrFail` in a handler, to the outer handler | 16, in a block 18 | 2084 | 2138 | 60 | - |
-| `ErrFail` elsewhere, to the outer handler | 6 | 1835 | 1890 | 52, checked 56 | - |
-| Error to the handler, no procedure | - | 1201 | 1255 | 8 | 459 / 532, 0 |
-| the same, 10 procedures without local memory | - | 1201 | 1255 | 8 | 459 / 532, 0 |
-| the same, 1 procedure with a local string | - | 2356 | 2411 | 40 | 459 / 532, 0; keeps the memory |
-| the same, 10 with a local string each | - | 14415 | 14470 | 40 | 459 / 532, 0; keeps the memory |
+| End SetErr or `ErrFail` in a handler, to the outer handler | 16, in a block 18 | 1810 | 1865 | 44 | - |
+| `ErrFail` elsewhere, to the outer handler | 6 | 1728 | 1783 | 36 | - |
+| Error to the handler, no procedure | - | 1165 | 1219 | 8 | 459 / 532, 0 |
+| the same, 10 procedures without local memory | - | 1165 | 1219 | 8 | 459 / 532, 0 |
+| the same, 1 procedure with a local string | - | 2321 | 2375 | 40 | 459 / 532, 0; keeps the memory |
+| the same, 10 with a local string each | - | 13345 | 13400 | 40 | 459 / 532, 0; keeps the memory |
 
 - **The tests of D3** cost what is counted there, within 2 cycles: Return 38 to 39
   (checked 61 to 64), Pop Gosub 62 to 63 (checked 35 to 37), behind `RunErrsOff` 37
@@ -573,16 +619,17 @@ recovery below P; what the trap handlers use of the system stack is not in it.
   with `4(sp)` and not with `(sp)+`, 4 cycles more, and `recpop` reaches `recdrop`
   with a `bra.s`, 10 cycles.
 - **Stack of a checked Return:** 4 bytes more than `gosubret`, the saved A0.
-- **Recovery:** 742 cycles more than before (checked 723) for the search of the
+- **Recovery:** 706 cycles more than before (checked 687) for the search of the
   record, the message, the empty release and the string base. A procedure without
-  local memory costs nothing; one with a string costs 1155, each further one 1340,
-  exec's `FreeMem` included. The time runs from the `move.l #message,d0` in front
-  of the `trap #0`.
-- **The ninth handler** costs 126 cycles more than the others when its block of
-  records exists; the first time exec's `AllocMem` is added (not measured).
-- **Size:** a program grows by 1300 bytes in memory with its first `SetErr` that
-  contains something (1340 as a file, checked 1268): seterrlib, the code of the
-  statement and what errtraplib grew by.
+  local memory costs nothing; one with a string (`a$="abc"`) costs 1156, each further
+  one 1225, exec's `FreeMem` included. The time runs from the `move.l #message,d0` in
+  front of the `trap #0`.
+- **The ninth handler** costs what the others do when its block of records exists,
+  since the blocks are linked like the records in them; the first time the call of
+  exec's `AllocMem` is added. Neither was measured.
+- **Size:** a program grows by 1540 bytes in memory with its first `SetErr` that
+  contains something (1584 as a file, checked 1508 in memory): seterrlib, the code of
+  the statement and what errtraplib grew by.
 - **Programs without the tests** keep their Return, Pop Gosub and `Next`. For a
   program without a `SetErr` the compilers of both commits write the same bytes with
   the same libraries, in both modes (with checking except for the addresses of the
@@ -590,6 +637,65 @@ recovery below P; what the trap handlers use of the system stack is not in it.
   commits too, also in a program whose only `SetErr` stands in front of all labels:
   `Return` 16, with checking 155, an empty `Next` 56.9 per pass, with checking and the
   debugger's trap 491 (561 with errtraplib).
+
+### The rework
+
+Task 7.1 rebuilt the runtime as D2 describes it, for fewer cycles on the 68000 and
+with the same behaviour. The first version searched for a `SetErr` twice, counted
+the records of a block, saved the registers before it compared and called a routine
+for the test of the system stack.
+
+| Statement (unchecked) | First version | Now |
+|---|---|---|
+| `SetErr`, new; replacing one | 730; 1063 | 304; 433 |
+| `ClrErr` or block end, no handler; one | 475; 805 | 140; 405 |
+| each further handler | 286 | 61 |
+| Return, one handler; each further one | 593; 222 | 273; 40 |
+| `End SetErr` to the outer handler; `ErrFail` elsewhere | 2084; 1835 | 1810; 1728 |
+| Error to the handler | 1201 | 1165 |
+
+It costs 244 bytes in a program with such a `SetErr` and 8 bytes more in a record.
+
+**The same behaviour** was checked in two ways, both with random programs of nested
+blocks, loops, Gosubs, Returns, handlers, `ErrFail`, `Pop` and `Goto`, and an error
+raised at every point of each:
+
+- *The rule*, on a model of the stack and the records: which handler starts, with
+  which message, for the rule of the first version and for candidates.
+- *The code*: both versions of seterrlib side by side in an interpreter of 68000
+  code, with and without checking, with the hook and with the CD's errtraplib, with
+  failing allocations, with interrupts whose routine has errors and handlers of its
+  own at any instruction, with `On..Goto` and assembler jumps. Handler, message,
+  stack pointer, list heads, registers, the answer to memlib and the memory freed
+  were compared. 6.4 million programs in 25 million runs with 257 million errors: no
+  difference. Five mutants of the new code, each with one test left out or wrong,
+  were all found.
+
+**The place of a handler.** Two rules simpler than that of D2 were compared with it.
+For programs that leave every loop with `Pop For` and enter none in the middle there
+was no difference. For the others there was:
+
+- `SetErr` with K left out, the removals with it: 54 runs of 1.8 million programs
+  without checking and 146 of 1.4 million with it reached another handler.
+- P of the place of the block, A7 plus the bytes of the blocks inside it, in every
+  statement: 69 and 460 runs of 1.3 million programs each.
+
+The smallest program for the first, where `ErrFail` or `End SetErr` then finds the
+handler that the first call has left:
+
+```blitzbasic
+  Goto again
+  For i=1 To 1
+.again
+    SetErr
+      ...
+    End SetErr
+    If a Then Gosub again
+  Next
+```
+
+The A7+K of `SetErr` therefore stays, for 0 to 4 cycles. Handlers behind `On..Goto`
+and assembler jumps stay registered exactly as long as in the first version.
 
 ### Limits
 
