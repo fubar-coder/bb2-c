@@ -29,7 +29,7 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 - **A list of cleanups.** An entry names a release routine and what it releases.
   The end of a scope runs the entries of that scope, the newest first; a runtime
   error runs all entries between it and the handler that takes it.
-- **`Defer <statement>`, an extension of the port:** the statement runs when the block around it
+- **`Defer <statement>`, an extension of the port:** the statement, in the first version a call, runs when the block around it
   ends, on every way out; in a loop at the end of each pass. The compiler makes a routine of it and
   enters it like every other cleanup. It belongs to its call, also in a recursion by `Gosub`.
 
@@ -43,7 +43,8 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 - **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. In a loop the
   handler now ends with each pass and no longer with the loop. When a block ends, its handler is
   removed before its `Defer`s run.
-- Programs that use none of it keep their code and their speed.
+- Programs that use none of it keep their code and their speed, except for what Ctrl-C needs in
+  runerrlib.
 
 ## Not in scope
 
@@ -80,5 +81,5 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
   places where the plans of these two changes do not fit the recovery as built. None is
   settled. `local-variable-cleanup` is expected to settle the first (how the strings of an abandoned
   call are found); the others are to be read again when the two changes are taken up.
-- `programs/blitz2/src/` (procedure entry and exit), `libs/seterrlib`, memlib,
-  `strings2lib`, the site.
+- `programs/blitz2/src/` (the statement, the exits of blocks, calls and the program),
+  `libs/seterrlib`, runerrlib (Ctrl-C), the site.

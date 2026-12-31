@@ -43,7 +43,8 @@ hold for all three.
     compiler need not guess.
 13. **An error taken by a handler of the same block** does not run the `Defer`s of that
     block, also when the block is the body of a loop: the pass goes on. They run at its
-    end, or when the handler leaves the loop with a Goto.
+    end, or when the handler leaves the loop with a Goto. A `For` left by `Goto` without
+    `Pop For` counts as still open, as for a handler, so its `Defer`s wait (25).
 14. **The order is the reverse one:** the statement of the `Defer` executed last runs first. A
     `Defer` reached again while its entry is in the chain keeps its place: after `A`, `B`
     and `A` again, `B` runs first, then `A`.
@@ -55,10 +56,11 @@ hold for all three.
     using (cleanupFunc1()) { using (cleanupFunc2()) { throw new Exception(); } }
     ```
 
-16. **The end of the program:** the open `Defer`s run at `End` and at the end of the source,
-    and after an error without a handler, before the message is shown. They do not run
-    when the debugger aborts the program. A switch that leaves the cleanup at the end out
-    is a later option of very low priority.
+16. **The end of the program:** the open `Defer`s run at `End`, at the end of the source, after
+    Ctrl-C, and after an error without a handler, before the message is shown. Under the
+    debugger such an error stops the program first (26). They do not run when the
+    debugger aborts the program. A switch that leaves the cleanup at the end out is a
+    later option of very low priority.
 17. **A `SetErr` is a `Defer` with a small special treatment:** it registers a handler, and
     what it defers is the removal of that handler. Both have the same scope, the block
     around them, in a loop its body: a handler installed in a pass ends with the pass, which
@@ -70,9 +72,10 @@ hold for all three.
     the block run, wherever the `SetErr` stands between them. A block has at most one
     handler, a second `SetErr` in it replaces the first. So an error of a `Defer` at the end
     of a block is not taken by the handler of that block but by the next one outside.
-19. **Refused in a `Defer`:** `Goto`, `Return`, `Pop` and `SetErr`. A `Defer` in a SetInt
-    routine is refused too, which may be lifted later. One that a SetInt routine reaches
-    through a `Gosub` is not detected.
+19. **What a `Defer` can hold:** in the first version only a call, of a procedure without a result
+    (`Statement`) or of the operating system. A `Function` may come later, perhaps with a
+    warning. Everything else is refused, so also `Goto`, `Return`, `Pop` and `SetErr`. Open:
+    commands of the libraries (question 7).
 20. **One statement,** no block. A block may come later, for example as `Defer With` up to
     `End Defer`, or in a better form.
 21. **`Defer(` is a compile error** until the capture list exists.
@@ -84,6 +87,17 @@ hold for all three.
 24. **"Out of Memory!" in a `Defer` statement** is an error like any other, without a special
     treatment. As for a `SetErr` nothing has changed then: the `Defer` is not registered, its
     statement does not run, and what it was to release is left to the handler.
+25. **Leaving a block:** a `Pop` of a block runs its `Defer`s, at the place where it removes the
+    handler today. A `Goto` out of a `For` without `Pop For` and an `On..Goto` out of a block
+    run none, as they remove no handler today.
+26. **The debugger goes through everything in order.** An error without a handler stops the
+    program at its place, before any `Defer` has run. A step then goes on as the program does,
+    and stops in the handlers and at the statements of the `Defer`s too.
+27. **SetInt:** a `Defer` in a SetInt routine is refused, which may be lifted later. One in a
+    subroutine or procedure that such a routine calls is not detected: it registers nothing
+    and its statement never runs. To be documented.
+28. **The errtraplib of the CD** has moved the stack pointer before the runtime gets control. The
+    `Defer`s that an error leaves behind there are dropped without running. To be documented.
 
 Not part of this change: to hand a local array over to a global one. It becomes possible
 once the memory of variables is managed in one way.
@@ -131,27 +145,26 @@ routine reads the variables. The entries of the two later changes have the same 
 
 ### Where the entries lie
 
-Proposed, to be confirmed by measurements (question 1). After an assembler `RTS`
-out of a procedure the head points into stack that is no longer in use, and the next
-unwinding can crash instead of only leaving something out. The program has to answer for
-that (decided, 22), so it does not speak against the frame. The entries are a chain, each
-points to the one before, so they can lie in two places:
+In the records of seterrlib, handlers and `Defer`s alike, in one chain: eight records in the
+runtime, further ones by `AllocMem`. A place in the frame was the other candidate:
 
-- the entry for the variables of a call: in the frame, at a fixed place. At most one for
-  each call, no allocation, and its address gives the frame;
-- the entry of a `Defer`: the compiler knows the number of `Defer` statements and gives
-  each a fixed place, in the frame of its procedure, and for the main program in its
-  variables. Each call of a recursive procedure has its own.
+- a Gosub makes no frame, so a recursion by `Gosub` needs the records anyway, and the main
+  program has no frame either;
+- `UNLK a4 : RTS` is the documented end of an assembler procedure
+  (`docs/blitz2/call-frames.md`, "The rule for A4"). An entry in the frame would then be read
+  from a stack that is no longer in use; a record is dropped by `P < A7`, as today.
 
-**A recursion by `Gosub`** has no frame for each call, so there the fixed place can already
-belong to an outer call: its entry is in the chain and names another A7. Proposed: then,
-and only then, a further entry is allocated, and freed when it has run. Without memory for
-it the `Defer` raises "Out of Memory!" (decided, 24). Whether the `Defer` was reached before in the same call is seen at
-the entries of the running call, which are the first of the chain.
+The price: a `Defer` costs about what a `SetErr` does, 319 cycles to add and 421 to remove
+(estimated from `seterr-scope`), and with more than eight entries at a time it can need memory
+(decided, 24). A fixed place in the frame may come later as a faster way, if the measurements
+ask for it. The entries of the two later changes are to be looked at again there.
 
-To compare: records on a stack of their own as those of seterrlib, eight in the
-runtime and further ones by `AllocMem`. That is one way for all cases, but any `Defer`
-could then need memory.
+**The handler is the newest entry of its block.** A `Defer` that is executed when the newest
+entry is the handler of the same block is linked in below it: two pointers are written, the
+head stays. So every exit takes entries from the top only, and the decisions follow from the
+order: at the end of a block the handler goes first (18), and an error it takes leaves the
+`Defer`s of its block alone (13). `SetErr` and `ClrErr` remove and run what lies deeper than
+their block, and replace or remove the handler of the block; its `Defer`s stay.
 
 The **head of the chain** is one long in the data of the runtime, beside `topsp` of
 seterrlib. An error can happen in a library, with any values in A4 and A5, so nothing in
@@ -165,19 +178,26 @@ depth), it is taken from the chain and run. The stack pointer stays where the er
 happened, below all frames that are left, so their variables are still there. Only then
 it goes back to P of the handler, and the handler starts.
 
-**One chain or two stacks.** What counts between a handler and a `Defer` is the scope, not the
-time: a `Defer` behind the `SetErr` of the same block does not run when that handler takes
-an error, since the block goes on (decided, 13), and at the end of the block the handler goes
-first in any case. So both forms give the same behaviour:
+**An error without a handler.** Three cases, told apart by the runtime error handling the program
+is built with:
 
-- *one chain* with two kinds of entries: one test and one removal at a `Return`, a `Goto`, a
-  `Pop` and the end of a block. The handler of a block can lie below its `Defer`s and is
-  taken out of the middle. seterrlib is rebuilt for it;
-- *two stacks* with the same key (call, depth): seterrlib keeps its records, and the exits
-  test two heads.
+- *under the debugger:* nothing is unwound. The debugger shows the place and waits. As today
+  the program can then go on: a step or RUN executes the statement again, SKP passes over
+  it. The `Defer`s run when their blocks end. Running them at the error would take from the
+  program what it still needs. Ending the program there is an abort (16);
+- *with runtime error checking, without the debugger:* the `Defer`s run, then the error is raised
+  again at its own place, so that the requester shows it. Supposed, not run;
+- *without checking:* the `Defer`s run, then the error goes to exec as today.
 
-Preferred: one chain, since it is the structure of 17. To be confirmed by measurements
-(question 1).
+A deferred statement has a debugger's trap with its source line, as a handler's statements
+have, so a step stops there.
+
+**The end of the source** is a runtime error of its own with checking ("End of Program"). The open
+`Defer`s run in front of it, so also under the debugger.
+
+**Ctrl-C** ends the program through `ctrlcend` of runerrlib, which jumps to the end and leaves the
+stack. It needs a hook in front of that, which changes runerrlib and with it the programs
+that contain it, also those without a `Defer`. To be looked for: a way that does not.
 
 **The end of a pass** is new for `SetErr`: today its removal stands at the exit of the loop, and
 the handler of one pass applies in the next. Estimated from the values measured for
@@ -187,8 +207,12 @@ one before) and about 740 then (319 to add, 421 to remove). A loop without a `Se
 
 **"Out of Memory!" without a handler:** `err1` of memlib frees all memory before it raises
 the error, unless a handler will take it (`live` of seterrlib, #1472). The `Defer`s that run
-then (decided, 16) would read freed strings. So memlib has to keep the memory
-also while there are `Defer`s, and it is freed after them.
+then (decided, 16) would read freed strings. So `live` answers "keep" also while the chain
+holds a `Defer`; memlib stays as it is, and its end frees the memory.
+
+**The end of a string Function:** its result lies in the string work area. The base of the work
+area is moved behind it while the cleanups run, or a `Defer` that builds a string would
+overwrite it.
 
 ## What is given already
 
@@ -208,11 +232,8 @@ also while there are `Defer`s, and it is freed after them.
 
 Points that name a number of "Decided" are settled; the rest are first thoughts.
 
-1. **Where do the entries lie?** One chain with the handlers or two stacks, see above. On a stack of their own like the handlers, on the
-   same one, or in the frame on the processor's stack, linked. In the frame the address
-   of an entry says its place against P of a handler, and a call needs no allocation;
-   but a `Defer` in a block would change A7 there, unless its place is fixed. To be compared: cycles and bytes of adding and unwinding, the order against
-   the handlers, and procedures in a SetInt routine.
+1. **Records or a place in the frame:** the records are chosen, see "Where the entries lie". To
+   be confirmed by the measurements.
 2. **The order at an error.** The variables lie on the part of the stack that the
    error leaves. The cleanups have to run before the stack pointer goes back to the
    handler's. Today `start` of seterrlib sets it first and then calls `release`.
@@ -252,14 +273,15 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
      the pass goes on (decided, 13). It runs at the end of the pass, or when the handler
      leaves the loop with a Goto.
    - **The capture list** (decided, 12). ByVal keeps the value in the entry, ByRef the
-     address. The compiler knows the size of the list, so the entry keeps its fixed place.
+     address. The compiler knows the size of the list; whether it fits a record is open.
      A string by value is a copy, which needs a table to free it, so the list comes at the
      earliest with the tables. Until then `Defer(` is a compile error that says so
      (decided, 21). Proposed: `ByVal` and `ByRef` are words only inside the list, no tokens, so that programs with
      variables of these names stay as they are. What a `Defer` with a list does with
      a variable that is not in it: open.
-   - **`Defer` as a new token** takes the name from variables, labels and procedures of old
-     programs. To be checked in the sources of the CD, tokenised ones included.
+   - **`Defer` as a new token** takes a name from no source of the CD or of AmiBlitz3 (searched;
+     one LZX archive of the CD was not unpacked). Its number must not be one that AmiBlitz3
+     uses; the first free in both is 220.
    - **At the end of the program:** decided, 16.
    - **Switching the cleanup at the end off** is meant for programs that want all of the RAM
      and leave the system unusable, so that only a reset is left. Such a program can reset the machine itself and never reaches
@@ -268,16 +290,18 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
      The cleanup at the end of a scope stays, it gives memory back while the program runs.
      Not in this change (decided, 16). Proposed: the freeing at the end is kept apart from that of
      the scopes where it costs nothing, so that it can be left out later. How much it saves is not measured.
-5. **The libraries of the CD**, whose memlib has no `release` and whose errtraplib has
-   one handler: which part works with them?
+5. **The libraries of the CD:** all normal exits work with them. After an error see 28.
 6. **Without a `SetErr`** an error ends the program and all memory is freed. Do the
    `Defer`s run then? Yes (decided, 16). The end of the program then
    has to unwind before memlib and the other libraries end.
+7. **Commands of the libraries in a `Defer`,** as `Defer CloseFile i` in the examples here: allowed
+   directly (proposed), or only inside a `Statement`?
 
 ## Costs (D-056)
 
-To be measured before the choice in question 1, on a 68000: a `Defer` and the end of its
-block, at the fixed place and with a further entry; a `Return` in a program with a `Defer`
+To be measured first, on a 68000: a `Defer` and the end of its block, with a record of the
+runtime and with one that is allocated; a `Return` in a program with a `Defer`
 that a subroutine can reach; an error that passes 0, 1 and 5 `Defer`s; and a loop
 with a `SetErr` in its body, whose handler now ends with each pass. A program
-without a `Defer` and a `SetErr` has to stay byte-identical.
+without a `Defer` and a `SetErr` has to stay byte-identical, except for what Ctrl-C needs in
+runerrlib.
