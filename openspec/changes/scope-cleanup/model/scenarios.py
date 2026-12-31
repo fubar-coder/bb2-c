@@ -73,8 +73,10 @@ SPEC = [
     ('A For left without Pop For',
      P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9)), L(9), s(2)]}), 's2 D1 s3 end'),
     ('The reverse order', P([If(D(1), D(2), D(3))]), 'D3 D2 D1 end'),
-    ('Reached again', P([If(L(9), D(1), If(s(4)), D(2), If(s(5), goto(9)))],
-                        script={('branch', 0): True, ('e:stmt', 5): False}), None),
+    ('Reached again',
+     P([If(L(9), D(1), s(4), D(2), ['if', 77, B(IF, goto(9)), None])], script={('branch', 77): {1}}),
+     's4 s4 D2 D1 end'),
+    ('A second SetErr', P([If(D(1), H(2, END), H(3, END), s(4)), s(5)]), 's4 D1 s5 end'),
     ('A subroutine inside a procedure',
      P([call('P')], {'u': [D(2), RET]}, {'P': [D(1), gosub('u'), s(3)]}), 'D2 s3 D1 end'),
     ('A subroutine without a Defer',
@@ -140,6 +142,14 @@ SPEC = [
     ('End inside a Return: the place of the Return lies below the handler',
      P([gosub('u'), s(3)], {'u': [H(1, RET), D(4), If(D(5), D(6, 'P'), RET)]},
        {'P': [D(8), END]}, script=FAILS(8)), 'D6 D8 H1 s3 end'),
+    ('At End with a handler (the scenario of the spec)',
+     P([D(1), H(2, goto(9)), If(D(3), D(4), END), L(9), s(5)], script=FAILS(4)), 'D4 H2 s5 D1 end'),
+    ('The Return runs a Statement with an End, which runs the rest of the Return',
+     P([gosub('u'), s(3)], {'u': [H(1, RET), D(4), If(D(5), D(6, 'P'), RET)]}, {'P': [END]},
+       script=FAILS(5)), 'D6 D5 H1 D4 s3 end'),
+    ('A Defer fails in the unwinding to a handler in a block, with a greater d',
+     P([If(H(1, goto(9)), gosub('u'), L(9), s(3))], {'u': [D(4), D(5), s(6)]},
+       script={**ERR(6), **FAILS(5)}), 's6 D5 H1 s3 end'),
     ('End inside the unwinding to a handler, which the End removes',
      P([D(1), gosub('u'), s(9)],
        {'u': [H(2, RET), If(H(3, END), If(D(5, 'P'), s(6)), s(7))]},
@@ -157,13 +167,15 @@ SPEC = [
     ('A Defer of the Statement that failed, which no exit had to run',
      P([H(1, goto(9)), D(4), If(D(5), D(6, 'P')), L(9), s(3)],
        procs={'P': [D(9), If(D(7), D(8))]}, script=FAILS(8)), 'D6 D8 D9 H1 s3 D4 end'),
+    ('A dropped Defer is reached again before its block has ended',
+     P([gosub('u'), s(3)], {'u': [L(9), H(1, goto(9)), D(4), If(D(5), RET)]},
+       script={('e:lib', 5): {1}}), 'D5 H1 D5 D4 s3 end'),
 ]
 
 
 LIMITS = [
-    ('A block around a For left by Goto without Pop For (the spec: "A Goto out of a block SHALL\n'
-     '  run the Defers of the blocks it leaves"; the compiler: it is not left either)',
-     P([While(5, D(1), For(6, goto(9))), L(9), s(3)], script=twice(5)), 'D1 s3 end'),
+    ('A block around a For left by Goto without Pop For: it waits too, as the spec says',
+     P([While(5, D(1), For(6, goto(9))), L(9), s(3)], script=twice(5)), 's3 D1 end'),
     ('A For with values on the stack left without Pop For: the Defers of the block around it',
      P([If(D(1), For(6, goto(9), cells=2), L(9)), s(3)]), 'D1 s3 end'),
     ('The same, a Defer in the block of a handler, behind the loop, and an error',
@@ -188,9 +200,8 @@ def short(trace):
 
 def wrong(compare, broken):
     """How many scenarios a rule broken on purpose changes."""
-    return sum(want is not None and (compare(p, broken)[0] is not None
-                                     or short(compare(p, broken)[1].trace) != want)
-               for _, p, want in SPEC)
+    return sum(compare(p, broken)[0] is not None
+               or short(compare(p, broken)[1].trace) != want for _, p, want in SPEC)
 
 
 def scenarios(compare):
@@ -198,9 +209,6 @@ def scenarios(compare):
     bad = 0
     print('Scenarios of the spec')
     for name, p, want in SPEC:
-        if want is None:                # decisions a table cannot give: the If in front of Goto
-            p.script = {('branch', p.main.stmts[0][2].stmts[-1][1]): {1}}
-            want = 's4 s5 s4 D2 D1 end'
         for checked in (False, True):
             if checked and name == 'A For left without Pop For':
                 continue                # see below: the For has a value on the stack then
@@ -222,5 +230,5 @@ def scenarios(compare):
             end = ''
         except Crash as x:
             end = ' ' + str(x).upper()
-        print('  %s\n    demanded: %s\n    chain:    %s%s' % (name, want, short(c.trace), end))
+        print('  %s\n    in order: %s\n    chain:    %s%s' % (name, want, short(c.trace), end))
     return bad

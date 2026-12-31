@@ -73,9 +73,11 @@ class Reference:
     """other: the finished run of the chain, limits: go on where the spec promises nothing."""
     def __init__(self, p, other, limits=False):
         self.p, self.env, self.other, self.limits = p, Env(p), other, limits
+        self.left = set()               # the Defers of calls left by an assembler RTS
         self.at = 0                     # events so far
         self.calls = []
-        self.exits = []                 # each (why, list of (call, scopes, which loose must run))
+        self.exits = []                 # each (why, list of (call, scopes, which loose must
+                                        # run))
         self.time = self.number = self.done = 0
         self.last = None
         self.count = Counter()
@@ -84,6 +86,10 @@ class Reference:
         if self.at >= LIMIT:
             raise Stop('limit')
         if self.at >= len(self.other.trace) or self.other.trace[self.at] != e:
+            if self.at < len(self.other.trace):
+                have = self.other.trace[self.at]
+                if have[0] == 'D' and have[2] in self.left:
+                    raise Excluded('a Defer of a call left by RTS runs later')
             raise Mismatch(e)
         self.at += 1
 
@@ -103,7 +109,8 @@ class Reference:
 
     def finish(self, plan, why):
         """Ends the scopes of the plan, from the inside out."""
-        self.exits.append((why, plan))
+        me = (why, plan)
+        self.exits.append(me)
         for call, scopes, must in plan:
             for s in scopes:
                 self.runloose(call, why)
@@ -123,7 +130,7 @@ class Reference:
                 i = max(left, key=lambda i: i.time)
                 call.loose.remove(i)
                 self.run(i)
-        self.exits.pop()
+        self.exits.remove(me)
 
     def runloose(self, call, why):
         while True:
@@ -155,18 +162,39 @@ class Reference:
         found = [(s.since, n, m) for n, c in enumerate(self.calls)
                  for m, s in enumerate(c.scopes) if s.handler is not None]
         # 15: what the exits in progress had still to run, wherever it stands.  Of an End only
-        # what lies inside the block of the handler: the program goes on in that one
-        for why, plan in self.exits:
+        # what lies inside the block of the handler: the program goes on in that one.
+        # Left open: of an exit that runs a statement with that End, what lies in the block of the
+        # handler and further out.  The rest of one exit is dropped or kept as a whole, as the
+        # chain did it; a kept one waits as before and has to run once
+        for k, (why, plan) in enumerate(self.exits):
+            both = set()
+            open_ = found and any(w == 'End' for w, _ in self.exits[k + 1:])
             for call, scopes, must in plan:
-                if why == 'End' and found:
+                far = []
+                if found and (why == 'End' or open_):
                     _, n, m = max(found)
-                    if self.calls.index(call) < n:
+                    c = self.calls.index(call)
+                    if c < n:
+                        scopes, far = [], scopes
+                    elif c == n:
+                        inner = call.scopes[m + 1:]
+                        far = [s for s in scopes if s not in inner]
+                        scopes = [s for s in scopes if s in inner]
+                    if why == 'End' and c < n:
                         continue
-                    if call is self.calls[n]:
-                        scopes = call.scopes[m + 1:]
                 for s in scopes:
                     self.count['Defer dropped'] += len(s.defers)
                     s.defers.clear()
+                if open_ and why != 'End':
+                    for s in far:
+                        for i in list(s.defers.values()):
+                            gone = self.other.dropped.get(i.number) == self.at
+                            self.count['left open: Defer ' + ('dropped' if gone else 'kept')] += 1
+                            both.add(gone)
+                            if gone:
+                                del s.defers[i.site]
+                            if len(both) > 1:
+                                raise Mismatch(('one rest', 'dropped in part'))
                 for i in call.loose:
                     i.maybe = True
         self.exits = []
@@ -266,6 +294,9 @@ class Reference:
         if id in s.defers:
             self.done += 1
             return                                              # 14: keeps its place
+        if self.left and self.other.registered.get(number) == 'again' \
+                and not any(i.site == id for i in call.loose):
+            raise Excluded('a Defer of a call left by RTS taken for the same one again')
         for i in call.loose:
             # the same block entered again while the Defer of the loop left still waits
             if i.site == id and self.other.registered.get(number) == 'again':
@@ -452,6 +483,16 @@ class Reference:
         n = max(n for n, c in enumerate(self.calls) if c.kind in ('proc', 'deferred'))
         call = self.calls[n]
         self.finish(self.whole(self.calls[n:]), 'call')
+        del self.calls[n:]
+        self.emit('r')
+        raise Return(call)
+
+    def x_rts(self, id):
+        n = max(n for n, c in enumerate(self.calls) if c.kind in ('proc', 'deferred'))
+        call = self.calls[n]
+        for c in self.calls[n:]:
+            self.left.update(i.number for s in c.scopes for i in s.defers.values())
+            self.left.update(i.number for i in c.loose)
         del self.calls[n:]
         self.emit('r')
         raise Return(call)
