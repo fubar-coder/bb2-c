@@ -42,8 +42,7 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 
 - **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. When a block ends, its
   handler is removed before its `Defer`s run.
-- Programs that use none of it keep their code and their speed, except for what Ctrl-C needs in
-  runerrlib.
+- Programs that use none of it keep their code and their speed.
 
 ## Not in scope
 
@@ -83,4 +82,4 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
   settled. `local-variable-cleanup` is expected to settle the first (how the strings of an abandoned
   call are found); the others are to be read again when the two changes are taken up.
 - `programs/blitz2/src/` (the statement, the exits of blocks, calls and the program),
-  `libs/seterrlib`, runerrlib (Ctrl-C), the site.
+  `libs/seterrlib`, the site.

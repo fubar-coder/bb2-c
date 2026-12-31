@@ -182,7 +182,8 @@ The price, measured on the prototype ([prototype.md](prototype/prototype.md)): t
 time it can need memory (decided, 24). A fixed place in the frame may come later as a faster way, if the measurements
 ask for it. The entries of the two later changes are to be looked at again there.
 
-**The handler is the newest entry of its block.** A `Defer` that is executed when the newest
+**The handler is the newest entry of its block.** Checked against a literal reading of the decisions
+on a host model, 2.1 million random programs without a difference ([model.md](model/model.md)). A `Defer` that is executed when the newest
 entry is the handler of the same block is linked in below it: six links are written, since the free
 records follow by the links as well, and the head stays. So every exit takes entries from the top only, and the decisions follow from the
 order: at the end of a block the handler goes first (18), and an error it takes leaves the

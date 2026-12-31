@@ -77,8 +77,17 @@ that loop in the same call MAY run them. An
 them, or let them run later in another call.
 
 #### Scenario: A For left without Pop For
-- **WHEN** a For loop in a subroutine executes a Defer and is left with Goto and without Pop For, and the subroutine returns
+- **WHEN** a For loop with constant bounds in a subroutine executes a Defer and is left with Goto and without Pop For, and the subroutine returns, in a program without runtime error checking
 - **THEN** the statement runs once, at the Return and not at the Goto
+
+### Requirement: Blocks around a For left without Pop For
+The Defers of the blocks that a Goto leaves together with a For, without Pop For, SHALL wait as
+those of the For do. When that For has values on the stack, the Defers of the blocks around it
+MAY run later, up to the end of the call, or more than once.
+
+#### Scenario: A While around the For
+- **WHEN** a While with a Defer contains a For with constant bounds, a Goto in the For leaves both without Pop For, and the program ends, without runtime error checking
+- **THEN** the statement runs once, not at the Goto
 
 ### Requirement: The last Defer runs first, each once
 The Defers of a block SHALL run in the reverse order in which they were executed. A Defer
@@ -122,7 +131,8 @@ statement SHALL run with these values. Local variables of the call SHALL be read
 When a handler takes a runtime error, the Defers of all calls and blocks inside the
 block of the handler SHALL run before the first statement of the handler, from the inside
 out. The Defers of the block of the handler itself SHALL keep waiting, wherever they stand
-to the SetErr, since that block goes on.
+to the SetErr, since that block goes on; for an error of a deferred statement the next
+requirement says which are dropped.
 
 #### Scenario: Out of nested calls
 - **WHEN** a handler is installed, a procedure with a Defer calls a second one with a Defer, and the second raises an error
