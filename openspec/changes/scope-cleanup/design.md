@@ -48,12 +48,12 @@ hold for all three.
 14. **The order is the reverse one:** the statement of the `Defer` executed last runs first. A
     `Defer` reached again while its entry is in the chain keeps its place: after `A`, `B`
     and `A` again, `B` runs first, then `A`.
-15. **An error in a `Defer`** is undefined behaviour in the first version; what is simplest is built.
-    Not all `Defer`s have to run then. What is built: the error is raised as any other, and
-    since an entry leaves the chain before it runs, nothing runs twice. The newest handler that
-    is registered takes it, also one of the call that is ending. That handler has to find its
-    call intact, so that it can leave with `Return`. For a later version the model is that of
-    nested `using` blocks of C#, where all others still run.
+15. **An error in a `Defer`** ends the cleanup that was running: the `Defer`s this exit had still to run
+    are dropped, so they do not run at a `Return` in the handler either. The error is raised as
+    any other. The newest handler that is registered takes it, also one of the call that is
+    ending; it finds its call intact and can leave with `Return`. After an error that did not
+    come from a `Defer` the waiting `Defer`s run at that `Return` (13). Everything beyond that is
+    undefined in the first version, and what is simplest is built.
 16. **The end of the program:** the open `Defer`s run at `End`, at the end of the source, after
     Ctrl-C, and after an error without a handler, before the message is shown. Under the
     debugger such an error stops the program first (26). They do not run when the
@@ -131,7 +131,15 @@ the top, so it ends the blocks one after the other from the inside out.
 **The exit unwinds first.** A Return with runtime error checking takes the entry of the Gosub out of
 its list and moves the return addresses, and a Pop Gosub takes the address off the stack.
 Both run the `Defer`s before that. So a handler of the call that takes an error of a `Defer` finds
-its call as it was, and its `Return` goes behind the Gosub. What still waits runs at that `Return`.
+its call as it was, and its `Return` goes behind the Gosub.
+
+**An error in a `Defer` drops the rest of the exit** (decided, 15). While a deferred statement runs, the
+runtime keeps the place down to which its exit unwinds: the block, the call, the handler that takes
+an error, or the whole chain at `End`. When an error comes from the statement, the entries down to
+that place are taken off without running. `Defer`s further out, whose turn had not come, stay and
+run at the end of their own block or call. A deferred `Statement` cannot hold a `SetErr`, so its
+error always leaves it.
+
 At `End` a handler that is still registered can take such an error, and the program goes on in it.
 
 The pointer names the variable, not the memory it owns at the moment. A new buffer for
@@ -318,6 +326,7 @@ To be measured first (task 1.3), beside these:
 - the registers saved around the `Defer`s of one unwinding (about 260 cycles, supposed);
 - the search whether the `Defer` is reached again;
 - a Return with a `Defer` to run, and which Returns of a procedure pay for the test;
+- keeping the place of the exit while a `Defer` runs;
 - an error that passes 0, 1 and 5 `Defer`s;
 - the size of a program with a `Defer` and no `SetErr`: it gets seterrlib and errtraplib.
 

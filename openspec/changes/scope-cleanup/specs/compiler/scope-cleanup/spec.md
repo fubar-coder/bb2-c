@@ -142,12 +142,26 @@ to the SetErr, since that block goes on.
 
 ### Requirement: An error in a deferred statement
 An error in a deferred statement SHALL be raised as any other runtime error and SHALL not
-run that statement again. Beyond the scenarios here it is undefined which handler takes it and
-which of the Defers that still wait run. A handler that takes it SHALL be able to leave with Goto, Return or End.
+run that statement again. The Defers that the same exit had still to run SHALL be dropped
+without running, also when the handler leaves with Return. A handler that takes the error
+SHALL be able to leave with Goto, Return or End. Defers of blocks and calls further out
+SHALL keep waiting for their own end.
 
 #### Scenario: At a Return
 - **WHEN** a subroutine installs a handler that ends with Return, and returns from an If whose Defer fails
 - **THEN** the failed statement has run once, the program goes on behind the Gosub, and later Gosubs return as usual, with and without runtime error checking
+
+#### Scenario: The other Defers of the exit
+- **WHEN** a subroutine with a handler executes Defers A, B and C, and B fails at its Return, and the handler leaves with Return
+- **THEN** C and B have run once each, and A does not run
+
+#### Scenario: The error does not come from a Defer
+- **WHEN** a subroutine with a handler executes a Defer, another statement raises an error, and the handler leaves with Return
+- **THEN** the statement of the Defer runs once, at that Return
+
+#### Scenario: A Defer of the caller
+- **WHEN** the caller has an open Defer and a Defer of the subroutine fails at its Return, with a handler in the subroutine
+- **THEN** the statement of the caller runs once, at the end of the caller's block
 
 #### Scenario: At the end of a block
 - **WHEN** handler A is installed and a block executes a Defer whose statement fails, and ends
