@@ -1,7 +1,7 @@
 # Proposal
 
-Status: a first sketch, to be discussed. Nothing in it is decided except where
-a decision is quoted.
+Status: a sketch. What is decided about it, and what is only proposed, is in
+[design.md](design.md), "Decided" and "Proposed, not decided".
 
 ## Why
 
@@ -15,25 +15,33 @@ it. The strings of `string-memory-management` belong to their variables and need
 a way of their own, also after an error. For files, windows or bitmaps a program
 has nothing.
 
-The idea is the user's (2026-12-31): in place of localloc/locfree a system built on SetErr,
-comparable to defer in other languages, by which the
-compiler could free memory or other resources, as a list with two pointers per entry, one
-to a release routine and one to what
-defines the resource to free; it could serve
-every local variable whose memory has to be
-freed separately, and for a NewType the routine
-could be a procedure the compiler generates
+The idea: instead of `localloc` and `locfree`, a system built on that of `SetErr`, like
+`defer` in other languages, with which the compiler can release memory or other
+resources. It is a list with two pointers in each entry: a release routine, and what
+describes the resource to be released.
 
 ## What Changes
+
+This change is a framework; the gain comes with those who use it. The first
+is to be `Defer`, then the local memory of a call, then the local variables; how these are
+divided into changes is open (design, "Order of the work").
 
 - **A list of cleanups.** An entry names a release routine and what it releases.
   The end of a scope runs the entries of that scope, the newest first; a runtime
   error runs all entries between it and the handler that takes it.
-- **Local variables.** The compiler generates the release routines: for a type
-  (the string fields of a NewType, nested ones included) and, as a variant to be
-  measured, one for all local variables of a procedure.
-- **`Defer`, an extension of the port.** The compiler makes a routine of the
-  deferred statement and enters it like every other cleanup:
+- **Local variables.** The compiler writes a table for each procedure and each NewType
+  that says what has to be released and where it lies; one routine of the runtime works
+  through all of them (agreed as the direction, to be confirmed by measurements).
+- Programs that use none of it keep their code and their speed.
+- **Fixes with it:** #1461 (a list a procedure does not need) and #1467 (the memory of a
+  local array is not freed), during this change or after it.
+
+## Not in scope
+
+- **`Defer`, an extension of the port:** a feature of its own, to be
+  revised here if it becomes the first part of this change. The
+  compiler would make a routine of the deferred statement and enter it like every other
+  cleanup, so the entry is designed with room for it. The groundwork is in the design.
 
   ```
   If ReadFile(0,"data")
@@ -42,10 +50,8 @@ could be a procedure the compiler generates
   EndIf
   ```
 
-- Programs that use none of it keep their code and their speed.
-
-## Not in scope
-
+- Freeing strings behind pointers when a scope ends: the program allocated what holds
+  them and frees them itself.
 - The format and the allocation of strings
   ([string-memory-management](../string-memory-management/proposal.md)) and the
   allocator ([memlib-object-allocator](../memlib-object-allocator/proposal.md)).
@@ -56,7 +62,7 @@ could be a procedure the compiler generates
 ### New Capabilities
 
 - `compiler/scope-cleanup`: what is released when a procedure or a block ends or
-  an error leaves it, in which order, and the statement `Defer`.
+  an error leaves it, and in which order.
 
 ### Modified Capabilities
 
@@ -67,12 +73,12 @@ could be a procedure the compiler generates
 ## Impact
 
 - After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
-  whose start of a handler it extends. The order against `memlib-object-allocator`
-  and `string-memory-management` is open; it should be settled before the latter
-  gets its tasks, since both say how the strings of a call left by an error are found.
+  whose start of a handler it extends. Decided:
+  the design of this change first, then `memlib-object-allocator` is
+  measured against it and cut, then `string-memory-management` is built on it.
 - [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven
   places where the plans of these two changes do not fit the recovery as built. None is
   settled. This change is expected to settle the first (how the strings of an abandoned
   call are found); the others are to be read again when the two changes are taken up.
-- `programs/blitz2/src/` (procedure entry and exit, blocks, the new statement),
-  `libs/seterrlib`, memlib's `release`, the editor's token list, the site.
+- `programs/blitz2/src/` (procedure entry and exit), `libs/seterrlib`, memlib,
+  `strings2lib`, the site.
