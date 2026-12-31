@@ -144,7 +144,9 @@ that place are taken off without running. `Defer`s further out, whose turn had n
 run at the end of their own block or call. A deferred `Statement` cannot hold a `SetErr`, so its
 error always leaves it.
 
-At `End` a handler that is still registered can take such an error, and the program goes on in it.
+At `End` and after Ctrl-C a handler that is still registered can take such an error, and the program goes
+on in it (decided). Then only the entries above that handler are dropped: the `Defer`s of its block and
+those further out stay, since the program still needs them (decided). Without a handler all are dropped.
 
 The pointer names the variable, not the memory it owns at the moment. A new buffer for
 `a$` changes nothing in the list, and nothing is searched.
@@ -218,7 +220,7 @@ checking (`libcall.c:989`), a value of its own for the debugger, in the same byt
 - *without checking:* the `Defer`s run, then the error is raised again in the same way and goes to
   exec as today ("Software Failure").
 
-After two errors no `Defer` runs (run): one in a SetInt routine, which
+After two errors no `Defer` runs (run; decided: a limit to be documented): one in a SetInt routine, which
 rundebuglib shows from the next statement of the main program, and one in a run from the editor
 without the debugger's module `blitz2:defaultdbug`: debuglib is linked, and it ends the program without a message.
 
@@ -282,8 +284,8 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 
 1. **Records or a place in the frame:** the records are chosen, see "Where the entries lie". To
    be confirmed by the measurements.
-2. **Ctrl-C:** a way without a change of runerrlib or exitslib has been run, see "Ctrl-C". Open: that
-   the program goes on in a handler after Ctrl-C when a `Defer` fails.
+2. **Ctrl-C:** a way without a change of runerrlib or exitslib has been run, see "Ctrl-C". That
+   the program goes on in a handler after Ctrl-C when a `Defer` fails is decided.
 3. **`Defer`**, in its first, simple form (decided, 10):
    - Proposed: its routine reads the variables when it runs. A program must not rely on
      that, so a later version may keep the values from the `Defer`. The entries of a call

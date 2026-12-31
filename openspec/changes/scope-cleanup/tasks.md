@@ -45,7 +45,7 @@ Until group 3 is done a `Defer` compiles but does not run its statement: groups 
 
 ## 5. Texts
 
-- [ ] 5.1 Describe `Defer` in `docs/blitz2/extensions.md`, `deviations.md` and `call-frames.md`, with the limits: variables that change, a loop of `Goto`s, `On..Goto`, a `For` left without `Pop For`, an assembler `RTS`, SetInt, Blitz and Amiga mode, the CD's libraries, an error in a `Defer`, a one-line `If` (the statement runs at once), a macro of several statements (only the first is deferred), a CPU exception, an error in supervisor mode, `Use`, and the difference between a run with and without the debugger; verify that each limit of the design is named
+- [ ] 5.1 Describe `Defer` in `docs/blitz2/extensions.md`, `deviations.md` and `call-frames.md`, with the limits: variables that change, a loop of `Goto`s, `On..Goto`, a `For` left without `Pop For`, an assembler `RTS`, SetInt, an error in a SetInt routine, an error in a run from the editor without `blitz2:defaultdbug`, a handler that takes an error of a `Defer` at `End` or after Ctrl-C, Blitz and Amiga mode, the CD's libraries, an error in a `Defer`, a one-line `If` (the statement runs at once), a macro of several statements (only the first is deferred), a CPU exception, an error in supervisor mode, `Use`, and the difference between a run with and without the debugger; verify that each limit of the design is named
 - [ ] 5.2 Write the site's pages: the entry of the token, `Defer` in the language chapter with examples for a file, a bitmap and a `Statement`, and the common chain in the two articles on handlers; verify with `ctest --preset site`
 
 ## 6. Whole change

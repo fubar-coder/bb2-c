@@ -197,6 +197,24 @@ the debugger ends the program, also when it had stopped there at an error. The s
 - **WHEN** a program with runtime error checking has an open Defer and Ctrl-C ends it at a Print
 - **THEN** the statement runs and the return code is 20
 
+### Requirement: A Defer that fails at the end of the program
+When a deferred statement that runs at `End`, at the end of the source or after Ctrl-C raises an
+error and a handler is registered, the program SHALL go on in that handler. The Defers of the
+block of the handler and those further out SHALL keep waiting.
+
+#### Scenario: At End with a handler
+- **WHEN** the main program executes a Defer A and installs a handler, a block executes Defers B and C and then `End`, C fails, and the handler goes on behind the block by Goto
+- **THEN** B does not run, and A runs once, when the program ends
+
+### Requirement: Errors that run no Defers
+After an error in a SetInt routine, and after an error in a run from the editor without the
+debugger's module `blitz2:defaultdbug`, the open Defers MAY be left without running. The error
+SHALL be reported, and the program SHALL end, as without a Defer.
+
+#### Scenario: An error in a SetInt routine
+- **WHEN** a program with an open Defer runs without the debugger and a SetInt routine raises an error
+- **THEN** the error is reported as in a program without a Defer
+
 ### Requirement: The debugger goes through Defers in order
 With the debugger an error without a handler SHALL stop the program at its place before any
 Defer has run, and the program SHALL be able to go on from there as without Defers. A
