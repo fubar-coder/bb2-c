@@ -40,15 +40,15 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
   EndIf
   ```
 
-- **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. In a loop the
-  handler now ends with each pass and no longer with the loop. When a block ends, its handler is
-  removed before its `Defer`s run.
-- **`ErrFail` stands only in a handler;** elsewhere it is a compile error. No program found uses it there.
+- **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. When a block ends, its
+  handler is removed before its `Defer`s run.
 - Programs that use none of it keep their code and their speed, except for what Ctrl-C needs in
   runerrlib.
 
 ## Not in scope
 
+- The end of a handler with each pass of a loop and the refusal of `ErrFail` outside a handler:
+  [seterr-pass-scope](../seterr-pass-scope/proposal.md), which is built first.
 - The local memory of a call and the local variables, with #1461, #1467 and #1455: the two changes
   named above.
 - The capture list of `Defer`, a block as its body, and a switch for the cleanup at the end.
@@ -68,14 +68,14 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 
 ### Modified Capabilities
 
-- `compiler/error-handlers`: a handler in a loop ends with the pass; `ErrFail` outside a handler is a
-  compile error; eight handlers and `Defer`s together need no memory.
+- `compiler/error-handlers`: eight handlers and `Defer`s together need no memory; what holds for a
+  program without a handler holds for one without a handler and a `Defer`.
 
 ## Impact
 
 - After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
-  whose start of a handler it extends, and whose rule for loops it changes: programs with a
-  `SetErr` change, as do its tests and the two articles on it on the site. Then `call-memory-cleanup` and `local-variable-cleanup`.
+  whose start of a handler it extends, and after `seterr-pass-scope`. Programs with a `SetErr`
+  change, since seterrlib does. Then `call-memory-cleanup` and `local-variable-cleanup`.
   Decided: `memlib-object-allocator` is measured against the design of the cleanups and cut, then
   `string-memory-management` is built on it.
 - [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven

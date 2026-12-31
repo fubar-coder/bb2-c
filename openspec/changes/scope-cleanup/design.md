@@ -2,6 +2,9 @@
 
 Status: the structure, what is decided about it, and the open questions.
 
+The change [seterr-pass-scope](../seterr-pass-scope/design.md) comes before this one: it lets a handler
+end with each pass of a loop and refuses `ErrFail` outside a handler (17, 23 and 29 below).
+
 This change is the first of three: the chain of cleanups with `Defer`, then
 [call-memory-cleanup](../call-memory-cleanup/design.md), then
 [local-variable-cleanup](../local-variable-cleanup/design.md). The decisions 1 to 9
@@ -220,12 +223,9 @@ have, so a step stops there.
 stack. It needs a hook in front of that, which changes runerrlib and with it the programs
 that contain it, also those without a `Defer`. To be looked for: a way that does not.
 
-**The end of a pass** is new for `SetErr`: today its removal stands at the exit of the loop, and
-the handler of one pass applies in the next. Estimated from the values measured for
-`seterr-scope`, unchecked: a pass with a `SetErr` takes 449 cycles today (it replaces the
-one before) and about 740 then (319 to add, 421 to remove). A loop that has a `SetErr` or `Defer`
-only in a block inside it keeps today's code: the removal at its exit (60 cycles with nothing to
-remove), none in each pass.
+**The end of a pass** is where `seterr-pass-scope` removes the handler: in a loop with a `SetErr`
+directly in its body, and here also in one with a `Defer` there. A loop that has them only in a
+block inside it keeps the removal at its exit.
 
 **"Out of Memory!" without a handler:** `err1` of memlib frees all memory before it raises
 the error, unless a handler will take it (`live` of seterrlib, #1472). The `Defer`s that run
@@ -317,7 +317,7 @@ From `seterr-scope`, on a 68000 without checking, in cycles:
 |---|---|---|---|
 | `SetErr`, new; replacing one | 108 | 319; 449 | to be measured |
 | the end of a block with one handler | 0 | 417 to 451 | to be measured |
-| a pass of a loop with a `SetErr` in its body | 108 | 449 | about 740 |
+| a pass of a loop with a `SetErr` in its body | 108 | 449, after `seterr-pass-scope` about 740 | to be measured |
 | a Return in a program with a handler that a call can reach | 16 | 54 | 54 |
 | a `Defer` and the end of its block | - | - | about 740 and the statement |
 
