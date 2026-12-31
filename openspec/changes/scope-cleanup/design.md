@@ -139,7 +139,8 @@ its call as it was, and its `Return` goes behind the Gosub.
 
 **An error in a `Defer` drops the rest of the exit** (decided, 15), and nothing else. The entry of a
 `Defer` stays in the chain while its statement runs, with the kind "running" and the place down to which its exit
-unwinds: a key (P, d) for a block, a call or the handler that takes an error, "all" at `End`. It leaves the chain
+unwinds: the address of the entry that stays, 0 for "all" at `End`. That entry cannot leave the chain before the
+running one above it. The running entry leaves the chain
 when the statement has ended. What the statement opens itself lies above it. So an error, or an `End` in the statement, finds
 everything it needs by walking the chain from the top down to the handler:
 
@@ -149,15 +150,17 @@ everything it needs by walking the chain from the top down to the handler:
   the `Defer`s of its block and those further out stay, since the program goes on there (decided).
 
 Exits that lie inside one another need nothing of their own: each has its running entry. When the handler that
-takes an error lies above the place of a `Return`, `Pop Gosub`, `Goto` or `Pop`, the `Defer`s below it are taken out
-of the middle, the one case that does not work from the top. A deferred `Statement` cannot hold a `SetErr`,
-so no handler lies above a running entry. To be confirmed by the model and the prototype.
+takes an error lies above the place of a `Return`, `Pop Gosub`, `Goto` or `Pop`, the `Defer`s below it get an empty
+routine and leave the chain with their block, so nothing is taken out of the middle. A deferred `Statement` cannot
+hold a `SetErr`, so no handler lies above a running entry. Run on the prototype. When an `End` inside a deferred
+statement has taken the running entry of an outer exit off and then fails, the rest of that outer exit
+is kept, as at every `End` that a handler takes over; undefined for a program (15).
 
 At `End` and after Ctrl-C a handler that is still registered can take such an error, and the program goes
 on in it (decided).
 
 **The registers.** The end of a block, a pass, a `Goto`, a `Pop` and the end of a procedure keep D0, the value of a
-`Select` or the result of a Function, and what the generated code relies on (A4, A5, the string work area). A
+`Select` or the result of a Function, at the end of a string Function A3, and what the generated code relies on (A4, A5, the string work area). A
 Return and a Pop Gosub that run a `Defer` keep no more than that: they are BASIC statements, and assembler must not
 expect unchanged registers behind them, as behind a `SetErr`. Without a `Defer` to run they change no register, as today.
 
@@ -296,6 +299,12 @@ block inside it keeps the removal at its exit.
 the error, unless a handler will take it (`live` of seterrlib, #1472). The `Defer`s that run
 then (decided, 16) would read freed strings. So `live` answers "keep" also while the chain
 holds a `Defer`; memlib stays as it is, and its end frees the memory.
+
+**The first `Case`:** the removal stands in front of taking the value of the `Select` off the stack. Behind it
+A7 is higher, and the `Defer`s count as those of a call that has ended and would be dropped (run).
+
+**A procedure with a `Defer` always gets a frame,** also without parameters and locals. Otherwise A4 is the
+caller's, and the end of the procedure would run the `Defer`s of the caller (run).
 
 **The end of a string Function:** its result lies in the string work area. The base of the work
 area is moved behind it while the cleanups run, or a `Defer` that builds a string would

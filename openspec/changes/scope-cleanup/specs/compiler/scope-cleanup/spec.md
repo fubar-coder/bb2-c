@@ -210,7 +210,8 @@ the debugger ends the program, also when it had stopped there at an error. The s
 ### Requirement: A Defer that fails at the end of the program
 When a deferred statement that runs at `End`, at the end of the source or after Ctrl-C raises an
 error and a handler is registered, the program SHALL go on in that handler. The Defers of the
-block of the handler and those further out SHALL keep waiting.
+block of the handler and those further out SHALL keep waiting; when the `End` stands in a
+deferred statement, those that the exit around it had still to run MAY be dropped.
 
 #### Scenario: At End with a handler
 - **WHEN** the main program executes a Defer A and installs a handler, a block executes Defers B and C and then `End`, C fails, and the handler goes on behind the block by Goto
