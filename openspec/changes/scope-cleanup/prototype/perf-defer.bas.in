@@ -1,0 +1,337 @@
+; perf-defer.bas.in - the part of perf.bas.in for the prototype's runtime (R and F)
+Goto d_start
+.s_def1
+  !defer{q_s1,0,0}
+  !enddefer{q_s1}
+  JSR tb
+  Return
+.s_def2
+  !defer{q_s2a,0,0}
+  !enddefer{q_s2a}
+  !defer{q_s2b,0,0}
+  !enddefer{q_s2b}
+  JSR tb
+  Return
+.s_def5
+  !defer{q_s5a,0,0}
+  !enddefer{q_s5a}
+  !defer{q_s5b,0,0}
+  !enddefer{q_s5b}
+  !defer{q_s5c,0,0}
+  !enddefer{q_s5c}
+  !defer{q_s5d,0,0}
+  !enddefer{q_s5d}
+  !defer{q_s5e,0,0}
+  !enddefer{q_s5e}
+  JSR tb
+  Return
+.s_err1
+  !defer{q_e1,0,0}
+  !enddefer{q_e1}
+  JSR tb
+  !boom
+.s_err5
+  !defer{q_e5a,0,0}
+  !enddefer{q_e5a}
+  !defer{q_e5b,0,0}
+  !enddefer{q_e5b}
+  !defer{q_e5c,0,0}
+  !enddefer{q_e5c}
+  !defer{q_e5d,0,0}
+  !enddefer{q_e5d}
+  !defer{q_e5e,0,0}
+  !enddefer{q_e5e}
+  JSR tb
+  !boom
+Macro proctest                        ; name: the end of a procedure; patched with the head
+.pt_`1
+  CMPA.l $7ffffff8,a4
+  BLS pe_`1
+  TokeJsr $d809
+.pe_`1
+End Macro
+Macro strproctest                     ; the same in a string Function: the slot of the work
+.pt_`1                                ; area goes behind the result meanwhile
+  CMPA.l $7ffffff8,a4
+  BLS pe_`1
+  MOVE.l d0,-(a7)                     ; stands for the slot: move.l x(a5),-(a7), 4 less
+  MOVE.l a3,p_slot
+  TokeJsr $d809
+  MOVE.l (a7)+,p_slot
+.pe_`1
+End Macro
+.p_slot
+  Dc.l 0
+Statement p_test{}
+  !proctest{a}
+End Statement
+Statement p_defer{}
+  !defer{q_pd,0,0}
+  !enddefer{q_pd}
+  !proctest{b}
+End Statement
+Function$ f_test{n}
+  !strproctest{c}
+  Function Return "abc"
+End Function
+Function$ f_defer{n}
+  !defer{q_fd,0,0}
+  !enddefer{q_fd}
+  !strproctest{d}
+  Function Return "abc"
+End Function
+
+.d_start
+  MOVE.l h_top+2,d0
+  MOVE.l d0,pt_a+2:MOVE.l d0,pt_b+2:MOVE.l d0,pt_c+2:MOVE.l d0,pt_d+2
+
+  !mloop{q_defer_new}
+    If yes
+      JSR tb
+      !defer{q_1,1,0}
+      !enddefer{q_1}
+      JSR te
+      !blockend{1,0}
+    EndIf
+  !endloop{q_defer_new,16,0,1}
+
+  !mloop{q_defer_blockend}
+    If yes
+      !defer{q_2,1,0}
+      !enddefer{q_2}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      JSR te
+    EndIf
+  !endloop{q_defer_blockend,17,0,1}
+
+  !mloop{q_defer_recclr}              ; the same with the routine of the other ends
+    If yes
+      !defer{q_2r,1,0}
+      !enddefer{q_2r}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d801:ADDQ.l #4,a7
+      JSR te
+    EndIf
+  !endloop{q_defer_recclr,51,0,1}
+
+  !mloop{q_defer_new_outer}              ; a handler of the call around the block
+    SetErr
+      x+1
+    End SetErr
+    If yes
+      JSR tb
+      !defer{q_3,1,0}
+      !enddefer{q_3}
+      JSR te
+      !blockend{1,0}
+    EndIf
+    !clrerrd{0,0}
+  !endloop{q_defer_new_outer,18,0,1}
+
+  !mloop{q_defer_blockend_outer}
+    SetErr
+      x+1
+    End SetErr
+    If yes
+      !defer{q_4,1,0}
+      !enddefer{q_4}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      JSR te
+    EndIf
+    !clrerrd{0,0}
+  !endloop{q_defer_blockend_outer,19,0,1}
+
+  !mloop{q_again_1}                      ; reached again, one entry in the block
+    k=0
+    If yes
+.ag_1
+      If k=1 Then JSR tb
+      !defer{q_5,1,0}
+      !enddefer{q_5}
+      If k=1 Then JSR te
+      k+1
+      If k<2 Then Goto ag_1
+      !blockend{1,0}
+    EndIf
+  !endloop{q_again_1,20,0,1}
+
+  !mloop{q_again_3}                      ; the oldest of three
+    k=0
+    If yes
+.ag_3
+      If k=1 Then JSR tb
+      !defer{q_6,1,0}
+      !enddefer{q_6}
+      If k=1 Then JSR te
+      k+1
+      !defer{q_7,1,0}
+      !enddefer{q_7}
+      !defer{q_8,1,0}
+      !enddefer{q_8}
+      If k<2 Then Goto ag_3
+      !blockend{1,0}
+    EndIf
+  !endloop{q_again_3,21,0,1}
+
+  !mloop{q_defer_below}                  ; below the handler of its block
+    If yes
+      SetErr
+        x+1
+      End SetErr
+      JSR tb
+      !defer{q_9,1,0}
+      !enddefer{q_9}
+      JSR te
+    EndIf
+  !endloop{q_defer_below,22,0,1}
+
+  !mloop{q_blockend_both}
+    If yes
+      SetErr
+        x+1
+      End SetErr
+      !defer{q_10,1,0}
+      !enddefer{q_10}
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_blockend_both,23,0,1}
+
+  !mloop{q_blockend_2}
+    If yes
+      !defer{q_11,1,0}
+      !enddefer{q_11}
+      !defer{q_12,1,0}
+      !enddefer{q_12}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      JSR te
+    EndIf
+  !endloop{q_blockend_2,24,0,1}
+
+  !mloop{q_blockend_5}
+    If yes
+      !defer{q_13,1,0}
+      !enddefer{q_13}
+      !defer{q_14,1,0}
+      !enddefer{q_14}
+      !defer{q_15,1,0}
+      !enddefer{q_15}
+      !defer{q_16,1,0}
+      !enddefer{q_16}
+      !defer{q_17,1,0}
+      !enddefer{q_17}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      JSR te
+    EndIf
+  !endloop{q_blockend_5,25,0,1}
+
+  !mloop{q_closefile}
+    JSR tb
+    CloseFile 0
+    JSR te
+  !endloop{q_closefile,26,0,1}
+
+  !mloop{q_blockend_closefile}
+    If yes
+      !defer{q_18,1,0}
+        CloseFile 0
+      !enddefer{q_18}
+      JSR tb
+      MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+      JSR te
+    EndIf
+  !endloop{q_blockend_closefile,27,0,1}
+
+  !mloop{q_for10_defer}
+    JSR tb
+    For i=1 To 10
+      !defer{q_19,1,@KFOR@}
+      !enddefer{q_19}
+      MOVE.l #$10000+@KFOR@,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+    Next
+    JSR te
+  !endloop{q_for10_defer,28,6,10}
+
+  !mloop{q_for10_both}
+    JSR tb
+    For i=1 To 10
+      SetErr
+        x+1
+      End SetErr
+      !defer{q_20,1,@KFOR@}
+      !enddefer{q_20}
+    Next
+    JSR te
+  !endloop{q_for10_both,29,6,10}
+
+  !mloop{q_return_defer1}
+    Gosub s_def1
+    JSR te
+  !endloop{q_return_defer1,30,0,1}
+
+  !mloop{q_return_defer2}
+    Gosub s_def2
+    JSR te
+  !endloop{q_return_defer2,31,0,1}
+
+  !mloop{q_return_defer5}
+    Gosub s_def5
+    JSR te
+  !endloop{q_return_defer5,32,0,1}
+
+  !mloop{q_proc_test}                    ; less the same procedure without the test
+    JSR tb
+    p_test{}
+    JSR te
+  !endloop{q_proc_test,33,14,1}
+
+  !mloop{q_proc_defer}
+    JSR tb
+    p_defer{}
+    JSR te
+  !endloop{q_proc_defer,34,14,1}
+
+  n$(52)="":n$(35)="":n$(36)=""        ; no string changes between the three
+  !mloop{q_sf1}
+    JSR tb
+    x=Len(f_none{1})
+    JSR te
+  !endloopq{q_sf1,52,0,1}
+
+  !mloop{q_sf2}
+    JSR tb
+    x=Len(f_test{1})
+    JSR te
+  !endloopq{q_sf2,35,52,1}
+
+  !mloop{q_sf3}
+    JSR tb
+    x=Len(f_defer{1})
+    JSR te
+  !endloopq{q_sf3,36,52,1}
+  n$(52)="strfunc_none":n$(35)="q_strfunc_test":n$(36)="q_strfunc_defer"
+
+  !mloop{q_error_defer1}
+    SetErr
+      JSR te
+      Goto e1_on
+    End SetErr
+    Gosub s_err1
+.e1_on
+    ClrErr
+  !endloop{q_error_defer1,37,0,1}
+
+  !mloop{q_error_defer5}
+    SetErr
+      JSR te
+      Goto e5_on
+    End SetErr
+    Gosub s_err5
+.e5_on
+    ClrErr
+  !endloop{q_error_defer5,38,0,1}
+

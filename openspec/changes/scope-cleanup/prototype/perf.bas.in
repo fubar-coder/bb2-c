@@ -1,0 +1,253 @@
+; perf.bas.in - cycles of SetErr and Defer on the cycle-exact A500 (task 1.3; prototype.md).
+; perf.cmake puts macros.bas in front and the parts perf-defer.bas.in and perf-frame.bas.in at
+; the place below.  Each value: 2000 passes, a part of the pass timed with CIA-B timer A (10
+; cycles a tick) behind a delay of 0, 2, 4, 6 or 8 cycles, less the same without the statement.
+DEFTYPE .l
+Dim r(80),b(80),e(80),n$(80)
+Goto start
+.t_n
+  Dc.l 0
+.t_sum
+  Dc.l 0
+.t_dly
+  Dc.l 0
+.m_boom
+  Dc.b "Boom",0
+  Even
+.h_top
+  TokeJsr $d807                       ; its operand: the head of the chain
+.tb                                   ; the timed part begins behind the call
+  MOVEM.l d0-d1,-(a7)
+  MOVE.l t_dly,d1
+  MOVE.b #$19,$bfde00
+  LSL.l d1,d0
+  MOVEM.l (a7)+,d0-d1
+  RTS
+.te                                   ; it ends in front of the call
+  MOVE.b #0,$bfde00
+  MOVEM.l d0-d1,-(a7)
+  MOVEQ #0,d0
+  MOVE.b $bfd500,d0
+  LSL.w #8,d0
+  MOVE.b $bfd400,d0
+  NOT.w d0
+  ADD.l d0,t_sum
+  MOVE.l t_dly,d0
+  ADDQ.l #1,d0
+  CMPI.l #5,d0
+  BNE te_1
+  MOVEQ #0,d0
+.te_1
+  MOVE.l d0,t_dly
+  MOVEM.l (a7)+,d0-d1
+  RTS
+Macro mloop                           ; name
+  MOVE.l #1999,t_n:MOVE.l #0,t_sum:MOVE.l #0,t_dly
+.l_`1
+End Macro
+Macro endloop                         ; name, number, the number to take off, parts of the pass
+  SUBQ.l #1,t_n
+  BPL l_`1
+  MOVE.l t_sum,d0:PutReg d0,v
+  r(`2)=v:b(`2)=`3:e(`2)=`4:n$(`2)="`1"
+End Macro
+Macro endloopq                        ; without the name
+  SUBQ.l #1,t_n
+  BPL l_`1
+  MOVE.l t_sum,d0:PutReg d0,v
+  r(`2)=v:b(`2)=`3:e(`2)=`4
+End Macro
+Macro boom
+  MOVE.l #m_boom,d0:TRAP #0
+End Macro
+
+.s_ret
+  JSR tb
+  Return
+.s_seterr
+  SetErr
+    x+1
+  End SetErr
+  JSR tb
+  Return
+Statement p_none{}
+End Statement
+Function$ f_none{n}
+  Function Return "abc"
+End Function
+
+.start
+  yes=1:x=0
+  VWait 5
+  BLITZ
+  MOVE.w #$4000,$dff09a
+  MOVE.b #$ff,$bfd400:MOVE.b #$ff,$bfd500
+
+  !mloop{q_empty}
+    JSR tb
+    JSR te
+  !endloop{q_empty,0,0,1}
+
+  !mloop{q_stmt_trap}                    ; with checking: the trap in front of a statement
+    JSR tb
+    x=yes
+    JSR te
+  !endloop{q_stmt_trap,1,0,1}
+
+  !mloop{q_seterr_new}
+    If yes
+      JSR tb
+      SetErr
+        x+1
+      End SetErr
+      JSR te
+    EndIf
+  !endloop{q_seterr_new,2,0,1}
+
+  !mloop{q_seterr_blockend}
+    If yes
+      SetErr
+        x+1
+      End SetErr
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_seterr_blockend,3,0,1}
+
+  !mloop{q_seterr_replace}
+    If yes
+      SetErr
+        x+1
+      End SetErr
+      JSR tb
+      SetErr
+        x+1
+      End SetErr
+      JSR te
+    EndIf
+  !endloop{q_seterr_replace,4,0,1}
+
+  !mloop{q_blockend_test}                ; row 9: nothing to remove
+    If yes
+      If yes
+        SetErr
+          x+1
+        End SetErr
+      EndIf
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_blockend_test,5,0,1}
+
+  !mloop{q_for10}
+    JSR tb
+    For i=1 To 10
+    Next
+    JSR te
+  !endloop{q_for10,6,0,1}
+
+  !mloop{q_for10_seterr}
+    JSR tb
+    For i=1 To 10
+      SetErr
+        x+1
+      End SetErr
+    Next
+    JSR te
+  !endloop{q_for10_seterr,7,6,10}
+
+  !mloop{q_while10}
+    JSR tb
+    k=10
+    While k
+      k-1
+    Wend
+    JSR te
+  !endloop{q_while10,49,0,1}
+
+  !mloop{q_while10_seterr}
+    JSR tb
+    k=10
+    While k
+      SetErr
+        x+1
+      End SetErr
+      k-1
+    Wend
+    JSR te
+  !endloop{q_while10_seterr,50,49,10}
+
+  !mloop{q_return_none}
+    Gosub s_ret
+    JSR te
+  !endloop{q_return_none,8,0,1}
+
+  !mloop{q_return_seterr}
+    Gosub s_seterr
+    JSR te
+  !endloop{q_return_seterr,9,0,1}
+
+  !mloop{q_seterr_outer_new}             ; a handler of the call around it
+    SetErr
+      x+1
+    End SetErr
+    If yes
+      JSR tb
+      SetErr
+        x+1
+      End SetErr
+      JSR te
+    EndIf
+    ClrErr
+  !endloop{q_seterr_outer_new,10,0,1}
+
+  !mloop{q_error}
+    SetErr
+      JSR te
+      Goto er_on
+    End SetErr
+    JSR tb
+    !boom
+.er_on
+    ClrErr
+  !endloop{q_error,11,0,1}
+
+  !mloop{q_movem_15}
+    JSR tb
+    MOVEM.l d0-d7/a0-a6,-(a7)
+    MOVEM.l (a7)+,d0-d7/a0-a6
+    JSR te
+  !endloop{q_movem_15,12,0,1}
+
+  !mloop{q_movem_12}
+    JSR tb
+    MOVEM.l d1-d7/a2-a6,-(a7)
+    MOVEM.l (a7)+,d1-d7/a2-a6
+    JSR te
+  !endloop{q_movem_12,13,0,1}
+
+  !mloop{q_proc}
+    JSR tb
+    p_none{}
+    JSR te
+  !endloop{q_proc,14,0,1}
+
+  !mloop{q_strfunc}
+    JSR tb
+    x=Len(f_none{1})
+    JSR te
+  !endloop{q_strfunc,15,0,1}
+
+  last=52
+@PARTS@
+  MOVE.w #$c000,$dff09a
+  AMIGA
+  For i=0 To last                     ; in tenths of a cycle
+    If n$(i)<>""
+      v=r(i)
+      If i>0 Then v=v-r(b(i))
+      v=(v/20)/e(i)
+      NPrint "CYCLES ",n$(i)," ",v/10,".",v-(v/10)*10
+    EndIf
+  Next
+End
