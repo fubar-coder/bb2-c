@@ -1,6 +1,6 @@
 # Proposal
 
-Status: a sketch, the first of three changes. What is decided about it, and what is open, is in
+Status: planned (#1477), the first of three changes. What is decided about it, and what is open, is in
 [design.md](design.md).
 
 ## Why

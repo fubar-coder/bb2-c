@@ -2,15 +2,15 @@
 
 `seterr-pass-scope` is built first: there a handler already ends with each pass.
 
-Tests follow the BASIC test model (`tests/README.md`); a test of `Defer` sets `extension = N` with
-the issue of 1.1. What needs a step or a skip in the debugger is tested in `tests/debugger/`.
+Tests follow the BASIC test model (`tests/README.md`); a test of `Defer` sets `extension = 1477`
+(issue #1477). What needs a step or a skip in the debugger is tested in `tests/debugger/`.
 Each group names its changed results with `-DPREV_INTENDED`. "Both modes" means with and
 without runtime error checking. The facts with file and line are in the analysis of 2026-12-31
-(`tasks/scope-cleanup-analysis.md` in the decisions repository).
+([analysis.md](analysis.md)).
 
 ## 1. Evidence
 
-- [ ] 1.1 Draft the issue of `Defer` for the coordinator; copy the analysis and the review into this change as `analysis.md` and `review.md`; verify that both hold no quotes of the user, that the design links them and that the issue number stands in this file
+- [x] 1.1 Draft the issue of `Defer` for the coordinator; copy the analysis and the review into this change as `analysis.md` and `review.md`; verify that both hold no quotes of the user, that the design links them and that the issue number stands in this file
 - [ ] 1.2 Check the rule "the handler is the newest entry of its block" on a host model: random programs of blocks, loops, Gosubs, procedures, handlers and `Defer`s with an error at every point, against a reference that follows the decisions 13, 14, 15, 17, 18 and 25 literally; keep the model in this change, it is no part of the build; verify that both agree, and that the model finds a rule broken on purpose
 - [ ] 1.3 Prototype the runtime with records as 68000 code and measure the rows 1 to 7, 9 and 10 of the plan in the analysis and the list in design.md, "Costs"; settle the order in which the head is written, and check that an entry fits the 32 bytes of a record; record cycles and bytes in design.md, "Costs". Stop and report to the user if a `Defer` costs clearly more than a `SetErr`, with the place in the frame as the alternative
 - [ ] 1.4 Run a cleanup with a library call at an error raised inside a library, inside a Function in a string expression and three procedures deep, on Kickstart 1.3 and 3.1; verify A4, A5, the string work area and that the handler starts as before

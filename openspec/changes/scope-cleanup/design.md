@@ -1,6 +1,7 @@
 # Design
 
-Status: the structure, what is decided about it, and the open questions.
+Status: the structure, what is decided about it, and the open questions. Issue: #1477. The groundwork
+is in [analysis.md](analysis.md), the review of the plan in [review.md](review.md).
 
 The change [seterr-pass-scope](../archive/2026-12-31-seterr-pass-scope/design.md) comes before this one: it lets a handler
 end with each pass of a loop and refuses `ErrFail` outside a handler (17, 23 and 29 below).
