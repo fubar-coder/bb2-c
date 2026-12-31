@@ -75,7 +75,8 @@ static void syntaxerr_t(UWORD c)
     syntaxerr();
 }
 
-/* blitz2.s:1298 atokens (index token-1), 92 entries up to atokensend */
+/* blitz2.s:1298 atokens (index token-1), 92 entries up to atokensend; behind
+   them the numbers of AmiBlitz3, unknown here, and the port's */
 tokhandler *const atokens[NATOKENS] = {
     donewtype, doend, dolet, dodim, dogoto,                 /* 1 */
     dogosub, doreturn,                                      /* 6 */
@@ -120,6 +121,8 @@ tokhandler *const atokens[NATOKENS] = {
     syntaxerr_t, syntaxerr_t, syntaxerr_t, syntaxerr_t, syntaxerr_t, /* 86 */
     dorunerrson,                                            /* 91 */
     dorunerrsoff,                                           /* 92 */
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,         /* 93 */
+    syntaxerr_t,        /* Defer (#1477) */                 /* 101 */
 };
 
 /* blitz2.s:14831 modetable */
@@ -1509,7 +1512,7 @@ static void handletoken(UWORD c)
     }
     /* .doerr */
     idx = (UWORD)((tok - 1) << 2);
-    if (idx >= NATOKENS * 4) {
+    if (idx >= NATOKENS * 4 || !atokens[idx >> 2]) {
         /* Freaked out Token! */
         b2flash();
         return;

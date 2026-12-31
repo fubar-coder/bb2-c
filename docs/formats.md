@@ -537,6 +537,12 @@ A Blitz 2.1 source with `MOVEP` or `TAS` would therefore silently become
 `Chip`/`BSS` in AB3. The converter must output these two tokens as text (on
 the CD they do not occur). `Jimi` is only a placeholder.
 
+**The port** (`programs/blitz2/src/toklist.h`) has the same list and one more
+word, `$80DC` `Defer` (#1477): the first number that is free in Blitz 2.1 and
+in AB3. AB3's `$80D4`–`$80DB` are unknown to it as to the original. A word becomes
+the token only when it stands alone: `deferred`, `defer_x`, `.defer` and
+`#DEFERREFRESH` stay names.
+
 ---
 
 ## 6 FNS fonts (RIFNSLib)

@@ -19,7 +19,8 @@
  *
  * The numbers (asm: lnum, fnum, tnum): 1..lnum-1 the first built-in
  * block, fnum..tnum-1 the asm mnemonics (118 and EndAsm), tnum..tnum+32
- * the second built-in block (tnum+3, blitz2.s's "Ern", is left out).
+ * the second built-in block (tnum+3, blitz2.s's "Ern", is left out),
+ * tnum+41 the port's Defer (tnum+33..tnum+40 are AmiBlitz3's: toklist.h).
  * toklist.h numbers its entries
  * with fnum and tnum; the checks below keep them at the ends of the
  * blocks.
@@ -56,7 +57,8 @@ static_assert(TOKNUM(TOK_ASM_UNLK) + 1 == TOKNUM(TOK_ENDASM), "EndAsm: behind th
 static_assert(TOKNUM(TOK_ENDASM) + 1 == tnum, "tnum: behind EndAsm");
 static_assert(TOK_CLRERR + 1 == TOK_ERN && TOK_ERN + 1 == TOK_ERRFAIL, "Ern: the gap between ClrErr and ErrFail");
 static_assert(TOKNUM(TOK_RUNERRSOFF) == tnum + 32, "the second built-in block: tnum..tnum+32");
-static_assert(TOKNUM(TOK_RUNERRSOFF) < 0x100, "the compiler's own tokens: numbers below 0x100");
+static_assert(TOK_DEFER == 0x80dc, "Defer: the first number free in blitz2 and in AmiBlitz3");
+static_assert(TOKNUM(TOK_DEFER) < 0x100, "the compiler's own tokens: numbers below 0x100");
 /* the operators' codes as the original's listing has them (asm:
    (opX-opabcd)/$1c+$8000+fnum, build/blitz2.lst 9728) */
 static_assert(TOK_ASM_AND == 0x8042 && TOK_ASM_OR == 0x808a && TOK_ASM_EOR == 0x8073 &&

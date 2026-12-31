@@ -62,7 +62,7 @@ extern WORD dolineabort;
  * Entries the asm filled with `syntaxerr` / `eos` (13448, chunk 09; the C
  * name must differ from parse.h's eos()) point to tokhandler wrappers.
  * Defined in compile.c. */
-#define NATOKENS 92                     /* (atokensend-atokens)/4 */
+#define NATOKENS 101                    /* (atokensend-atokens)/4, and Defer; NULL: unknown */
 extern tokhandler *const atokens[NATOKENS];
 
 /* blitz2.s:14831 modetable: special line modes, index linemode (>=0).

@@ -222,14 +222,16 @@ set(tokens_check -DBBSRC=${BBSRC}
 	-P ${PROJECT_SOURCE_DIR}/tools/bbsrc/tokens-check.cmake)
 add_test(NAME tokens_cd COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_cd.txt
 	"-DFILES=${cd_blitz2}/BLITZ2;${cd_blitz2}/ACIDLIBS;${cd_blitz2}/DEFLIBS" ${tokens_check})
-# the port's list has literallib's 127 tokens and bb2mullib's 2 besides the
-# original's (#1018: tests/data/literallib-tokens.txt, #1036:
-# tests/data/bb2mullib-tokens.txt, named as additions)
+# the port's list has literallib's 127 tokens, bb2mullib's 2 and the
+# compiler's Defer besides the original's (#1018:
+# tests/data/literallib-tokens.txt, #1036: tests/data/bb2mullib-tokens.txt,
+# #1477: tests/data/blitz2-tokens.txt, named as additions)
 set(literal_tokens ${PROJECT_SOURCE_DIR}/tests/data/literallib-tokens.txt)
 set(bb2mul_tokens ${PROJECT_SOURCE_DIR}/tests/data/bb2mullib-tokens.txt)
+set(blitz2_tokens ${PROJECT_SOURCE_DIR}/tests/data/blitz2-tokens.txt)
 add_test(NAME tokens_port COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port.txt
 	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
-	"-DADDITION=${literal_tokens};${bb2mul_tokens}" ${tokens_check})
+	"-DADDITION=${literal_tokens};${bb2mul_tokens};${blitz2_tokens}" ${tokens_check})
 # the addition with its token $90DF left out (written at configure time):
 # the list then has a token neither file names, the test must fail
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${literal_tokens})
@@ -239,9 +241,30 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt "${literal_t
 add_test(NAME tokens_port_addition_broken COMMAND ${CMAKE_COMMAND}
 	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/tokens_port_broken.txt
 	"-DFILES=$<TARGET_FILE:blitz2-compiler>;${BLITZ2_DIR}/acidlibs;${BLITZ2_DIR}/deflibs"
-	"-DADDITION=${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt;${bb2mul_tokens}"
+	"-DADDITION=${CMAKE_CURRENT_BINARY_DIR}/literallib-tokens-broken.txt;${bb2mul_tokens};${blitz2_tokens}"
 	${tokens_check})
 set_tests_properties(tokens_port_addition_broken PROPERTIES WILL_FAIL TRUE)
+# TED's load and save with the port's list: Defer (#1477) tokenised and back,
+# names that only begin with it stay names; the numbers in front of it, which
+# are AmiBlitz3's, stay unknown
+set(tedsrc_tests ${PROJECT_SOURCE_DIR}/programs/ted/tools/tedsrc/tests)
+set(S $<SEMICOLON>)
+set(port_list -DTEDSRC=${TEDSRC}
+	-DTOKENS=--blitz2${S}$<TARGET_FILE:blitz2-compiler>${S}--lib${S}${BLITZ2_DIR}/acidlibs)
+add_test(NAME tedtok_defer COMMAND ${CMAKE_COMMAND} ${port_list} -DIN=${tedsrc_tests}/defer.bas
+	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/defer.bb2 -DEXPECT=${tedsrc_tests}/defer.bb2
+	-P ${tedsrc_tests}/tok.cmake)
+add_test(NAME teddetok_defer COMMAND ${CMAKE_COMMAND} ${port_list} -DIN=${tedsrc_tests}/defer.bb2
+	-DOUT=${CMAKE_CURRENT_BINARY_DIR}/defer.txt -DEXPECT=${tedsrc_tests}/defer.txt
+	-P ${tedsrc_tests}/run.cmake)
+foreach(n RANGE 212 219)
+	math(EXPR code "0x8000 + ${n}" OUTPUT_FORMAT HEXADECIMAL)
+	string(REPLACE "0x" "" code ${code})
+	string(TOUPPER ${code} code)
+	add_test(NAME teddetok_unknown_${n} COMMAND ${CMAKE_COMMAND} ${port_list}
+		-DIN=${tedsrc_tests}/unknown${n}.bb2 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/unknown${n}.txt
+		"-DERROR=unknown token \\$${code}" -P ${tedsrc_tests}/run.cmake)
+endforeach()
 set_tests_properties(tokens_cd tokens_port PROPERTIES SKIP_RETURN_CODE 77)
 # the CD's list is a comparison with the originals (preset originals)
 set_tests_properties(tokens_cd PROPERTIES LABELS originals)

@@ -16,6 +16,10 @@
  * two `Jimi` slots (SYNTAX, EXTB).  blitz2's BRA/BSR take .b and .w
  * (asmmac: no size; extension #1075: .b/.s is a short branch, .w a word
  * branch).
+ *
+ * The port's own token (no asm counterpart): Defer (#1477).  The numbers
+ * tnum+33 to tnum+40 in front of it are AmiBlitz3's (USELASTPATH to OPTIMIZE)
+ * and stay unknown here.
  */
 
 TK(tok1, tok2, 1, NEWTYPE, "NEWTYPE", ".Typename")
@@ -345,4 +349,5 @@ TK(toktnum29, toktnum30, tnum+28, BITCLR, "BitClr", "")
 TK(toktnum30, toktnum31, tnum+29, BITCHG, "BitChg", "")
 TK(toktnum31, toktnum32, tnum+30, USED, "Used", "Objectname(Object#)")
 TK(toktnum32, toktnum33, tnum+31, RUNERRSON, "Runerrson", "")
-TKLAST(toktnum33, tnum+32, RUNERRSOFF, "Runerrsoff", "")
+TK(toktnum33, toktnum42, tnum+32, RUNERRSOFF, "Runerrsoff", "")
+TKLAST(toktnum42, tnum+41, DEFER, "Defer", "Procedurename{[Parameters]}|Command ; runs when its block ends")
