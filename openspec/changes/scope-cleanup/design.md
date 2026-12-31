@@ -86,6 +86,16 @@ One static library in C owns the format; nothing else knows its layout. Proposed
   the variable, which is wrong for an array element, and copies only the pointer of a
   string. The new kind of parameter itself is not part of this change (`TODO.md`).
 
+**Where the compiler takes the data from** (agreed with the user, 2026-12-31). The code
+that builds the tables of variables and types reads only the compiler's lists of variables
+and types, once a procedure is complete. It is not called from the parser for single
+statements and keeps no list of its own. So it stays the same if statements are later
+compiled from a syntax tree, and debug information (#1430) can be built from the same
+lists. Not covered is the entry of a `Defer`: which values it holds follows from the
+statement, not from a list, so the statement has to describe them; to be worked out with
+`Defer`. To check first: whether the lists at the end of a procedure hold all that the
+tables need.
+
 ### Where the entries lie
 
 Proposed, to be confirmed by measurements (question 2). The entries are a chain, each
