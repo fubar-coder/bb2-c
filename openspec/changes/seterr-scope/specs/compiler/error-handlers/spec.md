@@ -255,6 +255,14 @@ End SetErr, with the text `End SetErr inside another block`.
 - **WHEN** a handler contains a complete If with its End If
 - **THEN** the program compiles
 
+### Requirement: A SetErr inside a handler is refused
+A SetErr between a SetErr and its End SetErr SHALL stay the compile error "Can't
+nest SetErr". A subroutine that the handler calls MAY install a handler of its own.
+
+#### Scenario: A SetErr in a handler
+- **WHEN** a second SetErr stands in front of the End SetErr of the first
+- **THEN** the compiler reports "Can't nest SetErr" at its line
+
 ### Requirement: SetErr is refused in the debugger's direct mode
 A SetErr in a line executed by the debugger SHALL be refused with "Illegal direct
 mode command".
