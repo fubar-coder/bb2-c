@@ -62,7 +62,7 @@ extern UWORD intstart0[];       /* 3670 movem.l d2-d7/a2-a4,-(a7) ; intfin */
 
 tokhandler dorunerrson, dorunerrsoff, dousepath, doexchange, dowbstartup,
     dopop, dorepeat, dolibjsr, doblibjsr, dosysjsr, dotokejsr, dovwait,
-    doblitz, doamiga, doqamiga, doclrint, doclrerr, doerrfail, doseterr,
+    doblitz, doamiga, doqamiga, doclrint, doclrerr, doerrfail, doseterr, dodefer,
     dosetint, doputreg, dosetreg;
 /* doamiga is also called with c ignored at end of compile (2644);
    dorunerrson also called at end of pass (2616). */

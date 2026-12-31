@@ -94,6 +94,7 @@
     {"name": "BitChg", "help": ""},
     {"name": "Used", "help": "Objectname(Object#)"},
     {"name": "Runerrson", "help": ""},
-    {"name": "Runerrsoff", "help": ""}
+    {"name": "Runerrsoff", "help": ""},
+    {"name": "Defer", "help": "Procedurename{[Parameters]}|Command ; runs when its block ends"}
   ]
 }

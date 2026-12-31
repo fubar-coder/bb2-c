@@ -204,6 +204,9 @@ NORETURN void errerr3(void);       /* "End SetErr without SetErr" */
 NORETURN void errerr4(void);       /* "SetErr not allowed in SetInt" */
 NORETURN void errerr5(void);       /* "End SetErr inside another block" */
 NORETURN void errerr6(void);       /* "ErrFail outside SetErr" */
+NORETURN void defererr1(void);     /* "Not allowed in Defer" */
+NORETURN void defererr2(void);     /* "Defer with a variable list is not supported" */
+NORETURN void defererr3(void);     /* "Defer not allowed in SetInt" */
 NORETURN void noarrayerr(void);    /* "Array not found" */
 NORETURN void nolisterr(void);     /* "Array is not a List" */
 NORETURN void defaerr(void);       /* "Default without Select" */

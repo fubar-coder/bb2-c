@@ -1,9 +1,9 @@
 /*
- * seterrlib - system library 64010 ($D800-$D807), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D808), the port's, not in the
  * original: the registered SetErr handlers of a program (OpenSpec change
  * seterr-scope, #1466).  The compiler embeds it with compilerlib, so it
- * works with every library set; a program without a SetErr that contains
- * something gets nothing of it.
+ * works with every library set; a program without a Defer and without a
+ * SetErr that contains something gets nothing of it.
  *
  *   $D800 recset   SetErr: moveq #d,d0 : lea K(a7),a1 : lea handler(pc),a0 :
  *                  jsr recset : jmp behind the handler
@@ -23,6 +23,19 @@
  *                  of its own the call of recclr stands behind a test of the two:
  *                  cmpi.w #d,rectop+8 : bge.s 1f : cmpa.l rectop,a7 : bls.s behind
  *                  : 1
+ *   $D808 recdef   Defer (#1477): moveq #d,d0 (move.l from d = 128 on) : lea K(a7),a1 :
+ *                  lea routine(pc),a0 : jsr recdef : jmp behind the routine, which
+ *                  is the deferred statement and an rts.  Reserved so far: it
+ *                  returns, and the statement never runs
+ *
+ * recdef, as the compiler (stmts.c dodefer) calls it and relies on it:
+ *   in     d0.l the depth d, a1 = A7+K, a0 the routine, a4 the frame of the
+ *          procedure (one with a Defer always has one), in the main program its a4;
+ *          A7 of the statement is 4(sp).  Nothing else is on the stack
+ *   out    d0, a0, a1 and the CCR are lost, everything else is kept
+ *   the routine (jsr) needs a4 as it was at the Defer and a5 of the program; it
+ *          may change every register but a4 and a5, uses the string work area from the
+ *          string base on and leaves the stack as it was
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -121,14 +134,14 @@
 #include "blitzlib.h"
 
 void recset(void), recclr(void), recend(void);
-void recdrop(void), recret(void), recpop(void), rectop(void);
+void recdrop(void), recret(void), recpop(void), rectop(void), recdef(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d808,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd808, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d809,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd809, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
@@ -137,6 +150,7 @@ BLITZ_NULLSUB(recdrop, 0, 0);           /* $D804 recdrop */
 BLITZ_NULLSUB(recret, 0, 0);            /* $D805 recret */
 BLITZ_NULLSUB(recpop, 0, 0);            /* $D806 recpop */
 BLITZ_NULLSUB(rectop, 0, 0);            /* $D807 rectop, data */
+BLITZ_NULLSUB(recdef, 0, 0);            /* $D808 recdef */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -176,7 +190,7 @@ BLITZ_LIBFIN();
 
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recinit,_recfinit\n"
-"   .globl  _recdrop,_recret,_recpop,_rectop\n"
+"   .globl  _recdrop,_recret,_recpop,_rectop,_recdef\n"
 "_rectop:\n"
 "data:   .long   -1,0\n"
 "   .word   -1,0\n"
@@ -241,6 +255,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   move.l  (sp)+,d0\n"
 "   bra.s   1b\n"
 "2: movem.l (sp)+,d0-d1/a0-a2/a6\n"
+"_recdef:\n"                          /* reserved: only the rts */
 "   rts\n"
 
 /* the eight records of the block a0 follow the record a1; d0, a0, a1 changed */

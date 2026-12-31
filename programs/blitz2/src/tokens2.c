@@ -29,6 +29,8 @@ static BOOL proctraps;      /* not in blitz2.s (#1438): the procedure being
                                TRAP #5 and droplocals fills the longs at
                                proclocals, whatever RunErrsOn and RunErrsOff
                                in it have set */
+BOOL procdefer;             /* not in blitz2.s (#1477): a Defer stood in the
+                               procedure being compiled */
 ULONG proclocals;           /* blitz2.s:13489 for debugga!  Global: set by
                                Statement/Function (dofunc2), read by
                                droplocals at End Statement/Function, i.e.
@@ -378,6 +380,7 @@ static void dofunc2(WORD mode, UWORD c)
     p->pc = pc;             /* new! */
     thisproc = p;
     pokecode2(nops8, nopsf);
+    procdefer = FALSE;
     proctraps = debugga != 0;
     if (proctraps) {
         maketrap(4);
@@ -543,6 +546,10 @@ static void endstate(void)
     p = thisproc;
     save = p->pc;
     p->linksize = locvaroff & ~3;
+    /* a4 tells the runtime whose Defers they are: a frame also without
+       parameters and local variables (#1477) */
+    if (procdefer && !p->linksize)
+        p->linksize = (UWORD)-4;
     if (p->rettype == T_STRING)
         pokewd(getstlen[0]);    /* the length of End Function / Function
                                    Return (Fixed (#940): only those end a
@@ -1420,13 +1427,13 @@ static struct ongo *forongo(void)
 /* no asm counterpart (change seterr-scope): the reference of the Goto here
    to lab, a label further down, made a struct gotoref if the first pass has
    to judge at the label which blocks the Goto leaves: PLACE_GOTO, else 0.  A
-   Goto outside every block leaves none, and a procedure has no SetErr */
+   Goto outside every block leaves none */
 static ULONG gotoref(struct label *lab)
 {
     struct labref *r = lab->refs;
     struct gotoref *g;
 
-    if (!errscope_judged() || !errscope.open || procmode)
+    if (!errscope_judged() || !errscope.open)
         return 0;
     g = doallocerr(sizeof *g, MEMF_PUBLIC);
     g->r = *r;

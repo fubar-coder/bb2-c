@@ -868,6 +868,9 @@ NORETURN void errerr3(void) { err("End SetErr without SetErr"); }               
 NORETURN void errerr4(void) { err("SetErr not allowed in SetInt"); }                         /* not in blitz2.s (#1466) */
 NORETURN void errerr5(void) { err("End SetErr inside another block"); }                      /* not in blitz2.s (#1466) */
 NORETURN void errerr6(void) { err("ErrFail outside SetErr"); }                               /* not in blitz2.s (#1475) */
+NORETURN void defererr1(void) { err("Not allowed in Defer"); }                               /* not in blitz2.s (#1477) */
+NORETURN void defererr2(void) { err("Defer with a variable list is not supported"); }        /* not in blitz2.s (#1477) */
+NORETURN void defererr3(void) { err("Defer not allowed in SetInt"); }                        /* not in blitz2.s (#1477) */
 NORETURN void errscope_crossed(void) { err("Block ends inside SetErr"); }                    /* not in blitz2.s (#1466) */
 NORETURN void noarrayerr(void) { err("Array not found"); }                                   /* blitz2.s:7273 */
 NORETURN void nolisterr(void) { err("Array is not a List"); }                                /* blitz2.s:7276 */

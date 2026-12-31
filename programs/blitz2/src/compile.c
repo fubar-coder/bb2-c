@@ -75,7 +75,8 @@ static void syntaxerr_t(UWORD c)
     syntaxerr();
 }
 
-/* blitz2.s:1298 atokens (index token-1), 92 entries up to atokensend */
+/* blitz2.s:1298 atokens (index token-1), 92 entries up to atokensend; behind
+   them the numbers of AmiBlitz3, unknown here, and the port's */
 tokhandler *const atokens[NATOKENS] = {
     donewtype, doend, dolet, dodim, dogoto,                 /* 1 */
     dogosub, doreturn,                                      /* 6 */
@@ -120,6 +121,8 @@ tokhandler *const atokens[NATOKENS] = {
     syntaxerr_t, syntaxerr_t, syntaxerr_t, syntaxerr_t, syntaxerr_t, /* 86 */
     dorunerrson,                                            /* 91 */
     dorunerrsoff,                                           /* 92 */
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,         /* 93 */
+    dodefer,                                                /* 101 */
 };
 
 /* blitz2.s:14831 modetable */
@@ -216,8 +219,8 @@ static void compile2(void)
 
 l_retry:
     dopass();
-    /* a program with a handler once more with what the first pass has found
-       about its blocks (errscope.h; no asm counterpart), in front of
+    /* a program with a handler or a Defer once more with what the first pass
+       has found about its blocks (errscope.h; no asm counterpart), in front of
        alloxadj, which takes the sizes of the pass before */
     if (errscope.again)
         dopass();
@@ -1364,7 +1367,7 @@ static void handlelab2(UWORD len)
 
     if (!l) {
         l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
-        errscope_label(!procmode);
+        errscope_label((UWORD)procnum);
         goto l_done;
     }
     /* .found */
@@ -1372,7 +1375,7 @@ static void handlelab2(UWORD len)
         illlaberr();
     if (l->pc)
         duplaberr();
-    errscope_label(!procmode);  /* not in blitz2.s (change seterr-scope) */
+    errscope_label((UWORD)procnum);  /* not in blitz2.s (change seterr-scope) */
     l->procnum = procnum;
 
     /* now, we have to fill in blanks in the Bloody past code.... */
@@ -1509,7 +1512,7 @@ static void handletoken(UWORD c)
     }
     /* .doerr */
     idx = (UWORD)((tok - 1) << 2);
-    if (idx >= NATOKENS * 4) {
+    if (idx >= NATOKENS * 4 || !atokens[idx >> 2]) {
         /* Freaked out Token! */
         b2flash();
         return;
@@ -1651,6 +1654,69 @@ UWORD dolibtoke(UWORD nparams, struct blitzlib *blib, UBYTE *sub)
     userp = s_userp;
     numreps = s_numreps;
     return reget();
+}
+
+/* no asm counterpart (#1477): the library token tok behind Defer: a command or a
+   call of the operating system as at every other place, a function as an
+   expression of this one call, whose result is dropped: a string has left its
+   length on the stack, and the next statement starts at the string base again */
+static void deferlib(UWORD tok)
+{
+    struct blitzlib *blib;
+    UWORD t = 0;
+
+    if (looktoke(tok, &blib)[1] & (1 | 4)) {
+        handlelib(tok);
+        return;
+    }
+    bakup();                    /* to read the token again */
+    evalone = TRUE;
+    evalu(&t);
+    evalone = FALSE;
+    if (t == T_STRING) {
+        pokewd(0x588f);         /* addq.l #4,a7 */
+        stackuse -= 4;
+    }
+    if (!eos(reget()))
+        defererr1();
+}
+
+/* no asm counterpart (#1477): what a Defer holds, its code written at pc: a
+   call, compiled as dostatement does; nothing else is allowed, so a label, a
+   block and all that acts when it is compiled are refused in one place.  A
+   macro in it is expanded already, with the statement Defer.  Its record is
+   no part of the chain of records: its Skip goes behind it, where the caller
+   puts the end of the routine, and that of the Defer to the next statement */
+void deferred(void)
+{
+    ULONG rec = cont_pc;
+    UWORD c, len;
+
+    stmtsrc = srcptr;
+    debugstuff();
+    c = getchar3();
+    if (eos(c))
+        syntaxerr();
+    setsvars();
+    if (c == TOK_FREE)
+        dofree(getchar3());
+    else if (c & 0x8000) {
+        if (!(c & 0x7f00))
+            defererr1();
+        deferlib(c & 0x7fff);
+    } else {
+        if (c == '.' || c == '#' || c == loclabch)
+            defererr1();
+        getvname(c, &len);
+        if (reget() != '{')
+            defererr1();
+        handleproc(len);
+    }
+    if (cont_pc != rec) {
+        if (!nomemleft)
+            W_(cont_pc + 6) = (UWORD)(pc + 2 - cont_pc);
+        cont_pc = rec;
+    }
 }
 
 /* blitz2.s:3260 sizespec2 */

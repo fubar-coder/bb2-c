@@ -62,7 +62,7 @@ extern WORD dolineabort;
  * Entries the asm filled with `syntaxerr` / `eos` (13448, chunk 09; the C
  * name must differ from parse.h's eos()) point to tokhandler wrappers.
  * Defined in compile.c. */
-#define NATOKENS 92                     /* (atokensend-atokens)/4 */
+#define NATOKENS 101                    /* (atokensend-atokens)/4, and Defer; NULL: unknown */
 extern tokhandler *const atokens[NATOKENS];
 
 /* blitz2.s:14831 modetable: special line modes, index linemode (>=0).
@@ -174,6 +174,10 @@ void setsvars(void);        /* 2927 per-statement variable init */
 void stmtvars(void);        /* 2930 setsvars after its prepstack */
 void dostatement(void);     /* 2953 compile one statement (falls into
                                handlechar); leaves current char for reget */
+
+/* no asm counterpart (#1477): compile the one statement behind Defer, a call,
+ * at srcptr; the Skip of its record goes to the code written next */
+void deferred(void);
 
 /* 3181 dolibtoke: emit a library statement/function call.
  * in: nparams (asm d1), blib (a2), sub (a3, from findtoke), usertype.

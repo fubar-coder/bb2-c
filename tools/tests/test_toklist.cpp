@@ -189,8 +189,8 @@ TEST_CASE("toklist the compiler's list", "[toklist]")
     REQUIRE(f);
     ss << f.rdbuf();
     REQUIRE(parse(&l, ss.str().c_str()) == 0);
-    /* the 210 nodes of blitz2's list (92 keywords and 118 mnemonics) */
-    CHECK(tl_count(&l, TL_TK) + tl_count(&l, TL_TKLAST) == 92);
+    /* the 210 nodes of blitz2's list (92 keywords and 118 mnemonics) and the port's Defer */
+    CHECK(tl_count(&l, TL_TK) + tl_count(&l, TL_TKLAST) == 93);
     CHECK(tl_count(&l, TL_TA) == 118);
 
     char *j = tl_json(&l, "", "");

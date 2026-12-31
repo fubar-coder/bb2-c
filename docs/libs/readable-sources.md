@@ -47,11 +47,12 @@ sources written with other libraries. `tedsrc tok` takes the same forms.
 for this repository's own compiler differ: `tests/data/ted-tokens.txt` is
 what the original TED got from the CD's blitz2, acidlibs and deflibs (1821
 entries); `bbsrc tokens build/amiga/blitz2/blitz2 build/amiga/blitz2/acidlibs
-build/amiga/blitz2/deflibs` (1948 entries) has the same entries and in
+build/amiga/blitz2/deflibs` (1951 entries) has the same entries and in
 addition the 127 of `literallib` (`$9081`-`$90FF`, the Blitz Basic 2
 literal characters of `docs/formats.md` §3.2), because the port's deflibs
-include that library (`tests/data/literallib-tokens.txt`, checked by ctest
-`tokens_port`). Use `ted-tokens.txt` to compare with the original
+include that library, the two functions of `bb2mullib` and the compiler's
+own `Defer` (`$80DC`; `tests/data/literallib-tokens.txt`,
+`bb2mullib-tokens.txt`, `blitz2-tokens.txt`, checked by ctest `tokens_port`). Use `ted-tokens.txt` to compare with the original
 (`tokens_cd` compares the CD's own files with it); use the list made from
 the port's files for what the port's blitz2 and deflibs themselves number.
 
