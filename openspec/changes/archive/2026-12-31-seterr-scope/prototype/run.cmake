@@ -2,7 +2,7 @@
 # and runs them with corpusrun, one emulator session at a time (prototype.md):
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX] [-DGENERATE=ON]
-#         -P openspec/changes/seterr-scope/prototype/run.cmake
+#         -P openspec/changes/archive/2026-12-31-seterr-scope/prototype/run.cmake
 #
 # BUILD: a finished build of the preset amiga; WORK: the directory for the
 # sources and the reports (NAME.log); ONLY: the names of the runs;

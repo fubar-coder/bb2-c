@@ -13,7 +13,7 @@ the program's own stack, and the test takes the routine for the main program.
 It needs a finished build of the preset `amiga` and the emulator data.
 
 ```
-cmake -DBUILD=build/amiga -DWORK=/tmp/setint -P openspec/changes/seterr-scope/prototype-setint/run.cmake
+cmake -DBUILD=build/amiga -DWORK=/tmp/setint -P openspec/changes/archive/2026-12-31-seterr-scope/prototype-setint/run.cmake
 ```
 
 `-DPROGRAMS=ranges,scenario` and `-DMACHINES=REGEX` select runs. The results are in

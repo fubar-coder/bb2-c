@@ -2,7 +2,7 @@
 # commit with hook.patch applied:
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX] [-DGENERATE=ON]
-#         -P openspec/changes/seterr-scope/prototype-hook/run.cmake
+#         -P openspec/changes/archive/2026-12-31-seterr-scope/prototype-hook/run.cmake
 #
 # BUILD: the finished build of the preset amiga; WORK: the directory for the
 # sources and reports (NAME.log); ONLY: the names of the runs; GENERATE:
@@ -27,7 +27,7 @@ foreach(v BUILD WORK)
 endforeach()
 set(here "${CMAKE_CURRENT_LIST_DIR}")
 set(first "${here}/../prototype")
-get_filename_component(top "${here}/../../../.." ABSOLUTE)
+get_filename_component(top "${here}/../../../../.." ABSOLUTE)
 set(cd "${top}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2")
 set(ab3 "${top}/archive/bernd/ab3/AmiBlitz3full_beta4/AmiBlitz3/BlitzLibs/AcidLibs")
 set(blitzlib "${BUILD}/host/tools/blitzlib/blitzlib")

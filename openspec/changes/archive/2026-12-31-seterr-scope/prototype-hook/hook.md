@@ -15,9 +15,9 @@ commit 748cdaa4b. It adds the runtime as the embedded library `seterrlib`
 (64010, `$D800`-`$D804`) and changes errtraplib, memlib and `makeinits`.
 
 ```
-git apply openspec/changes/seterr-scope/prototype-hook/hook.patch
+git apply openspec/changes/archive/2026-12-31-seterr-scope/prototype-hook/hook.patch
 cmake --preset amiga && cmake --build --preset amiga
-cmake -DBUILD=build/amiga -DWORK=/tmp/hook -P openspec/changes/seterr-scope/prototype-hook/run.cmake
+cmake -DBUILD=build/amiga -DWORK=/tmp/hook -P openspec/changes/archive/2026-12-31-seterr-scope/prototype-hook/run.cmake
 ```
 
 It needs the CD, AmiBlitz 3's `AcidLibs` (`archive/bernd`), the emulator data and

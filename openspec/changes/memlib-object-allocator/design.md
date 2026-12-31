@@ -64,7 +64,7 @@ base for both entries, including for global variables. The legacy
 eight-byte adjustment selects only the old global pair. Keep offsets
 0, 4, 8 and 12 and the token table unchanged. Offsets 16 and 20 belong to
 `release` and `setlive` of the SetErr recovery
-([seterr-scope](../seterr-scope/design.md#d6-memory)), so the new entries
+([seterr-scope](../archive/2026-12-31-seterr-scope/design.md#d6-memory)), so the new entries
 follow at 24 and 28.
 
 | Offset | Entry | Inputs | Result | Registers that may change |
@@ -774,7 +774,7 @@ the global initialization of the string work area. Keep compiler
 changes separate from the allocator and use the normal compiler
 for allocator acceptance.
 
-The SetErr recovery ([seterr-scope](../seterr-scope/design.md#d6-memory))
+The SetErr recovery ([seterr-scope](../archive/2026-12-31-seterr-scope/design.md#d6-memory))
 takes the current port from these 920 to **976** bytes: `release`, `setlive`,
 the question before `err1` frees anything and an order of the header updates
 that is safe in interrupts (#1474), less what `globalloc` and `globfree` save

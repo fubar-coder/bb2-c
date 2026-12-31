@@ -66,9 +66,13 @@ could be a procedure the compiler generates
 
 ## Impact
 
-- After [seterr-scope](../seterr-scope/proposal.md), whose stack of handlers and
+- After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
   whose start of a handler it extends. The order against `memlib-object-allocator`
   and `string-memory-management` is open; it should be settled before the latter
   gets its tasks, since both say how the strings of a call left by an error are found.
+- [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven
+  places where the plans of these two changes do not fit the recovery as built. None is
+  settled. This change is expected to settle the first (how the strings of an abandoned
+  call are found); the others are to be read again when the two changes are taken up.
 - `programs/blitz2/src/` (procedure entry and exit, blocks, the new statement),
   `libs/seterrlib`, memlib's `release`, the editor's token list, the site.

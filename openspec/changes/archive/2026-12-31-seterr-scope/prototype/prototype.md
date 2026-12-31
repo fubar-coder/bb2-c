@@ -15,7 +15,7 @@ cases pass.
 It needs a finished build of the preset `amiga` and the emulator data.
 
 ```
-cmake -DBUILD=build/amiga -DWORK=/tmp/seterr -P openspec/changes/seterr-scope/prototype/run.cmake
+cmake -DBUILD=build/amiga -DWORK=/tmp/seterr -P openspec/changes/archive/2026-12-31-seterr-scope/prototype/run.cmake
 ```
 
 The script writes one test source per mode and CPU to `WORK`, runs them one

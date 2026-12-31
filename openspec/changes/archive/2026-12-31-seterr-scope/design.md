@@ -7,7 +7,7 @@ Motivation and rule: [proposal.md](proposal.md). What exists today:
 - `doseterr` emits the handler inline and skips it. errtraplib keeps one
   handler address and one stack pointer. With runtime error checking, three
   static longs per `SetErr` keep A4 and the heads of the lists of Gosubs and
-  loops ([call-frames.md](../../../docs/blitz2/call-frames.md)).
+  loops ([call-frames.md](../../../../docs/blitz2/call-frames.md)).
 - `SetErr` is refused in procedures, and a label belongs to its procedure
   (`eval.c:4914`). A handler therefore always belongs to the main program and
   its root frame.

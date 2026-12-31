@@ -69,7 +69,7 @@ a SetErr reached by a Goto out of the loop that later goes on.
 8. Branch conditions, A7 at the test, cycles and bytes of the exact sequences in
    every form of Return and Pop Gosub. Anything simpler or cheaper?
 
-Read as needed: openspec/changes/seterr-scope/ (design.md still describes the
+Read as needed: openspec/changes/archive/2026-12-31-seterr-scope/ (design.md still describes the
 older form of D3), programs/blitz2/src/{compile,stmts,tokens1,tokens2}.c,
 libs/gosublib/gosublib.c, libs/acidlibs/{errtraplib,memlib}.c,
 docs/blitz2/{call-frames,for-loops}.md, all reports in /tmp/seterr-debate/r7/.

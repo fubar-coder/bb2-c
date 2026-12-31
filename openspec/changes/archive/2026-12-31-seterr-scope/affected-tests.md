@@ -310,5 +310,5 @@ By effect, hand-written and site (handlers):
    cover.
 9. **6.3 / 5.4**: `tests/memory/budgets.txt` may need new values (item 6
    above); no task names it.
-10. The prototype sources `openspec/changes/seterr-scope/prototype/*.bas.in`
+10. The prototype sources `openspec/changes/archive/2026-12-31-seterr-scope/prototype/*.bas.in`
     hold handlers too; they are outside `tests/` and not part of this list.

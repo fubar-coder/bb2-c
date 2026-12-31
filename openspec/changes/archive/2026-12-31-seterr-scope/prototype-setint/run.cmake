@@ -2,7 +2,7 @@
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DPROGRAMS=smallest,ranges,scenario,control,superstate,flag]
 #         [-DMACHINES=REGEX] [-DTIMEOUT=SEC] [-DCOMPILE=OFF] [-DINTS=N]
-#         -P openspec/changes/seterr-scope/prototype-setint/run.cmake
+#         -P openspec/changes/archive/2026-12-31-seterr-scope/prototype-setint/run.cmake
 #
 # BUILD: a finished build of the preset amiga; WORK: the directory for the
 # sources, the programs and the results (WORK/MACHINE/PROGRAM/test); MACHINES:
@@ -132,7 +132,7 @@ if(COMPILE)
             endif()
             configure_file("${here}/${source}.bas.in" "${WORK}/${name}.txt" @ONLY)
             execute_process(
-                COMMAND "${BUILD}/host/ted-tools/tedsrc/tedsrc" tok "${here}/../../../../tests/data/ted-tokens.txt"
+                COMMAND "${BUILD}/host/ted-tools/tedsrc/tedsrc" tok "${here}/../../../../../tests/data/ted-tokens.txt"
                         "${WORK}/${name}.txt" "${test}/${name}.bas"
                 COMMAND_ERROR_IS_FATAL ANY)
             set(r "")
@@ -192,7 +192,7 @@ foreach(run ks13-68000 ks13-68010 ks20-68000 ks31-68000 ks31-68020 ks31-68030 ks
             file(COPY_FILE "${WORK}/compile/test/${name}" "${test}/${name}")
             execute_process(
                 COMMAND "${BUILD}/host/tools/wbicon/wbicon" make --type tool --stack 20000
-                    "${here}/../../../../archive/sources/blitz2-1.95/obj.info" "${test}/${name}.info"
+                    "${here}/../../../../../archive/sources/blitz2-1.95/obj.info" "${test}/${name}.info"
                 COMMAND_ERROR_IS_FATAL ANY)
             string(APPEND script "TEST:${name}\n"
                 "Rename TEST:shell.txt TEST:${name}-shell.txt\n")
