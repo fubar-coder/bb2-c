@@ -187,7 +187,7 @@ the debugger ends the program, also when it had stopped there at an error. The s
 
 #### Scenario: An error without a handler
 - **WHEN** a program with runtime error checking runs without the debugger, executes a Defer and raises an error without a handler
-- **THEN** the statement runs, and then the error is reported with its own message and place
+- **THEN** the statement runs, and then the error is reported as in the same program without the Defer
 
 #### Scenario: Out of memory without a handler
 - **WHEN** a Defer uses a global string and "Out of Memory!" is raised without a handler
