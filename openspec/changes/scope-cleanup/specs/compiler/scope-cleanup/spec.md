@@ -282,8 +282,8 @@ raise "Out of Memory!", without changing what is registered.
 - **THEN** every file is closed, each once, when the handler starts
 
 ### Requirement: Running Defers keeps results
-The Defers that run at an end SHALL not change the result of a Function, the value of a
-Select, or the registers that a Return hands to the code behind the Gosub.
+The Defers that run at an end SHALL not change the result of a Function or the value of a
+Select. A Return or Pop Gosub that runs a Defer MAY change the registers.
 
 #### Scenario: A string result
 - **WHEN** a Function returns a string and a Defer in it calls a Statement that builds strings, and the Function is called in `"abc"+f{1}`
@@ -296,10 +296,6 @@ Select, or the registers that a Return hands to the code behind the Gosub.
 #### Scenario: The value of a Select
 - **WHEN** a Defer stands in a Select in front of its first Case
 - **THEN** its statement runs at the first Case, and the Case that matches the value is taken
-
-#### Scenario: Registers at a Return
-- **WHEN** a subroutine with a Defer sets data and address registers in assembler in front of its Return
-- **THEN** the code behind the Gosub finds them unchanged
 
 ### Requirement: Defers work with the original libraries
 A program compiled with the original `acidlibs` SHALL run its Defers at every end of a

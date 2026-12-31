@@ -157,8 +157,9 @@ At `End` and after Ctrl-C a handler that is still registered can take such an er
 on in it (decided).
 
 **The registers.** The end of a block, a pass, a `Goto`, a `Pop` and the end of a procedure keep D0, the value of a
-`Select` or the result of a Function, and what the generated code relies on (A4, A5, the string work area). Only a
-Return and a Pop Gosub keep all registers, since a subroutine in assembler can hand over any of them.
+`Select` or the result of a Function, and what the generated code relies on (A4, A5, the string work area). A
+Return and a Pop Gosub that run a `Defer` keep no more than that: they are BASIC statements, and assembler must not
+expect unchanged registers behind them, as behind a `SetErr`. Without a `Defer` to run they change no register, as today.
 
 The pointer names the variable, not the memory it owns at the moment. A new buffer for
 `a$` changes nothing in the list, and nothing is searched.

@@ -36,3 +36,37 @@ Return and Pop Gosub SHALL stay as they are.
 #### Scenario: Only a handler at the start
 - **WHEN** the only SetErr stands outside every loop in front of the first label
 - **THEN** every Return has the same code as in the program without the SetErr
+
+### Requirement: A handler ends with its subroutine call
+Every handler a subroutine called by Gosub or On..Gosub has installed SHALL end
+with the Return or Pop Gosub of that call, and the handler that applied before
+the call SHALL apply again. Each call SHALL have handlers of its own, also in a
+recursion. This SHALL hold with and without runtime error checking.
+
+#### Scenario: The subroutine has returned
+- **WHEN** handler A is installed, a subroutine installs handler B and returns, other Gosubs use the same stack, and a runtime error occurs
+- **THEN** A runs
+
+#### Scenario: The same Gosub again
+- **WHEN** handler A is installed, a loop calls a subroutine twice by the same Gosub, the first call installs handler B, and the second call raises an error before its SetErr
+- **THEN** A runs
+
+#### Scenario: The subroutine still runs
+- **WHEN** a subroutine installs a handler and an error occurs in a deeper subroutine
+- **THEN** the handler runs, and the Return behind it goes on behind the Gosub of its subroutine
+
+#### Scenario: Recursion
+- **WHEN** a subroutine that installs a handler calls itself to depth 20, the innermost call returns, and an error occurs in the call around it
+- **THEN** the handler starts with the stack of that call, and all following Returns reach the statement behind their Gosub
+
+#### Scenario: Pop Gosub
+- **WHEN** handler A is installed, a nested subroutine installs handler B and leaves with two `Pop Gosub` and `Goto`, and then a library command raises an error
+- **THEN** A runs
+
+#### Scenario: A result in the registers
+- **WHEN** a subroutine with a SetErr and without a Defer sets data and address registers in assembler in front of its Return
+- **THEN** the code behind the Gosub finds them unchanged
+
+#### Scenario: A loop at the start of the program
+- **WHEN** a Repeat loop in front of all other code installs a handler and contains a label behind it, a Gosub to that label runs through the loop's end and returns, and then a library command raises an error in a second subroutine
+- **THEN** the handler of the ended call does not run
