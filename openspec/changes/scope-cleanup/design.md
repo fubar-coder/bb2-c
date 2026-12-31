@@ -139,7 +139,8 @@ its call as it was, and its `Return` goes behind the Gosub.
 
 **An error in a `Defer` drops the rest of the exit** (decided, 15), and nothing else. The entry of a
 `Defer` stays in the chain while its statement runs, with the kind "running" and the place down to which its exit
-unwinds: the address of the entry that stays, 0 for "all" at `End`. That entry cannot leave the chain before the
+unwinds: the address of the entry that stays, 0 for "all" at `End`. The end of the chain has an address of its
+own, so a `Return` that leaves nothing behind is no "all". For an error the place is the handler that takes it. That entry cannot leave the chain before the
 running one above it. The running entry leaves the chain
 when the statement has ended. What the statement opens itself lies above it. So an error, or an `End` in the statement, finds
 everything it needs by walking the chain from the top down to the handler:
@@ -149,10 +150,18 @@ everything it needs by walking the chain from the top down to the handler:
   without running; handlers among them stay. With the place "all" that ends at the handler that takes the error:
   the `Defer`s of its block and those further out stay, since the program goes on there (decided).
 
+**An error takes two steps:** first every running entry drops its rest, and nothing runs; only then the walk runs
+the `Defer`s that are left. In one step it would run a `Defer` that an exit further out drops. The same holds for an
+error without a handler: in `Defer A : Defer Fail : End`, A does not run.
+
+When a statement has ended, entries above its running one can only come from an assembler `RTS`; they go without
+running.
+
 Exits that lie inside one another need nothing of their own: each has its running entry. When the handler that
 takes an error lies above the place of a `Return`, `Pop Gosub`, `Goto` or `Pop`, the `Defer`s below it get an empty
 routine and leave the chain with their block, so nothing is taken out of the middle. A deferred `Statement` cannot
-hold a `SetErr`, so no handler lies above a running entry. Run on the prototype. When an `End` inside a deferred
+hold a `SetErr`, so no handler lies above a running entry. Run on the prototype, and checked on the host model
+([model.md](model/model.md)): 2 million random programs without a difference. When an `End` inside a deferred
 statement has taken the running entry of an outer exit off and then fails, the rest of that outer exit
 is kept, as at every `End` that a handler takes over; undefined for a program (15).
 
@@ -198,7 +207,7 @@ The price, measured on the prototype ([prototype.md](prototype/prototype.md)): t
 time it can need memory (decided, 24). The entries of the two later changes are to be looked at again there.
 
 **The handler is the newest entry of its block.** Checked against a literal reading of the decisions
-on a host model, 2.1 million random programs without a difference ([model.md](model/model.md)). A `Defer` that is executed when the newest
+on a host model ([model.md](model/model.md)). A `Defer` that is executed when the newest
 entry is the handler of the same block is linked in below it: six links are written, since the free
 records follow by the links as well, and the head stays. So every exit takes entries from the top only, and the decisions follow from the
 order: at the end of a block the handler goes first (18), and an error it takes leaves the

@@ -83,7 +83,8 @@ them, or let them run later in another call.
 ### Requirement: Blocks around a For left without Pop For
 The Defers of the blocks that a Goto leaves together with a For, without Pop For, SHALL wait as
 those of the For do. When that For has values on the stack, the Defers of the blocks around it
-MAY run later, up to the end of the call, or more than once.
+MAY run later, up to the end of the call, or more than once, and a Defer behind it MAY run
+before the handler of its own block starts.
 
 #### Scenario: A While around the For
 - **WHEN** a While with a Defer contains a For with constant bounds, a Goto in the For leaves both without Pop For, and the program ends, without runtime error checking
