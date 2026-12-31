@@ -2,8 +2,8 @@
 ; SetErr inside a block ends with the block: While, Repeat, If, each branch
 ; of an If and of a Select, and the part of a Select in front of its first
 ; Case.  Pop While, Pop Repeat, Pop If and Pop Select end it too.  (For:
-; compiler-seterr-for-ended; an error without another handler:
-; seterr-blocks-reported.)
+; compiler-seterr-for-ended; the end of each pass of a loop: seterr-passes;
+; an error without another handler: seterr-blocks-reported.)
 ; Correct: handler A of the case takes the error behind the block, with its
 ; own stack.  The original has one handler for the whole program, that of
 ; the ended block.
@@ -488,21 +488,6 @@ End Macro
   !CheckEq{a,1,"outer_handler"}
   !CheckEq{b,0,"block_handler"}
   !CheckEq{v-sp0,0,"stack"}
-!EndTestCase
-
-!TestCase{next_pass}                  ; the handler of the first pass
-  !outer{nx_on}
-  Repeat
-    c+1
-    If c=2 Then Goto nx_skip
-    !inner{nx_on}
-.nx_skip
-    If c=2 Then !boom
-  Until c=3
-.nx_on
-  ClrErr
-  !CheckEq{a,0,"outer_handler"}
-  !CheckEq{b,1,"block_handler"}
 !EndTestCase
 
 !TestCase{passes_1000}                ; the same SetErr in 1000 passes

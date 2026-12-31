@@ -1,0 +1,6 @@
+# seterr-passes-next.test.bas: the port only, whose list of For loops it
+# damages, and only with runtime error checking, which checks the Next.
+runtime-errors = "on"
+
+[matrix]
+libs = ["cd", "clib"]

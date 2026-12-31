@@ -145,6 +145,8 @@ struct reader {
                 removal(w, errscope_removal(&*s));
                 errscope_branch(&*s);
                 incase.insert(&*s);
+            } else if (w == "own?") {
+                note("own", errscope_own(&open.front()));
             } else if (w == "PopGosub") {
                 errscope_popgosub();
             } else if (w == "Return") {
@@ -228,6 +230,16 @@ TEST_CASE("which SetErr count")
     CHECK(compile("If SetErr EndSetErr Else SetErr x EndSetErr EndIf") == "2 s100 Else0 S100 EndIf1");
     // a block as the only statement: it is in the handler, not around it
     CHECK(compile("While SetErr If x EndIf EndSetErr Wend") == "2 S100 EndIf0 Wend1");
+}
+
+TEST_CASE("a loop with a SetErr of its own")
+{
+    // up to the place, not further down
+    CHECK(compile("For own? SetErr x EndSetErr own? Next") == "2 own0 S104 own1 Next1");
+    // only in a block inside it
+    CHECK(compile("While If SetErr x EndSetErr own? EndIf own? Wend") == "2 S200 own1 EndIf2 own0 Wend1");
+    // each branch and each new loop begins without one
+    CHECK(compile("If SetErr x EndSetErr Else own? EndIf Repeat own? Until") == "2 S100 Else1 own0 EndIf0 own0 Until0");
 }
 
 TEST_CASE("a program without a SetErr that counts has one pass and no memory")

@@ -1247,7 +1247,7 @@ static void unlinkrep(BOOL exits)
 
     forblockend(TRUE);
     if (exits)
-        scopeclear(&r->scope);
+        loopends(&r->scope);
     errscope_close(&r->scope);
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
@@ -1262,6 +1262,7 @@ void doforever(UWORD c)
     (void)c;
     if (!r)
         unterr1();
+    passends(&r->scope);                       /* #1475 */
     pokewd(0x6000);                             /* BRA */
     d = r->pc - pc;                             /* dest pc */
     /* Fixed (#1348): the original tested only the low word of the
@@ -1284,6 +1285,7 @@ void dountil(UWORD c)
 
     if (!firstrep)
         unterr1();                              /* no repeat! */
+    passends(&firstrep->scope);                /* #1475: the condition is outside the pass */
     doif(c);                                    /* do the until */
     if (!eos(reget()))
         syntaxerr();

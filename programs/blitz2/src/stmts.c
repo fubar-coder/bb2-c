@@ -312,6 +312,28 @@ void scopeclear(const struct scope *s)
         recclear(d);
 }
 
+/* no asm counterpart (#1475): a pass of the loop s ends here, in front of its
+   Next, its Wend, the condition of its Until or its Forever: the handler of a
+   SetErr directly in its body ends with it.  A loop with one only in a block
+   inside it has the removal at its exit instead (loopends) */
+void passends(const struct scope *s)
+{
+    if (!errscope_own(s))
+        return;
+    if (s->kind != SCOPE_FOR)
+        forblockend(TRUE);
+    scopeclear(s);
+}
+
+/* no asm counterpart (#1475): the exit of the loop s.  With a SetErr directly
+   in its body the last pass has removed the handlers (passends), and a loop
+   without a pass has installed none */
+void loopends(const struct scope *s)
+{
+    if (!errscope_own(s))
+        scopeclear(s);
+}
+
 /* no asm counterpart (change seterr-scope): the same for a Pop, which marks
    the block s as removed */
 static void popscope(struct scope *s)

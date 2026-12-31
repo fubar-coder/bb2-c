@@ -279,8 +279,8 @@ the loop.
 
 **With the port**
 
-The handler ends with the loop, at its `Next` or at `Pop For`, and the handler
-that applied before applies again. The program prints
+The handler ends with the pass of the loop, at its `Next` or at `Pop For`, and the
+handler that applied before applies again. The program prints
 `handler of the program`. Without the first `SetErr` it stops with the error.
 
 **What to change**

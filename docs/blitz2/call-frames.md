@@ -212,7 +212,11 @@ For, While or Repeat, a branch of an If or of a Select, or the part of a
 Select in front of its first Case (conditional compilation is no block).
 Outside every block it applies until the running subroutine ends, in the
 main program until the program ends. Then the handler that applied before
-applies again, and every call of a recursion has handlers of its own. ClrErr
+applies again, and every call of a recursion has handlers of its own. In the
+body of a loop it applies until the end of the pass (#1475): in front of the
+Next, the Wend, the condition of Until or the Forever. The condition of a While
+or Until is outside the pass, so an error in it goes to the handler outside the
+loop. ClrErr
 removes only the handler of its own block, outside every block that of the
 running subroutine or main program, and nothing in a Statement or Function.
 A handler that has dealt with its error leaves with Goto, Return or End; at
@@ -222,7 +226,8 @@ its End SetErr, or with ErrFail, the error goes to the handler further out.
 |---|---|
 | SetErr | `moveq #d,d0`, `lea K(a7),a1`, `lea handler(pc),a0`, `jsr recset` (`$D800`), `jmp` behind the handler |
 | ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
-| the end of a block (at the exit of a loop), Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
+| the end of a block, Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
+| the end of a pass of a loop with a SetErr directly in its body | the code of ClrErr in front of all that the Next does, for each variable of `Next i,j`, of the branch of the Wend or Forever, and of the condition of Until; nothing at the exit of the loop (`passends`, `loopends`). A loop with a SetErr only in a block inside it has the test and the code at its exit |
 | Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr; with the test, if none stands in front of the Goto in one of them itself, or a Pop has removed that block |
 | End SetErr, ErrFail inside a handler | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
 | ErrFail elsewhere | `jsr recfail` (`$D803`) |

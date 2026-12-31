@@ -413,6 +413,11 @@ uint16_t errscope_removal(const struct scope *s)
     return n;
 }
 
+int errscope_own(const struct scope *s)
+{
+    return s->seterr;
+}
+
 uint16_t errscope_popremoval(const struct scope *s)
 {
     return errscope.gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);

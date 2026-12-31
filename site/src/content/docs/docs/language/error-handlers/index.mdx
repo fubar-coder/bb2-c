@@ -190,45 +190,46 @@ End
 
 ### While, Repeat and For
 
-A loop is one block for all its passes. A handler installed in one pass still
-applies at the top of the next. It ends where the program leaves the loop: when
-the condition of `While` is false, when that of `Until` is true, or when `Next`
-has done the last pass.
+Every pass of a loop is a block of its own. A handler ends with the pass that
+installed it: at the `Next`, the `Wend`, the `Until` or the `Forever`. So the lines
+in front of the `SetErr` are guarded by the same handler in every pass, the one
+outside the loop.
 
-This loop runs its `SetErr` only in the first pass, and jumps past it in the
-others:
+Here the third pass fails in front of the `SetErr`:
 
 ```blitzbasic
 SetErr
-  NPrint "handler of the program"
+  NPrint "handler of the program, pass ",i
   End
 End SetErr
 For i=1 To 3
-  If i>1 Then Goto guarded
+  If i=3
+    InitBank 0,2000000000,0    ; fails
+  EndIf
   SetErr
     NPrint "handler of the loop, pass ",i
     Goto nextpass
   End SetErr
-guarded:
   InitBank 0,2000000000,0      ; fails
 nextpass:
 Next
-InitBank 0,2000000000,0        ; fails
 End
 ```
 
 ```text
 handler of the loop, pass 1
 handler of the loop, pass 2
-handler of the loop, pass 3
-handler of the program
+handler of the program, pass 3
 ```
 
-Usually the `SetErr` stands at the top of the loop and runs in every pass. Then
-each pass replaces the handler of the pass before by the same one. The handlers
-do not pile up, however often the loop runs.
+`While` and `Repeat` behave in the same way. The condition of a `While` or an
+`Until` does not belong to the pass: an error in it goes to the handler outside
+the loop, in the first pass as in all others.
 
-`While` and `Repeat` behave in the same way.
+A `SetErr` that the program jumps past in one pass installs nothing in that pass,
+even if an earlier pass has run it. To guard all passes with one handler, write
+the `SetErr` in front of the loop. The program then also saves the time to install
+and remove it in every pass.
 
 ### Select
 
@@ -484,7 +485,7 @@ These are all the ways:
 
 | What happens | Which handlers end |
 |---|---|
-| The block ends: `EndIf`, `Else`, `Wend`, `Until`, `Next`, the next `Case`, `Default`, `End Select`, or the end of the line of an `If … Then` | those of the block |
+| The block or the pass of a loop ends: `EndIf`, `Else`, `Wend`, `Until`, `Forever`, `Next`, the next `Case`, `Default`, `End Select`, or the end of the line of an `If … Then` | those of the block |
 | `Goto` to a label outside the block | those of every block it leaves; a `For` needs its `Pop For` first |
 | `Pop For`, `Pop While`, `Pop Repeat`, `Pop If`, `Pop Select` | those of that block and of the blocks in it |
 | `Return`, `Pop Gosub` | all those of this subroutine call |
@@ -508,9 +509,10 @@ Read the program from top to bottom. Each bar is one handler, from the line
 where it begins to the line where it ends. "…" stands for lines that may fail,
 and `SetErr` for a whole handler up to its `End SetErr`.
 
-<HandlerLifetimes width="560" height={null} role="img" aria-label="A program with four handlers and a bar for the life of each. A begins at the SetErr at the start of the program and ends when C replaces it; while B lives, A is covered. B begins at the SetErr in the For loop and ends at the Next; from the second pass on it applies from the top of the loop. C begins at the second SetErr outside the blocks and lives until the End; while D lives, C is covered. D begins at the SetErr in the If and ends at the ClrErr, in front of the EndIf." />
+<HandlerLifetimes width="560" height={null} role="img" aria-label="A program with four handlers and a bar for the life of each. A begins at the SetErr at the start of the program and ends when C replaces it; while B lives, A is covered. B begins at the SetErr in the For loop and ends at the Next of the same pass; in front of the SetErr A applies in every pass. C begins at the second SetErr outside the blocks and lives until the End; while D lives, C is covered. D begins at the SetErr in the If and ends at the ClrErr, in front of the EndIf." />
 
-`B` ends at the `Next` that leaves the loop, and `A` applies again. `C` stands
+`B` ends at the `Next` of every pass, and `A` applies again, also at the top of the
+next pass. `C` stands
 outside every block, as `A` does, and replaces it. `D` ends at the `ClrErr` in
 its own block, before the `EndIf` would end it.
 
@@ -524,7 +526,7 @@ the place in the last column:
 | the main program, outside every block | the rest of the program | the end of the program |
 | `If` or `Else` | the rest of this part | `Else`, `EndIf` |
 | `If … Then` in one line | the rest of the line | the end of the line |
-| `While`, `Repeat`, `For` | the rest of this pass and all later passes | the exit of the loop |
+| `While`, `Repeat`, `For` | the rest of this pass | `Wend`, `Until`, `Forever`, `Next` |
 | `Select`, in front of the first `Case` | the lines up to the first `Case` | the first `Case`, `Default` or `End Select` |
 | `Case` or `Default` | the rest of this part | the next `Case`, `Default`, `End Select` |
 | a subroutine, outside its blocks | the rest of this call | `Return`, `Pop Gosub` |
@@ -745,7 +747,8 @@ recursion, one for each call.
 
 The **number of blocks** tells the blocks of one call apart, since most blocks
 leave no trace on the processor's stack. The compiler counts them while it reads
-the source. At the end of a block that contains a `SetErr`, it adds a call that
+the source. At the end of a block that contains a `SetErr`, for a loop at the end of
+its pass, it adds a call that
 removes the records of this block and of the blocks in it. `ClrErr`, `Pop` and a
 `Goto` out of the block use the same call.
 

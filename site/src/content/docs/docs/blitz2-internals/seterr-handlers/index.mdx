@@ -111,7 +111,7 @@ Everything the program does with its handlers is made of two operations:
 |---|---|---|
 | `SetErr` | this call, d of its block | add the new handler |
 | `ClrErr` | this call, d of its block | |
-| End of a block, `Pop` of a block, `Goto` out of blocks | this call, d inside the outermost block that ends | |
+| End of a block or of the pass of a loop, `Pop` of a block, `Goto` out of blocks | this call, d inside the outermost block that ends | |
 | `Return`, `Pop Gosub` | this call, d = 0 | |
 | An error | the call in which it happened, without its own handlers | start the newest handler |
 | `End SetErr`, and `ErrFail` in a handler | this call, d of the handler's `SetErr` | raise its error again |
@@ -230,9 +230,15 @@ of a `Select`.
 ```
 
 At the end of a block, the compiler writes this only if the block, or a block
-inside it, contains a `SetErr`. In a loop it stands at the exit, and not in each
-pass. The call runs before the block takes its values off the stack, so that K
-still fits.
+inside it, contains a `SetErr`. The call runs before the block takes its values
+off the stack, so that K still fits.
+
+In a loop with a `SetErr` directly in its body, the call stands at the end of the
+pass: in front of the code of `Next`, `Wend` or `Forever`, and in front of the
+condition of `Until`. The exit of the loop then needs none, because the last pass
+has removed its handler, and a loop without a pass has installed none. A loop with
+a `SetErr` only in a block inside it has the call at its exit, and nothing in the
+pass.
 
 `recclr` first compares P of the newest handler with A7+K. If P is larger, there
 is nothing to do, and it returns at once.
@@ -480,7 +486,8 @@ Every further handler to remove costs 61 cycles at the end of a block and 40 at 
 been left; freeing such memory comes on top.
 
 A program that has to be fast can draw two conclusions. A `SetErr` in a loop is
-paid for in every pass, so put it in front of the loop if the handler allows that.
+paid for in every pass, with about 760 cycles for installing and removing it, so put it in
+front of the loop if the handler allows that.
 And if one handler is enough, put it in front of the first label: the rest of the
 program then costs nothing extra.
 
@@ -534,6 +541,7 @@ Open the file and search for the name:
 | `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The arguments and the call of `recset` |
 | `End SetErr`, `ErrFail` | [`doendseterr` and `doerrfail` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `recpass` writes the call of `recend` for both |
 | `ClrErr`, the end of a block | [`recclear` and `scopeclear` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The test in front of the call; `errscope_expects` decides about it |
+| The end of a pass | [`passends` and `loopends` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `errscope_own` decides whether a loop removes its handlers in every pass or at its exit |
 | `Goto`, `Return` | [`dogoto` and `doreturn` in tokens2.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/tokens2.c) | The removal in front of the jump, and the `jmp` in place of the `rts` |
 | The second pass | [`l_retry` in compile.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/compile.c) | The test of `errscope.again` |
 | The records | [seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | `recset`, `recclr`, `recend` and `recdrop`; `choose` finds the handler of an error, `start` starts it |

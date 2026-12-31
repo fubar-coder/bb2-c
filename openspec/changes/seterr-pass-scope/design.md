@@ -43,14 +43,19 @@ keep theirs.
 
 ## Costs (D-056)
 
-Measured for `seterr-scope` on a 68000, without checking, in cycles; the last column is estimated:
+In cycles of a 68000, without checking. "Before" was measured for `seterr-scope`, "Now" on the
+code as built, in the same way: the cycle-exact A500 of `tests/perf`, 2000 passes for each value,
+less the same loop without the `SetErr`; repeated runs differ by up to 3 cycles.
 
-| | Original | Today | With this change |
+| | Original | Before | Now |
 |---|---|---|---|
-| a pass with a `SetErr` in the body | 108 | 449 (it replaces the one before) | about 740 (319 to add, 421 to remove) |
-| the exit of that loop | 0 | about 420 | 0 |
+| a pass with a `SetErr` in the body | 108 | 449 (it replaces the one before) | 760, in a `For` 766 (319 to add, 421 to remove, the jump over the handler) |
+| the exit of that loop, also without a pass | 0 | about 420 | 0 |
 | a loop with a `SetErr` only in an inner block | 0 | 60 at the exit | the same |
 | a loop without a `SetErr` | - | - | the same, byte-identical |
+
+With checking a pass costs 1301 more, in a `For` 1343, the debugger's trap in front of the `SetErr`
+(433) included; the exit costs nothing there either.
 
 ## Risks
 

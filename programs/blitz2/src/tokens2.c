@@ -965,6 +965,7 @@ void doendif2(struct ifnode *node, UWORD kind)
     if (kind == 1) {
         /* put in while bra */
         ULONG at;
+        passends(&node->scope);                /* #1475 */
         pokewd(0x6000);
         at = pc;
         /* Fixed (#1365): the original wrote the branch back without a range
@@ -1023,7 +1024,10 @@ static void doendif(UWORD kind)
 void freetheifz(struct ifnode *node)
 {
     forblockend(TRUE);
-    scopeclear(&node->scope);   /* its handlers (change seterr-scope) */
+    if (node->scope.kind == SCOPE_WHILE)
+        loopends(&node->scope);
+    else
+        scopeclear(&node->scope);   /* its handlers (change seterr-scope) */
     errscope_close(&node->scope);
     firstif = node->next;
     FreeMem(node, sizeof(struct ifnode));
@@ -1758,12 +1762,14 @@ void donext(UWORD c)
 }
 
 /* blitz2.s:14163 donext .unknown2 - close For node a2 (= firstfor).  Fixed
-   (#1468): the SetErr handlers of the loop end with it, at the exit */
+   (#1468): the SetErr handlers of the loop end with it, at the exit, or
+   with each pass, in front of all that Next does (#1475) */
 static void donext2(struct fornode *f)
 {
     UWORD op;
     LONG dist;
 
+    passends(&f->scope);
     popnext(f, FALSE);      /* error checking for next. */
     forload(f);
     foradd(f);
@@ -1777,7 +1783,7 @@ static void donext2(struct fornode *f)
         pokel((ULONG)op << 16);
         fordist(pc - 2, dist);
     }
-    scopeclear(&f->scope);     /* #1468 */
+    loopends(&f->scope);   /* #1468 */
     errscope_close(&f->scope);
     popnext3(f);            /* fix stack */
     FreeMem(f, f->len);

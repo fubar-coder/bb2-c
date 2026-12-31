@@ -24,6 +24,7 @@
  *                      Pop Gosub unless the block has something on the stack
  *   errscope_goto      the same for a Goto, which removes nothing behind a Pop
  *                      Gosub
+ *   errscope_own       a loop's handlers end with each pass, not at its exit
  *   errscope_expects   a removal finds a handler as a rule
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts
@@ -216,6 +217,10 @@ uint16_t errscope_keep(void);
 /** @brief The depth inside the open block s, if it has a SetErr that
  *         counts, else 0 (s may be NULL). */
 uint16_t errscope_removal(const struct scope *s);
+
+/** @brief A SetErr stood in the open block s up to here, not only in a block
+ *         inside it: a pass of a loop then ends its handlers (#1475). */
+int errscope_own(const struct scope *s);
 
 /** @brief errscope_removal for a Pop of the block s.  Behind a Pop Gosub, up to the
  *         next jump, label or SetErr or the end of the block with the Pop

@@ -562,7 +562,8 @@ A handler belongs to the block its `SetErr` is written in, and ends with it:
 * **In a block**, it applies until the block ends. A block is a `For`,
   `While` or `Repeat` loop, an `If` or its `Else`, the part of one `Case` or
   `Default`, or the code in front of the first `Case`. An `If … Then` ends with
-  its line.
+  its line. In a loop it applies until the end of the pass, so every pass
+  installs its own.
 * **Outside every block, in a subroutine**, it applies until the subroutine
   ends with `Return` or `Pop Gosub`.
 * **Outside every block, in the main program**, it applies to the rest of the

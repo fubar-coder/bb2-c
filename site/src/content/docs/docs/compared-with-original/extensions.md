@@ -467,6 +467,7 @@ program crashes instead:
 | The handler reaches `End SetErr` | The program goes on behind `End SetErr`. | The error goes to the handler around. Without one it ends the program. |
 | `ErrFail` | The error ends the program. | The error goes to the handler around. Without one it ends the program. |
 | The block or the subroutine with the `SetErr` ends | The handler stays. | The handler ends; the one before applies again. |
+| The next pass of the loop with the `SetErr` begins | The handler stays. | The handler has ended with its pass; up to the `SetErr` the one outside the loop applies. |
 | `ClrErr` | Removes the handler of the program. | Removes only the handler of its own block or subroutine. |
 | `SetErr` with nothing in it | The program goes on behind it after an error. | No handler. |
 
@@ -509,7 +510,8 @@ for something else
 
 A program without `SetErr` is compiled as before.
 
-Issue: [Error handlers belong to their block (#1466)](https://github.com/fubar-coder/bb2-c/issues/1466).
+Issues: [Error handlers belong to their block (#1466)](https://github.com/fubar-coder/bb2-c/issues/1466),
+[A handler ends with the pass of its loop (#1475)](https://github.com/fubar-coder/bb2-c/issues/1475).
 
 ## Leaving a Select without Pop Select {#leaving-a-select}
 
