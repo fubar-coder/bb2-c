@@ -31,8 +31,7 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
   error runs all entries between it and the handler that takes it.
 - **`Defer <statement>`, an extension of the port:** the statement runs when the block around it
   ends, on every way out; in a loop at the end of each pass. The compiler makes a routine of it and
-  enters it like every other cleanup. As a handler of `SetErr` it belongs to its call, also in a
-  recursion by `Gosub`.
+  enters it like every other cleanup. It belongs to its call, also in a recursion by `Gosub`.
 
   ```
   If ReadFile(0,"data")
@@ -41,6 +40,9 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
   EndIf
   ```
 
+- **`SetErr` follows the same rule:** it is a `Defer` that removes its handler. In a loop the
+  handler now ends with each pass and no longer with the loop. When a block ends, its handler is
+  removed before its `Defer`s run.
 - Programs that use none of it keep their code and their speed.
 
 ## Not in scope
@@ -64,13 +66,14 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 
 ### Modified Capabilities
 
-- `compiler/error-handlers` (added by `seterr-scope`): to be checked; cleanups run
-  before a handler starts.
+- `compiler/error-handlers`: a handler in a loop ends with the pass (the scenario
+  "The next pass" changes); cleanups run before a handler starts; an error in a `Defer`.
 
 ## Impact
 
 - After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
-  whose start of a handler it extends. Then `call-memory-cleanup` and `local-variable-cleanup`.
+  whose start of a handler it extends, and whose rule for loops it changes: programs with a
+  `SetErr` change, as do its tests and the two articles on it on the site. Then `call-memory-cleanup` and `local-variable-cleanup`.
   Decided: `memlib-object-allocator` is measured against the design of the cleanups and cut, then
   `string-memory-management` is built on it.
 - [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven

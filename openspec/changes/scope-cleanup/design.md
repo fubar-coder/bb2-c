@@ -36,7 +36,7 @@ hold for all three.
     not rely on it and has to keep the variables used in a `Defer` unchanged.
 11. **The scope of a `Defer` is the block around it.** In a loop this is its body, so the
     `Defer` runs at the end of each pass, before the `Next` changes the variable of the
-    loop. The scope of a `SetErr` stays the whole loop.
+    loop. The same holds for a `SetErr` (17).
 12. **The form of the statement:** `Defer <statement>` or
     `Defer(variable-capture-list) <statement>`. The list is for later, for example
     `Defer(ByVal i, ByRef GlobalArray) <statement>`; it says what is kept, so that the
@@ -59,14 +59,17 @@ hold for all three.
     and after an error without a handler, before the message is shown. They do not run
     when the debugger aborts the program. A switch that leaves the cleanup at the end out
     is a later option of very low priority.
-
-17. **A `Defer` works as a `SetErr` does,** with one difference: in a loop its scope is the
-    body, that of a `SetErr` the whole loop (11). So it belongs to its call, also with
-    `Gosub`: in a recursion each call has an entry of its own, which runs at the `Return`
-    or `Pop Gosub` of that call. A call is known by A7, as for a handler
-    (`compiler/error-handlers`, "A handler ends with its subroutine call").
-18. **An error of a `Defer` at the normal end of a block** is not taken by a handler of the
-    same block. It goes to the next one outside.
+17. **A `SetErr` is a `Defer` with a small special treatment:** it registers a handler, and
+    what it defers is the removal of that handler. Both have the same scope, the block
+    around them, in a loop its body: a handler installed in a pass ends with the pass, which
+    may make a loop with a `SetErr` slower. Both belong to their call, also with `Gosub`: in
+    a recursion each call has entries of its own, which end at the `Return` or `Pop Gosub`
+    of that call. A call is known by A7 (`compiler/error-handlers`, "A handler ends with its
+    subroutine call").
+18. **The special treatment:** when a block ends, its handler is removed before all `Defer`s of
+    the block run, wherever the `SetErr` stands between them. A block has at most one
+    handler, a second `SetErr` in it replaces the first. So an error of a `Defer` at the end
+    of a block is not taken by the handler of that block but by the next one outside.
 19. **Refused in a `Defer`:** `Goto`, `Return`, `Pop` and `SetErr`. A `Defer` in a SetInt
     routine is refused too, which may be lifted later. One that a SetInt routine reaches
     through a `Gosub` is not detected.
@@ -96,6 +99,11 @@ is what happens to an entry when its scope ends:
 |---|---|---|
 | handler | removed | takes the error, the unwinding ends |
 | cleanup | run and removed | run and removed |
+
+When a block ends, its handler goes first, then its `Defer`s run, the newest first (decided,
+18). An unwinding that leaves several blocks, as a `Goto` or `Return` does, ends them one
+after the other from the inside out: an error in a `Defer` of the inner block goes to the
+handler of the outer one, which is still registered then.
 
 The pointer names the variable, not the memory it owns at the moment. A new buffer for
 `a$` changes nothing in the list, and nothing is searched.
@@ -152,13 +160,25 @@ depth), it is taken from the chain and run. The stack pointer stays where the er
 happened, below all frames that are left, so their variables are still there. Only then
 it goes back to P of the handler, and the handler starts.
 
-Handlers and cleanups stay two stacks. What counts between them is the scope, not the
+**One chain or two stacks.** What counts between a handler and a `Defer` is the scope, not the
 time: a `Defer` behind the `SetErr` of the same block does not run when that handler takes
-an error, since the block goes on.
+an error, since the block goes on (decided, 13), and at the end of the block the handler goes
+first in any case. So both forms give the same behaviour:
 
-**An error in a `Defer` at the normal end of a block** passes by the handlers of that block
-(decided, 18). They are only passed over while the `Defer`s run, not removed: the handler
-of a loop still holds for the next pass.
+- *one chain* with two kinds of entries: one test and one removal at a `Return`, a `Goto`, a
+  `Pop` and the end of a block. The handler of a block can lie below its `Defer`s and is
+  taken out of the middle. seterrlib is rebuilt for it;
+- *two stacks* with the same key (call, depth): seterrlib keeps its records, and the exits
+  test two heads.
+
+Preferred: one chain, since it is the structure of 17. To be confirmed by measurements
+(question 1).
+
+**The end of a pass** is new for `SetErr`: today its removal stands at the exit of the loop, and
+the handler of one pass applies in the next. Estimated from the values measured for
+`seterr-scope`, unchecked: a pass with a `SetErr` takes 449 cycles today (it replaces the
+one before) and about 740 then (319 to add, 421 to remove). A loop without a `SetErr` or
+`Defer` directly in its body pays nothing.
 
 **"Out of Memory!" without a handler:** `err1` of memlib frees all memory before it raises
 the error, unless a handler will take it (`live` of seterrlib, #1472). The `Defer`s that run
@@ -183,7 +203,7 @@ also while there are `Defer`s, and it is freed after them.
 
 Points that name a number of "Decided" are settled; the rest are first thoughts.
 
-1. **Where do the entries lie?** On a stack of their own like the handlers, on the
+1. **Where do the entries lie?** One chain with the handlers or two stacks, see above. On a stack of their own like the handlers, on the
    same one, or in the frame on the processor's stack, linked. In the frame the address
    of an entry says its place against P of a handler, and a call needs no allocation;
    but a `Defer` in a block would change A7 there, unless its place is fixed. To be compared: cycles and bytes of adding and unwinding, the order against
@@ -222,14 +242,10 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
    - **In a loop** it runs at the end of each pass (decided, 11). When the loop is left, only
      one file of the case above would be closed, and `i` would be 11. Only a loop with a
      `Defer` pays for it.
-   - **`SetErr` and `Defer` in the body of the same loop.** The scope of the handler is the
-     loop, that of the `Defer` the pass inside it. The difference can be
-     read as an optimisation of `SetErr`. It can be seen in one case: a pass that skips its `SetErr` still has the
-     handler of an earlier pass (`compiler/error-handlers`, "The next pass"); that stays.
-     For an error that this handler takes (decided, 13): the `Defer` does not run then, as in any
-     block of both, since the pass goes on. It runs at the end of the pass, or when the
-     handler leaves the loop with a Goto. Both have the same depth in the source, so the
-     comparison needs no special case.
+   - **`SetErr` and `Defer` in the body of the same loop** have the same scope, the pass
+     (decided, 17). For an error that this handler takes the `Defer` does not run then, since
+     the pass goes on (decided, 13). It runs at the end of the pass, or when the handler
+     leaves the loop with a Goto.
    - **The capture list** (decided, 12). ByVal keeps the value in the entry, ByRef the
      address. The compiler knows the size of the list, so the entry keeps its fixed place.
      A string by value is a copy, which needs a table to free it, so the list comes at the
@@ -252,10 +268,14 @@ Points that name a number of "Decided" are settled; the rest are first thoughts.
 6. **Without a `SetErr`** an error ends the program and all memory is freed. Do the
    `Defer`s run then? Yes (decided, 16). The end of the program then
    has to unwind before memlib and the other libraries end.
+7. **Where a pass ends** in a `While` and a `Repeat`: does the condition of `While` and `Until`
+   still belong to it, so that the handler of the pass takes an error in it? Proposed: no, the
+   pass ends in front of the condition, as it does in front of `Next`.
 
 ## Costs (D-056)
 
 To be measured before the choice in question 1, on a 68000: a `Defer` and the end of its
 block, at the fixed place and with a further entry; a `Return` in a program with a `Defer`
-that a subroutine can reach; and an error that passes 0, 1 and 5 `Defer`s. A program
-without a `Defer` has to stay byte-identical.
+that a subroutine can reach; an error that passes 0, 1 and 5 `Defer`s; and a loop
+with a `SetErr` in its body, whose handler now ends with each pass. A program
+without a `Defer` and a `SetErr` has to stay byte-identical.
