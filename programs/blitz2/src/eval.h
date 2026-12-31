@@ -196,6 +196,10 @@ extern BOOL evalcaseagain;
    every other consumer without a type word takes such a value as an
    assignment to a Quick would (#1216) */
 extern BOOL evalcond;
+/* the expression read next is one element, a call: what stands behind it is
+   left to the caller (deferlib, compile.c; #1477).  Set and cleared around
+   an evaluation */
+extern BOOL evalone;
 /* the end of the last comparison at d0 (perf-fastpaths, spec
    compiler/fast-paths): condcmppc the pc after its Scc d0 : ext.w d0,
    condcmpop the Scc; set by condcmpmark (cpoke at regat 0, the 48.16

@@ -712,6 +712,39 @@ void doerrfail(UWORD c)
         recpass();
 }
 
+/* no asm counterpart (change seterr-scope): the registration of a handler
+   (tok recset) or a deferred statement (recdef) of the depth d, whose code
+   comes next: d in d0, A7+K in a1, the code in a0, and the jmp over it.
+   Returns the address of the jmp's long, to be patched at the end of the
+   code.  recdef takes d as a long, recset as a word */
+static ULONG recregister(UWORD tok, UWORD d)
+{
+    UWORD keep = errscope_keep();
+    ULONG at;
+
+    if (d < 128)
+        pokewd(0x7000 | d);             /* moveq #d,d0 */
+    else if (tok == recdef) {
+        pokewd(0x203c);                 /* move.l #d,d0 */
+        pokel(d);
+    } else {
+        pokewd(0x303c);                 /* move.w #d,d0 */
+        pokewd(d);
+    }
+    if (keep) {
+        pokewd(0x43ef);                 /* lea K(a7),a1 */
+        pokewd(keep);
+    } else
+        pokewd(0x224f);                 /* movea.l a7,a1 */
+    pokel(0x41fa000eUL);                /* lea behind the jmp(pc),a0 */
+    tokejsr(tok);
+    pokewd(0x4ef9);                     /* JMP */
+    at = pc;
+    addoff();
+    pokel(0x4ef9);
+    return at;
+}
+
 /* blitz2.s:3703 doseterr.  DIFF (#1466): the handler is registered with
    its block (libs/seterrlib recset, which keeps a4 and the heads of the
    lists of Gosubs and For loops too, #1439, #1440).  An empty SetErr
@@ -720,8 +753,6 @@ void doerrfail(UWORD c)
    the program has no handler */
 void doseterr(UWORD c)
 {
-    UWORD keep;
-
     (void)c;
     if (dirmode)
         baddirerr();
@@ -743,24 +774,32 @@ void doseterr(UWORD c)
         return;
     }
     errdepth = errscope_depth();
-    keep = errscope_keep();
-    if (errdepth < 128)
-        pokewd(0x7000 | errdepth);      /* moveq #d,d0 */
-    else {
-        pokewd(0x303c);                 /* move.w #d,d0 */
-        pokewd(errdepth);
-    }
-    if (keep) {
-        pokewd(0x43ef);                 /* lea K(a7),a1 */
-        pokewd(keep);
-    } else
-        pokewd(0x224f);                 /* movea.l a7,a1 */
-    pokel(0x41fa000eUL);                /* lea handler(pc),a0 */
-    tokejsr(recset);
-    pokewd(0x4ef9);                     /* JMP */
-    errjmp_ = pc;
-    addoff();
-    pokel(0x4ef9);      /* patched by End SetErr */
+    errjmp_ = recregister(recset, errdepth);    /* patched by End SetErr */
+}
+
+/* no asm counterpart (#1477): Defer.  Its statement, one call (deferred), is
+   written out of line, as a routine that ends with an RTS; here it is
+   only registered with its block (libs/seterrlib recdef, which keeps a4: in a
+   procedure its variables are addressed by it).  Refused where a SetErr is, in a
+   procedure it is allowed */
+void dodefer(UWORD c)
+{
+    ULONG at;
+
+    if (dirmode)
+        baddirerr();
+    if (c == '(')
+        defererr2();
+    if (intstring)
+        defererr3();
+    bakup();
+    if (procmode)
+        procdefer = TRUE;
+    at = recregister(recdef, errscope_depth());
+    deferred();
+    pokewd(0x4e75);                     /* rts */
+    if (!nomemleft)
+        L_(at) = pc;
 }
 
 /* blitz2.s:3730 setint2 - d1 = intstring value */

@@ -2079,9 +2079,10 @@ static UWORD eval2(UWORD *type, UWORD *c, unsigned *op)
     UWORD ch;
 
     ch = *c = getelement(type);
-    for (ent = operators; ent->op; ent++)
-        if (ent->op == ch)
-            goto found;
+    if (!(evalone && evaldepth == 1))   /* #1477: not in blitz2.s */
+        for (ent = operators; ent->op; ent++)
+            if (ent->op == ch)
+                goto found;
     *op = ETO_END;
     return 0;                       /* .done */
 found:
@@ -5395,6 +5396,7 @@ static void stvar(const struct exprnode *l)
                                        only when the whole pair is (If, While, Until) */
 
 BOOL evalcond = FALSE;              /* eval.h */
+BOOL evalone = FALSE;               /* eval.h */
 ULONG condcmppc = 0;                /* eval.h: where a comparison's Scc : ext.w d0 ended */
 UWORD condcmpop = 0;                /* eval.h: its Scc */
 
@@ -5534,7 +5536,7 @@ static void p5reset(void)
     p5sp = p5nm = 0;
     p5leafx = NULL;
     p5unit = FALSE;
-    evalcond = evalwide = p5wide = FALSE;
+    evalcond = evalone = evalwide = p5wide = FALSE;
     regtry = regfull = FALSE;
 }
 

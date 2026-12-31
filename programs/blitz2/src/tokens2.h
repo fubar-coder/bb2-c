@@ -65,6 +65,7 @@ extern WORD procnum2;       /* 13491 proc counter */
 extern UWORD prolineat;     /* 13492 line of the open proc (errchx) */
 extern ULONG localslist;    /* 13488 unused */
 extern ULONG proclocals;    /* 13489 output address of the 2 debug longs */
+extern BOOL procdefer;      /* a Defer stood in the open proc (#1477) */
 
 /* ------------------------------------------------------- End and others */
 

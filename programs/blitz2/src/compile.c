@@ -122,7 +122,7 @@ tokhandler *const atokens[NATOKENS] = {
     dorunerrson,                                            /* 91 */
     dorunerrsoff,                                           /* 92 */
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,         /* 93 */
-    syntaxerr_t,        /* Defer (#1477) */                 /* 101 */
+    dodefer,                                                /* 101 */
 };
 
 /* blitz2.s:14831 modetable */
@@ -1654,6 +1654,69 @@ UWORD dolibtoke(UWORD nparams, struct blitzlib *blib, UBYTE *sub)
     userp = s_userp;
     numreps = s_numreps;
     return reget();
+}
+
+/* no asm counterpart (#1477): the library token tok behind Defer: a command or a
+   call of the operating system as at every other place, a function as an
+   expression of this one call, whose result is dropped: a string has left its
+   length on the stack, and the next statement starts at the string base again */
+static void deferlib(UWORD tok)
+{
+    struct blitzlib *blib;
+    UWORD t = 0;
+
+    if (looktoke(tok, &blib)[1] & (1 | 4)) {
+        handlelib(tok);
+        return;
+    }
+    bakup();                    /* to read the token again */
+    evalone = TRUE;
+    evalu(&t);
+    evalone = FALSE;
+    if (t == T_STRING) {
+        pokewd(0x588f);         /* addq.l #4,a7 */
+        stackuse -= 4;
+    }
+    if (!eos(reget()))
+        defererr1();
+}
+
+/* no asm counterpart (#1477): what a Defer holds, its code written at pc: a
+   call, compiled as dostatement does; nothing else is allowed, so a label, a
+   block and all that acts when it is compiled are refused in one place.  A
+   macro in it is expanded already, with the statement Defer.  Its record is
+   no part of the chain of records: its Skip goes behind it, where the caller
+   puts the end of the routine, and that of the Defer to the next statement */
+void deferred(void)
+{
+    ULONG rec = cont_pc;
+    UWORD c, len;
+
+    stmtsrc = srcptr;
+    debugstuff();
+    c = getchar3();
+    if (eos(c))
+        syntaxerr();
+    setsvars();
+    if (c == TOK_FREE)
+        dofree(getchar3());
+    else if (c & 0x8000) {
+        if (!(c & 0x7f00))
+            defererr1();
+        deferlib(c & 0x7fff);
+    } else {
+        if (c == '.' || c == '#' || c == loclabch)
+            defererr1();
+        getvname(c, &len);
+        if (reget() != '{')
+            defererr1();
+        handleproc(len);
+    }
+    if (cont_pc != rec) {
+        if (!nomemleft)
+            W_(cont_pc + 6) = (UWORD)(pc + 2 - cont_pc);
+        cont_pc = rec;
+    }
 }
 
 /* blitz2.s:3260 sizespec2 */

@@ -158,6 +158,7 @@
 #define recret      0xd805     /* gosubret with recdrop */
 #define recpop      0xd806     /* gosubpop with recdrop */
 #define rectop      0xd807     /* data: P of the newest handler, a long; its d, a word at 8 */
+#define recdef      0xd808     /* Defer */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

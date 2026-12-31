@@ -1,0 +1,29 @@
+# defer-allowed.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+extension = 1477
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"calls.bas" = "basic-compile"
+"places.bas" = "basic-compile"
+"words.bas" = "basic-compile"
+
+[asserts]
+"data.calls.bas" = "== \"ok\""
+"data.places.bas" = "== \"ok\""
+"data.words.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+"data.calls.bas" = "contains \"Garbage at End of Line\""
+"data.places.bas" = "contains \"Garbage at End of Line\""
+"data.words.bas" = "contains \"Garbage at End of Line\""

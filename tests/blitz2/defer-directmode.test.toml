@@ -1,0 +1,19 @@
+# defer-directmode.test.bas: an extension of the port (#1477).  The driver
+# runs from the editor with runtime error checking (the debugger) and the
+# scripted debugger module.
+extension = 1477
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/defer-directmode.dbgscript"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "contains \"Illegal direct mode command\""
+
+[deviations."compiler=orig210"]
+output = "not contains \"Illegal direct mode command\""

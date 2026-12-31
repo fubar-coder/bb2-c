@@ -32,6 +32,17 @@ foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.db
 		VERBATIM)
 	list(APPEND blitz2_test_data ${out})
 endforeach()
+# a script with a keyword of blitz2-c, which the original's list does not have, by the
+# list made from this build's compiler (cmake/basic-test-model.cmake)
+set(out ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata/defer-directmode.dbgscript)
+add_custom_command(OUTPUT ${out}
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tests/bug-orig/testdata
+	COMMAND ${TEDSRC} tok ${BASIC_TEST_TOKENS} ${CMAKE_CURRENT_SOURCE_DIR}/defer-directmode.dbgscript.src ${out}
+	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/defer-directmode.dbgscript.src ${BASIC_TEST_TOKENS} basic_test_tokens
+		${TEDSRC} host_tools
+	COMMENT "Tokenising tests/blitz2/defer-directmode.dbgscript.src"
+	VERBATIM)
+list(APPEND blitz2_test_data ${out})
 add_custom_target(blitz2_test_sources ALL DEPENDS ${blitz2_test_data})
 # the tests of the BASIC test model (ID.test.bas, cmake/basic-test-model.cmake): ctest
 # blitz2_ID__CASE (and _originals for the cells with original material), registered by the build;

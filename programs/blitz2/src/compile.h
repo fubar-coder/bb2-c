@@ -175,6 +175,10 @@ void stmtvars(void);        /* 2930 setsvars after its prepstack */
 void dostatement(void);     /* 2953 compile one statement (falls into
                                handlechar); leaves current char for reget */
 
+/* no asm counterpart (#1477): compile the one statement behind Defer, a call,
+ * at srcptr; the Skip of its record goes to the code written next */
+void deferred(void);
+
 /* 3181 dolibtoke: emit a library statement/function call.
  * in: nparams (asm d1), blib (a2), sub (a3, from findtoke), usertype.
  * Returns current char (asm: tail `bra reget`, use eos()). */
