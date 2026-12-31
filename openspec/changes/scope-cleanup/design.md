@@ -56,8 +56,32 @@ If there is no memory for the entry of a `Defer`, the resource would stay open w
 nothing to close it. Proposed: the cleanup runs at once, and then "Out of Memory!" is
 raised.
 
-Open: one stack for handlers and cleanups, which gives the order between them by itself,
-or two; the path of `SetErr` must not become slower.
+### Where the entries lie
+
+Proposed, to be confirmed by measurements (question 2). The entries are a chain, each
+points to the one before, so they can lie in two places:
+
+- the entry for the variables of a call: in the frame, at a fixed place. At most one for
+  each call, no allocation, and its address gives the frame;
+- the entry of a `Defer`: in blocks of memory of the runtime, filled one behind the
+  other and kept for later, as the records of the handlers. The number is known only at
+  run time, and on the processor's stack an entry would move A7 inside a block.
+
+The **head of the chain** is one long in the data of the runtime, beside `topsp` of
+seterrlib. An error can happen in a library, with any values in A4 and A5, so nothing in
+a register can lead to it. A program has one chain. Every change writes the finished
+entry first and the head last, and every removal moves the head before the entry runs. An
+interrupt routine that calls procedures leaves the head as it found it.
+
+**At an error** the handler is chosen first. While the entry at the head belongs to a
+scope inside that of the handler (a call further in, or the same call and a greater
+depth), it is taken from the chain and run. The stack pointer stays where the error
+happened, below all frames that are left, so their variables are still there. Only then
+it goes back to P of the handler, and the handler starts.
+
+Handlers and cleanups stay two stacks. What counts between them is the scope, not the
+time: a `Defer` behind the `SetErr` of the same block does not run when that handler takes
+an error, since the block goes on.
 
 ## What is given already
 
