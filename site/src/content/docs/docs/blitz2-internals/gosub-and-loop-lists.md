@@ -5,9 +5,6 @@ description: How a program with runtime error checking keeps track of its
   source.
 sidebar:
   order: 7
-next:
-  link: /docs/project-structure/
-  label: Project structure
 ---
 
 A program compiled with runtime error checking keeps two linked lists while
@@ -608,6 +605,8 @@ above the return address of the `Gosub`; the records of the calls around it lie
 higher. `Next` and `Pop For` remove the records of their loop in a loop that
 contains a `SetErr`. In every other program and loop the code is the one shown
 above.
+How the records work is on the page
+[The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/).
 
 **RunErrsOff.** Between `RunErrsOff` and `RunErrsOn` the program still keeps
 both lists, and every procedure still has its frame. Only the checks are

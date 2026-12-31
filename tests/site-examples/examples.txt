@@ -48,6 +48,7 @@ page-language-expressions-1 run src/content/docs/docs/language/expressions.md#1
 page-language-types-1 run src/content/docs/docs/language/types.md#1
 page-blitz2-internals-gosub-and-loop-lists-1 run src/content/docs/docs/blitz2-internals/gosub-and-loop-lists.md#1
 page-blitz2-internals-gosub-and-loop-lists-2 compile src/content/docs/docs/blitz2-internals/gosub-and-loop-lists.md#2 it reads the lists of a program with runtime error checking, and the examples run without it
+page-blitz2-internals-seterr-handlers-1 run src/content/docs/docs/blitz2-internals/seterr-handlers/index.mdx#1
 page-language-program-flow-1 run src/content/docs/docs/language/program-flow.md#1
 page-language-program-flow-2 run src/content/docs/docs/language/program-flow.md#2
 page-language-program-flow-3 run src/content/docs/docs/language/program-flow.md#3

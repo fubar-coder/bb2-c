@@ -325,7 +325,9 @@ labels follow as symbols for a debugger.
 **One pass.** The compiler reads the source once, from top to bottom, and
 writes machine code as it goes. A label that is used before it is defined
 is remembered and filled in when the definition comes. There is no
-optimiser across statements.
+optimiser across statements. A program with an error handler is compiled a
+second time from the start
+([why](/docs/blitz2-internals/seterr-handlers/#why-such-a-program-is-compiled-twice)).
 
 **One block of memory.** The compiler divides one block of memory into
 four parts, each with its own write position:

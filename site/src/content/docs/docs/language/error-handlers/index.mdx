@@ -758,6 +758,9 @@ fits, sets the stack pointer back to that value, and jumps to the handler. When
 the handler passes the error on, its record is removed and the search begins
 again.
 
+The page [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/) shows
+the records, the code the compiler writes and what it costs.
+
 A program without `SetErr` contains none of this. What else happens on the stack
 is described on
 [The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/).
