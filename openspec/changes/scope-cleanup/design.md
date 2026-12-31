@@ -60,6 +60,15 @@ thoughts, not decisions.
    memory. A type is a table of the same form, for its fields. The entry of a call then
    needs the table and the frame. Generated routines remain for `Defer`. The table costs
    some cycles more for each variable than a generated routine.
+
+   **Preferred, agreed with the user as the direction (2026-12-31): the table.** The user:
+   with tables in use, a release routine
+   per function is to be avoided The runtime has one routine for all tables. The
+   entry of a call is (that routine, the table) and lies at a fixed place in the frame. A
+   release routine gets the address of its entry, so this one finds the frame from the
+   entry and the table in it. An entry of a `Defer` is (its generated routine, the frame).
+   If question 2 puts the entries outside the frame, this one needs the frame as a third
+   value. To be confirmed by the measurements below.
 2. **Where do the entries lie?** On a stack of their own like the handlers, on the
    same one, or in the frame on the processor's stack, linked. In the frame the address
    of an entry says its place against P of a handler, and a call needs no allocation;
@@ -85,6 +94,29 @@ thoughts, not decisions.
      Or it runs at the end of each pass. The user: the end of each pass
      seems the better place The end of a pass is then a place in
      the nesting that handlers do not have; only a loop with a `Defer` pays for it.
+   - **Reached twice in one pass** by a `Goto` back inside the block. The user's case:
+
+     ```
+     For i=1 To 10
+       OpenFile i, "File" + Str$(i) + ".txt"
+     DoSomeStuff1:
+       ; do some stuff 1
+       Defer CloseFile i
+       ; do some stuff 2
+       If RetrySomeStuff=1
+         Goto DoSomeStuff1
+       EndIf
+     Next
+     ```
+
+     An entry for each time would close the file twice. Running the cleanup at the
+     `Goto` back would close it before "stuff 1" runs again. Proposed: a `Defer` that is
+     reached again in the same scope and pass replaces its own entry, as a `SetErr`
+     replaces the handler of its block; different `Defer`s of a block stay side by side.
+     The routine generated for the statement identifies it in the entries of the scope.
+     The other side: where the `OpenFile` stands behind the label, each time opens again
+     and only one close runs. Such a retry needs a block of its own (`Repeat`), whose
+     end or pass runs the cleanup.
    - In the main program outside all blocks: does it run at `End`, and what when the
      debugger ends the program? The user on the end of the program: a leaning to yes, it runs, perhaps
      with a switch to turn it off Open: how to switch it off.
