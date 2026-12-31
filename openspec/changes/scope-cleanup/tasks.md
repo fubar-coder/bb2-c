@@ -19,11 +19,14 @@ without runtime error checking. The facts with file and line are in the analysis
 
 ## 2. The statement
 
+The interface of the runtime for `Defer` is in the header of `libs/seterrlib/seterrlib.c`. Changed results: `libs/seterrlib/seterrlib.obj`;
+the compiler of the commit before does not know the word, so `blitz2_defer_*_prev` differ.
+
 Until group 3 is done a `Defer` compiles but does not run its statement: groups 2 and 3 are merged together.
 
-- [ ] 2.1 Add the token `Defer` with a number that AmiBlitz3 does not use, and its help text; verify that TED and the compiler read and write it in text and tokenised sources, and that a name such as `deferred` stays a name and that the numbers between stay unknown tokens
-- [ ] 2.2 Compile the deferred statement out of line with its debugger trap, and refuse everything the spec does not allow, `Defer(`, a `Defer` in SetInt and in an EXC line; verify the scenarios of "A Defer holds one call" and "Where a Defer is refused", a macro as the statement, `Free`, a numeric and a string function of a library (a new way to compile them, design), and each refused statement in a test of its own
-- [ ] 2.3 Count a `Defer` in the data of the first pass, in procedures too; verify with the dump of both passes over all test sources, and with a `Return`, `Pop` and `Goto` in front of the `Defer` in the source
+- [x] 2.1 Add the token `Defer` with a number that AmiBlitz3 does not use, and its help text; verify that TED and the compiler read and write it in text and tokenised sources, and that a name such as `deferred` stays a name and that the numbers between stay unknown tokens
+- [x] 2.2 Compile the deferred statement out of line with its debugger trap, and refuse everything the spec does not allow, `Defer(`, a `Defer` in SetInt and in an EXC line; verify the scenarios of "A Defer holds one call" and "Where a Defer is refused", a macro as the statement, `Free`, a numeric and a string function of a library (a new way to compile them, design), and each refused statement in a test of its own
+- [x] 2.3 Count a `Defer` in the data of the first pass, in procedures too; verify with the dump of both passes over all test sources, and with a `Return`, `Pop` and `Goto` in front of the `Defer` in the source
 
 ## 3. The chain
 
