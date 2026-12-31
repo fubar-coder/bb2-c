@@ -40,18 +40,39 @@ The pointer names the variable, not the memory it owns at the moment. A new buff
 
 ## Open questions
 
-1. **An entry for each variable or one for each call?** One for each call costs the
-   same for any number of variables, and the compiler knows them all. Entries of their
-   own are then needed only for what is decided at run time (`Defer`).
+Where the user has said what they lean to (2026-12-31), it is quoted. These are first
+thoughts, not decisions.
+
+1. **An entry for each variable or one for each call?** The user: one entry for each call is
+   better for speed, one for each
+   variable for memory, since otherwise many
+   synthetic procedures may be needed; undecided A third variant may take both: one entry for each call, whose
+   routine is a general one of the runtime and whose pointer leads to a **table** of the
+   procedure. Estimated bytes for each variable, to be checked:
+
+   | | In the program | On the stack, in each call |
+   |---|---|---|
+   | an entry for each variable | about 10 to 14, the code that adds it | 8 |
+   | one entry, a generated routine | about 10 to 12, address and call | 0 |
+   | one entry, a table | 4, offset and type | 0 |
+
+   Adding an entry takes code as well, so an entry for each variable does not save
+   memory. A type is a table of the same form, for its fields. The entry of a call then
+   needs the table and the frame. Generated routines remain for `Defer`. The table costs
+   some cycles more for each variable than a generated routine.
 2. **Where do the entries lie?** On a stack of their own like the handlers, on the
    same one, or in the frame on the processor's stack, linked. In the frame the address
    of an entry says its place against P of a handler, and a call needs no allocation;
-   but a `Defer` in a block would change A7 there.
+   but a `Defer` in a block would change A7 there. The user: that needs
+   an analysis. To be compared: cycles and bytes of adding and unwinding, the order against
+   the handlers, procedures in a SetInt routine, and what a `Defer` in a loop needs.
 3. **The order at an error.** The variables lie on the part of the stack that the
    error leaves. The cleanups have to run before the stack pointer goes back to the
    handler's. Today `start` of seterrlib sets it first and then calls `release`.
-4. **An error in a cleanup.** Does it replace the error on its way, or is it dropped?
-   Do the remaining cleanups run? An entry has to leave the list before it runs, or it
+4. **An error in a cleanup.** The user: it should either replace the
+   error or extend it. To extend it needs memory for a joined message, at a time
+   when "Out of Memory!" may be the error; to replace it needs nothing. Open: do the
+   remaining cleanups run (proposed: yes)? An entry has to leave the list before it runs, or it
    runs again.
 5. **`Defer`:**
    - When are its arguments evaluated, at the `Defer` or when it runs? With a
@@ -61,9 +82,12 @@ The pointer names the variable, not the memory it owns at the moment. A new buff
    - One statement, or a block up to an `End Defer`?
    - In a loop: a loop is one scope for all its passes (`seterr-scope` D1), so a
      `Defer` in it would add an entry in each pass and run them all at the exit.
-     Is this wanted, or shall it run at the end of each pass?
+     Or it runs at the end of each pass. The user: the end of each pass
+     seems the better place The end of a pass is then a place in
+     the nesting that handlers do not have; only a loop with a `Defer` pays for it.
    - In the main program outside all blocks: does it run at `End`, and what when the
-     debugger ends the program?
+     debugger ends the program? The user on the end of the program: a leaning to yes, it runs, perhaps
+     with a switch to turn it off Open: how to switch it off.
    - Which statements are refused in it (`Goto`, `Return`, `Pop`, `SetErr`)?
    - In a SetInt routine: refused, as `SetErr` is?
 6. **Exits past the compiler.** `AsmExit`, an assembler `RTS` and `Pop Gosub` out of a
@@ -73,7 +97,8 @@ The pointer names the variable, not the memory it owns at the moment. A new buff
 8. **The libraries of the CD**, whose memlib has no `release` and whose errtraplib has
    one handler: which part works with them?
 9. **Without a `SetErr`** an error ends the program and all memory is freed. Do the
-   `Defer`s run then?
+   `Defer`s run then? Yes, by the same answer of the user. The end of the program then
+   has to unwind before memlib and the other libraries end.
 
 ## Costs (D-056)
 
