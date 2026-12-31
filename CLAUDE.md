@@ -74,6 +74,9 @@ and presets".
    a recorded rule as narrowly and softly as the quote. Why: rewordings
    dropped the user's qualifications and turned single-case remarks into
    general, too absolute rules (D-042).
+   Quotes of the user belong only in the decisions repository; files of this
+   repository, commit messages and GitHub texts state the decision without a
+   quote. Why: this repository is public.
 2. **Conflicts are reported.** If two rules contradict each other, or a
    rule does not fit the case, say so (agents: in the report) instead of
    resolving it silently or adding a workaround next to it. Why: a
