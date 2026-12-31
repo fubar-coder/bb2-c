@@ -15,7 +15,7 @@ without runtime error checking. The facts with file and line are in the analysis
 - [ ] 1.3 Prototype the runtime with records as 68000 code and measure the rows 1 to 7, 9 and 10 of the plan in the analysis and the list in design.md, "Costs"; settle the order in which the head is written, and check that an entry fits the 32 bytes of a record; record cycles and bytes in design.md, "Costs". Stop and report to the user if a `Defer` costs clearly more than a `SetErr`, with the place in the frame as the alternative
 - [ ] 1.4 Run a cleanup with a library call at an error raised inside a library, inside a Function in a string expression and three procedures deep, on Kickstart 1.3 and 3.1; verify A4, A5, the string work area and that the handler starts as before
 - [ ] 1.5 Prototype an error without a handler that is raised again at its place; verify that the requester shows the place, and in `tests/debugger/` that the debugger stops with nothing unwound and goes on by step, skip and run
-- [ ] 1.6 Find how Ctrl-C can run the open `Defer`s without changing programs that have none; if that needs a change of runerrlib or exitslib, name the changed results and their bytes in design.md and ask the user before 4.5
+- [x] 1.6 Find how Ctrl-C can run the open `Defer`s without changing programs that have none; if that needs a change of runerrlib or exitslib, name the changed results and their bytes in design.md and ask the user before 4.5
 
 ## 2. The statement
 
