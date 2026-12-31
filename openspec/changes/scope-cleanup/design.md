@@ -29,7 +29,7 @@ The pointer names the variable, not the memory it owns at the moment. A new buff
 | a local NewType | generated for the type | the variable |
 | a local array or List | generated for the element type, or a general one with a description | the variable |
 | all locals of a call | generated for the procedure | the frame (A4) |
-| `Defer` | generated from the deferred statement | the frame, A4 or 0 in the main program |
+| `Defer` | generated from the deferred statement | the values kept in the entry |
 | the local list of memlib | `release` | the list to keep |
 
 ## What is given already
@@ -66,7 +66,7 @@ thoughts, not decisions.
    per function is to be avoided The runtime has one routine for all tables. The
    entry of a call is (that routine, the table) and lies at a fixed place in the frame. A
    release routine gets the address of its entry, so this one finds the frame from the
-   entry and the table in it. An entry of a `Defer` is (its generated routine, the frame).
+   entry and the table in it. An entry of a `Defer` is (its generated routine, the values of its arguments).
    If question 2 puts the entries outside the frame, this one needs the frame as a third
    value. To be confirmed by the measurements below.
 2. **Where do the entries lie?** On a stack of their own like the handlers, on the
@@ -84,11 +84,12 @@ thoughts, not decisions.
    remaining cleanups run (proposed: yes)? An entry has to leave the list before it runs, or it
    runs again.
 5. **`Defer`:**
-   - When are its arguments evaluated, at the `Defer` or when it runs? With a
-     generated routine and the frame as its pointer: when it runs, so
-     `Defer CloseFile n` sees the `n` of then. Values of the time of the `Defer`
-     would have to be stored with the entry.
-   - One statement, or a block up to an `End Defer`?
+   - When are its arguments evaluated? Proposed: **at the `Defer`**, and the entry keeps
+     the values. The cases below need it. The entry is then (generated routine, values),
+     the routine finds the values from the address of its entry, and the frame is not
+     needed. A string value needs a copy that belongs to the entry.
+   - One statement, or a block up to an `End Defer`? Values can be kept for the
+     arguments of one command or procedure call only, which speaks for that form.
    - In a loop: a loop is one scope for all its passes (`seterr-scope` D1), so a
      `Defer` in it would add an entry in each pass and run them all at the exit.
      Or it runs at the end of each pass. The user: the end of each pass
@@ -110,13 +111,31 @@ thoughts, not decisions.
      ```
 
      An entry for each time would close the file twice. Running the cleanup at the
-     `Goto` back would close it before "stuff 1" runs again. Proposed: a `Defer` that is
-     reached again in the same scope and pass replaces its own entry, as a `SetErr`
-     replaces the handler of its block; different `Defer`s of a block stay side by side.
-     The routine generated for the statement identifies it in the entries of the scope.
-     The other side: where the `OpenFile` stands behind the label, each time opens again
-     and only one close runs. Such a retry needs a block of its own (`Repeat`), whose
-     end or pass runs the cleanup.
+     `Goto` back would close it before "stuff 1" runs again. Agreed with the user
+     (2026-12-31, the replacing rule fits): a `Defer` reached again replaces its
+     own entry, as a `SetErr` replaces the handler of its block; different `Defer`s of a
+     block stay side by side.
+   - **A loop made of `Goto`s** is no scope and has no passes. The user's case:
+
+     ```
+       i.l=1
+     LoadNext:
+       If i>=10 Then Goto LoadEnd
+         OpenFile i, ...
+         Defer CloseFile i
+       i=i+1
+       Goto LoadNext
+     LoadEnd:
+     ```
+
+     Replacing by the statement alone would keep one entry of nine. Proposed, for both
+     cases: an entry is replaced when the statement **and the values** are the same.
+     Here nine entries stay and close the files 1 to 9 at the end of the scope around
+     them; in the case before, one entry stays. It fits the numbered objects of Blitz: the
+     same number is the same object. A pointer from `AllocMem_` differs each time, so
+     each block is freed. Costs: a search through the entries of the scope at each
+     `Defer`, and a number of entries that only the program run decides, which speaks
+     against places in the frame (question 2).
    - In the main program outside all blocks: does it run at `End`, and what when the
      debugger ends the program? The user on the end of the program: a leaning to yes, it runs, perhaps
      with a switch to turn it off Open: how to switch it off.
