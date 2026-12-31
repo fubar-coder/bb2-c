@@ -1,4 +1,5 @@
-"""python3 -I run.py scenarios | random | broken [programs [first seed]] - see model.md."""
+"""python3 -I run.py scenarios | random | broken | rts [programs [first seed]] -
+see model.md."""
 import os
 import sys
 import multiprocessing
@@ -14,25 +15,28 @@ from reference import Excluded, Mismatch, Reference                             
 
 BROKEN = [
     'Defer above the handler',
-    'an error drops nothing',
+    'the place is not used',
     'the call is touched first',
     'ClrErr removes the Defers',
     'ClrErr runs the Defers',
     'SetErr removes the Defers',
-    'entry stays while it runs',
+    'a running entry is run again',
     'no search',
     'reached again moves',
     'the drop takes handlers',
     'the drop ends at the handler',
-    'only the inner exit is dropped',
     'End drops below the handler',
-    'all from the inner to the outer place is dropped',
-    'everything down to the place is dropped',
+    'only the topmost running entry drops',
+    'all from the topmost to the lowest place is dropped',
+    'everything from the top is dropped',
     'dropped only when met',
+    'an empty chain as a place means End',
+    'an emptied Defer counts as waiting',
+    'End leaves the running entries in the chain',
 ]
 
 
-def compare(p, broken=None, limits=False):
+def compare(p, broken=None, mode=None):
     """(result, chain, reference): None: alike; ('excluded', why); ('differs', text)."""
     c = Chain(p, broken)
     crash = None
@@ -40,7 +44,7 @@ def compare(p, broken=None, limits=False):
         end = c.go()
     except Crash as x:
         crash = end = str(x)
-    r = Reference(p, c, limits)
+    r = Reference(p, c, mode == 'limits')
     try:
         rend = r.go()
     except Mismatch as m:
@@ -56,11 +60,11 @@ def compare(p, broken=None, limits=False):
 
 
 def batch(a):
-    first, n, broken, limits = a
+    first, n, broken, mode = a
     total, found = Counter(), []
     for seed in range(first, first + n):
-        p = generate(seed, limits)
-        res, c, r = compare(p, broken, limits)
+        p = generate(seed, mode == 'limits', mode == 'rts')
+        res, c, r = compare(p, broken, mode)
         total['programs'] += 1
         if res is None:
             total['compared to the end'] += 1
@@ -69,20 +73,19 @@ def batch(a):
             total['compared up to: ' + res[1]] += 1
         else:
             total['differs'] += 1
-            if len(found) < 4:
-                found.append(seed)
+            found.append((size(p), seed))
         total['events compared'] += r.at
         if broken is None:
             for k, v in c.count.items():
                 total['# ' + k] += v
             for k, v in r.count.items():
                 total['reference: ' + k] += v
-    return total, found
+    return total, sorted(found)[:4]
 
 
-def many(pool, first, n, broken=None, limits=False):
+def many(pool, first, n, broken=None, mode=None):
     step = 500
-    jobs = [(s, min(step, first + n - s), broken, limits) for s in range(first, first + n, step)]
+    jobs = [(s, min(step, first + n - s), broken, mode) for s in range(first, first + n, step)]
     total, found = Counter(), []
     for t, f in pool.imap(batch, jobs):
         total += t
@@ -91,27 +94,32 @@ def many(pool, first, n, broken=None, limits=False):
 
 
 def smallest(a):
-    seed, broken, limits = a
-    p = generate(seed, limits)
+    seed, broken, mode = a
+    p = generate(seed, mode == 'limits', mode == 'rts')
+
+    tries = [1200]
 
     def still(q):
+        tries[0] -= 1
+        if tries[0] < 0:                # small enough
+            return None
         try:
-            res, c, r = compare(q, broken, limits)
+            res, c, r = compare(q, broken, mode)
         except (Invalid, ValueError):
             return None
         return c.env.fired if res and res[0] == 'differs' else None
     fired = shrink(p, still)
-    res, c, r = compare(p, broken, limits)
+    res, c, r = compare(p, broken, mode)
     text = lambda e: ''.join(str(x) for x in e[:2]) + ('(%s)' % e[2] if e[0] == 'H' else '')
     return size(p), len(c.trace), seed, '%s\n; chain:     %s\n; %s' % (
         listing(p, fired), ' '.join(map(text, c.trace[:40])), res[1])
 
 
-def report(pool, found, broken=None, limits=False):
+def report(pool, found, broken=None, mode=None):
     if found:
-        n, _, seed, text = min(pool.imap(smallest, [(s, broken, limits) for s in found[:48]]))
+        n, _, seed, text = min(pool.imap(smallest, [(s, broken, mode) for _, s in sorted(found)[:16]]))
         print('  smallest of %d shrunk ones (seed %d, %d statements):'
-              % (min(48, len(found)), seed, n))
+              % (min(16, len(found)), seed, n))
         print('    ' + text.replace('\n', '\n    '))
 
 
@@ -120,12 +128,12 @@ def scenes(pool, n, first):
     return scenarios(compare)
 
 
-def agree(pool, n, first):
-    total, found = many(pool, first, n)
+def agree(pool, n, first, mode=None):
+    total, found = many(pool, first, n, None, mode)
     print('The chain against the reference, seeds %d to %d' % (first, first + n - 1))
     for k in sorted(total):
-        print('  %-75s %12d' % (k, total[k]))
-    report(pool, found)
+        print('  %-82s %12d' % (k, total[k]))
+    report(pool, found, None, mode)
     return total['differs']
 
 
@@ -139,18 +147,23 @@ def broken(pool, n, first):
         print('\n%s: found in %d programs and %d scenarios' % (b, total['differs'], by_hand))
         report(pool, found, b)
         bad += not found and not by_hand
-    total, found = many(pool, first, n, None, True)
+    total, found = many(pool, first, n, None, 'limits')
     print('\nWhat the comparison leaves out, compared all the same: %d of %d programs differ'
           % (total['differs'], total['programs']))
-    report(pool, found, None, True)
+    report(pool, found, None, 'limits')
     return bad
 
 
+def rts(pool, n, first):
+    return agree(pool, n, first, 'rts')
+
+
 def main():
-    what = {'scenarios': (scenes, 0), 'random': (agree, 300000), 'broken': (broken, 20000)}
+    what = {'scenarios': (scenes, 0), 'random': (agree, 300000), 'broken': (broken, 20000),
+            'rts': (rts, 100000)}
     a = sys.argv[1:]
     if not a or a[0] not in what:
-        sys.exit('run.py scenarios | random [programs [first seed]] | broken [programs [first seed]]')
+        sys.exit('run.py scenarios | random | broken | rts [programs [first seed]]')
     sys.stdout.reconfigure(line_buffering=True)
     todo, n = what[a[0]]
     with multiprocessing.Pool(max(1, os.cpu_count() // 2)) as pool:

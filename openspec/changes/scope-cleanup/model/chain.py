@@ -251,6 +251,10 @@ class Code:
         self.emit('pret')
         self.away()
 
+    def x_rts(self, id):
+        self.emit('rts')
+        self.away()
+
     def x_end(self, id):
         self.emit('end')
         self.away()
@@ -259,21 +263,22 @@ class Code:
 # ------------------------------------------------------------------ runtime
 
 class Entry:
+    """A record.  place: None while the Defer waits; while its statement runs the place of the
+    exit that runs it: the entry that stays (its address, so the record itself), ALL at End.
+    empty: the routine of a Defer that was dropped does nothing.
+
+    Records are used again as in the runtime: the one that became free last is taken first.
+    serial tells the uses of a record apart; it, why and over serve only the counts, the check of
+    the place and the reference."""
     __slots__ = ('P', 'd', 'site', 'handler', 'what', 'number', 'msg', 'pc', 'a4', 'token',
-                 'gosubs', 'doomed')
+                 'gosubs', 'place', 'empty', 'serial', 'placeserial', 'why', 'over')
 
     def __init__(self):
-        self.doomed = False
+        self.serial = 0
 
 
-class Exit:
-    """An unwinding in progress: inside(entry) says whether its place lies further out; mark
-    is the length of the chain when the deferred statement started, so what lies below it
-    down to the place is what this exit had still to run."""
-    __slots__ = ('inside', 'mark', 'why')
-
-    def __init__(self, inside, why):
-        self.inside, self.mark, self.why = inside, 0, why
+ALL = 0                                 # the place of End
+SENTINEL = Entry()                      # the end of the chain, a record too
 
 
 class Chain:
@@ -289,7 +294,8 @@ class Chain:
         self.c = Code(p)
         self.mem = {}
         self.a7 = TOP
-        self.chain, self.exits = [], []
+        self.chain, self.free, self.serials = [], [], 0
+        self.dropped = {}               # number of a Defer a drop has emptied: events so far
         self.number = self.tokens = 0
         self.last = None
         self.a4 = self.a7
@@ -318,34 +324,109 @@ class Chain:
     def running(self, e, K):
         return self.a7 <= e.P <= self.a7 + K
 
-    def exit(self, why, inside):
-        """Takes the entries from the top down to a place and runs the Defers."""
-        x = Exit(inside, why)
-        self.exits.append(x)
+    def record(self):
+        e = self.free.pop() if self.free else Entry()
+        self.serials += 1
+        if e.serial:
+            self.count['record used again'] += 1
+        e.serial = self.serials
+        e.place, e.empty, e.why, e.over = None, False, None, ()
+        return e
+
+    def take(self, e=None):
+        """Takes the newest entry off, or e."""
+        e = e or self.chain[-1]
+        self.chain.remove(e)
+        if not self.broken:
+            running = [x for x in self.chain if not x.handler and x.place is not None]
+            if any(x.place is e for x in running):
+                raise Crash('an entry that has to stay goes before the running one above it')
+            self.count['entry taken off while a running one stays'] += bool(running)
+        self.free.append(e)
+
+    def stale(self):
+        """What a call has left that ended with an assembler RTS goes without running."""
+        while self.chain and self.chain[-1].P < self.a7:
+            self.count['stale entry taken off'] += 1
+            self.take()
+
+    def exit(self, why, key):
+        """The end of a block or a call, key = (limit, d), or End: takes the entries from the
+        top down to the one that stays and runs the Defers.  What an error needs of this
+        stands in the running entry."""
+        self.stale()
+        place = stay = SENTINEL
+        if key is ALL:
+            place = ALL
+        else:
+            for e in reversed(self.chain):
+                if not (e.P <= key[0] and e.d >= key[1]):
+                    place = stay = e
+                    break
+        self.unwind(why, stay, place)
+
+    def unwind(self, why, stay, place, error=False):
         n = 0
-        while self.chain and inside(self.chain[-1]):
+        unwinding, over = False, []
+        while (self.chain[-1] if self.chain else SENTINEL) is not stay:
+            if not self.chain:
+                raise Crash('the entry that stays has gone')
             e = self.chain[-1]
-            if self.broken != 'entry stays while it runs' or e.handler:
-                self.chain.pop()
-            x.mark = self.chain.index(e) if e in self.chain else len(self.chain)
+            if self.broken == 'End leaves the running entries in the chain' and why == 'End':
+                e = next((x for x in reversed(self.chain) if x.handler or x.place is None), None)
+                if not e:
+                    break
             if e.handler:
                 self.count['handler ended by ' + why] += 1
-                continue
-            if e.doomed and why != 'End':
-                continue
-            n += 1
-            self.count['Defer run by ' + why] += 1
-            self.run(e.site, e.number, e.what, e)
-            if self.broken == 'entry stays while it runs':
-                self.chain.remove(e)
-        self.exits.pop()
+                self.take(e)
+                if unwinding:
+                    self.count['End removed the handler an unwinding went to'] += 1
+                    unwinding = False
+            elif e.place is not None:
+                if why != 'End' and not error:
+                    raise Crash('a removal met a running entry')
+                if error and self.broken == 'dropped only when met':
+                    self.rest(e, stay)
+                if why == 'End':
+                    self.count['End took a running entry off'] += 1
+                    over.append({x.serial for x in self.below(e)})
+                    unwinding = unwinding or e.why == 'an error'
+                self.take()                         # its statement does not come back
+                if self.broken == 'a running entry is run again':
+                    self.running_defer(self.again(e), why, place)
+            elif e.empty:
+                self.count['emptied Defer goes with its block'] += 1
+                self.take(e)
+            else:
+                n += 1
+                e.over = over
+                self.running_defer(e, why, place)
         if n > 1:
             self.count['exit with several Defers'] += 1
+
+    def again(self, old):                           # only for the rule broken on purpose
+        e = self.record()
+        for k in ('P', 'd', 'site', 'handler', 'what', 'number', 'a4', 'token'):
+            setattr(e, k, getattr(old, k))
+        self.chain.append(e)
+        return e
+
+    def running_defer(self, e, why, place):
+        self.count['Defer run by ' + why] += 1
+        e.place, e.why = place, why
+        e.placeserial = place.serial if place is not ALL else 0
+        serial = e.serial
+        self.run(e.site, e.number, e.what, e)
+        self.stale()
+        if self.broken != 'End leaves the running entries in the chain' and (
+                not self.chain or self.chain[-1] is not e or e.serial != serial):
+            raise Crash('an entry lies above the one that has run')
+        self.take(e)
 
     def run(self, site, number, what, e=None):
         self.moment[len(self.trace)] = (sum(x.handler for x in self.chain), self.env.asked,
                                         len(self.registered),
-                                        KIND.get(self.exits[-1].why, 'block') if e else None)
+                                        KIND.get(e.why, 'block') if e else None)
         self.emit('D', site, number)
         if e and self.mem.get(e.a4 - 1) != e.token:
             raise Crash('the frame of the Defer is gone')
@@ -362,21 +443,24 @@ class Chain:
             raise Crash('stack pointer behind a deferred statement')
 
     def clear(self, d, K, why):
-        a7 = self.a7
-        # P < A7: of a call further in, only met by a drop
-        self.exit(why, lambda e: e.P < a7 or e.P <= a7 + K and e.d >= d)
+        self.exit(why, (self.a7 + K, d))
 
     def defer(self, d, K, site, what):
         self.emit('d', site)
+        self.stale()
         self.number += 1
         number = self.number
         if self.broken != 'a Defer leaves deeper entries':
             self.clear(d + 1, K, 'the next Defer')
+        emptied = False
         if self.broken != 'no search':
             for e in reversed(self.chain):
                 if not self.running(e, K) or e.d != d:
                     break
-                if not e.handler and e.site == site:
+                if not e.handler and e.site == site and e.empty and \
+                        self.broken != 'an emptied Defer counts as waiting':
+                    emptied = True
+                elif not e.handler and e.site == site:
                     self.count['Defer reached again'] += 1
                     self.registered[number] = 'again'
                     if self.broken == 'reached again moves':
@@ -394,7 +478,9 @@ class Chain:
             self.run(site, number, what)
             self.error(msg)
         self.registered[number] = 'new'
-        e = Entry()
+        if emptied:
+            self.count['Defer added again beside its emptied entry'] += 1
+        e = self.record()
         e.P, e.d, e.site, e.what, e.number, e.handler = self.a7, d, site, what, number, False
         e.a4, e.token = self.a4, self.mem[self.a4 - 1]
         top = self.chain[-1] if self.chain else None
@@ -423,27 +509,28 @@ class Chain:
             return
         self.clear(d + 1, K, why)
         if self.ownhandler(d, K):
-            self.chain.pop()
+            self.take()
         if self.broken == 'ClrErr removes the Defers':
             while self.chain and self.running(self.chain[-1], K) and self.chain[-1].d == d:
-                self.chain.pop()
+                self.take()
 
     def seterr(self, pc, d, K, site):
         self.emit('h', site)
+        self.stale()
         self.clear(d + 1, K, 'the next SetErr')
         old = self.ownhandler(d, K)
         if old:
             self.count['handler replaced'] += 1
-            self.chain.pop()
+            self.take()
             if self.broken == 'SetErr removes the Defers':
                 while self.chain and self.running(self.chain[-1], K) and self.chain[-1].d == d:
-                    self.chain.pop()
+                    self.take()
         else:
             msg = self.env.error('e:nomem-seterr', site)
             if msg:
                 self.count['error at e:nomem-seterr'] += 1
                 self.error(msg)
-        e = Entry()
+        e = self.record()
         e.P, e.d, e.site, e.handler, e.msg, e.pc = self.a7, d, site, True, None, pc
         e.gosubs = self.mem[self.a4 - 2]
         self.chain.append(e)
@@ -456,83 +543,85 @@ class Chain:
         if h:
             if h.site == site and h.msg:
                 msg = h.msg
-            self.chain.pop()
+            self.take()
         self.count['End SetErr reached'] += 1
         self.error(msg)
 
     def newest(self):
-        for i in range(len(self.chain) - 1, -1, -1):
-            if self.chain[i].handler and self.chain[i].P >= self.a7:
-                return self.chain[i]
+        for e in reversed(self.chain):
+            if e.handler and e.P >= self.a7:
+                return e
         return None
 
-    def drop(self, handler):
-        """An error in a deferred statement: what the exits in progress had still to run goes,
-        down to the place of the outermost one.  A handler among it stays.  The place of an End
-        is the handler that takes the error, since the program goes on in it."""
-        if self.broken == 'an error drops nothing':
-            return
-        exits = self.exits
-        if self.broken == 'only the inner exit is dropped':
-            exits = exits[-1:]
-        if self.broken == 'all from the inner to the outer place is dropped' and exits:
-            x = Exit(exits[0].inside, exits[0].why)
-            x.mark = exits[-1].mark
-            exits = [x]
-        mark = len(self.chain)
-        for x in reversed(exits):       # the inner ones lie higher in the chain
-            mark = min(mark, x.mark)    # an End inside can have run what x had still to run
-            i = mark - 1
-            if self.broken == 'everything down to the place is dropped':
-                i = len(self.chain) - 1
-            while i >= 0 and x.inside(self.chain[i]):
-                e = self.chain[i]
-                if e is handler and (self.broken == 'the drop ends at the handler' or x.why == 'End'
-                                     and self.broken != 'End drops below the handler'):
-                    if x.why == 'End' and i:
-                        self.count['End failed, Defers from the handler on kept'] += sum(
-                            not k.handler for k in self.chain[:i])
-                    break
-                if e.handler:
-                    if self.broken == 'the drop takes handlers' and e is not handler:
-                        del self.chain[i]
-                    else:
-                        self.count['handler in the range of a drop'] += 1
-                elif self.broken == 'dropped only when met':
-                    e.doomed = True
+    def below(self, e):
+        """The entries between the running entry e and the one that stays, downwards."""
+        out = []
+        for x in reversed(self.chain[:self.chain.index(e)]):
+            if x is e.place:
+                if not self.broken and x.serial != e.placeserial:
+                    raise Crash('the record of the entry that stays was used again')
+                return out
+            out.append(x)
+        if not self.broken and e.place is not ALL and e.place is not SENTINEL:
+            raise Crash('the entry that stays is not in the chain')
+        return out
+
+    def rest(self, e, handler):
+        """What the exit of the running entry e had still to run gets an empty routine, down to
+        its place; at End that ends at the handler that takes the error.  Handlers stay."""
+        broken = self.broken
+        for x in self.below(e):
+            end = e.place is ALL or broken == 'an empty chain as a place means End' \
+                and e.place is SENTINEL
+            if x is handler and (broken == 'the drop ends at the handler' or end
+                                 and broken != 'End drops below the handler'):
+                if e.why == 'End':
+                    self.count['End failed, Defers from the handler on kept'] += sum(
+                        not k.handler for k in self.chain[:self.chain.index(x)])
+                return
+            if x.handler:
+                if broken == 'the drop takes handlers' and x is not handler:
+                    self.take(x)
                 else:
-                    self.count['Defer dropped, exit by ' + x.why] += 1
-                    if handler and i < self.chain.index(handler):
-                        self.count['Defer dropped from below the handler'] += 1
-                    del self.chain[i]
-                i -= 1
-            mark = min(mark, i + 1)
+                    self.count['handler in the range of a drop'] += 1
+            elif x.place is None and not x.empty:
+                self.count['Defer dropped, exit by ' + e.why] += 1
+                if handler in self.chain and self.chain.index(x) < self.chain.index(handler):
+                    self.count['Defer dropped from below the handler'] += 1
+                x.empty = True
+                self.dropped[x.number] = len(self.trace)
+
+    def waiting(self, x):
+        return not x.handler and x.place is None and not x.empty
+
+    def drop(self, handler):
+        """An error, the first step: each running entry drops the rest of its exit.  Nothing
+        runs before that."""
+        now = [e for e in reversed(self.chain) if not e.handler and e.place is not None]
+        if not now or self.broken in ('the place is not used', 'dropped only when met'):
+            return
+        if self.broken == 'only the topmost running entry drops':
+            now = now[:1]
+        between = []
+        if self.broken == 'all from the topmost to the lowest place is dropped':
+            between = self.chain[self.chain.index(now[-1]):self.chain.index(now[0])]
+        elif self.broken == 'everything from the top is dropped':
+            between = self.chain[self.chain.index(now[-1]):]
+        for x in between:
+            x.empty = x.empty or self.waiting(x)
+        for e in now:
+            self.rest(e, handler)
 
     def error(self, msg):
         h = self.newest()
-        if self.exits:
-            for x in self.exits:
-                self.count['error in a Defer run by ' + x.why] += 1
-            if len(self.exits) > 1:
-                self.count['error in nested exits'] += 1
-                if any(x.why == 'End' for x in self.exits[1:]) and h:
-                    self.count['error in an End inside another exit, a handler takes it'] += 1
-                    if self.exits[0].why != 'End' and self.exits[0].inside(h):
-                        self.count['... the outer exit reaches below that handler'] += 1
-            if h and self.exits[-1].inside(h):
-                self.count['error in a Defer, handler inside the exit: ' + self.exits[-1].why] += 1
+        self.reached(h)
         self.drop(h)
-        self.exits = []
+        # the second step, from the top to the handler or to the end of the chain
         if h is None:
-            self.exit('an error without a handler', lambda e: True)
+            self.unwind('an error without a handler', SENTINEL, ALL, True)
             self.emit('report', msg)
             raise Stop('report')
-        # the place as a key: an End inside this exit can take the record of h away
-        self.exit('an error', lambda e: e.P < h.P or e.P == h.P and e.d > h.d)
-        if not self.broken and self.chain[-1] is not h:
-            raise Crash('the unwinding did not end at the handler')
-        self.chain = [e for e in self.chain if not e.doomed] if self.broken == \
-            'dropped only when met' else self.chain
+        self.unwind('an error', h, h, True)
         self.a7 = h.P
         self.a4 = TOP
         self.mem[self.a4 - 2] = h.gosubs
@@ -541,11 +630,38 @@ class Chain:
         self.emit('H', h.site, msg)
         raise Jump(h.pc)
 
+    def reached(self, h):
+        """Counts the places an error comes from."""
+        count = self.count
+        now = [e for e in reversed(self.chain) if not e.handler and e.place is not None]
+        for e in now:
+            count['error in a Defer run by ' + e.why] += 1
+        if not now or self.broken:
+            return
+        if len(now) > 1:
+            count['error in nested exits'] += 1
+        if any(map(self.waiting, self.chain[self.chain.index(now[-1]):])):
+            count['error with waiting Defers above a running entry'] += 1
+        rests = [self.below(e) for e in now]
+        for x in rests:
+            count['error, a running entry without a rest'] += not any(map(self.waiting, x))
+        first = now[0].why
+        if h and (h in rests[0]):
+            count['error in a Defer, handler inside the exit: ' + first] += 1
+        if h and any(e.why == 'End' for e in now):
+            low = [x for x in self.chain[:self.chain.index(h)] if self.waiting(x)]
+            if any(e.place is not ALL and h in x for e, x in zip(now, rests)):
+                count['collision: End in a Defer run by a call end, Goto or Pop around the '
+                      'handler'] += 1
+            if any(h.serial in o and any(x.serial in o for x in low)
+                   for e in now for o in (e.over if e.why == 'End' else ())):
+                count['collision, the End had taken the other exit over'] += 1
+
     def point(self, kind, id):
         msg = self.env.error(kind, id)
         if msg:
             self.count['error at ' + kind] += 1
-            if len(self.exits):
+            if any(not e.handler and e.place is not None for e in self.chain):
                 self.count['error at %s in a deferred statement' % kind] += 1
             elif id in self.c.inhandler:
                 self.count['error at %s in the body of a handler' % kind] += 1
@@ -564,12 +680,12 @@ class Chain:
     def leavecall(self, why):
         """Return and Pop Gosub: the Defers first, then the call."""
         old = self.a7
-        inside = lambda e: e.P <= old
+        place = old, 0
         if self.broken == 'the call is touched first':
             back = self.unlink(why)
-            self.exit(why, inside)
+            self.exit(why, place)
             return back
-        self.exit(why, inside)
+        self.exit(why, place)
         return self.unlink(why)
 
     def unlink(self, why):
@@ -583,7 +699,11 @@ class Chain:
         return back[1]
 
     def end(self, why):
-        self.exit('End', lambda e: True)
+        if any(not e.handler and e.place is not None for e in self.chain):
+            self.count[('End' if why == 'end' else 'Ctrl-C') + ' in a deferred statement'] += 1
+            if any(e.why == 'an error' for e in self.chain):
+                self.count['End or Ctrl-C while an error unwinds to a handler'] += 1
+        self.exit('End', ALL)
         self.emit(why)
         raise Stop(why)
 
@@ -670,9 +790,12 @@ class Chain:
                     self.emit('c', i[2])
                     self.enter(i[1], ('proc', pc))
                     pc = i[1]
-            elif op == 'pret':
+            elif op in ('pret', 'rts'):
                 base = self.a4
-                self.exit('the end of a procedure', lambda e: e.P < base)
+                if op == 'pret':
+                    self.exit('the end of a procedure', (base - 1, 0))
+                else:
+                    self.count['procedure left by RTS'] += 1
                 self.a7 = self.a4
                 self.a4 = self.pop()
                 back = self.pop()

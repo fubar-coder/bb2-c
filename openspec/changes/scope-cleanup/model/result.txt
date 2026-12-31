@@ -1,410 +1,689 @@
 run.py scenarios
 
 Scenarios of the spec
-  43 scenarios, 0 wrong
+  48 scenarios, 0 wrong
 
 Left out of the comparison: what the chain does
-  A block around a For left by Goto without Pop For (the spec: "A Goto out of a block SHALL
-  run the Defers of the blocks it leaves"; the compiler: it is not left either)
-    demanded: D1 s3 end
+  A block around a For left by Goto without Pop For: it waits too, as the spec says
+    in order: s3 D1 end
     chain:    s3 D1 end
   A For with values on the stack left without Pop For: the Defers of the block around it
-    demanded: D1 s3 end
+    in order: D1 s3 end
     chain:    s3 D1 end
   The same, a Defer in the block of a handler, behind the loop, and an error
-    demanded: s3 H1 s4 D2 end
+    in order: s3 H1 s4 D2 end
     chain:    s3 D2 H1 s4 end
   The same, the subroutine returns
-    demanded: s2 D1 s3 end
+    in order: s2 D1 s3 end
     chain:    s2 D1 RETURN TO NOWHERE
   With runtime error checking every For has a value on the stack
-    demanded: s2 D1 s3 end
+    in order: s2 D1 s3 end
     chain:    s2 D1 RETURN WITHOUT GOSUB
   A Select left by Goto in front of its first Case without Pop Select
-    demanded: D1 s3 end
+    in order: D1 s3 end
     chain:    s3 D1 end
   Pop Gosub and Goto out of the block of the Gosub
-    demanded: D1 s3 end
+    in order: D1 s3 end
     chain:    s3 D1 end
 
 OK
 
 
-run.py random 300000 FIRST, the sum of seven runs, each OK
+run.py random 200000 FIRST, the sum of ten runs, each OK
 
-The chain against the reference, seeds 30000001 to 30300000, 31000001 to 31300000, 32000001 to 32300000, 33000001 to 33300000, 34000001 to 34300000, 35000001 to 35300000, 36000001 to 36300000
-  # ... the outer exit reaches below that handler                                       17
-  # Ctrl-C                                                                           17163
-  # Defer dropped from below the handler                                               935
-  # Defer dropped, exit by Case                                                       1568
-  # Defer dropped, exit by ClrErr or an empty SetErr                                     2
-  # Defer dropped, exit by End                                                       91154
-  # Defer dropped, exit by Forever                                                    2207
-  # Defer dropped, exit by Goto                                                       4571
-  # Defer dropped, exit by If                                                        17245
-  # Defer dropped, exit by Next                                                      11706
-  # Defer dropped, exit by Pop                                                        8171
-  # Defer dropped, exit by Pop Gosub                                                  1462
-  # Defer dropped, exit by Return                                                    25680
-  # Defer dropped, exit by Until                                                      9621
-  # Defer dropped, exit by Wend                                                       3823
-  # Defer dropped, exit by an error                                                  27839
-  # Defer dropped, exit by an error without a handler                                54474
-  # Defer dropped, exit by first Case                                                 7733
-  # Defer dropped, exit by loop exit                                                    10
-  # Defer dropped, exit by the end of a procedure                                    89674
-  # Defer dropped, exit by the next Defer                                               14
-  # Defer dropped, exit by the next SetErr                                              25
-  # Defer executed                                                                 8602196
-  # Defer executed in the body of a handler                                         522414
-  # Defer linked below the handler                                                 1130361
-  # Defer of a Statement                                                           3057494
-  # Defer reached again                                                            1595356
-  # Defer run by Case                                                                40582
-  # Defer run by ClrErr or an empty SetErr                                              50
-  # Defer run by End                                                                944441
-  # Defer run by Forever                                                            140970
-  # Defer run by Goto                                                               189521
-  # Defer run by If                                                                 396131
-  # Defer run by Next                                                               280784
-  # Defer run by Pop                                                                218154
-  # Defer run by Pop Gosub                                                           34734
-  # Defer run by Return                                                             518620
-  # Defer run by Until                                                              240350
-  # Defer run by Wend                                                                86767
-  # Defer run by an error                                                           141206
-  # Defer run by an error without a handler                                         308068
-  # Defer run by first Case                                                         171625
-  # Defer run by loop exit                                                             330
-  # Defer run by the end of a procedure                                            2339316
-  # Defer run by the next Defer                                                        808
-  # Defer run by the next SetErr                                                       800
-  # End SetErr reached                                                              153130
-  # End failed, Defers from the handler on kept                                       4087
-  # Gosub                                                                          1572838
-  # Goto                                                                          15797323
-  # Goto out of a For without Pop For                                                24276
-  # Pop Case                                                                          9409
-  # Pop For                                                                         189298
-  # Pop Gosub                                                                       104143
-  # Pop If                                                                          108666
-  # Pop Repeat                                                                       99746
-  # Pop Select                                                                      314631
-  # Pop While                                                                        17372
-  # Return                                                                          896041
-  # SetErr executed                                                                4505223
-  # chain out of order                                                                  59
-  # clrerr                                                                          787746
-  # error at e:call                                                                  36209
-  # error at e:call in a deferred statement                                          15876
-  # error at e:call in the body of a handler                                          1787
-  # error at e:case                                                                   8625
-  # error at e:case in a deferred statement                                           1714
-  # error at e:case in the body of a handler                                           688
-  # error at e:for                                                                   32287
-  # error at e:for in a deferred statement                                            7759
-  # error at e:for in the body of a handler                                           2398
-  # error at e:gosub                                                                 73960
-  # error at e:gosub in a deferred statement                                         14989
-  # error at e:gosub in the body of a handler                                         5355
-  # error at e:if                                                                    56632
-  # error at e:if in a deferred statement                                            13442
-  # error at e:if in the body of a handler                                            4120
-  # error at e:lib                                                                  583589
-  # error at e:lib in a deferred statement                                          566357
-  # error at e:lib in the body of a handler                                           1331
-  # error at e:next                                                                  12596
-  # error at e:next in a deferred statement                                           2525
-  # error at e:next in the body of a handler                                          1015
-  # error at e:nomem-defer                                                          201448
-  # error at e:nomem-seterr                                                         146062
-  # error at e:select                                                                27981
-  # error at e:select in a deferred statement                                         6719
-  # error at e:select in the body of a handler                                        1930
-  # error at e:stmt                                                                 271303
-  # error at e:stmt in a deferred statement                                          67591
-  # error at e:stmt in the body of a handler                                         19090
-  # error at e:until                                                                  9946
-  # error at e:until in a deferred statement                                          1991
-  # error at e:until in the body of a handler                                          816
-  # error at e:while                                                                 28968
-  # error at e:while in a deferred statement                                          6669
-  # error at e:while in the body of a handler                                         2004
-  # error in a Defer run by Case                                                      7363
-  # error in a Defer run by ClrErr or an empty SetErr                                   11
-  # error in a Defer run by End                                                     247627
-  # error in a Defer run by Forever                                                  13723
-  # error in a Defer run by Goto                                                     34701
-  # error in a Defer run by If                                                       82734
-  # error in a Defer run by Next                                                     60187
-  # error in a Defer run by Pop                                                      41747
-  # error in a Defer run by Pop Gosub                                                 7635
-  # error in a Defer run by Return                                                  125335
-  # error in a Defer run by Until                                                    47190
-  # error in a Defer run by Wend                                                     19370
-  # error in a Defer run by an error                                                 35406
-  # error in a Defer run by an error without a handler                               78562
-  # error in a Defer run by first Case                                               38976
-  # error in a Defer run by loop exit                                                   54
-  # error in a Defer run by the end of a procedure                                  301552
-  # error in a Defer run by the next Defer                                             129
-  # error in a Defer run by the next SetErr                                            121
-  # error in a Defer, handler inside the exit: End                                    5307
-  # error in a Defer, handler inside the exit: Forever                                   1
-  # error in a Defer, handler inside the exit: Goto                                    670
-  # error in a Defer, handler inside the exit: If                                        9
-  # error in a Defer, handler inside the exit: Next                                     13
-  # error in a Defer, handler inside the exit: Pop                                     888
-  # error in a Defer, handler inside the exit: Pop Gosub                               843
-  # error in a Defer, handler inside the exit: Return                                 1162
-  # error in a Defer, handler inside the exit: Until                                     5
-  # error in a Defer, handler inside the exit: Wend                                      1
-  # error in a Defer, handler inside the exit: first Case                                9
-  # error in a Defer, handler inside the exit: loop exit                                 1
-  # error in a Defer, handler inside the exit: the next Defer                            2
-  # error in a Defer, handler inside the exit: the next SetErr                           5
-  # error in an End inside another exit, a handler takes it                           1553
-  # error in nested exits                                                           161116
-  # exit with several Defers                                                        410751
-  # handler ended by Case                                                            16675
-  # handler ended by ClrErr or an empty SetErr                                          74
-  # handler ended by End                                                            774135
-  # handler ended by Forever                                                        106495
-  # handler ended by Goto                                                            94063
-  # handler ended by If                                                             156115
-  # handler ended by Next                                                           121295
-  # handler ended by Pop                                                            170412
-  # handler ended by Pop Gosub                                                       47492
-  # handler ended by Return                                                         381209
-  # handler ended by Until                                                           92074
-  # handler ended by Wend                                                            40138
-  # handler ended by first Case                                                      76310
-  # handler ended by loop exit                                                         202
-  # handler ended by the next Defer                                                    585
-  # handler ended by the next SetErr                                                   928
-  # handler in the range of a drop                                                    4698
-  # handler replaced                                                               1727223
-  # handler started                                                                 657852
-  # noseterr                                                                        265010
-  # procedure called                                                                805704
-  compared to the end                                                              2094195
-  compared up to: For with values on the stack left without Pop For                   3226
-  compared up to: handler in a For left without Pop For                               2579
-  cut off                                                                           165179
-  ended by: break                                                                    12901
-  ended by: end                                                                    1154279
-  ended by: report                                                                  761836
-  events compared                                                                 47808353
-  programs                                                                         2100000
-  reference: Defer dropped                                                          355530
-  reference: Defer left in a For without Pop For                                      4872
-  reference: Defer left in a block around it                                           354
-  reference: loose Defer run                                                          3429
+The chain against the reference, seeds
+  70000001 to 70200000
+  71000001 to 71200000
+  72000001 to 72200000
+  73000001 to 73200000
+  74000001 to 74200000
+  75000001 to 75200000
+  76000001 to 76200000
+  77000001 to 77200000
+  78000001 to 78200000
+  79000001 to 79200000
+  # Ctrl-C                                                                                 262865
+  # Ctrl-C in a deferred statement                                                         209315
+  # Defer added again beside its emptied entry                                               2026
+  # Defer dropped from below the handler                                                    60972
+  # Defer dropped, exit by Case                                                              1671
+  # Defer dropped, exit by ClrErr or an empty SetErr                                            2
+  # Defer dropped, exit by End                                                             331748
+  # Defer dropped, exit by Forever                                                           2498
+  # Defer dropped, exit by Goto                                                             31348
+  # Defer dropped, exit by If                                                               32092
+  # Defer dropped, exit by Next                                                             13769
+  # Defer dropped, exit by Pop                                                              30820
+  # Defer dropped, exit by Pop Gosub                                                        21707
+  # Defer dropped, exit by Return                                                          134161
+  # Defer dropped, exit by Until                                                            11769
+  # Defer dropped, exit by Wend                                                              4477
+  # Defer dropped, exit by an error                                                         96215
+  # Defer dropped, exit by an error without a handler                                      118704
+  # Defer dropped, exit by first Case                                                        9304
+  # Defer dropped, exit by loop exit                                                           11
+  # Defer dropped, exit by the end of a procedure                                          228721
+  # Defer dropped, exit by the next Defer                                                      19
+  # Defer dropped, exit by the next SetErr                                                     18
+  # Defer executed                                                                       14557705
+  # Defer executed in the body of a handler                                                720338
+  # Defer linked below the handler                                                        2062287
+  # Defer of a Statement                                                                  6088811
+  # Defer reached again                                                                   1535214
+  # Defer run by Case                                                                       48441
+  # Defer run by ClrErr or an empty SetErr                                                     44
+  # Defer run by End                                                                      2082611
+  # Defer run by Forever                                                                   160520
+  # Defer run by Goto                                                                      341471
+  # Defer run by If                                                                        607195
+  # Defer run by Next                                                                      346612
+  # Defer run by Pop                                                                       363124
+  # Defer run by Pop Gosub                                                                  76565
+  # Defer run by Return                                                                    781827
+  # Defer run by Until                                                                     295431
+  # Defer run by Wend                                                                      101865
+  # Defer run by an error                                                                  400886
+  # Defer run by an error without a handler                                                522742
+  # Defer run by first Case                                                                219328
+  # Defer run by loop exit                                                                    217
+  # Defer run by the end of a procedure                                                   3781732
+  # Defer run by the next Defer                                                               692
+  # Defer run by the next SetErr                                                              727
+  # End SetErr reached                                                                     306834
+  # End failed, Defers from the handler on kept                                            296702
+  # End in a deferred statement                                                            676640
+  # End or Ctrl-C while an error unwinds to a handler                                      181668
+  # End removed the handler an unwinding went to                                            14148
+  # End took a running entry off                                                           433158
+  # Gosub                                                                                 2228515
+  # Goto                                                                                 14428077
+  # Goto out of a For without Pop For                                                       23516
+  # Pop Case                                                                                 9871
+  # Pop For                                                                                201841
+  # Pop Gosub                                                                              111234
+  # Pop If                                                                                 201929
+  # Pop Repeat                                                                              96288
+  # Pop Select                                                                             311224
+  # Pop While                                                                               18793
+  # Return                                                                                 818665
+  # SetErr executed                                                                       4827553
+  # chain out of order                                                                         40
+  # clrerr                                                                                 782656
+  # collision, the End had taken the other exit over                                         4102
+  # collision: End in a Defer run by a call end, Goto or Pop around the handler              5628
+  # emptied Defer goes with its block                                                      838806
+  # entry taken off while a running one stays                                             2869840
+  # error at e:call                                                                         51366
+  # error at e:call in a deferred statement                                                 26951
+  # error at e:call in the body of a handler                                                 3234
+  # error at e:case                                                                          8939
+  # error at e:case in a deferred statement                                                  2497
+  # error at e:case in the body of a handler                                                  900
+  # error at e:for                                                                          37239
+  # error at e:for in a deferred statement                                                  12291
+  # error at e:for in the body of a handler                                                  3307
+  # error at e:gosub                                                                        98429
+  # error at e:gosub in a deferred statement                                                23057
+  # error at e:gosub in the body of a handler                                                8575
+  # error at e:if                                                                           85652
+  # error at e:if in a deferred statement                                                   21196
+  # error at e:if in the body of a handler                                                   5970
+  # error at e:lib                                                                         675170
+  # error at e:lib in a deferred statement                                                 655297
+  # error at e:lib in the body of a handler                                                  1795
+  # error at e:next                                                                         12676
+  # error at e:next in a deferred statement                                                  3627
+  # error at e:next in the body of a handler                                                 1222
+  # error at e:nomem-defer                                                                 301093
+  # error at e:nomem-seterr                                                                169583
+  # error at e:select                                                                       31112
+  # error at e:select in a deferred statement                                               10180
+  # error at e:select in the body of a handler                                               2646
+  # error at e:stmt                                                                        568845
+  # error at e:stmt in a deferred statement                                                297910
+  # error at e:stmt in the body of a handler                                                35455
+  # error at e:until                                                                         9860
+  # error at e:until in a deferred statement                                                 2753
+  # error at e:until in the body of a handler                                                 901
+  # error at e:while                                                                        32581
+  # error at e:while in a deferred statement                                                10506
+  # error at e:while in the body of a handler                                                2802
+  # error in a Defer run by Case                                                             8985
+  # error in a Defer run by ClrErr or an empty SetErr                                          11
+  # error in a Defer run by End                                                            499793
+  # error in a Defer run by Forever                                                         16025
+  # error in a Defer run by Goto                                                            85264
+  # error in a Defer run by If                                                             151640
+  # error in a Defer run by Next                                                            79227
+  # error in a Defer run by Pop                                                             95115
+  # error in a Defer run by Pop Gosub                                                       20706
+  # error in a Defer run by Return                                                         232172
+  # error in a Defer run by Until                                                           62160
+  # error in a Defer run by Wend                                                            25287
+  # error in a Defer run by an error                                                       185210
+  # error in a Defer run by an error without a handler                                     204860
+  # error in a Defer run by first Case                                                      53775
+  # error in a Defer run by loop exit                                                          48
+  # error in a Defer run by the end of a procedure                                         878586
+  # error in a Defer run by the next Defer                                                    162
+  # error in a Defer run by the next SetErr                                                   103
+  # error in a Defer, handler inside the exit: ClrErr or an empty SetErr                        1
+  # error in a Defer, handler inside the exit: End                                          70621
+  # error in a Defer, handler inside the exit: Goto                                          4227
+  # error in a Defer, handler inside the exit: If                                              10
+  # error in a Defer, handler inside the exit: Next                                             6
+  # error in a Defer, handler inside the exit: Pop                                           3327
+  # error in a Defer, handler inside the exit: Pop Gosub                                     3887
+  # error in a Defer, handler inside the exit: Return                                       10979
+  # error in a Defer, handler inside the exit: Until                                            6
+  # error in a Defer, handler inside the exit: Wend                                             3
+  # error in a Defer, handler inside the exit: first Case                                       1
+  # error in a Defer, handler inside the exit: the next Defer                                   4
+  # error in a Defer, handler inside the exit: the next SetErr                                  4
+  # error in nested exits                                                                  403127
+  # error with waiting Defers above a running entry                                        339371
+  # error, a running entry without a rest                                                 1762861
+  # exit with several Defers                                                               636670
+  # handler ended by Case                                                                   14220
+  # handler ended by ClrErr or an empty SetErr                                                 50
+  # handler ended by End                                                                   813024
+  # handler ended by Forever                                                               102177
+  # handler ended by Goto                                                                  142473
+  # handler ended by If                                                                    190889
+  # handler ended by Next                                                                  110225
+  # handler ended by Pop                                                                   203287
+  # handler ended by Pop Gosub                                                              59692
+  # handler ended by Return                                                                436164
+  # handler ended by Until                                                                  85540
+  # handler ended by Wend                                                                   36900
+  # handler ended by first Case                                                             71846
+  # handler ended by loop exit                                                                148
+  # handler ended by the next Defer                                                           410
+  # handler ended by the next SetErr                                                          631
+  # handler in the range of a drop                                                          44448
+  # handler replaced                                                                      1602075
+  # handler started                                                                       1022805
+  # noseterr                                                                               247112
+  # procedure called                                                                      1269334
+  # record used again                                                                     6226784
+  # stale entry taken off                                                                       1
+  compared to the end                                                                     1994506
+  compared up to: For with values on the stack left without Pop For                          3201
+  compared up to: handler in a For left without Pop For                                      2293
+  cut off                                                                                  212135
+  ended by: break                                                                           77288
+  ended by: end                                                                            878706
+  ended by: report                                                                         826377
+  events compared                                                                        62066381
+  programs                                                                                2000000
+  reference: Defer dropped                                                                1059788
+  reference: Defer left in a For without Pop For                                             5152
+  reference: Defer left in a block around it                                                  369
+  reference: left open: Defer dropped                                                        6805
+  reference: left open: Defer kept                                                           2556
+  reference: loose Defer run                                                                 3685
 
 
-run.py broken 30000 30000001
+run.py rts 100000 80000001
 
-A rule broken on purpose, seeds 30000001 to 30030000
+The chain against the reference, seeds 80000001 to 80100000
+  # Ctrl-C                                                                                  13289
+  # Ctrl-C in a deferred statement                                                          10619
+  # Defer added again beside its emptied entry                                                104
+  # Defer dropped from below the handler                                                     2947
+  # Defer dropped, exit by Case                                                                77
+  # Defer dropped, exit by End                                                              16148
+  # Defer dropped, exit by Forever                                                            140
+  # Defer dropped, exit by Goto                                                              1516
+  # Defer dropped, exit by If                                                                1609
+  # Defer dropped, exit by Next                                                               609
+  # Defer dropped, exit by Pop                                                               1525
+  # Defer dropped, exit by Pop Gosub                                                         1070
+  # Defer dropped, exit by Return                                                            6447
+  # Defer dropped, exit by Until                                                              609
+  # Defer dropped, exit by Wend                                                               224
+  # Defer dropped, exit by an error                                                          5040
+  # Defer dropped, exit by an error without a handler                                        6183
+  # Defer dropped, exit by first Case                                                         536
+  # Defer dropped, exit by the end of a procedure                                           10502
+  # Defer dropped, exit by the next Defer                                                       2
+  # Defer dropped, exit by the next SetErr                                                      1
+  # Defer executed                                                                         716660
+  # Defer executed in the body of a handler                                                 36155
+  # Defer linked below the handler                                                         101944
+  # Defer of a Statement                                                                   297432
+  # Defer reached again                                                                     76884
+  # Defer run by Case                                                                        2414
+  # Defer run by ClrErr or an empty SetErr                                                      4
+  # Defer run by End                                                                       101618
+  # Defer run by Forever                                                                     8087
+  # Defer run by Goto                                                                       17057
+  # Defer run by If                                                                         30030
+  # Defer run by Next                                                                       16994
+  # Defer run by Pop                                                                        17944
+  # Defer run by Pop Gosub                                                                   3796
+  # Defer run by Return                                                                     39106
+  # Defer run by Until                                                                      14539
+  # Defer run by Wend                                                                        4855
+  # Defer run by an error                                                                   20002
+  # Defer run by an error without a handler                                                 26060
+  # Defer run by first Case                                                                 10828
+  # Defer run by loop exit                                                                     23
+  # Defer run by the end of a procedure                                                    181908
+  # Defer run by the next Defer                                                                24
+  # Defer run by the next SetErr                                                               55
+  # End SetErr reached                                                                      15102
+  # End failed, Defers from the handler on kept                                             14284
+  # End in a deferred statement                                                             31593
+  # End or Ctrl-C while an error unwinds to a handler                                        8709
+  # End removed the handler an unwinding went to                                              749
+  # End took a running entry off                                                            21430
+  # Gosub                                                                                  110898
+  # Goto                                                                                   737331
+  # Goto out of a For without Pop For                                                        1295
+  # Pop Case                                                                                  455
+  # Pop For                                                                                 10422
+  # Pop Gosub                                                                                5826
+  # Pop If                                                                                  10107
+  # Pop Repeat                                                                               5257
+  # Pop Select                                                                              15882
+  # Pop While                                                                                 911
+  # Return                                                                                  40656
+  # SetErr executed                                                                        239856
+  # chain out of order                                                                          2
+  # clrerr                                                                                  35508
+  # collision, the End had taken the other exit over                                          220
+  # collision: End in a Defer run by a call end, Goto or Pop around the handler               276
+  # emptied Defer goes with its block                                                       41184
+  # entry taken off while a running one stays                                              141636
+  # error at e:call                                                                          2630
+  # error at e:call in a deferred statement                                                  1379
+  # error at e:call in the body of a handler                                                  170
+  # error at e:case                                                                           476
+  # error at e:case in a deferred statement                                                   135
+  # error at e:case in the body of a handler                                                   52
+  # error at e:for                                                                           1859
+  # error at e:for in a deferred statement                                                    588
+  # error at e:for in the body of a handler                                                   156
+  # error at e:gosub                                                                         4978
+  # error at e:gosub in a deferred statement                                                 1163
+  # error at e:gosub in the body of a handler                                                 435
+  # error at e:if                                                                            4324
+  # error at e:if in a deferred statement                                                    1084
+  # error at e:if in the body of a handler                                                    323
+  # error at e:lib                                                                          33073
+  # error at e:lib in a deferred statement                                                  32095
+  # error at e:lib in the body of a handler                                                    85
+  # error at e:next                                                                           664
+  # error at e:next in a deferred statement                                                   190
+  # error at e:next in the body of a handler                                                   71
+  # error at e:nomem-defer                                                                  14801
+  # error at e:nomem-seterr                                                                  8414
+  # error at e:select                                                                        1550
+  # error at e:select in a deferred statement                                                 484
+  # error at e:select in the body of a handler                                                156
+  # error at e:stmt                                                                         28580
+  # error at e:stmt in a deferred statement                                                 15025
+  # error at e:stmt in the body of a handler                                                 1725
+  # error at e:until                                                                          481
+  # error at e:until in a deferred statement                                                  139
+  # error at e:until in the body of a handler                                                  46
+  # error at e:while                                                                         1652
+  # error at e:while in a deferred statement                                                  567
+  # error at e:while in the body of a handler                                                 156
+  # error in a Defer run by Case                                                              442
+  # error in a Defer run by ClrErr or an empty SetErr                                           1
+  # error in a Defer run by End                                                             24827
+  # error in a Defer run by Forever                                                           808
+  # error in a Defer run by Goto                                                             4200
+  # error in a Defer run by If                                                               7352
+  # error in a Defer run by Next                                                             3824
+  # error in a Defer run by Pop                                                              4843
+  # error in a Defer run by Pop Gosub                                                         977
+  # error in a Defer run by Return                                                          11184
+  # error in a Defer run by Until                                                            3213
+  # error in a Defer run by Wend                                                             1173
+  # error in a Defer run by an error                                                         9202
+  # error in a Defer run by an error without a handler                                      10172
+  # error in a Defer run by first Case                                                       2723
+  # error in a Defer run by loop exit                                                           3
+  # error in a Defer run by the end of a procedure                                          41624
+  # error in a Defer run by the next Defer                                                      4
+  # error in a Defer run by the next SetErr                                                     5
+  # error in a Defer, handler inside the exit: End                                           3489
+  # error in a Defer, handler inside the exit: Goto                                           196
+  # error in a Defer, handler inside the exit: If                                               1
+  # error in a Defer, handler inside the exit: Next                                             1
+  # error in a Defer, handler inside the exit: Pop                                            164
+  # error in a Defer, handler inside the exit: Pop Gosub                                      203
+  # error in a Defer, handler inside the exit: Return                                         529
+  # error in a Defer, handler inside the exit: Until                                            1
+  # error in a Defer, handler inside the exit: Wend                                             1
+  # error in a Defer, handler inside the exit: the next SetErr                                  2
+  # error in nested exits                                                                   19645
+  # error with waiting Defers above a running entry                                         16832
+  # error, a running entry without a rest                                                   85780
+  # exit with several Defers                                                                31403
+  # handler ended by Case                                                                     726
+  # handler ended by ClrErr or an empty SetErr                                                  1
+  # handler ended by End                                                                    40550
+  # handler ended by Forever                                                                 4902
+  # handler ended by Goto                                                                    7425
+  # handler ended by If                                                                      9307
+  # handler ended by Next                                                                    5360
+  # handler ended by Pop                                                                    10346
+  # handler ended by Pop Gosub                                                               2961
+  # handler ended by Return                                                                 21404
+  # handler ended by Until                                                                   4082
+  # handler ended by Wend                                                                    1717
+  # handler ended by first Case                                                              3649
+  # handler ended by loop exit                                                                 11
+  # handler ended by the next Defer                                                            19
+  # handler ended by the next SetErr                                                           32
+  # handler in the range of a drop                                                           2184
+  # handler replaced                                                                        79815
+  # handler started                                                                         50570
+  # noseterr                                                                                13594
+  # procedure called                                                                        62586
+  # procedure left by RTS                                                                    7211
+  # record used again                                                                      308124
+  # stale entry taken off                                                                    3315
+  compared to the end                                                                       99607
+  compared up to: For with values on the stack left without Pop For                           162
+  compared up to: a Defer of a call left by RTS runs later                                    112
+  compared up to: a Defer of a call left by RTS taken for the same one again                   13
+  compared up to: handler in a For left without Pop For                                       106
+  cut off                                                                                   10588
+  ended by: break                                                                            3942
+  ended by: end                                                                             43868
+  ended by: report                                                                          41209
+  events compared                                                                         3091971
+  programs                                                                                 100000
+  reference: Defer dropped                                                                  51825
+  reference: Defer left in a For without Pop For                                              259
+  reference: Defer left in a block around it                                                   27
+  reference: left open: Defer dropped                                                         322
+  reference: left open: Defer kept                                                            164
+  reference: loose Defer run                                                                  216
 
-Defer above the handler: found in 3768 programs and 6 scenarios
-  smallest of 48 shrunk ones (seed 30000509, 3 statements):
-      SetErr   ; H566
-      L8:
+OK
+
+
+run.py broken 10000 81000001
+
+A rule broken on purpose, seeds 81000001 to 81010000
+
+Defer above the handler: found in 2261 programs and 12 scenarios
+  smallest of 16 shrunk ones (seed 81002602, 3 statements):
+      SetErr   ; H4
+        ClrErr
       End SetErr
-      Defer command   ; D567   ; lib fails (visit 1)
+      Defer command   ; D5   ; lib fails (visit 1)
       End   ; of the source
     ; without runtime error checking
-    ; chain:     h566 d567 D567 H566(E1) reportE1
-    ; event 3: the decisions ('report', 'E1'), the chain ('H', 566, 'E1')
+    ; chain:     h4 d5 D5 H4(E1) reportE1
+    ; event 3: the decisions ('report', 'E1'), the chain ('H', 4, 'E1')
 
-an error drops nothing: found in 2433 programs and 12 scenarios
-  smallest of 48 shrunk ones (seed 30000006, 2 statements):
-      Defer command   ; D2
-      Defer command   ; D3   ; lib fails (visit 1)
+the place is not used: found in 1591 programs and 15 scenarios
+  smallest of 16 shrunk ones (seed 81000257, 2 statements):
+      Defer command   ; D4
+      Defer command   ; D5   ; lib fails (visit 1)
       End   ; of the source
     ; without runtime error checking
-    ; chain:     d2 d3 D3 D2 reportE1
-    ; event 3: the decisions ('report', 'E1'), the chain ('D', 2, 1)
+    ; chain:     d4 d5 D5 D4 reportE1
+    ; event 3: the decisions ('report', 'E1'), the chain ('D', 4, 1)
 
-the call is touched first: found in 15 programs and 7 scenarios
-  smallest of 15 shrunk ones (seed 30016589, 7 statements):
+the call is touched first: found in 1756 programs and 14 scenarios
+  smallest of 16 shrunk ones (seed 81000531, 3 statements):
       Gosub s0
       End   ; of the source
     s0:
-      SetErr   ; H39
+      Defer command   ; D12
+      Return
+    ; without runtime error checking
+    ; chain:     c4 d12 r end
+    ; event 2: the decisions ('D', 12, 1), the chain ('r',)
+
+ClrErr removes the Defers: found in 552 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81000433, 2 statements):
+      Defer command   ; D6
+      ClrErr
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     d6 end
+    ; event 1: the decisions ('D', 6, 1), the chain ('end',)
+
+ClrErr runs the Defers: found in 346 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81004355, 3 statements):
+      Defer command   ; D28
+      ClrErr
+      stmt30
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     d28 D28 s30 end
+    ; event 1: the decisions ('s', 30), the chain ('D', 28, 1)
+
+SetErr removes the Defers: found in 485 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81000433, 5 statements):
+      SetErr   ; H5
+        Defer command   ; D4
+      End SetErr
+      Defer command   ; D6
+      SetErr   ; H7
+        ClrErr
+      End SetErr
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     h5 d6 h7 end
+    ; event 3: the decisions ('D', 6, 1), the chain ('end',)
+
+a running entry is run again: found in 3777 programs and 25 scenarios
+  smallest of 16 shrunk ones (seed 81001459, 1 statements):
+      Defer command   ; D2   ; lib fails (visit 1)
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     d2 D2 D2 reportE1
+    ; event 2: the decisions ('report', 'E1'), the chain ('D', 2, 1)
+
+no search: found in 309 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81007680, 3 statements):
+    L2:
+      Defer command   ; D8   ; nomem-defer fails (visit 3)
+      Goto L2
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     d8 g10 d8 g10 d8 D8 D8 D8 reportE1
+    ; event 5: the decisions ('g', 10), the chain ('D', 8, 3)
+
+reached again moves: found in 136 programs and 0 scenarios
+  smallest of 16 shrunk ones (seed 81005875, 5 statements):
+      SetErr   ; H17
+        Defer command   ; D15
+        stmt16   ; stmt fails (visit 1)
+      End SetErr
+      If c23
+        Defer command   ; D28   ; lib fails (visit 1)
+      End If
+      End   ; of the source
+    ; without runtime error checking
+    ; chain:     h17 d28 D28 H17(E1) d15 s16 H17(E2) d15 s16 D15 H17(E2) d15 s16 D15 reportE2
+    ; event 10: the decisions ('report', 'E2'), the chain ('H', 17, 'E2')
+
+the drop takes handlers: found in 4 programs and 1 scenarios
+  smallest of 4 shrunk ones (seed 81005575, 10 statements):
+      Gosub s0
+      End   ; of the source
+    s0:
+      SetErr   ; H1027
         Return
       End SetErr
-      If c59
-        Defer command   ; D73   ; lib fails (visit 1)
+      If c1068
+        SetErr   ; H1034
+          stmt1036
+        End SetErr
+        If c1067
+          Defer command   ; D1065   ; lib fails (visit 1)
+          Return
+        End If
+      End If
+      Return
+    ; without runtime error checking
+    ; chain:     c1000 h1027 h1034 d1065 D1065 H1034(E1) s1036 reportE1
+    ; event 7: the decisions ('H', 1027, 'E1'), the chain ('report', 'E1')
+
+the drop ends at the handler: found in 97 programs and 4 scenarios
+  smallest of 16 shrunk ones (seed 81005276, 8 statements):
+      Gosub s0
+      End   ; of the source
+    s0:
+      SetErr   ; H19
+      L24:
+      End SetErr
+      Defer command   ; D31
+      If c65
+        Defer command   ; D62   ; lib fails (visit 1)
         Return
       End If
       Return
     ; without runtime error checking
-    ; chain:     c24 h39 d73 D73 H39(E1)
-    ; event 5: the decisions ('r',), the chain Return to nowhere
+    ; chain:     c5 h19 d31 d62 D62 H19(E1) D31 reportE1
+    ; event 6: the decisions ('report', 'E1'), the chain ('D', 31, 1)
 
-ClrErr removes the Defers: found in 1364 programs and 1 scenarios
-  smallest of 48 shrunk ones (seed 30000013, 2 statements):
-      Defer command   ; D3
-      ClrErr
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     d3 end
-    ; event 1: the decisions ('D', 3, 1), the chain ('end',)
-
-ClrErr runs the Defers: found in 751 programs and 1 scenarios
-  smallest of 48 shrunk ones (seed 30000013, 3 statements):
-      Defer command   ; D3
-      ClrErr
-      stmt9
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     d3 D3 s9 end
-    ; event 1: the decisions ('s', 9), the chain ('D', 3, 1)
-
-SetErr removes the Defers: found in 1022 programs and 0 scenarios
-  smallest of 48 shrunk ones (seed 30000527, 5 statements):
-      SetErr   ; H6
+End drops below the handler: found in 163 programs and 8 scenarios
+  smallest of 16 shrunk ones (seed 81003704, 6 statements):
+      SetErr   ; H32
         End
       End SetErr
-      Defer command   ; D7
-      SetErr   ; H8
-      L55:
-      End SetErr
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     h6 d7 h8 end
-    ; event 3: the decisions ('D', 7, 1), the chain ('end',)
-
-entry stays while it runs: found in 8368 programs and 21 scenarios
-  smallest of 48 shrunk ones (seed 30000006, 1 statements):
-      Defer command   ; D3   ; lib fails (visit 1)
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     d3 D3 D3 reportE1
-    ; event 2: the decisions ('report', 'E1'), the chain ('D', 3, 1)
-
-no search: found in 651 programs and 0 scenarios
-  smallest of 48 shrunk ones (seed 30000183, 3 statements):
-    L11:
-      Defer command   ; D39   ; nomem-defer fails (visit 11)
-      Goto L11
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 g40 d39 D39 D39 D39 D39 D39 D39 D39 D39 D39 D39 D39 reportE1
-    ; event 21: the decisions ('g', 40), the chain ('D', 39, 11)
-
-reached again moves: found in 173 programs and 0 scenarios
-  smallest of 48 shrunk ones (seed 30000717, 4 statements):
-      SetErr   ; H5
-        Defer command   ; D3
-        stmt4   ; stmt fails (visit 1)
-      End SetErr
-      stmt8   ; stmt fails (visit 1)
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     h5 s8 H5(E1) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3 s4 H5(E2) d3
-    ; event 8: the decisions ('D', 3, 1), the chain ('H', 5, 'E2')
-
-the drop takes handlers: found in 0 programs and 1 scenarios
-
-the drop ends at the handler: found in 5 programs and 3 scenarios
-  smallest of 5 shrunk ones (seed 30015641, 8 statements):
-      Gosub s0
-      End   ; of the source
-    s0:
-      SetErr   ; H37
-        stmt39
-      End SetErr
-      Defer command   ; D40
-      If c41
-        Defer command   ; D57   ; lib fails (visit 1)
-        Return
+      Defer command   ; D33
+      If c34
+      Else
+        Defer command   ; D45   ; lib fails (visit 1)
+        End
       End If
-      Return
+      End   ; of the source
     ; without runtime error checking
-    ; chain:     c2 h37 d40 d57 D57 H37(E1) s39 D40 reportE1
-    ; event 7: the decisions ('report', 'E1'), the chain ('D', 40, 1)
+    ; chain:     h32 d33 d45 D45 H32(E1) end
+    ; event 5: the decisions ('D', 33, 1), the chain ('end',)
 
-only the inner exit is dropped: found in 465 programs and 3 scenarios
-  smallest of 48 shrunk ones (seed 30000066, 4 statements):
-      Defer command   ; D3
+only the topmost running entry drops: found in 346 programs and 3 scenarios
+  smallest of 16 shrunk ones (seed 81000336, 4 statements):
+      Defer command   ; D5
+      Defer P0{}   ; D6
+      End   ; of the source
+    Statement P0{}
+      Defer command   ; D9   ; lib fails (visit 1)
+    End Statement
+    ; without runtime error checking
+    ; chain:     d5 d6 D6 d9 D9 D5 reportE1
+    ; event 5: the decisions ('report', 'E1'), the chain ('D', 5, 1)
+
+all from the topmost to the lowest place is dropped: found in 151 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81004898, 4 statements):
       Defer P0{}   ; D4
       End   ; of the source
     Statement P0{}
-      Defer command   ; D226   ; lib fails (visit 1)
+      Defer command   ; D11   ; lib fails (visit 1)
+      P0{}
     End Statement
     ; without runtime error checking
-    ; chain:     d3 d4 D4 d226 D226 D3 reportE1
-    ; event 5: the decisions ('report', 'E1'), the chain ('D', 3, 1)
+    ; chain:     d4 D4 d11 c13 d11 c13 d11 c13 d11 D11 reportE1
+    ; event 10: the decisions ('D', 11, 4), the chain ('report', 'E1')
 
-End drops below the handler: found in 34 programs and 6 scenarios
-  smallest of 34 shrunk ones (seed 30008905, 6 statements):
-      SetErr   ; H4
-        stmt3
-      End SetErr
-      Defer command   ; D5
-      If c7
-        Defer command   ; D11   ; lib fails (visit 1)
-        End
-      End If
-      End   ; of the source
-    ; without runtime error checking
-    ; chain:     h4 d5 d11 D11 H4(E1) s3 reportE1
-    ; event 6: the decisions ('D', 5, 1), the chain ('report', 'E1')
-
-all from the inner to the outer place is dropped: found in 377 programs and 1 scenarios
-  smallest of 48 shrunk ones (seed 30000022, 4 statements):
-      Defer P1{}   ; D4
-      End   ; of the source
-    Statement P1{}
-      Defer command   ; D59   ; lib fails (visit 2)
-      P1{}
-    End Statement
-    ; without runtime error checking
-    ; chain:     d4 D4 d59 c60 d59 c60 d59 D59 r D59 reportE1
-    ; event 10: the decisions ('D', 59, 2), the chain ('report', 'E1')
-
-everything down to the place is dropped: found in 882 programs and 2 scenarios
-  smallest of 48 shrunk ones (seed 30004054, 4 statements):
-      Defer P0{}   ; D7
+everything from the top is dropped: found in 762 programs and 2 scenarios
+  smallest of 16 shrunk ones (seed 81002401, 4 statements):
+      Defer P0{}   ; D4
       End   ; of the source
     Statement P0{}
-      Defer command   ; D12
-      While c13   ; while fails (visit 1)
-      Wend
+      Defer command   ; D8
+      stmt9   ; stmt fails (visit 1)
     End Statement
     ; without runtime error checking
-    ; chain:     d7 D7 d12 reportE1
-    ; event 3: the decisions ('D', 12, 2), the chain ('report', 'E1')
+    ; chain:     d4 D4 d8 s9 reportE1
+    ; event 4: the decisions ('D', 8, 2), the chain ('report', 'E1')
 
-dropped only when met: found in 3 programs and 1 scenarios
-  smallest of 3 shrunk ones (seed 30014550, 8 statements):
+dropped only when met: found in 17 programs and 1 scenarios
+  smallest of 16 shrunk ones (seed 81004203, 6 statements):
       P0{}
       End   ; of the source
     Statement P0{}
-      Defer command   ; D7
-      Defer P1{}   ; D8
-    End Statement
-    Statement P1{}
-      stmt12   ; Ctrl-C (visit 10)
-      Defer P0{}   ; D13
-      stmt27   ; stmt fails (visit 8)
+      stmt85   ; Ctrl-C (visit 16)
+      Defer command   ; D86
+      Defer P0{}   ; D87
+      stmt88   ; stmt fails (visit 3), stmt fails (visit 5)
     End Statement
     ; without runtime error checking
-    ; chain:     c2 d7 d8 D8 s12 d13 s27 D13 d7 d8 D8 s12 d13 s27 D13 d7 d8 D8 s12 d13 s27 D13 d7 d8 D8 s12 d13 s27 D13 d7 d8 D8 s12 d13 s27 D13 d7 d8 D8 s12
-    ; event 70: the decisions ('break',), the chain ('D', 7, 22)
+    ; chain:     c63 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88 D87 s85 d86 d87 s88
+    ; event 88: the decisions ('break',), the chain ('D', 86, 7)
 
-What the comparison leaves out, compared all the same: 141 of 30000 programs differ
-  smallest of 48 shrunk ones (seed 30000715, 4 statements):
-    L2:
-      Defer command   ; D4
-      For i10 = 1 To n
-        Goto L2
+an empty chain as a place means End: found in 9 programs and 4 scenarios
+  smallest of 9 shrunk ones (seed 81006116, 8 statements):
+      Gosub s0
+      End   ; of the source
+    s0:
+      SetErr   ; H91
+        stmt109
+      End SetErr
+      Defer command   ; D111
+      If c119
+        Defer command   ; D114   ; lib fails (visit 1)
+        Return
+      End If
+      Return
+    ; without runtime error checking
+    ; chain:     c4 h91 d111 d114 D114 H91(E1) s109 D111 reportE1
+    ; event 7: the decisions ('report', 'E1'), the chain ('D', 111, 1)
+
+an emptied Defer counts as waiting: found in 3 programs and 1 scenarios
+  smallest of 3 shrunk ones (seed 81009927, 9 statements):
+      Gosub s0
+      End   ; of the source
+    s0:
+    L29:
+      SetErr   ; H174
+        Goto L29
+      End SetErr
+      Defer command   ; D178
+      If c185
+        Defer command   ; D183   ; lib fails (visit 1)
+        Return
+      End If
+      Return
+    ; without runtime error checking
+    ; chain:     c10 h174 d178 d183 D183 H174(E1) g176 h174 d178 d183 D183 r end
+    ; event 9: the decisions ('D', 178, 3), the chain ('d', 183)
+
+End leaves the running entries in the chain: found in 16 programs and 2 scenarios
+  smallest of 16 shrunk ones (seed 81008579, 11 statements):
+      Defer command   ; D3
+      SetErr   ; H9
+        Defer command   ; D8
+      End SetErr
+      Gosub x18
+      End   ; of the source
+    x18:
+      Defer P1{}   ; D30
+      Defer command   ; D32
+      If c38
+        Defer P1{}   ; D35
+      End If
+      Return
+    Statement P1{}
+      stmt74   ; Ctrl-C (visit 1), stmt fails (visit 1)
+    End Statement
+    ; without runtime error checking
+    ; chain:     d3 h9 c39 d30 d32 d35 D35 s74 D32 D30 s74 H9(E1) d8 D8 reportE1
+    ; event 14: the decisions ('D', 3, 1), the chain ('report', 'E1')
+
+What the comparison leaves out, compared all the same: 58 of 10000 programs differ
+  smallest of 16 shrunk ones (seed 81002671, 4 statements):
+    L7:
+      Defer command   ; D10
+      For i11 = 1 To n
+        Goto L7
       Next
       End   ; of the source
     ; without runtime error checking
-    ; chain:     d4 l10 g18 d4 l10 g18 d4 D4 D4 D4 end
-    ; event 7: the decisions ('D', 4, 1), the chain ('D', 4, 3)
+    ; chain:     d10 l11 g38 d10 l11 g38 d10 l11 g38 d10 D10 D10 D10 D10 end
+    ; event 10: the decisions ('D', 10, 1), the chain ('D', 10, 4)
 
 OK

@@ -34,7 +34,7 @@ class Program:
         self.main = None
         self.subs = {}
         self.procs = {}
-        self.checked = False
+        self.checked = self.rare = False
         self.seed = 0
         self.mute = set()               # errors switched off by the shrinker
         self.script = None              # a scenario: decisions by hand
@@ -84,6 +84,8 @@ QUESTIONS = {k: i * 0x9E3779B1 for i, k in enumerate(
 CHANCE = {'branch': 750, 'case': 500, 'first': 850, 'loop': 400, 'call': 800, 'break': 6,
           'e:stmt': 130, 'e:lib': 250, 'e:nomem-defer': 40, 'e:nomem-seterr': 60}
 
+RARE = {'break': 60, 'e:stmt': 250}     # in a program of Gen.rare
+
 
 class Env:
     def __init__(self, p):
@@ -103,7 +105,8 @@ class Env:
              + n * 0x165667B19E3779F9 + QUESTIONS[kind]) & 0xFFFFFFFFFFFFFFFF
         x = ((x ^ (x >> 31)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
         x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
-        return (x >> 33) % 1000 < CHANCE.get(kind, 40)
+        return (x >> 33) % 1000 < \
+            (RARE if self.p.rare and kind in RARE else CHANCE).get(kind, 40)
 
     def error(self, kind, id):
         """None or the message of a runtime error at this point."""
@@ -129,13 +132,15 @@ class Env:
 class Gen:
     """limits: also what the comparison leaves out (a For with values on the stack or a
     Select in front of its first Case, left by Goto without Pop)."""
-    def __init__(self, seed, limits=False):
+    def __init__(self, seed, limits=False, rts=False):
         self.r = random.Random(seed)
+        self.rts = rts
         self.n = 0
         self.limits = limits
         self.p = Program()
         self.p.seed = self.r.getrandbits(32)
         self.p.checked = self.r.random() < 0.4
+        self.p.rare = self.r.random() < 0.4
 
     def id(self):
         self.n += 1
@@ -143,8 +148,8 @@ class Gen:
 
     def program(self):
         r, p = self.r, self.p
-        self.procs = ['P%d' % i for i in range(r.randint(0, 2))]
-        self.subs = {None: ['s%d' % i for i in range(r.randint(0, 2))]}
+        self.procs = ['P%d' % i for i in range(r.randint(p.rare, 2))]
+        self.subs = {None: ['s%d' % i for i in range(r.randint(p.rare, 2))]}
         for q in self.procs:
             self.subs[q] = [q + 's'] if r.random() < 0.3 else []
         p.main = self.body(ROOT, [], None, 'main', 5)
@@ -168,16 +173,45 @@ class Gen:
             b.stmts += [['seterr', self.id(), h]]
         for _ in range(r.randint(1 if kind != HEAD else 0, most)):
             b.stmts += self.stmt(ctx, proc, unit, handler is not None, popto)
+        if self.p.rare and kind == ROOT:
+            b.stmts += self.rare(ctx, proc, unit, popto)
         if handler is None and kind != ROOT and r.random() < 0.3:
             b.stmts += self.leave(ctx, proc, unit, popto)
         if handler is None:
             for l in labels:
                 b.stmts.insert(r.randint(0, len(b.stmts)) if r.random() < 0.4 else len(b.stmts),
                                ['label', l])
-        elif r.random() < 0.75:
+        elif r.random() < (0.4 if self.p.rare else 0.75):
             b.stmts += self.leave(ctx, proc, unit, popto)
         self.fix(b, ctx)
         return b
+
+    def rare(self, ctx, proc, unit, popto):
+        """What chance alone makes too seldom: handlers and Defers in one another, left all at
+        once, and Statements in a Defer that execute End."""
+        r = self.r
+        if proc:
+            x = r.random()
+            if x < 0.3:
+                return [self.simple(proc), ['end', self.id()]]
+            if x < 0.55:
+                return [['defer', self.id(), r.choice(self.procs)], ['stmt', self.id()]]
+            return [['stmt', self.id()]] if x < 0.75 else []
+        out = [['gosub', self.id(), r.choice(self.subs[None])]] if unit == 'main' else []
+        return out + self.nest(ctx, unit, popto, r.randint(1, 2))
+
+    def nest(self, ctx, unit, popto, levels):
+        r = self.r
+        out = []
+        if r.random() < 0.6:
+            out.append(['seterr', self.id(), self.body('handler', ctx, None, unit, 2, True, popto)])
+        for _ in range(r.randint(1, 2)):
+            out.append(['defer', self.id(), r.choice(self.procs) if r.random() < 0.6 else None])
+        if not levels:
+            return out + self.leave(ctx, None, unit, popto)
+        b = Body(self.id(), IF)
+        b.stmts = self.nest(ctx + [[b, 0, []]], unit, popto, levels - 1)
+        return out + [['if', self.id(), b, None]]
 
     def fix(self, b, ctx):
         """No label between a Pop and the jump behind it."""
@@ -190,7 +224,7 @@ class Gen:
                 held.append(s)
                 continue
             out.append(s)
-            if s[0] in ('goto', 'return', 'pret', 'end', 'popgosub'):
+            if s[0] in ('goto', 'return', 'pret', 'rts', 'end', 'popgosub'):
                 popping = False
                 out += held
                 held = []
@@ -226,7 +260,7 @@ class Gen:
         if x < 0.06:
             return [['end', self.id()]]
         if unit == 'proc' and x < 0.4 or proc and x < 0.12:
-            return [['pret', self.id()]]
+            return [['rts' if self.rts and r.random() < 0.5 else 'pret', self.id()]]
         if unit == 'sub' and x < 0.5:
             pops = self.pops(ctx, 0, True, proc)
             if popto and r.random() < 0.7:
@@ -294,8 +328,8 @@ class Gen:
         return self.leave(ctx, proc, unit, popto)
 
 
-def generate(seed, limits=False):
-    return Gen(seed, limits).program()
+def generate(seed, limits=False, rts=False):
+    return Gen(seed, limits, rts).program()
 
 
 # ---------------------------------------------------------------- printer
@@ -364,6 +398,8 @@ def listing(p, fired=()):
                 line(ind, 'Return')
             elif op == 'pret':
                 line(ind, 'Statement Return')
+            elif op == 'rts':
+                line(ind, 'UNLK a4 : RTS')
             elif op == 'end':
                 line(ind, 'End')
     body(p.main, 1)
