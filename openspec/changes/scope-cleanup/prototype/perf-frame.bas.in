@@ -1,0 +1,126 @@
+; perf-frame.bas.in - the part of perf.bas.in for the variant F: a Defer in a block of a procedure,
+; once in a record and once with a place in the frame.  The only local variables of the
+; procedures are the six longs of that place, @PLACE@ from a4.
+Goto f_start
+Macro deferf                          ; name, d: a Defer with a place in the frame
+  MOVEQ #`2,d0
+  LEA @PLACE@(a4),a1
+  LEA r_`1(pc),a0
+  TokeJsr $d80b
+  JMP x_`1
+.r_`1
+End Macro
+Statement r_new{}
+  If 1
+    JSR tb
+    !defer{q_f1,1,0}
+    !enddefer{q_f1}
+    JSR te
+    !blockend{1,0}
+  EndIf
+End Statement
+Statement r_blockend{}
+  If 1
+    !defer{q_f2,1,0}
+    !enddefer{q_f2}
+    JSR tb
+    MOVE.l #$10000,-(a7):TokeJsr $d80d:ADDQ.l #4,a7
+    JSR te
+  EndIf
+End Statement
+Statement f_new{}
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  If 1
+    JSR tb
+    !deferf{q_f3,1}
+    !enddefer{q_f3}
+    JSR te
+    !blockend{1,0}
+  EndIf
+End Statement
+Statement f_blockend{}
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  If 1
+    !deferf{q_f4,1}
+    !enddefer{q_f4}
+    JSR tb
+    MOVE.l #$10000,-(a7):TokeJsr $d801:ADDQ.l #4,a7
+    JSR te
+  EndIf
+End Statement
+Statement f_fastend{}                 ; the block end that knows its place
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  If 1
+    !deferf{q_f5,1}
+    !enddefer{q_f5}
+    JSR tb
+    TST.l @PLACE@(a4)
+    BEQ ff_1
+    LEA @PLACE@(a4),a1
+    TokeJsr $d80c
+.ff_1
+    JSR te
+  EndIf
+End Statement
+Statement f_fastnone{}
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  If 1
+    JSR tb
+    TST.l @PLACE@(a4)
+    BEQ fn_1
+    LEA @PLACE@(a4),a1
+    TokeJsr $d80c
+.fn_1
+    JSR te
+  EndIf
+End Statement
+Statement f_again{}
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  If 1
+    !deferf{q_f6,1}
+    !enddefer{q_f6}
+    JSR tb
+    !deferf{q_f7,1}
+    !enddefer{q_f7}
+    JSR te
+    !blockend{1,0}
+  EndIf
+End Statement
+Statement f_further{}                 ; behind another entry of the call
+  p1=0:p2=0:p3=0:p4=0:p5=0:p6=0
+  !defer{q_f8,0,0}
+  !enddefer{q_f8}
+  If 1
+    JSR tb
+    !deferf{q_f9,1}
+    !enddefer{q_f9}
+    JSR te
+    !blockend{1,0}
+  EndIf
+  TokeJsr $d809
+End Statement
+.f_start
+  !mloop{q_r_new}
+    r_new{}
+  !endloop{q_r_new,39,0,1}
+  !mloop{q_r_blockend}
+    r_blockend{}
+  !endloop{q_r_blockend,40,0,1}
+  !mloop{q_f_new}
+    f_new{}
+  !endloop{q_f_new,41,0,1}
+  !mloop{q_f_blockend}
+    f_blockend{}
+  !endloop{q_f_blockend,42,0,1}
+  !mloop{q_f_fastend}
+    f_fastend{}
+  !endloop{q_f_fastend,43,0,1}
+  !mloop{q_f_fastnone}
+    f_fastnone{}
+  !endloop{q_f_fastnone,44,0,1}
+  !mloop{q_f_again}
+    f_again{}
+  !endloop{q_f_again,45,0,1}
+  !mloop{q_f_further}
+    f_further{}
+  !endloop{q_f_further,46,0,1}
