@@ -29,9 +29,15 @@ End Macro
   Next
   Gosub ic_pop
 .ic_popped
-  If errs=0 Then ErrFail              ; before the first error: nothing
+  If errs=0 Then Goto ic_fail
+.ic_failed
   ClrErr
   Return
+  SetErr                              ; not reached
+.ic_fail
+    ErrFail                           ; before the first error: nothing
+    Goto ic_failed
+  End SetErr
 .ic_inner
   SetErr
     hit+1

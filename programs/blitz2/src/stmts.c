@@ -697,19 +697,19 @@ void doendseterr(UWORD c)
     getchar3();
 }
 
-/* blitz2.s:3700 doerrfail.  DIFF (#1466): in a program with a handler the
-   error goes to the handler around the one that took it: inside a handler
-   as at its End SetErr, elsewhere recfail finds that one.  The library's
-   ErrFail gives it to the debugger */
+/* blitz2.s:3700 doerrfail.  DIFF (#1466, #1475): it stands only in a handler
+   and does what its End SetErr does: the error goes to the handler around it.
+   The original takes it everywhere, and errtraplib's ErrFail gives the last
+   error to the debugger.  As at End SetErr the first pass writes nothing: the
+   program is compiled again.  A procedure in the handler is not part of it,
+   and a line of direct mode has no handler (doseterr) */
 void doerrfail(UWORD c)
 {
     (void)c;
-    if (!hasrecords())
-        tokejsr(errfail);
-    else if (inerr && !procmode)
+    if (!inerr || procmode || dirmode)
+        errerr6();
+    if (errjmp_)
         recpass();
-    else
-        tokejsr(recfail);
 }
 
 /* blitz2.s:3703 doseterr.  DIFF (#1466): the handler is registered with

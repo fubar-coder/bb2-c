@@ -203,6 +203,7 @@ NORETURN void errerr2(void);       /* "Can't nest SetErr" */
 NORETURN void errerr3(void);       /* "End SetErr without SetErr" */
 NORETURN void errerr4(void);       /* "SetErr not allowed in SetInt" */
 NORETURN void errerr5(void);       /* "End SetErr inside another block" */
+NORETURN void errerr6(void);       /* "ErrFail outside SetErr" */
 NORETURN void noarrayerr(void);    /* "Array not found" */
 NORETURN void nolisterr(void);     /* "Array is not a List" */
 NORETURN void defaerr(void);       /* "Default without Select" */

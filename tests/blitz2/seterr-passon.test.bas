@@ -1,9 +1,8 @@
 ; seterr-passon (OpenSpec change seterr-scope, #1466) - an error passed on:
 ; a handler that reaches its End SetErr or runs ErrFail ends, and its error
-; is raised again for the handler around it, with the same message.  ErrFail
-; outside a handler ends the handler that took the last error.  (Without
+; is raised again for the handler around it, with the same message.  (Without
 ; another handler: seterr-passon-reported; before any error:
-; seterr-passon-none.)
+; seterr-passon-none; ErrFail outside a handler: seterr-errfail-errors.)
 ; Correct: handler A of the case runs once, with the stack of its SetErr and
 ; the message of the error handler B took.  In the original End SetErr goes
 ; on behind the handler, and ErrFail gives the error to the debugger.
@@ -32,9 +31,6 @@ Macro outer                           ; !outer{label}: handler A, goes on at lab
     Goto `1
   End SetErr
 End Macro
-Statement sp_fail{}                   ; ErrFail in a procedure
-  ErrFail
-End Statement
 
 !TestCase{end_seterr}
   !outer{es_on}
@@ -206,83 +202,22 @@ End Statement
   !CheckStrEq{Peek$(msg),"Boom","message"}
 !EndTestCase
 
-!TestCase{errfail_procedure}
-  !outer{fp_on}
-  If k
-    SetErr
-      b+1
-      sp_fail{}
-      b+100
-    End SetErr
-    !boom
-  EndIf
-.fp_on
-  ClrErr
-  !CheckEq{a,1,"outer_handler"}
-  !CheckEq{b,1,"block_handler"}
-  !CheckEq{v-sp0,0,"stack"}
-  !CheckStrEq{Peek$(msg),"Boom","message"}
-!EndTestCase
-
-!TestCase{errfail_behind}             ; behind the handler, in its block
-  !outer{fb_on}
-  If k
-    SetErr
-      b+1
-      Goto fb_next
-    End SetErr
-    !boom
-.fb_next
-    ErrFail
-    b+100
-  EndIf
-.fb_on
-  ClrErr
-  !CheckEq{a,1,"outer_handler"}
-  !CheckEq{b,1,"block_handler"}
-  !CheckEq{v-sp0,0,"stack"}
-  !CheckStrEq{Peek$(msg),"Boom","message"}
-!EndTestCase
-
-!TestCase{errfail_block_ended}        ; its handler has gone: the last message
-  !outer{fe_on}
-  If k
-    SetErr
-      b+1
-      Goto fe_next
-    End SetErr
-    !boom
-  EndIf
-.fe_next
-  ErrFail
-  b+100
-.fe_on
-  ClrErr
-  !CheckEq{a,1,"outer_handler"}
-  !CheckEq{b,1,"block_handler"}
-  !CheckEq{v-sp0,0,"stack"}
-  !CheckStrEq{Peek$(msg),"Boom","message"}
-!EndTestCase
-
 !TestCase{errfail_twice}              ; from handler to handler
   !outer{ft_on}
   While k
     SetErr
       b+1
-      Goto ft_next
+      ErrFail
+      b+100
     End SetErr
     If k
       SetErr
         b+10
-        Goto ft_next2
+        ErrFail
+        b+100
       End SetErr
       !boom
-.ft_next2
-      ErrFail
     EndIf
-.ft_next
-    ErrFail
-    b+100
   Wend
 .ft_on
   ClrErr

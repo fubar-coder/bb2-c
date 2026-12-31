@@ -48,18 +48,6 @@ requester = "contains \"Boom\""
 requester = "contains \"Boom\""
 "end.case" = "not exists"
 
-[deviations."compiler=orig210,case=errfail_procedure"]
-requester = "contains \"Boom\""
-"end.case" = "not exists"
-
-[deviations."compiler=orig210,case=errfail_behind"]
-requester = "contains \"Boom\""
-"end.case" = "not exists"
-
-[deviations."compiler=orig210,case=errfail_block_ended"]
-requester = "contains \"Boom\""
-"end.case" = "not exists"
-
 [deviations."compiler=orig210,case=errfail_twice"]
 requester = "contains \"Boom\""
 "end.case" = "not exists"

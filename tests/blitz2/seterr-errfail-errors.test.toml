@@ -1,0 +1,44 @@
+# seterr-errfail-errors.test.bas: an extension of the port (#1475).  The
+# original compiles an ErrFail everywhere, and gives the error to the
+# debugger; the program is the port's only.
+extension = 1475
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"none.bas" = "basic-compile"
+"main.bas" = "basic-compile"
+"block.bas" = "basic-compile"
+"sub.bas" = "basic-compile"
+"proc.bas" = "basic-compile"
+"func.bas" = "basic-compile"
+"setint.bas" = "basic-compile"
+"then.bas" = "basic-compile"
+"handler.bas" = "basic-compile"
+
+[asserts]
+"data.none.bas" = "== \"error 3 ErrFail outside SetErr\""
+"data.main.bas" = "== \"error 6 ErrFail outside SetErr\""
+"data.block.bas" = "== \"error 8 ErrFail outside SetErr\""
+"data.sub.bas" = "== \"error 7 ErrFail outside SetErr\""
+"data.proc.bas" = "== \"error 3 ErrFail outside SetErr\""
+"data.func.bas" = "== \"error 3 ErrFail outside SetErr\""
+"data.setint.bas" = "== \"error 6 ErrFail outside SetErr\""
+"data.then.bas" = "== \"error 2 ErrFail outside SetErr\""
+"data.handler.bas" = "== \"ok\""
+
+[deviations."compiler=orig210"]
+requester = "contains \"Boom\""
+"end.case" = "not exists"
+"data.none.bas" = "== \"ok\""
+"data.main.bas" = "== \"ok\""
+"data.block.bas" = "== \"ok\""
+"data.sub.bas" = "== \"ok\""
+"data.proc.bas" = "== \"ok\""
+"data.func.bas" = "== \"ok\""
+"data.setint.bas" = "== \"ok\""
+"data.then.bas" = "== \"ok\""

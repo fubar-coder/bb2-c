@@ -596,8 +596,8 @@ A handler that reaches its `End SetErr` has not dealt with the error. The
 handler ends, and the error goes on to the next handler around it, with the
 same message. Without another handler the error ends the program as if it had
 no `SetErr`. `ErrFail` does the same from any
-place in the handler. In the code behind the label a handler has jumped to,
-`ErrFail` ends that handler and passes its error on, too.
+place in the handler. It stands only there: outside a handler it is the compile
+error "ErrFail outside SetErr".
 
 This is how an inner handler cleans up and leaves the rest to the outer one:
 

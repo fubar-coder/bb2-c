@@ -9,11 +9,11 @@
  *                  jsr recset : jmp behind the handler
  *   $D801 recclr   ClrErr, the end of a block, Pop, Goto: move.l #d<<16|K,-(a7) :
  *                  jsr recclr : addq.l #4,a7
- *   $D802 recend   End SetErr, and ErrFail inside a handler:
+ *   $D802 recend   End SetErr and ErrFail:
  *                  move.l #d<<16|K,-(a7) : pea handler(pc) : jsr recend :
  *                  addq.l #8,a7, with that handler, the d of its SetErr and K at
  *                  the statement
- *   $D803 recfail  ErrFail elsewhere: jsr recfail
+ *   $D803          free
  *   $D804 recdrop  Return: jmp recdrop in place of the rts; Pop Gosub: jsr
  *                  recdrop behind its code
  *   $D805 recret   Return with runtime error checking: jsr recret : rts
@@ -53,9 +53,8 @@
  * handler).  A record of its own without a message: it took no error, and
  * the program goes on.  The handler is found by its address and not as the
  * one that took the last error: it can have called a subroutine that took
- * one of its own.  recfail removes the newest record with a message and
- * those above it and raises that message, without one the last message.
- * Before the first error both do nothing.  The error is raised with TRAP #0
+ * one of its own.  Before the first error it does nothing.  The error is
+ * raised with TRAP #0
  * and the message in d0, the other registers as at the statement; on the
  * system stack the last message, the records left alone.
  *
@@ -121,7 +120,7 @@
  */
 #include "blitzlib.h"
 
-void recset(void), recclr(void), recend(void), recfail(void);
+void recset(void), recclr(void), recend(void);
 void recdrop(void), recret(void), recpop(void), rectop(void);
 void recinit(void), recfinit(void);
 
@@ -133,7 +132,7 @@ BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd808, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
-BLITZ_NULLSUB(recfail, 0, 0);           /* $D803 recfail */
+BLITZ_NULLSUB_AT(free3, 0, 0, 0);       /* $D803, free: the others keep their numbers */
 BLITZ_NULLSUB(recdrop, 0, 0);           /* $D804 recdrop */
 BLITZ_NULLSUB(recret, 0, 0);            /* $D805 recret */
 BLITZ_NULLSUB(recpop, 0, 0);            /* $D806 recpop */
@@ -176,7 +175,7 @@ BLITZ_LIBFIN();
 "   bhi.s   " on "\n"
 
 BLITZ_ASM_BLOCK(seterrlib,
-"   .globl  _recset,_recclr,_recend,_recfail,_recinit,_recfinit\n"
+"   .globl  _recset,_recclr,_recend,_recinit,_recfinit\n"
 "   .globl  _recdrop,_recret,_recpop,_rectop\n"
 "_rectop:\n"
 "data:   .long   -1,0\n"
@@ -446,31 +445,12 @@ UNLESS_SYSTEM("a0", "1f")
 "   bne.s   raise\n"
 "5: movem.l (sp)+,d0-d3/a0-a2\n"
 "   rts\n"
-/* the error with the message d3, from recend and recfail */
+/* the error with the message d3 */
 "raise:\n"
 "   move.l  d3,(sp)\n"                 /* as d0 */
 "   movem.l (sp)+,d0-d3/a0-a2\n"
 "   trap    #0\n"
 "   rts\n"
-
-"_recfail:\n"
-"   movem.l d0-d3/a0-a2,-(sp)\n"
-"   move.l  data+" LASTMSG "(pc),d3\n"
-"   beq.s   5b\n"
-UNLESS_SYSTEM("a0", "1f")
-"   bra.s   raise\n"
-"1: lea     32(sp),a0\n"
-"   bsr.w   find\n"
-"   bsr.w   settop\n"
-"2: moveq   #-1,d0\n"
-"   cmp.l   (a1),d0\n"
-"   beq.s   raise\n"                   /* the sentinel */
-"   move.l  " MSG "(a1),d0\n"
-"   movea.l " PREV "(a1),a1\n"
-"   beq.s   2b\n"
-"   move.l  d0,d3\n"
-"   bsr.w   settop\n"
-"   bra.s   raise\n"
 
 /* at entry: (sp) the own return address, 4(sp) the Gosub's, 8(sp) the
    previous head of the list of Gosubs (gosublib) */

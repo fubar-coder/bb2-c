@@ -17,6 +17,7 @@ intro: |
   A handler leaves with `End`, or with `Goto` to the place where the
   program goes on. If it reaches `End SetErr`, or `ErrFail`, the error
   goes to the handler around it, or stops the program if there is none.
+  `ErrFail` stands only in a handler; elsewhere it is a compile error.
   A handler ends with the block or the subroutine its `SetErr` stands
   in, and `ClrErr` removes it earlier. The page
   [Program flow](/docs/language/program-flow/#error-handlers-seterr)

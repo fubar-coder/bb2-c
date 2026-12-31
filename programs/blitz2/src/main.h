@@ -152,8 +152,8 @@
 #define seterrlib   64010
 #define recset      0xd800     /* SetErr */
 #define recclr      0xd801     /* ClrErr, the end of a block, Pop */
-#define recend      0xd802     /* End SetErr, ErrFail inside a handler */
-#define recfail     0xd803     /* ErrFail elsewhere */
+#define recend      0xd802     /* End SetErr, ErrFail */
+                               /* 0xd803 is free */
 #define recdrop     0xd804     /* the end of a call: Return, Pop Gosub */
 #define recret      0xd805     /* gosubret with recdrop */
 #define recpop      0xd806     /* gosubpop with recdrop */

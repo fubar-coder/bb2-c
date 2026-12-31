@@ -1,7 +1,7 @@
 ; seterr-passon-calls (OpenSpec change seterr-scope, #1466) - as
 ; seterr-passon, with subroutines: a handler that calls one with an error of
 ; its own, one that changes d0 as well, a recursion whose calls each pass the
-; error on, and ErrFail in a subroutine the handler calls.
+; error on, and ErrFail behind a subroutine the handler calls.
 ; Correct: each handler runs once, from the innermost call to the outermost,
 ; and handler A of the case last, all with the message of the first error.
 DEFTYPE .l
@@ -222,8 +222,8 @@ End Macro
   !CheckEq{c,3,"outermost_last"}
 !EndTestCase
 
-!TestCase{errfail_subroutine}         ; called by the handler, behind one with
-  !outer{fs_on}                       ; an error of its own
+!TestCase{errfail_subroutine}         ; it tells the handler to pass the error
+  !outer{fs_on}                       ; on, behind one with an error of its own
   Goto fs_go
 .fs_own
   SetErr
@@ -233,15 +233,16 @@ End Macro
   !other
 .fs_back
   Return
-.fs_fail
-  ErrFail
+.fs_judge
+  fail=1
   Return
 .fs_go
   If k
     SetErr
       b+1
       Gosub fs_own
-      Gosub fs_fail
+      Gosub fs_judge
+      If fail Then ErrFail
       b+100
     End SetErr
     !boom

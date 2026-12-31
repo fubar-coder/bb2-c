@@ -1,0 +1,14 @@
+# seterr-errfail-directmode.test.bas: the port only.  In the original the
+# line gives the error to the debugger, which ends the program.  The driver runs
+# from the editor with runtime error checking (the debugger) and the scripted
+# debugger module.
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/seterr-errfail-directmode.dbgscript"]
+
+[matrix]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "contains \"ErrFail outside SetErr\""

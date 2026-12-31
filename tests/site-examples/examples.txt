@@ -74,7 +74,7 @@ page-language-error-handlers-in-handler run src/content/docs/docs/language/error
 page-language-error-handlers-message run src/content/docs/docs/language/error-handlers/index.mdx#13
 page-language-error-handlers-again run src/content/docs/docs/language/error-handlers/index.mdx#14
 page-language-error-handlers-errfail run src/content/docs/docs/language/error-handlers/index.mdx#15
-page-language-error-handlers-errfail-behind run src/content/docs/docs/language/error-handlers/index.mdx#16
+page-language-error-handlers-errfail-cleanup run src/content/docs/docs/language/error-handlers/index.mdx#16
 page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
 page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib

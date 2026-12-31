@@ -465,7 +465,8 @@ program crashes instead:
 | | Original | Port |
 |---|---|---|
 | The handler reaches `End SetErr` | The program goes on behind `End SetErr`. | The error goes to the handler around. Without one it ends the program. |
-| `ErrFail` | The error ends the program. | The error goes to the handler around. Without one it ends the program. |
+| `ErrFail` in a handler | The error ends the program. | The error goes to the handler around. Without one it ends the program. |
+| `ErrFail` elsewhere | The last error ends the program. | A compile error, "ErrFail outside SetErr". |
 | The block or the subroutine with the `SetErr` ends | The handler stays. | The handler ends; the one before applies again. |
 | The next pass of the loop with the `SetErr` begins | The handler stays. | The handler has ended with its pass; up to the `SetErr` the one outside the loop applies. |
 | `ClrErr` | Removes the handler of the program. | Removes only the handler of its own block or subroutine. |
@@ -500,8 +501,9 @@ the others for these three points:
 The port also refuses a few sources that the original compiled: a block that
 begins in front of a `SetErr` and ends in its handler ("Block ends inside
 SetErr") or begins in the handler and ends behind it ("End SetErr inside
-another block"), and a `SetErr` in the code of an interrupt ("SetErr not allowed
-in SetInt"). None of the programs on the Blitz Basic 2 CD does this.
+another block"), a `SetErr` in the code of an interrupt ("SetErr not allowed
+in SetInt"), and an `ErrFail` that does not stand in a handler ("ErrFail outside
+SetErr"). None of the programs on the Blitz Basic 2 CD does this.
 
 That the original kept the handler of a `For` loop and of a subroutine was also
 a bug, because the handler then started on a part of the stack that was used
@@ -511,7 +513,7 @@ for something else
 A program without `SetErr` is compiled as before.
 
 Issues: [Error handlers belong to their block (#1466)](https://github.com/fubar-coder/bb2-c/issues/1466),
-[A handler ends with the pass of its loop (#1475)](https://github.com/fubar-coder/bb2-c/issues/1475).
+[A handler ends with the pass of its loop, and ErrFail stands only in a handler (#1475)](https://github.com/fubar-coder/bb2-c/issues/1475).
 
 ## Leaving a Select without Pop Select {#leaving-a-select}
 

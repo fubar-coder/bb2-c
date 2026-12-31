@@ -229,8 +229,7 @@ its End SetErr, or with ErrFail, the error goes to the handler further out.
 | the end of a block, Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
 | the end of a pass of a loop with a SetErr directly in its body | the code of ClrErr in front of all that the Next does, for each variable of `Next i,j`, of the branch of the Wend or Forever, and of the condition of Until; nothing at the exit of the loop (`passends`, `loopends`). A loop with a SetErr only in a block inside it has the test and the code at its exit |
 | Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr; with the test, if none stands in front of the Goto in one of them itself, or a Pop has removed that block |
-| End SetErr, ErrFail inside a handler | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
-| ErrFail elsewhere | `jsr recfail` (`$D803`) |
+| End SetErr, ErrFail | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
 | Return | `jsr recret` (`$D805`), `rts`; without runtime error checking `jmp recdrop` (`$D804`), behind `RunErrsOff` the inline code and `jmp recdrop` in place of its `rts` |
 | Pop Gosub | `jsr recpop` (`$D806`); without checking and behind `RunErrsOff` the code of a program without SetErr and `jsr recdrop` |
 
@@ -268,11 +267,12 @@ stack removes a handler: those it would find are the caller's.
 raises the message of the record with this handler's address again. If that
 record has gone (ClrErr in the handler), it raises the message of the last
 error; a record that has taken no error (a Goto into the handler) makes the
-program go on behind the statement. `recfail` removes the newest record that has taken an error, with those
-above it, and raises that one's message, or the last one. The error is a
+program go on behind the statement. The error is a
 `TRAP #0` with the message in D0, so it is reported at the place of the End
 SetErr or ErrFail when no other handler takes it. Before the first error both
-do nothing. In a program without a handler ErrFail is errtraplib's.
+do nothing. ErrFail stands only between SetErr and End SetErr, elsewhere it is the
+compile error "ErrFail outside SetErr" (#1475), so a routine for it is not needed:
+`$D803` is free.
 
 A handler also starts with the base of the string work area (the library
 variable of strings1lib) at its value from the start of the program, and with
@@ -316,10 +316,10 @@ block that has no SetErr of its own, before or behind it, and `seterrreturn`, a
 Return outside every block right behind the End SetErr of its subroutine.
 
 In a line of the debugger's direct mode (EXC) SetErr is refused with "Illegal
-direct mode command". ClrErr and ErrFail in such a line are those of the
+direct mode command" and ErrFail with "ErrFail outside SetErr". ClrErr in such a line is that of the
 program's seterrlib, if it has one. The line stands in no block (d = 0, K = 0),
 and its stack pointer lies below that of every handler: its ClrErr, its blocks
-and its Goto remove none. Its ErrFail and its errors act as in the program. A Return
+and its Goto remove none. Its errors act as in the program. A Return
 there uses `recret`: it is in no subroutine, so it raises "Return without Gosub".
 
 errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its

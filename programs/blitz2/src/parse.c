@@ -867,6 +867,7 @@ NORETURN void errerr2(void) { err("Can't nest SetErr"); }                       
 NORETURN void errerr3(void) { err("End SetErr without SetErr"); }                            /* blitz2.s:7270 */
 NORETURN void errerr4(void) { err("SetErr not allowed in SetInt"); }                         /* not in blitz2.s (#1466) */
 NORETURN void errerr5(void) { err("End SetErr inside another block"); }                      /* not in blitz2.s (#1466) */
+NORETURN void errerr6(void) { err("ErrFail outside SetErr"); }                               /* not in blitz2.s (#1475) */
 NORETURN void errscope_crossed(void) { err("Block ends inside SetErr"); }                    /* not in blitz2.s (#1466) */
 NORETURN void noarrayerr(void) { err("Array not found"); }                                   /* blitz2.s:7273 */
 NORETURN void nolisterr(void) { err("Array is not a List"); }                                /* blitz2.s:7276 */

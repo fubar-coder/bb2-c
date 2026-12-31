@@ -15,7 +15,7 @@ set(ted_tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
 set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
 		directmode-libcode.dbgscript.src seterr-directmode.dbgscript.src defaultdbug.dbgscript.src
-		seterr-directmode-lines.dbgscript.src seterr-directmode-errfail.dbgscript.src
+		seterr-directmode-lines.dbgscript.src seterr-errfail-directmode.dbgscript.src
 		seterr-directmode-return.dbgscript.src
 		units-directmode-linked.dbgscript.src units-directmode-none.dbgscript.src
 		warn-resclash.r1.src warn-resclash.r2.src select-include.case.src select-include.code.src

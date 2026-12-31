@@ -14,15 +14,15 @@ DEFTYPE .l
     ErrFail
     b+1
   End SetErr
-  ErrFail
   b+1
   If b=3
-    k=2
     SetErr
       a+1
       Goto no_on
+.no_in2
+      ErrFail
     End SetErr
-    ErrFail
+    If k=1 Then k=2:Goto no_in2       ; into this one, once
     MOVE.l #0,d0:TRAP #0
   EndIf
 .no_on

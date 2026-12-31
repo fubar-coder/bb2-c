@@ -401,8 +401,8 @@ It prints `handler of the program` and `the program goes on`. The procedures are
 over: the program does not go back into them, and the memory of their local
 variables, such as `text$`, is freed before the handler starts.
 
-A `ClrErr` in a procedure removes nothing. `ErrFail` works there as it does
-[outside a handler](#errfail-outside-the-handler).
+A `ClrErr` in a procedure removes nothing. An `ErrFail` there is a compile error
+([ErrFail stands in the handler](#errfail-stands-in-the-handler)).
 
 ### A SetErr for the handler itself
 
@@ -474,8 +474,7 @@ stopped. Such a line has no scope of its own:
 
 * `SetErr` is refused with "Illegal direct mode command".
 * `ClrErr` does not remove a handler of the program.
-* `ErrFail` works as in the program: it passes on the error that a handler has
-  taken.
+* `ErrFail` is refused too, with "ErrFail outside SetErr".
 * A runtime error in the line goes to the newest handler of the program, if there is
   one.
 
@@ -664,11 +663,14 @@ If no handler is left, the program ends as it does without a `SetErr`: the
 debugger or a requester shows the message. A program compiled without runtime
 error checking ends with a "Software Failure" requester instead.
 
-### ErrFail outside the handler
+### ErrFail stands in the handler
 
-The code behind the label that a handler has jumped to can still pass the error
-on. There `ErrFail` ends the newest handler that has taken an error, and raises
-that error again:
+`ErrFail` is allowed only between `SetErr` and `End SetErr`. Anywhere else it is the
+compile error "ErrFail outside SetErr": behind the label a handler has jumped to, in
+a `Statement` or `Function`, and also in a subroutine that only a handler calls.
+
+To clean up in a subroutine and then pass the error on, let the subroutine return to
+the handler:
 
 ```blitzbasic
 SetErr
@@ -678,19 +680,19 @@ End SetErr
 x=1
 If x=1
   SetErr
-    Goto failed
+    Gosub cleanup
+    ErrFail                    ; or reach the End SetErr
   End SetErr
   InitBank 0,2000000000,0      ; fails
-  NPrint "not reached"
-failed:
-  NPrint "clean up"
-  ErrFail
 EndIf
 End
+
+cleanup:
+  NPrint "clean up"
+  Return
 ```
 
-It prints `clean up` and `handler of the program`. If there has been no error at
-all, `ErrFail` does nothing.
+It prints `clean up` and `handler of the program`.
 
 ## Old programs
 

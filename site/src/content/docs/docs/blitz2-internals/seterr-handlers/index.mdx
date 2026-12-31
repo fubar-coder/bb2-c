@@ -114,8 +114,7 @@ Everything the program does with its handlers is made of two operations:
 | End of a block or of the pass of a loop, `Pop` of a block, `Goto` out of blocks | this call, d inside the outermost block that ends | |
 | `Return`, `Pop Gosub` | this call, d = 0 | |
 | An error | the call in which it happened, without its own handlers | start the newest handler |
-| `End SetErr`, and `ErrFail` in a handler | this call, d of the handler's `SetErr` | raise its error again |
-| `ErrFail` elsewhere | the newest handler that has taken an error, that one included | raise its error again |
+| `End SetErr`, `ErrFail` | this call, d of the handler's `SetErr` | raise its error again |
 
 Because `SetErr` removes first, it replaces the handler of its own block and
 covers those further out. Nothing else is needed for this rule.
@@ -211,8 +210,8 @@ behind:
 ```
 
 The program reaches the line behind `recend` only if no error led into the
-handler, for example after a `Goto` to a label in it. `ErrFail` in a handler is
-the same four instructions.
+handler, for example after a `Goto` to a label in it. `ErrFail`, which can stand
+only in a handler, is the same four instructions.
 
 `SetErr` may change d0, a0 and a1. All other statements of this page keep every
 register, because d0 can hold a value the program still needs, for example that

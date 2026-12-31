@@ -161,10 +161,9 @@ Mode". A command from a library that the program does not use shows
 "Library not Available in Direct Mode", because that library is not
 part of the compiled program.
 
-`SetErr` is refused with "Illegal direct mode command". A `ClrErr` in a line
-does not remove a handler of the program. `ErrFail` works as in the program:
-after an error that a handler took, it passes that error on to the next
-handler around. When the program has a handler, a runtime error in a line goes to
+`SetErr` is refused with "Illegal direct mode command", and `ErrFail` with
+"ErrFail outside SetErr". A `ClrErr` in a line does not remove a handler of the
+program. When the program has a handler, a runtime error in a line goes to
 that handler and not to the message line.
 
 ## Runtime errors

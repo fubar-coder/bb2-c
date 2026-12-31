@@ -37,14 +37,3 @@ DEFTYPE .l
   End SetErr
   If n=0 Then n=1:MOVE.l #sr_boom,d0:TRAP #0
 !EndTestCase
-
-!TestCase{errfail_behind}
-  SetErr
-    r+1:NPrint "run ",r
-    Goto rb_on
-  End SetErr
-  MOVE.l #sr_boom,d0:TRAP #0
-.rb_on
-  !ExpectError{"Boom","reported"}
-  ErrFail
-!EndTestCase
