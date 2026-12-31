@@ -7,9 +7,10 @@ and ErrFail act on, and in which state a handler starts after a runtime error.
 ## Requirements
 
 ### Requirement: A handler ends with its block
-A SetErr written inside a For, While, Repeat, If or Select SHALL apply until
-the innermost such block ends. Each branch of an If or Select, and the part of a
-Select in front of its first Case, SHALL be a block of its own. Then the handler that applied before SHALL apply again, or none if
+A SetErr written inside an If or Select SHALL apply until the innermost such block
+ends; one in the body of a loop until the end of the pass ("A handler in a loop ends
+with the pass"). Each branch of an If or Select, and the part of a Select in front of
+its first Case, SHALL be a block of its own. Then the handler that applied before SHALL apply again, or none if
 there was none. This SHALL hold with and without runtime error checking.
 
 #### Scenario: An error behind the block
@@ -22,7 +23,7 @@ there was none. This SHALL hold with and without runtime error checking.
 
 #### Scenario: The next pass
 - **WHEN** a loop skips its SetErr with Goto in the second pass and a runtime error occurs there
-- **THEN** the handler installed in the first pass runs
+- **THEN** the handler that applied before the loop runs, and not the one installed in the first pass
 
 #### Scenario: Repeated installation
 - **WHEN** a loop executes the same SetErr in 1000 passes and ends
@@ -35,6 +36,19 @@ there was none. This SHALL hold with and without runtime error checking.
 #### Scenario: Nested blocks
 - **WHEN** an outer and an inner block each install a handler and the inner block ends
 - **THEN** an error in the rest of the outer block runs the outer block's handler
+
+### Requirement: A handler in a loop ends with the pass
+A SetErr in the body of a For, While or Repeat SHALL apply until the end of the pass that
+executed it: in front of the Next, the Wend, the condition of Until or the Forever. The
+condition of a While or Until SHALL be outside the pass.
+
+#### Scenario: In front of the SetErr
+- **WHEN** handler A is installed and a loop raises an error in front of its own SetErr, in the first pass or in a later one
+- **THEN** A runs
+
+#### Scenario: The condition of the loop
+- **WHEN** handler A is installed, the body of a While or Repeat installs handler B, and the condition of the While or Until raises an error in any pass
+- **THEN** A runs
 
 ### Requirement: Leaving a block ends its handler
 Pop For, Pop While, Pop Repeat, Pop If and Pop Select SHALL end the handler of
@@ -56,7 +70,7 @@ still open. A Goto within the same block SHALL end no handler.
 - **THEN** the same handler runs again
 
 #### Scenario: Pop For before the SetErr
-- **WHEN** a For loop contains an If with `Pop For` and `Goto` and behind it a SetErr, and the second pass leaves through the If
+- **WHEN** a For loop contains an If with `Pop For` and `Goto` and behind it a SetErr, and a Goto behind the SetErr goes back in front of the If in the same pass, which then leaves through it
 - **THEN** the handler does not run for a later error
 
 #### Scenario: Pop For and Goto
@@ -185,11 +199,12 @@ SHALL remove nothing.
 - **THEN** A is still registered
 
 ### Requirement: ErrFail passes the error to the outer handler
-ErrFail SHALL deregister the handler that took the last error, if it is still
-registered, and raise that error again with the same message. Inside a handler
-it SHALL do the same as reaching the End SetErr. The innermost handler that still
-applies SHALL receive it. With no outer handler the error SHALL go to the debugger or
-the error report. Without an earlier error ErrFail SHALL do nothing.
+ErrFail SHALL be allowed only between a SetErr and its End SetErr. There it SHALL do the
+same as reaching the End SetErr. The innermost handler that still applies SHALL receive
+the error; with no outer handler it SHALL go to the debugger or the error report. In a
+handler that has taken no error it SHALL do nothing. Anywhere else, also in a subroutine
+that a handler calls, ErrFail SHALL be a compile error at its line with the text
+`ErrFail outside SetErr`.
 
 #### Scenario: Rethrow
 - **WHEN** handler A is installed, handler B of a loop traps an error and executes ErrFail
@@ -200,8 +215,8 @@ the error report. Without an earlier error ErrFail SHALL do nothing.
 - **THEN** A runs
 
 #### Scenario: ErrFail in a subroutine of the handler
-- **WHEN** handler A is installed, handler B takes an error, calls a subroutine that traps an error of its own, and then one that executes ErrFail
-- **THEN** A runs once with the message of the error B took
+- **WHEN** a subroutine, a procedure or the main program contains an ErrFail that stands in no handler
+- **THEN** the compiler reports `ErrFail outside SetErr` at its line, also when only a handler calls the subroutine
 
 #### Scenario: Recursion
 - **WHEN** a subroutine calls itself three times, each call has a handler that reaches its End SetErr, and the innermost call raises an error
@@ -294,8 +309,8 @@ abandoned procedures until its end.
 - **THEN** the outer handler runs both times
 
 ### Requirement: Programs without a handler are unchanged
-The compiler SHALL generate the same code as before this change for a program
-without a SetErr, also if it uses ClrErr, ErrFail or Pop Gosub. In a program where no call can execute a SetErr, Gosub,
+The compiler SHALL generate the same code as the previous version for a program
+without a SetErr, also if it uses ClrErr or Pop Gosub. In a program where no call can execute a SetErr, Gosub,
 Return and Pop Gosub SHALL stay as they are.
 
 #### Scenario: Comparison with the previous commit

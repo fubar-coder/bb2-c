@@ -3,7 +3,7 @@
 ## The structure
 
 The handlers are a stack ordered by their place in the program, the call and in it the block
-([seterr-scope](../archive/2026-12-31-seterr-scope/design.md), D2). It has two operations: add, and
+([seterr-scope](../2026-12-31-seterr-scope/design.md), D2). It has two operations: add, and
 remove down to a place. This change adds none. It moves one removal: a pass of a loop is a scope of
 its own, as a branch of an `If` is, so the removal of the loop's own handler stands at the end of the
 pass and no longer at the exit of the loop.

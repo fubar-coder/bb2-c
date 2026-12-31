@@ -2,7 +2,7 @@
 
 Status: the structure, what is decided about it, and the open questions.
 
-The change [seterr-pass-scope](../seterr-pass-scope/design.md) comes before this one: it lets a handler
+The change [seterr-pass-scope](../archive/2026-12-31-seterr-pass-scope/design.md) comes before this one: it lets a handler
 end with each pass of a loop and refuses `ErrFail` outside a handler (17, 23 and 29 below).
 
 This change is the first of three: the chain of cleanups with `Defer`, then
@@ -317,7 +317,7 @@ From `seterr-scope`, on a 68000 without checking, in cycles:
 |---|---|---|---|
 | `SetErr`, new; replacing one | 108 | 319; 449 | to be measured |
 | the end of a block with one handler | 0 | 417 to 451 | to be measured |
-| a pass of a loop with a `SetErr` in its body | 108 | 449, after `seterr-pass-scope` about 740 | to be measured |
+| a pass of a loop with a `SetErr` in its body | 108 | 449, after `seterr-pass-scope` 760 | to be measured |
 | a Return in a program with a handler that a call can reach | 16 | 54 | 54 |
 | a `Defer` and the end of its block | - | - | about 740 and the statement |
 

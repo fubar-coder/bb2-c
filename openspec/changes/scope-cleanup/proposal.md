@@ -48,7 +48,7 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 ## Not in scope
 
 - The end of a handler with each pass of a loop and the refusal of `ErrFail` outside a handler:
-  [seterr-pass-scope](../seterr-pass-scope/proposal.md), which is built first.
+  [seterr-pass-scope](../archive/2026-12-31-seterr-pass-scope/proposal.md), which is built first.
 - The local memory of a call and the local variables, with #1461, #1467 and #1455: the two changes
   named above.
 - The capture list of `Defer`, a block as its body, and a switch for the cleanup at the end.
