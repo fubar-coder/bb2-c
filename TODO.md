@@ -1285,6 +1285,15 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
     `DBInit`), added to `deflibs` the same way.
   * `amigalibs.res` as a resident in the source's `.xtra` (`TAG_USER`,
     `MinList`), and the include `blitz2:bbincludes/libraries/triton.bb2`.
+- [ ] **Only the needed parts of a library in the executable** (user
+  decision 2026-12-31): a program gets every library it uses as a whole,
+  also the routines it never calls. The compiler is to take over only the
+  parts that are needed. First case: with `Defer` (OpenSpec change
+  `scope-cleanup`, #1477) `seterrlib` grows, and a program with a `SetErr`
+  and no `Defer` with it, by 1144 bytes in the prototype. That is accepted
+  until then, instead of two variants of the library. Open: how a library
+  names its parts and what they need of each other, and what holds for the
+  libraries of the CD, which do not name them.
 
   Running them needs `triton.library` as well (Aminet
   `dev/gui/TRITON14usr.lha`), which is not part of this item.
