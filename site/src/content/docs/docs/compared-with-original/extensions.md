@@ -5,7 +5,7 @@ description: What the compiler of the BB2 C port accepts beyond Blitz Basic 2,
   faster, the faster strings, the animations LoadShape loads, windows in the Workbench's
   colours, the original's products, the editor's keys across lines and
   mouse wheel, the clean end of a program by !PANIC!, the debugger module,
-  the error handlers of blocks and subroutines,
+  the error handlers of blocks and subroutines, the statement Defer,
   the frames of a program with runtime error checking, and the forms the
   original refused that fixes of bugs compile.
 sidebar:
@@ -28,10 +28,12 @@ Before this page you should know how the compiler options work
 The compiler of the BB2 C port follows one rule for everything it adds:
 an extension may only give a meaning to a source that the original
 refuses. A source that compiles with Blitz Basic 2 compiles to a program
-that does the same with the port, extensions or not. The one exception is
-`SetErr`: an error handler belongs to its block, so a program that uses
+that does the same with the port, extensions or not. There are two exceptions.
+One is `SetErr`: an error handler belongs to its block, so a program that uses
 `SetErr` can take another way than with the original
-([Error handlers belong to their block](#error-handlers)). The port's
+([Error handlers belong to their block](#error-handlers)). The other is the new word
+`Defer`: a program that uses it as a name of its own no longer compiles
+([Defer](#defer)). The port's
 executable differs on purpose, in some places for speed: a few
 functions are compiled as inline code
 ([Faster Int, Frac, Len and Asc](#faster-int-frac-len-and-asc)),
@@ -514,6 +516,40 @@ A program without `SetErr` is compiled as before.
 
 Issues: [Error handlers belong to their block (#1466)](https://github.com/fubar-coder/bb2-c/issues/1466),
 [A handler ends with the pass of its loop, and ErrFail stands only in a handler (#1475)](https://github.com/fubar-coder/bb2-c/issues/1475).
+
+## Defer: clean up at the end of a block {#defer}
+
+`Defer` keeps a call back until the program leaves the block, subroutine or
+procedure in which it stands:
+
+```blitzbasic
+If WriteFile(0,"RAM:example")
+  Defer CloseFile 0
+  FileOutput 0
+  NPrint "Hello"
+  DefaultOutput
+EndIf                          ; closes the file
+End
+```
+
+The call is made on every way out, also by `Goto`, `Return` and `End`, and when a
+handler of `SetErr` further out takes an error. What can be deferred, in
+which order several `Defer`s run, and the limits are on
+[Cleaning up with Defer](/docs/language/defer/).
+
+The original does not know the word and refuses such a program. A program that
+must compile with both cannot use it.
+
+**What to change.** `Defer` is a built-in word of the port, in upper or lower
+case. A program that uses it as the name of a variable, a constant, a procedure, a macro, a
+field of a NewType or a label gives a "Syntax Error" in the line of the name.
+Give it another name. `deferred` and `defer_all` stay names, but
+`defer1` does not: a digit does not make it a longer word. In an old source
+saved [tokenised](/docs/how-blitz2-works/tokens/), the name is still plain text and compiles
+until the editor tokenises its line again, when you leave the line. None of the
+programs on the Blitz Basic 2 CD uses the name.
+
+Issue: [Defer: run a statement when its block ends (#1477)](https://github.com/fubar-coder/bb2-c/issues/1477).
 
 ## Leaving a Select without Pop Select {#leaving-a-select}
 

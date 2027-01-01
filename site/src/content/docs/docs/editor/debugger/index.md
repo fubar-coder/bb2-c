@@ -161,7 +161,7 @@ Mode". A command from a library that the program does not use shows
 "Library not Available in Direct Mode", because that library is not
 part of the compiled program.
 
-`SetErr` is refused with "Illegal direct mode command", and `ErrFail` with
+`SetErr` and `Defer` are refused with "Illegal direct mode command", and `ErrFail` with
 "ErrFail outside SetErr". A `ClrErr` in a line does not remove a handler of the
 program. When the program has a handler, a runtime error in a line goes to
 that handler and not to the message line.
@@ -181,6 +181,11 @@ and the debugger does not stop
 When the handler passes the error on and no other handler takes it, the
 debugger stops with the message of the error, and the current statement is the
 `End SetErr` or `ErrFail` of the handler.
+
+Statements kept back by [`Defer`](/docs/language/defer/#in-the-debugger) have not run
+when the debugger stops at an error. If the program goes on, they run at the end of their
+block, and a step stops at each of them. If you end the program in the debugger, they do
+not run.
 
 ## Ending the program
 

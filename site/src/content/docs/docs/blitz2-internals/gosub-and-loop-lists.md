@@ -591,19 +591,20 @@ but the handler goes on in the part of the program where `SetErr` stands. The
 program therefore keeps a record for every
 [handler that is installed](/docs/language/error-handlers/),
 with the stack pointer and both heads at the moment of its `SetErr`. The error
-goes to the newest record whose place on the stack is still in use. Before the
+goes to the newest handler whose place on the stack is still in use. Before the
 handler starts, the stack pointer and the heads get the values of the record,
 and a4 points to the frame of the main program again, the only one in which a
 `SetErr` can stand. The entries that were made after the `SetErr` are out of
 the lists then.
 
-The records also have to go when their subroutine ends. In a program in which a
-subroutine can install a handler, `Return` calls a longer form of `gosubret`,
-and `Pop Gosub` one of `gosubpop`. They make the same check and then remove the
-records of the call that ends. These are the ones whose stack pointer is not
+The records also have to go when their subroutine ends. The same holds for the records
+of [`Defer`](/docs/language/defer/), which lie among them. In a program in which a
+subroutine can run a `SetErr` or a `Defer`, `Return` calls a longer form of `gosubret`,
+and `Pop Gosub` one of `gosubpop`. They make the same check, then remove the
+records of the call that ends, run the `Defer`s among them, and only then end the call. These are the ones whose stack pointer is not
 above the return address of the `Gosub`; the records of the calls around it lie
 higher. `Next` and `Pop For` remove the records of their loop in a loop that
-contains a `SetErr`. In every other program and loop the code is the one shown
+contains a `SetErr` or a `Defer`. In every other program and loop the code is the one shown
 above.
 How the records work is on the page
 [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/).

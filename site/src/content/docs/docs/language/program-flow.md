@@ -2,7 +2,7 @@
 title: Program flow
 description: If, While, Repeat, For and Select, Goto and Gosub with labels,
   leaving a loop with Pop, waiting with MouseWait and VWait, ending a program,
-  interrupts and error handlers.
+  interrupts, error handlers and Defer.
 sidebar:
   order: 4
 ---
@@ -318,7 +318,8 @@ End
 ```
 
 `Pop Select` is allowed there; it only ends an
-[error handler](#how-long-a-handler-applies) of the `Case`. A program that also has to
+[error handler](#how-long-a-handler-applies) of the `Case` and runs its
+[`Defer`s](#cleaning-up-defer). A program that also has to
 compile with the original Blitz Basic 2 still needs it in front of every such
 `Goto` and `Return`: the original keeps the value on the stack until `End
 Select`.
@@ -382,8 +383,8 @@ empty:
 [code in front of the first Case](#code-in-front-of-the-first-case). `Pop If`,
 `Pop While` and `Pop Repeat` are accepted as well, but are not needed: these
 statements keep nothing on the stack. They only end an
-[error handler](#how-long-a-handler-applies) of their block, which the `Goto`
-does too.
+[error handler](#how-long-a-handler-applies) of their block and run its
+[`Defer`s](#cleaning-up-defer), which the `Goto` does too.
 
 `Pop For` only removes the loop's data; it does not jump. A `Goto`, a
 `Return` or an `End` has to follow in the same block. Without one, the
@@ -430,7 +431,8 @@ behind it.
 `End` ends the program, at its last line or anywhere in it. The program
 returns to the editor when it was run from there, and to the Shell or the
 Workbench as an executable; the libraries clean up in either case
-([Libraries in a compiled program](/docs/libraries/in-a-program/)).
+([Libraries in a compiled program](/docs/libraries/in-a-program/)), after the
+statements of every [`Defer`](#cleaning-up-defer) that still waits.
 The word `End` is also the first half of the endings `End If`,
 `End While`, `End Select`, `End Statement`, `End Function`,
 `End NEWTYPE`, `End Macro`, `End SetInt` and `End SetErr`.
@@ -489,7 +491,8 @@ Blitz Basic 2 manual lists them:
 
 The code of an interrupt must be short, and must not use strings. In
 Amiga mode it must also not use the blitter, Intuition or files. It cannot
-install an [error handler](#error-handlers-seterr).
+install an [error handler](#error-handlers-seterr) or contain a
+[`Defer`](#cleaning-up-defer).
 
 ## Error handlers: SetErr
 
@@ -552,7 +555,8 @@ End SetErr
 
 The program goes on with what the failed statements have left. Variables keep
 the values they have, open files stay open, and a half finished job stays half
-finished: the handler has to clean up what matters. Only the local variables
+finished: the handler has to clean up what matters, or a
+[`Defer`](#cleaning-up-defer) does it. Only the local variables
 of the procedures it left are gone.
 
 ### How long a handler applies
@@ -619,7 +623,8 @@ End If
 End
 ```
 
-It prints "file closed" and "giving up".
+It prints "file closed" and "giving up". When all that the inner handler does is to
+clean up, [`Defer`](#cleaning-up-defer) is shorter.
 
 :::caution
 A program does not go on behind the `End SetErr` after an error. Leave the
@@ -722,5 +727,41 @@ stays installed, and so do the handlers of the blocks around the loop that the
 The original Blitz Basic 2 has one handler for the whole program, which stays
 until `ClrErr`. What this means for an old source is on
 [Error handlers belong to their block](/docs/compared-with-original/extensions/#error-handlers).
+
+## Cleaning up: Defer
+
+`Defer` in front of a call keeps this call back until the program leaves the
+block, the subroutine or the procedure in which it stands. It does not matter how
+the program leaves: at the end of the block, by `Goto` or `Return`, by an error
+that a handler outside takes, or by `End`. So the line that cleans up stands
+directly behind the one that makes it necessary:
+
+```blitzbasic
+Statement save{n}
+  If WriteFile(0,"RAM:example")=0 Then Statement Return
+  Defer CloseFile 0
+  If n=0 Then Statement Return ; closes the file too
+  FileOutput 0
+  NPrint n
+  DefaultOutput
+End Statement
+
+save{0}
+save{5}
+If ReadFile(0,"RAM:example")
+  Defer CloseFile 0
+  NPrint "file of ",Lof(0)," bytes"
+EndIf
+End
+```
+
+It prints "file of 2 bytes".
+
+In a loop the call is made at the end of each pass. If several `Defer`s wait in a
+block, the last one runs first. Leave the variables of the call unchanged until
+then. Behind `Defer` stands one call of a command, of a `Statement`, of an AmigaOS
+function, or `Free` with an object.
+[Cleaning up with Defer](/docs/language/defer/) shows all this with examples, and
+the limits. The original Blitz Basic 2 has no `Defer`.
 
 Based on the Blitz Basic 2 manual by Acid Software.

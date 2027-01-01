@@ -133,6 +133,11 @@ assembler:
   Code behind a `Gosub` that needs a result from the subroutine tests the
   register, not the flags.
 
+The same holds for the statements kept back by [`Defer`](/docs/language/defer/): a jump
+out of a block and an `RTS` of your own do not run them, and no `ClrErr` helps here. Leave a
+subroutine or block with a `Defer` by a Basic statement. In a procedure, use `AsmExit`.
+A `Return` that runs such a statement can change all registers but d0, a4 and a5.
+
 ## GetReg and PutReg
 
 `GetReg register,expression` computes the expression as a Long and puts
