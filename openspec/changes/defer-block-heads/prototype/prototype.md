@@ -22,16 +22,16 @@ block keep all registers; `live` gives memlib the right answer at each statement
 
 | Programs | Result |
 |---|---|
-| by hand | 76 alike |
+| by hand | 80 alike |
 | no memory | 5 alike |
-| random | 19471 alike |
-| sparse | 19651 alike |
-| jumps | 19951 alike |
-| ons | 18918 alike |
-| wild | 10594 alike |
-| flat | 17192 alike |
-| random, the CD | 19470 alike |
-| jumps, the CD | 19951 alike |
+| random | 19496 alike |
+| sparse | 19717 alike |
+| jumps | 19998 alike |
+| ons | 18979 alike |
+| wild | 10558 alike |
+| flat | 17250 alike |
+| random, the CD | 19496 alike |
+| jumps, the CD | 19998 alike |
 
 "The CD": with an errtraplib that holds one handler, so the `Defer`s that an error leaves go without running. "No memory": a recursion in
 which the ninth Defer block gets none.

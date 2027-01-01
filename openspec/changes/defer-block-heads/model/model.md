@@ -22,7 +22,7 @@ Each run takes at most about a minute and half of the processors. The seeds are 
 | `reference.py` | the rules of the spec read literally, without places and without a stack |
 | `program.py` | the programs as trees, their random generator, printer and shrinker. `Sparse` makes subroutines that mostly have no `Defer` outside their blocks, `Jumps` blocks with many labels and `Goto`s, `Ons` the same with `On..Goto` |
 | `wild.py` | two kinds of programs that `reference.py` cannot follow. `wild`: `Goto`s across subroutines and into blocks, `Pop Gosub` with any target, subroutines in the text of a loop. `flat`: short texts without a `Defer` in a block, full of `Pop Gosub`s and of `Goto`s between subroutines |
-| `scenarios.py` | 77 programs by hand with the trace the spec demands |
+| `scenarios.py` | 81 programs by hand with the trace the spec demands |
 | `run.py` | the comparisons and the rules broken on purpose |
 
 `chain.py`, `reference.py` and `program.py` come from the model of
@@ -35,7 +35,7 @@ The whole trace is compared: every statement, every `Defer` with its number, eve
 
 | Programs | Compared with | Result |
 |---|---|---|
-| 77 by hand | the trace the spec demands | all alike |
+| 81 by hand | the trace the spec demands | all alike |
 | 150000 random ones | the reference | no difference |
 | 100000 with sparse `Defer`s | the reference | no difference |
 | 120000 with many jumps | the reference | no difference |
@@ -57,22 +57,22 @@ Of the `Return`s in the random and sparse programs at which nothing waited, 81 o
 | Rule | random | sparse | jumps | ons | wild | flat | by hand |
 |---|---|---|---|---|---|---|---|
 | the first free place is not looked for where a `Goto` leads back | 0 | 0 | 8 | 8 | 11 | 30 | 1 |
-| nor beside a handler | 46 | 23 | 44 | 27 | 12 | 0 | 1 |
+| nor beside a handler | 48 | 25 | 45 | 27 | 12 | 0 | 1 |
 | nor in a program block that can be left without its end | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | nor in a text with a `Pop Gosub` | 0 | 0 | 0 | 0 | 0 | 11 | 2 |
 | a `Goto` connects no subroutines | 18 | 8 | 16 | 31 | 19 | 196 | 2 |
 | subroutines share places in a text with a `Pop Gosub` | 0 | 0 | 0 | 0 | 0 | 16 | 3 |
-| a program block left without its end shares its places | 0 | 1 | 1 | 13 | 0 | 0 | 4 |
+| a program block left without its end shares its places | 0 | 0 | 0 | 13 | 0 | 0 | 3 |
 | one left by a `Pop Gosub` and a `Goto` does | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| an `On..Goto` leaves no program block open | 0 | 0 | 0 | 10 | 0 | 0 | 2 |
-| the end of a program block forgets those left open in it | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| a `Return` asks only for the program blocks around it | 476 | 162 | 360 | 290 | 86 | 1189 | 16 |
-| it does not ask for program blocks left open | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| an `On..Goto` leaves no program block open | 0 | 0 | 0 | 12 | 0 | 0 | 4 |
+| the end of a program block forgets those left open in it | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| a `Return` asks only for the program blocks around it | 479 | 164 | 363 | 291 | 86 | 1189 | 17 |
+| it does not ask for program blocks left open | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | it does not ask behind a jump back | 0 | 0 | 0 | 0 | 1 | 9 | 1 |
 | it does not ask behind a `Pop Gosub` | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | it does not count the values of a `For` around it | 0 | 0 | 0 | 0 | 79 | 0 | 1 |
 | an empty block left behind hides the others | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
-| a handler ends before what lies further in | 499 | 400 | 239 | 212 | 126 | 0 | 22 |
+| a handler ends before what lies further in | 500 | 401 | 243 | 215 | 126 | 0 | 22 |
 
 Four rules are shown only by the programs made for them by hand.
 
