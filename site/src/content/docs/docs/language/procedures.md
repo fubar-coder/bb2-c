@@ -38,6 +38,10 @@ The curly brackets are needed also when there are no parameters:
 `Statement title{}` is called as `title{}`. `Statement Return` leaves the
 statement early.
 
+A procedure that opens a file or reserves memory can name the command that cleans up
+once, with [`Defer`](/docs/language/defer/): it runs on every way out of the
+procedure.
+
 ## Functions
 
 A function is defined between `Function name{parameters}` and

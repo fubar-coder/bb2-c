@@ -59,6 +59,7 @@ page-language-program-flow-seterr-goto run src/content/docs/docs/language/progra
 page-language-program-flow-seterr-nested run src/content/docs/docs/language/program-flow.md#8
 page-language-program-flow-seterr-fatal run src/content/docs/docs/language/program-flow.md#9
 page-language-program-flow-seterr-pop-for run src/content/docs/docs/language/program-flow.md#10
+page-language-program-flow-defer run src/content/docs/docs/language/program-flow.md#11
 page-language-error-handlers-stack run src/content/docs/docs/language/error-handlers/index.mdx#1
 page-language-error-handlers-replaced run src/content/docs/docs/language/error-handlers/index.mdx#2
 page-language-error-handlers-program run src/content/docs/docs/language/error-handlers/index.mdx#3
@@ -75,6 +76,19 @@ page-language-error-handlers-message run src/content/docs/docs/language/error-ha
 page-language-error-handlers-again run src/content/docs/docs/language/error-handlers/index.mdx#14
 page-language-error-handlers-errfail run src/content/docs/docs/language/error-handlers/index.mdx#15
 page-language-error-handlers-errfail-cleanup run src/content/docs/docs/language/error-handlers/index.mdx#16
+page-language-error-handlers-defer-order run src/content/docs/docs/language/error-handlers/index.mdx#17
+page-language-error-handlers-defer-fails run src/content/docs/docs/language/error-handlers/index.mdx#18
+page-language-defer-file run src/content/docs/docs/language/defer.md#1
+page-language-defer-file-function run src/content/docs/docs/language/defer.md#2
+page-language-defer-bitmap run src/content/docs/docs/language/defer.md#3
+page-language-defer-statement run src/content/docs/docs/language/defer.md#4
+page-language-defer-order run src/content/docs/docs/language/defer.md#5
+page-language-defer-loop run src/content/docs/docs/language/defer.md#6
+page-language-defer-recursion run src/content/docs/docs/language/defer.md#7
+page-language-defer-error run src/content/docs/docs/language/defer.md#8
+page-language-defer-handler-block run src/content/docs/docs/language/defer.md#9
+page-language-defer-end run src/content/docs/docs/language/defer.md#10
+page-compared-with-original-extensions-defer run src/content/docs/docs/compared-with-original/extensions.md#1
 page-how-blitz2-works-compiling-1 run src/content/docs/docs/how-blitz2-works/compiling.md#1
 page-how-blitz2-works-compiling-2 run src/content/docs/docs/how-blitz2-works/compiling.md#2
 page-compared-with-original-libraries-1 run src/content/docs/docs/compared-with-original/libraries/index.md#1 rwe=rimisclib

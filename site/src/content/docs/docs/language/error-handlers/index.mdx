@@ -3,7 +3,7 @@ title: Error handlers in depth
 description: Which SetErr handler takes an error and how long a handler lives,
   for every block, subroutine and procedure, with examples and pictures.
 sidebar:
-  order: 9
+  order: 10
 next:
   link: /docs/libraries/
   label: Libraries
@@ -142,7 +142,8 @@ The subroutine has no handler of its own, so the error goes to
 `handler of the program`.
 
 **Write it in front of the first label.** Put this `SetErr` in front of the first
-label of the program. If it is the only one, the program then runs as fast as
+label of the program. If it is the only one, and the program has no
+[`Defer`](/docs/language/defer/), the program then runs as fast as
 without a handler: no `Return` and no end of a block has anything to check. Behind
 a label, a `Gosub` to that label could run the `SetErr` in a subroutine, and every
 `Return` has to check whether a handler ends with it.
@@ -399,7 +400,9 @@ End
 
 It prints `handler of the program` and `the program goes on`. The procedures are
 over: the program does not go back into them, and the memory of their local
-variables, such as `text$`, is freed before the handler starts.
+variables, such as `text$`, is freed before the handler starts. A
+[`Defer`](#handlers-and-defer) in them has run by then, so a procedure can clean
+up although it has no handler.
 
 A `ClrErr` in a procedure removes nothing. An `ErrFail` there is a compile error
 ([ErrFail stands in the handler](#errfail-stands-in-the-handler)).
@@ -542,12 +545,12 @@ When a statement fails, the program looks for the newest handler that is still
 there. Then it goes back to the place of that handler's `SetErr`:
 
 * The failed statement is not finished, and the lines behind it do not run.
-* The subroutines and procedures called since the `SetErr` are over. The
-  procedures' local variables are freed.
+* The subroutines and procedures called since the `SetErr` are over. Their
+  `Defer`s have run, and the procedures' local variables are freed.
 * `For` loops that began behind the `SetErr` are over too. The handler needs no
   `Pop For` for them.
 * All other variables keep the values they have. Files stay open, and memory
-  banks stay reserved.
+  banks stay reserved, unless a `Defer` has closed or freed them.
 
 Then the handler runs from its first line.
 
@@ -660,7 +663,8 @@ The outer handler finds the same message in D0. It does not matter that the
 which error each handler has taken.
 
 If no handler is left, the program ends as it does without a `SetErr`: the
-debugger or a requester shows the message. A program compiled without runtime
+debugger or a requester shows the message. Without the debugger, all `Defer`s that
+still wait run first. A program compiled without runtime
 error checking ends with a "Software Failure" requester instead.
 
 ### ErrFail stands in the handler
@@ -693,6 +697,97 @@ cleanup:
 ```
 
 It prints `clean up` and `handler of the program`.
+
+## Handlers and Defer
+
+[`Defer`](/docs/language/defer/) keeps a statement back until its block,
+subroutine or procedure ends. It has the same scopes as a handler, and the
+two share the pile of this page: a handler in it waits for an error, a `Defer` for
+the end of its block. Three rules say what happens when they meet.
+
+**1. An error runs the `Defer`s it leaves, then the handler starts.** These are the
+`Defer`s of all blocks, subroutines and procedures inside the block of the handler.
+Those in the block of the handler itself wait for the end of this block, whether
+they stand in front of the `SetErr` or behind it:
+
+```blitzbasic
+Statement note{a$}
+  NPrint a$
+End Statement
+
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+x=1
+If x=1
+  Defer note{"the If ends"}
+  SetErr
+    NPrint "handler of the If"
+  End SetErr                   ; passes the error on
+  Gosub load
+EndIf
+End
+
+load:
+  Defer note{"load ends"}
+  InitBank 0,2000000000,0      ; fails
+  Return
+```
+
+```text
+load ends
+handler of the If
+the If ends
+handler of the program
+```
+
+The error leaves `load`, so its `Defer` runs first. The handler of the `If` passes
+the error on, and only that leaves the `If`. If the handler went on with a `Goto` to
+a label in the `If` instead, the `Defer` would run at the `EndIf`. If it left
+a subroutine with `Return`, the `Defer`s of this call would run at this `Return`.
+
+**2. At the end of a block, its handler goes first, then its `Defer`s run.** An error
+in such a deferred statement therefore goes to the next handler around the
+block:
+
+```blitzbasic
+Statement fails{}
+  NPrint "the Defer runs"
+  InitBank 0,2000000000,0      ; fails
+End Statement
+
+SetErr
+  NPrint "handler of the program"
+  End
+End SetErr
+x=1
+If x=1
+  SetErr
+    NPrint "not reached"
+    End
+  End SetErr
+  Defer fails{}
+  NPrint "work"
+EndIf
+End
+```
+
+```text
+work
+the Defer runs
+handler of the program
+```
+
+The failed statement does not run again, and the `Defer`s that the same end had
+still to run are dropped.
+
+**3. `ClrErr` and a new `SetErr` change only the handler.** The `Defer`s of the block
+stay and run at its end.
+
+A `Defer` in the lines of a handler belongs to the block of the `SetErr`, as these
+lines do. It runs when this block ends, not at the `End SetErr`, unless the
+error is passed on there.
 
 ## Old programs
 
@@ -728,6 +823,9 @@ simple remedy:
 | The text of a subroutine inside a `For` loop | A `ClrErr` in the subroutine can remove a handler of the caller. | Write the subroutine outside the loop. |
 | A `Goto` or `Gosub` from outside to a label in a handler | The `End SetErr` there can pass on an old error. | Put shared code into a subroutine of its own. |
 
+In the first five cases the `Defer`s can also run late or not
+at all ([Ways out that run no Defer](/docs/language/defer/#ways-out-that-run-no-defer)).
+
 A block and a handler must also lie completely inside one another. The compiler
 refuses a source in which they cross
 ([Rules and limits](/docs/language/program-flow/#rules-and-limits)).
@@ -736,10 +834,11 @@ refuses a source in which they cross
 
 You do not need this section to use `SetErr`.
 
-The program keeps a record for every handler that is installed. The records lie on
+The program keeps a record for every handler that is installed, and for every
+`Defer` that waits. The records lie on
 a stack of their own, apart from the processor's stack, with the newest on top.
 Two things in a record decide how long it stays: where the stack pointer was at the
-`SetErr`, and how many blocks were open around it in the source.
+`SetErr` or `Defer`, and how many blocks were open around it in the source.
 
 The **stack pointer** tells the calls apart. A `Gosub` or a procedure uses more of
 the processor's stack, and a `Return` gives it back. By comparing the stack
@@ -749,23 +848,25 @@ recursion, one for each call.
 
 The **number of blocks** tells the blocks of one call apart, since most blocks
 leave no trace on the processor's stack. The compiler counts them while it reads
-the source. At the end of a block that contains a `SetErr`, for a loop at the end of
-its pass, it adds a call that
-removes the records of this block and of the blocks in it. `ClrErr`, `Pop` and a
-`Goto` out of the block use the same call.
+the source. At the end of a block that contains a `SetErr` or a `Defer`, for a loop at
+the end of its pass, it adds a call that
+removes the records of this block and of the blocks in it. If a record belongs to a
+`Defer`, its statement runs then. A `Pop` and a `Goto` out of the block use the same
+call.
 
 This also explains the limits above. An assembler `RTS`, or an assembler jump out
 of a block, passes no place where the compiler could add its call, and so nothing
 removes the record.
 
-After an error, the program takes the newest record whose stack pointer still
-fits, sets the stack pointer back to that value, and jumps to the handler. When
+After an error, the program looks for the newest handler whose stack pointer still
+fits. It runs the `Defer`s whose records lie above it, sets the stack pointer back to
+the value of the handler, and jumps to it. When
 the handler passes the error on, its record is removed and the search begins
 again.
 
 The page [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/) shows
 the records, the code the compiler writes and what it costs.
 
-A program without `SetErr` contains none of this. What else happens on the stack
+A program without `SetErr` and `Defer` contains none of this. What else happens on the stack
 is described on
 [The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/).
