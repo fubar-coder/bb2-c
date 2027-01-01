@@ -140,9 +140,10 @@ A `Return` or `Pop Gosub` has a test only where something of its call can wait. 
 - a program block of the subroutine that has one, also further in, can be left without its end;
 - the subroutine has a `Pop Gosub`.
 
-Everywhere else it has the code of a program without a `Defer`: an `RTS`, or with runtime error checking the routine of gosublib. At
-a `Return` the test is one comparison and one branch in the code itself, 42 cycles together with the `RTS`. A `Pop Gosub`, a `Return`
-in the text of a `For` and one with runtime error checking call the runtime for it.
+Everywhere else it has the code of a program without a `Defer`, an `RTS`. With runtime error checking a `Return` calls seterrlib's routine
+wherever it does today, since gosublib's changes A0 and assembler in front of a `Return` can have a result there. At
+a `Return` the test is one comparison and one branch in the code itself, 42 cycles together with the `RTS`. A `Pop Gosub` and a `Return`
+in the text of a `For` call the runtime for it.
 
 *Alternative:* put another return address on the stack at the first `Defer`, so that every `Return` is an `RTS`. Dropped in
 [seterr-scope](../archive/2026-12-31-seterr-scope/design.md): it has to know exactly where that address lies.
