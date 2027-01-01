@@ -15,8 +15,7 @@ runtime-errors = ["off", "on"]
 "end.case" = "not exists"
 "check.dx_last.order" = "== ok"
 
-[asserts."case=drops_first"]
-"check.dx_last.order" = "== not-run"
+[asserts."case=runs_the_others"]
 output = "contains \"way pQ\n\""
 
 [deviations."compiler=orig210"]

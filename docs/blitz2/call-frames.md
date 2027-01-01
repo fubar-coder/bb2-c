@@ -331,15 +331,15 @@ trap handler returns, so an error that no handler takes reaches the debugger
 with its place and stack. The flag `LIBF_RECOVER` in its header tells the
 compiler that it can (`seterrargs`, `libcall.c`). The original's errtraplib
 cannot: SetErr registers seterrlib's routine `direct` with it, which starts the
-newest handler; open Defers above it are dropped (#1477).
+newest handler; open Defers above it go without running (#1477).
 
 ### When no handler takes an error
 
 The error ends the program as in one without a SetErr. Open Defers run first, except under
 the debugger, which stops with everything as it was: errtraplib's hook makes the
 program go on at `final` of seterrlib, which runs them and raises the error
-again at its own `TRAP #0`, with the same stack pointer and registers but D1
-(#1477). With runtime error
+again at its own `TRAP #0`, with the same stack pointer and the message in D0
+(#1477); the other registers are not kept. With runtime error
 checking the debugger stops at it (a run from the editor) or the program shows
 a requester with the message (an executable). Without it there is no handler
 for the trap but the system's: the program ends in "Software Failure", without
@@ -430,13 +430,16 @@ no more, and without a Defer to run changes none. The entry stays in the chain
 while its statement runs, with 0 in place of its routine, and what the
 statement opens lies above it.
 
-**At an error** that a handler takes, each Defer whose statement runs has failed
-and drops the other Defers of its block. They lie directly below it, with the
-same stack pointer and depth, and lose their routine too. Then the Defers above
-the handler run, the newest first, with the stack pointer of the error, so the
-frames and variables they read are still there; an entry without a routine only
-goes. Only then is the local memory of the procedures freed and the handler
-started (`start` of seterrlib).
+**At an error** the chain is taken off from the top down to the handler that takes
+it, or to its end when none does. The Defers among the entries run, the newest first,
+with the stack pointer of the error, so the frames and variables they read are
+still there; the entry of a Defer whose statement has failed has no routine any
+more and only goes. The handler of a block goes before its Defers run, so the one
+that takes the error of a Defer stands further out, and the other Defers of that block lie
+above it and run too. An error raised on the way is an error like any other: a
+handler is chosen for it and the rest of the chain is taken off, so the last error is
+the one that arrives. Only then is the local memory of the procedures freed
+and the handler started (`start` of seterrlib).
 
 The routines and the layout of a record are in the header comment of
 `seterrlib.c`; the decisions and the measured costs in `design.md` in

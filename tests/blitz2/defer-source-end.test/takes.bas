@@ -26,6 +26,6 @@ Gosub inner
 t$=t$+"."
 End
 .inner
-Defer run{"wrong"}
+Defer run{"B"}
 Defer fail{"C"}
 Defer run{"D"}

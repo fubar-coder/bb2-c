@@ -786,9 +786,8 @@ handler of the program
 ```
 
 The failed statement does not run again. If the `If` had more `Defer`s that have not run
-yet, they would be dropped. This holds only for the same block: if the `If` stood in a
-second block with a `Defer` of its own, that one would still run, before the handler
-of the program. An example is in
+yet, they would run before the handler of the program starts. If one of them failed too,
+the handler would get the message of that later error. An example is in
 [Cleaning up with Defer](/docs/language/defer/#when-the-deferred-statement-itself-fails).
 
 **3. `ClrErr` and a new `SetErr` change only the handler.** The `Defer`s of the block

@@ -1,14 +1,14 @@
 # defer-place.test.bas: an extension of the port (#1477).  The original
 # has no Defer: the compile ends at the word, whose token it does not
 # know, here at $D206 already.
-# The port with its own libraries: the case looks into its errtraplib.
+# The port with its own libraries: the cases look into its errtraplib.
 extension = 1477
-exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off", "compiler=orig210,machine=a500"]
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off", "compiler=orig210,machine=a500", "compiler=orig210,machine=a600"]
 
 [matrix]
 compiler = ["port", "orig210"]
 libs = ["cd", "clib"]
-machine = ["a500", "a1200"]
+machine = ["a500", "a600", "a1200"]
 runtime-errors = ["off", "on"]
 
 [deviations."compiler=orig210"]

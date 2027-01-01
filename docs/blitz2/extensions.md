@@ -207,16 +207,17 @@ of Memory!".
   the block of the handler run before the handler, from the inside out. Those
   of its own block and further out wait: the program goes on there.
 * **An error in a deferred statement** is a runtime error like any other. The
-  statement does not run again, and the other `Defer`s of the same block that
-  had still to run are dropped. Those of other blocks and calls are not: they
-  run as after any other error, or wait for their own end. At the end of a
+  statement does not run again. The other `Defer`s that still wait, those of
+  the same block included, run as after any other error, or wait for their own
+  end. When several fail on the way out, the last error is the one that the
+  handler gets or that is reported. At the end of a
   block the handler of that block has ended before its `Defer`s run, so the
   error goes to the handler further out.
 * **A deferred statement that fails at `End`, at the end of the source or
   after Ctrl-C** is taken by a handler that is still registered, and the
   program goes on in it.
-* **No handler, without the debugger:** all open `Defer`s run, but
-  those dropped as above, then the error is reported as in a program without them. "Out of Memory!" keeps the memory
+* **No handler, without the debugger:** all open `Defer`s run, then the error
+  is reported as in a program without them. "Out of Memory!" keeps the memory
   of the program for them.
 * **No handler, with the debugger** (a run from the editor with runtime error
   checking): the program stops at the error with no `Defer` run, and can go on
@@ -255,7 +256,7 @@ Jumps (the compiler gives no warning):
 * After `Pop Gosub`, a `Goto` out of the block of the `Gosub` runs none of the
   caller's `Defer`s: its blocks count as not left.
 * `On..Goto` out of a block and an assembler jump or `RTS` can leave `Defer`s
-  waiting, drop them, or let them run later in another call.
+  waiting, remove them without running, or let them run later in another call.
 
 Where no `Defer` runs after an error:
 
@@ -266,8 +267,8 @@ Where no `Defer` runs after an error:
 * In a run from the editor without the debugger's module
   `blitz2:defaultdbug`: the program ends without a message. `End` and Ctrl-C
   run them.
-* With the CD's libraries (errtraplib): the `Defer`s that an error leaves are
-  dropped, and without a handler none runs. The ends of blocks, passes and
+* With the CD's libraries (errtraplib): the `Defer`s that an error leaves do
+  not run, and without a handler none runs. The ends of blocks, passes and
   calls, `End` and the end of the source run them.
 
 A `Defer` in a subroutine or procedure that a `SetInt` routine calls is not

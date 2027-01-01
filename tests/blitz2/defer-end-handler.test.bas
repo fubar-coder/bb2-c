@@ -2,11 +2,10 @@
 ; together.  A Defer that fails at End: a handler still registered takes the
 ; error and the program goes on in it; the Defers of its block and those
 ; further out wait for the next end.  An End in a statement that an
-; error runs: the handler does not start.  A Defer that fails first drops the
-; others of its block, and only then the Defers that are left run.
+; error runs: the handler does not start, and the others that wait run.
 ; (End without an error: defer-end.)
 ; Correct: the check of dx_last, which the first Defer of each case calls, so
-; that it runs last; drops_first: the line "way pQ".
+; that it runs last; runs_the_others: the line "way pQ" too.
 DEFTYPE .l
 .dx_boom
   Dc.b "Boom",0
@@ -51,7 +50,7 @@ End Statement
 
 !TestCase{at_end}                     ; the spec's scenario
   t$=""
-  Defer dx_last{"Ch.A"}
+  Defer dx_last{"CBh.A"}
   Defer dx_run{"A"}
   SetErr
     t$=t$+"h"
@@ -69,14 +68,14 @@ End Statement
 
 !TestCase{in_a_procedure}             ; the calls the End leaves are gone
   t$="":MOVE.l a7,d0:PutReg d0,s
-  Defer dx_last{"321Ch.A"}
+  Defer dx_last{"321CBh.A"}
   Defer dx_run{"A"}
   SetErr
     t$=t$+"h"
     Goto ip_on
   End SetErr
   If 1
-    Defer dx_run{"wrong"}
+    Defer dx_run{"B"}
     Defer dx_fail{"C"}
     dx_down{1}
   EndIf
@@ -89,7 +88,7 @@ End Statement
 
 !TestCase{handler_ends}               ; the handler leaves with End
   t$=""
-  Defer dx_last{"Bh2A"}
+  Defer dx_last{"CBh2A"}
   Defer dx_run{"A"}
   SetErr
     Defer dx_run{"2"}
@@ -97,8 +96,8 @@ End Statement
     End
   End SetErr
   If 1
-    Defer dx_run{"wrong"}
-    Defer dx_fail{"B"}
+    Defer dx_run{"B"}
+    Defer dx_fail{"C"}
   EndIf
 !EndTestCase
 
@@ -117,22 +116,22 @@ End Statement
   EndIf
 !EndTestCase
 
-!TestCase{drops_first}                ; without a handler: dx_last is dropped too
+!TestCase{runs_the_others}            ; without a handler: the End of Q runs dx_last
   t$=""
-  Defer dx_last{"wrong"}
+  Defer dx_last{"pQ"}
   Defer dx_p{}
   End
 !EndTestCase
 
-!TestCase{drops_to_the_handler}       ; the same with a handler: Q runs, its End runs A
+!TestCase{others_with_a_handler}      ; the same with a handler, which does not start
   t$=""
-  Defer dx_last{"pQA"}
+  Defer dx_last{"pQBA"}
   Defer dx_run{"A"}
   SetErr
     t$=t$+"wrong"
   End SetErr
   If 1
-    Defer dx_run{"wrong"}
+    Defer dx_run{"B"}
     Defer dx_p{}
     End
   EndIf

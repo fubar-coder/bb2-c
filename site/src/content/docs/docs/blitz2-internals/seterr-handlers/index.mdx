@@ -607,44 +607,32 @@ If no handler is left, it depends on the debugger what happens:
 
 ### An error in a deferred statement
 
-An error in a deferred statement must not start the same statement again, and it drops
-the `Defer`s of the same block that have not run yet. Those of other blocks still run.
-How does the program tell them apart?
+An error in a deferred statement must not start the same statement again. Before the
+statement of a `Defer` runs, the program therefore sets the address of its routine in the
+record to 0. The record itself stays until the statement has ended.
 
-Before the statement of a `Defer` runs, the program sets the address of its routine in
-the record to 0. The record itself stays until the statement has ended. So no statement
-runs twice, and after an error a record without a routine shows which `Defer` has
-failed.
-
-The others of its block are easy to find. The handler of the block has already gone, so
-they lie directly below the failed one, with the same P and the same d. The program
-works in two steps:
-
-1. It goes from the newest record down to the handler. If a record has no routine and the
-   next one is a `Defer` of the same block, this one loses its routine too. Nothing runs
-   yet.
-2. It removes everything above the handler, as at any other error. A record without a
-   routine only goes. For the others the statement runs first.
+Nothing else is special about this error. It takes the way of any other: the program
+removes all records above the handler, from the newest down. For a `Defer` its statement
+runs first. A record without a routine only goes, because its statement has run already.
 
 Here `A` was deferred in an outer block, and `B` and `C` in a block inside it. The
 handler stands outside both. `C` is the newest, so it ran first, and it failed. The
-table shows the stack of records with the newest on top, and what becomes of the
-routine address in each:
+table shows the stack of records with the newest on top:
 
-| Record | d | `C` has failed | After step 1 | In step 2 |
-|---|---|---|---|---|
-| `C` | 2 | **0** | **0** | goes |
-| `B` | 2 | routine of B | **0** | goes, B never runs |
-| `A` | 1 | routine of A | routine of A | A runs, then the record goes |
-| handler | 0 | | | stays and starts |
+| Record | d | Routine when `C` has failed | What happens |
+|---|---|---|---|
+| `C` | 2 | **0** | the record goes |
+| `B` | 2 | routine of B | B runs, then the record goes |
+| `A` | 1 | routine of A | A runs, then the record goes |
+| handler | 0 | | stays and starts |
 
-The 0 passes from `C` to `B`, because both have the depth 2. It stops at `A`, which has
-another depth.
+If `B` fails as well, its record has no routine by then, and the way begins again from
+there: `A` runs, and the handler starts once, with the message of `B`. The message of `C`
+is lost. The last error always replaces the one before.
 
-One step would be too few when a deferred `Statement` has `Defer`s of its own. If one of
-these fails, others of the same `Statement` may still have to run, while `Defer`s that are
-to be dropped lie further down. One that runs can execute `End`, and `End` runs everything
-that still waits. The `Defer`s to be dropped must have lost their routines by then.
+The handler of the block of `B` and `C`, if it had one, has gone before its `Defer`s run.
+So the handler that takes the error always lies below all `Defer`s that still have to run
+for it, and every removal works from the top of the stack.
 
 ### Interrupts
 
@@ -682,7 +670,7 @@ are about 14 microseconds.
 | `Return` | one `Defer`; two | 634; 935 |
 | `Return` | in a program that needs no tests | 16 |
 | An error | from the failing statement to the handler | 1105 |
-| An error | the same, past one `Defer`; past five | 1951; 3566 |
+| An error | the same, past one `Defer`; past five | 1825; 3112 |
 
 The time of the deferred statements themselves comes on top in every row with a `Defer`.
 For comparison, a `SetErr` of the original takes 108 cycles: it only stores two

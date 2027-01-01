@@ -15,16 +15,6 @@ machine = ["a500", "a600", "a1200"]
 "end.case" = "not exists"
 "check.dq_last.order" = "== ok"
 
-[asserts."case=in_a_defer"]
-"end.case" = "exists"
-"check.dq_last.order" = "== not-run"
-output = "contains \"way 32\n\""
-
-[asserts."case=at_end"]
-"end.case" = "exists"
-"check.dq_last.order" = "== not-run"
-output = "contains \"way 32\n\""
-
 [deviations."compiler=orig210"]
 "end.case" = "not exists"
 compile = "contains \"Garbage at End of Line\""

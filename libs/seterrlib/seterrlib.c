@@ -69,7 +69,7 @@
  * its variables from there, and A5; it may change every other register, uses
  * the string work area from the string base on and leaves the stack as it was.
  * Its entry stays in the chain while it runs, with 0 in place of the routine, so
- * it does not run twice and an error finds which Defer has failed.
+ * it does not run twice, also when it fails: the entry only goes then.
  * What the statement opens itself lies above.  The entry goes
  * when the statement has ended, and with it what the statement has left above
  * it.  A Defer reached again while its entry is there, the same routine in the
@@ -134,12 +134,15 @@
  * record and jumps to it with the message in d0.  No handler: with the debugger
  * the error goes to the trap handler before, and the chain stays, since the
  * program can go on.  Otherwise the program goes on at final, which takes
- * all entries off, loads the registers of the error and raises it again at its own
- * TRAP #0; the chain is empty then, and the trap handler before gets it.
- * leave: a Defer whose statement has failed drops the other Defers of its block that
- * had still to run.  They lie directly below it, and the handler of the block has
- * gone before them, so they are above the handler that takes the error.  They lose
- * their routine and only go; all other Defers run, from the top down to the handler.
+ * all entries off and raises the error again at its own TRAP #0, with its stack
+ * pointer and the message in d0 (the other registers are not kept: the trap handler
+ * before reads only d0); the chain is empty then, and that trap handler gets it.
+ * leave: an error, also one of a deferred statement, takes the chain off from the
+ * top down to the handler that takes it, or to the sentinel.  The handler of a block
+ * goes before its Defers run, so one that takes the error of a Defer stands further
+ * out, and the other Defers of that block are above it and run.  An error raised on the
+ * way is an error like any other: choose sets TAKER anew and the rest goes from
+ * there, so the last error is the one that arrives.
  * An errtraplib without sethook (the CD's) has one handler: recset registers
  * direct there, the removal of the last one clears it; the error goes to the newest
  * handler.  The stack pointer is that of a SetErr already, so the Defers above it
@@ -401,8 +404,8 @@ SETHEAD("a0")
 "   rts\n"
 
 /* the entries down to a1, which stays, are taken off, the newest first, and the
-   Defers among them run, but one without a routine (its statement runs already, or
-   an error drops it) only goes; there is at least one entry.  Keeps d0, a1, a3 and a4,
+   Defers among them run, but one without a routine (its statement has begun) only
+   goes; there is at least one entry.  Keeps d0, a1, a3 and a4,
    and without a Defer every register but a0 and a2 */
 "unwind:\n"
 "   movem.l d0/a1/a3-a4,-(sp)\n"
@@ -915,37 +918,21 @@ UNLESS_SYSTEM("a0", "1f")
 "3: movem.l (sp)+,a0-a1\n"
 "   rts\n"
 
-/* an error leaves all above TAKER: a0 = its A7.  Keeps nothing but the stack; a5 may be
-   any at the error.  A Defer that has failed has no routine, and takes that of the next
-   entry when this is a Defer of the same block, with the same P and d, and so on */
+/* an error leaves all above TAKER, called with the stack pointer of the error.  a1 =
+   TAKER, the newest entry then; keeps d0 and a4.  a5 may be any at the error */
 "leave:\n"
 "   movea.l data+" PROGA5 "(pc),a5\n"
+"   lea     4(sp),a0\n"
 "   bsr.w   find\n"
 "   bsr.w   settop\n"
-"1: cmpa.l  data+" TAKER "(pc),a1\n"
-"   beq.s   3f\n"
-"   movea.l " PREV "(a1),a0\n"
-"   tst.l   " ROUTINE "(a1)\n"
-"   bne.s   2f\n"
-"   move.l  " KIND "(a1),d0\n"         /* the kind and d */
-"   cmp.l   " KIND "(a0),d0\n"
-"   bne.s   2f\n"
-"   move.l  (a1),d0\n"
-"   cmp.l   (a0),d0\n"
-"   bne.s   2f\n"
-"   clr.l   " ROUTINE "(a0)\n"
-"2: movea.l a0,a1\n"
-"   bra.s   1b\n"
-"3: cmpa.l  data+" TOP "(pc),a1\n"
+"   movea.l data+" TAKER "(pc),a1\n"
+"   cmpa.l  data+" TOP "(pc),a1\n"
 "   bne.w   unwind\n"
 "   rts\n"
 
 /* an error without a handler: the Defers, then the error again at its place */
 "final:\n"
-"   movem.l d0-d7/a0-a6,-(sp)\n"
-"   lea     60(sp),a0\n"
 "   bsr.s   leave\n"
-"   movem.l (sp)+,d0-d7/a0-a6\n"
 "   move.l  data+" AGAIN "(pc),-(sp)\n"
 "   rts\n"
 
@@ -963,12 +950,9 @@ UNLESS_SYSTEM("a0", "1f")
 "   movea.l " TAKER "(a1),a0\n"
 "   cmpa.l  " TOP "(a1),a0\n"
 "   beq.s   took\n"
-"   movea.l sp,a0\n"
-"   move.l  d0,-(sp)\n"
-"   bsr.w   leave\n"
-"   move.l  (sp)+,d0\n"
+"   bsr.s   leave\n"
+"   movea.l a1,a0\n"
 "   lea     data(pc),a1\n"
-"   movea.l " TOP "(a1),a0\n"
 /* a0 is the handler, a1 the data, since a3 belongs to the program */
 "took:\n"
 "   move.l  (a0),sp\n"

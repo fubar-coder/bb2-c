@@ -369,11 +369,8 @@ More about handlers and `Defer`s together is on
 ### When the deferred statement itself fails
 
 The deferred statement can cause an error too, like any other statement. The program
-does not try it a second time. What happens to the other `Defer`s depends on their
-block:
-
-* Those of the **same block** that have not run yet are dropped. They never run.
-* Those of the **blocks around it** still run.
+does not try it a second time. The other `Defer`s that still wait are not affected: they
+run as after any other error, those of the same block too.
 
 In this program `A` belongs to the outer block, and `B` and `C` belong to the inner
 one. `C` was deferred last, so it runs first, and it fails:
@@ -409,23 +406,30 @@ End
 ```text
 work
 C runs and fails
+B runs
 A runs
 the handler starts
 the program goes on
 ```
 
-`B runs` is missing. This is what happens at the inner `EndIf`, in this order:
+This is what happens at the inner `EndIf`, in this order:
 
 | Step | `Defer` | Its block | What happens |
 |---|---|---|---|
 | 1 | `C` | inner | runs and fails |
-| 2 | `B` | inner, the same as `C` | **dropped** |
-| 3 | `A` | outer | **still runs**, since the error leaves this block too |
+| 2 | `B` | inner, the same as `C` | runs |
+| 3 | `A` | outer | runs, since the error leaves this block too |
 | 4 | | | the handler starts |
 
 If the handler stood in the outer block, beside `A`, the error would not leave this
 block. `A` would then wait for the end of the outer block, as in the section
 before.
+
+If a second deferred statement fails on the way to the handler, its error replaces the
+first one. The handler starts only once, with the message of the last error. Without a
+handler the last error is the one that is shown. This can happen when one `Defer` relies
+on another: if `B` needs something that `C` should have done, `B` still runs after `C`
+has failed, and may fail too.
 
 If a `Defer` fails at the end of the block that also holds a handler, this handler
 does not take the error. At the end of a block the handler goes first, and the

@@ -143,7 +143,7 @@ End Function
 
 !TestCase{error_in_a_defer}           ; no handler: the requester, no code 20
   t$=""
-  Defer dc_last{"wrong"}
+  Defer dc_last{"1"}
   Defer dc_fail{"1"}
   SetSignal_ $1000,$1000
   !ExpectError{"Boom","reported"}
@@ -152,14 +152,14 @@ End Function
 
 !TestCase{error_and_handler}          ; the program goes on in the handler
   t$=""
-  Defer dc_last{"1hA"}
+  Defer dc_last{"1BhA"}
   Defer dc_run{"A"}
   SetErr
     t$=t$+"h"
     End
   End SetErr
   If 1
-    Defer dc_run{"wrong"}
+    Defer dc_run{"B"}
     Defer dc_fail{"1"}
     !break
   EndIf

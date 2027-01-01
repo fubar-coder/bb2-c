@@ -5,8 +5,8 @@
 ; the program's strings are still there for them.
 ; Correct: the check of dq_last, which the first Defer of a case calls, so
 ; that it runs last; the announced requester and no other.
-; An error in a Defer is the one reported; the older ones of its block do
-; not run, those of outer blocks do.
+; An error in a Defer is the one reported, of several the last one; the
+; others run, those of its block too.
 DEFTYPE .l
 .dq_boom
   Dc.b "Boom",0
@@ -27,6 +27,12 @@ Statement dq_fail{a$}
   t$=t$+a$
   NPrint "way ",t$
   !raise{second}
+  t$=t$+"wrong"
+End Statement
+Statement dq_first{a$}                ; fails with another message
+  Shared t$
+  t$=t$+a$
+  !raise{boom}
   t$=t$+"wrong"
 End Statement
 Statement dq_last{want$}
@@ -96,7 +102,7 @@ End Statement
 
 !TestCase{in_a_defer}
   t$=""
-  Defer dq_last{"wrong"}
+  Defer dq_last{"32"}
   Defer dq_fail{"2"}
   Defer dq_run{"3"}
   !ExpectError{"Second","reported"}
@@ -105,23 +111,34 @@ End Statement
 
 !TestCase{at_end}                     ; a Defer that fails at End
   t$=""
-  Defer dq_last{"wrong"}
+  Defer dq_last{"32"}
   Defer dq_fail{"2"}
   Defer dq_run{"3"}
   !ExpectError{"Second","reported"}
   End
 !EndTestCase
 
-!TestCase{outer_blocks}               ; the blocks around that of the failed one
+!TestCase{outer_blocks}               ; the block of the failed one and those around it
   t$=""
-  Defer dq_last{"3F1"}
+  Defer dq_last{"3F21"}
   Defer dq_run{"1"}
   If 1
-    Defer dq_run{"wrong"}
+    Defer dq_run{"2"}
     Defer dq_fail{"F"}
     Defer dq_run{"3"}
     !ExpectError{"Second","reported"}
     End
+  EndIf
+!EndTestCase
+
+!TestCase{last_error}                 ; C and B fail at the end of a block: that of B
+  t$=""
+  Defer dq_last{"CBA"}
+  If 1
+    Defer dq_run{"A"}
+    Defer dq_fail{"B"}
+    Defer dq_first{"C"}
+    !ExpectError{"Second","reported"}
   EndIf
 !EndTestCase
 

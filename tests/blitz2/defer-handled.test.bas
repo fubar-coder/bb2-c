@@ -2,9 +2,9 @@
 ; error: the Defers of all calls and blocks that the error leaves run first,
 ; the newest first, with the stack and the variables of their calls; those of
 ; the block of the handler and further out wait.  A deferred statement that
-; fails drops the other Defers of its own block only and
-; does not run again.  (The error in the block of the handler
-; itself: defer-blocks; End and no handler: defer-end, defer-reported.)
+; fails does not run again, and the others run as after any other error, those
+; of its own block too; of several errors the last one arrives.  (The error in
+; the block of the handler itself: defer-blocks; End and no handler: defer-end, defer-reported.)
 ; Correct: the checks.  t$ is the way through a case: a letter for each
 ; deferred statement that has run, h for a handler, a dot for the program.
 DEFTYPE .l
@@ -13,6 +13,9 @@ DEFTYPE .l
   Even
 .dh_second
   Dc.b "Second",0
+  Even
+.dh_third
+  Dc.b "Third",0
   Even
 Macro raise
   MOVE.l #dh_`1,d0:TRAP #0
@@ -39,6 +42,12 @@ Statement dh_fail{a$}
   Shared t$
   t$=t$+a$
   !raise{second}
+  t$=t$+"wrong"
+End Statement
+Statement dh_fail3{a$}                ; with another message
+  Shared t$
+  t$=t$+a$
+  !raise{third}
   t$=t$+"wrong"
 End Statement
 Statement dh_inner{n.l}
@@ -100,7 +109,7 @@ End Statement
 Statement dh_blocks{}                 ; it fails at the end of a block of its own
   Defer dh_run{"q"}
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"r"}
     Defer dh_fail{"F"}
   EndIf
 End Statement
@@ -229,7 +238,7 @@ End Statement
   !CheckStrEq{Peek$(m),"Boom","message"}
 !EndTestCase
 
-!TestCase{other_defers}               ; those of the block of B drop, the outer A runs
+!TestCase{other_defers}               ; those of the block of B and the outer A run
   t$="":n=0
   !sp{s}
   Gosub od_sub
@@ -240,7 +249,7 @@ End Statement
   Gosub od_sub
   t$=t$+"/"
   !sp{v}
-  !CheckStrEq{t$,"CBhA/CBh/.A/","order"}
+  !CheckStrEq{t$,"CBhA/CBAh/.A/","order"}
   !CheckEq{v-s,0,"stack"}
   Goto od_on
 .od_sub
@@ -299,7 +308,7 @@ End Statement
     Gosub dc_sub
     t$=t$+"."
   EndIf
-  !CheckStrEq{t$,"Fh.M","order"}
+  !CheckStrEq{t$,"FEh.M","order"}
   Goto dc_on
 .dc_sub
   SetErr
@@ -307,7 +316,7 @@ End Statement
     Return
   End SetErr
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"E"}
     Defer dh_fail{"F"}
     Return
   EndIf
@@ -322,12 +331,12 @@ End Statement
     Goto eb_on
   End SetErr
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"E"}
     Defer dh_fail{"F"}
   EndIf
   t$=t$+"wrong"
 .eb_on
-  !CheckStrEq{t$,"Fh","order"}
+  !CheckStrEq{t$,"FEh","order"}
   !CheckStrEq{Peek$(m),"Second","message"}
 !EndTestCase
 
@@ -341,7 +350,7 @@ End Statement
   a$="abc"+dh_endfails{1}
   t$=t$+"wrong"
 .ef_on
-  !CheckStrEq{t$,"yFh","order"}
+  !CheckStrEq{t$,"yFxh","order"}
   !CheckStrEq{a$,"","result"}
   !CheckStrEq{Peek$(m),"Second","message"}
 !EndTestCase
@@ -389,8 +398,8 @@ End Statement
   !CheckEq{v-s,0,"stack"}
 !EndTestCase
 
-!TestCase{two_blocks}                 ; one exit leaves both: the inner one drops its
-  t$=""                               ; others, the outer one runs in front of the handler
+!TestCase{two_blocks}                 ; one exit leaves both: what is left of the two
+  t$=""                               ; runs in front of the handler
   Defer dh_run{"M"}
   SetErr
     t$=t$+"h"
@@ -399,7 +408,7 @@ End Statement
   If 1
     Defer dh_run{"A"}
     If 1
-      Defer dh_run{"wrong"}
+      Defer dh_run{"B"}
       Defer dh_fail{"F"}
       Goto tb_wrong
     EndIf
@@ -407,7 +416,7 @@ End Statement
 .tb_wrong
   t$=t$+"wrong"
 .tb_on
-  !CheckStrEq{t$,"FAh","order"}
+  !CheckStrEq{t$,"FBAh","order"}
 !EndTestCase
 
 !TestCase{while_it_unwinds}           ; a second error, in a Defer the first one runs
@@ -419,14 +428,66 @@ End Statement
     Goto wu_on
   End SetErr
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"A"}
     Defer dh_fail{"B"}
     Defer dh_run{"C"}
     !raise{boom}
   EndIf
 .wu_on
-  !CheckStrEq{t$,"CBh","order"}
+  !CheckStrEq{t$,"CBAh","order"}
   !CheckStrEq{Peek$(m),"Second","message"}
+!EndTestCase
+
+!TestCase{last_error}                 ; C and B fail: one start, with the message of B
+  t$="":m=0
+  !sp{s}
+  SetErr
+    !took
+    !sp{v}
+    t$=t$+"h"
+    Goto le_on
+  End SetErr
+  If 1
+    Defer dh_run{"A"}
+    Defer dh_fail{"B"}
+    Defer dh_fail3{"C"}
+  EndIf
+  t$=t$+"wrong"
+.le_on
+  !CheckStrEq{t$,"CBAh","order"}
+  !CheckStrEq{Peek$(m),"Second","message"}
+  !CheckEq{v-s,0,"stack"}
+!EndTestCase
+
+!TestCase{all_fail}                   ; of blocks and calls, more than eight entries
+  t$="":m=0
+  SetErr
+    !took
+    t$=t$+"h"
+    Goto af_on
+  End SetErr
+  If 1
+    Defer dh_fail3{"1"}
+    Defer dh_fail{"2"}
+    Gosub af_sub
+  EndIf
+  t$=t$+"wrong"
+.af_on
+  !CheckStrEq{t$,"987654321h","order"}
+  !CheckStrEq{Peek$(m),"Third","message"}
+  Goto af_end
+.af_sub
+  Defer dh_fail{"3"}
+  Defer dh_fail{"4"}
+  If 1
+    Defer dh_fail{"5"}
+    Defer dh_fail{"6"}
+    Defer dh_fail{"7"}
+    Defer dh_fail{"8"}
+    Defer dh_fail{"9"}
+    Return
+  EndIf
+.af_end
 !EndTestCase
 
 !TestCase{own_defers}                 ; what the failing Statement has executed runs
@@ -436,7 +497,7 @@ End Statement
     Goto ow_1
   End SetErr
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"n"}
     Defer dh_own{"p"}
   EndIf
   t$=t$+"wrong"
@@ -447,12 +508,12 @@ End Statement
     Goto ow_2
   End SetErr
   If 1
-    Defer dh_run{"wrong"}
+    Defer dh_run{"n"}
     Defer dh_blocks{}
   EndIf
   t$=t$+"wrong"
 .ow_2
-  !CheckStrEq{t$,"oph/Fqh","order"}
+  !CheckStrEq{t$,"opnh/Frqnh","order"}
 !EndTestCase
 
 !TestCase{again_behind_handler}       ; A waits behind the failed F and is reached again

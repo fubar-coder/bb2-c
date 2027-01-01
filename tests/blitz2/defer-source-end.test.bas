@@ -19,6 +19,6 @@ DEFTYPE .l
   *r.TLRun=!RunProgram{"@TESTDIR@/takes","child"}
   a$=*r\printed
   c=*r\rc
-  !CheckStrEq{a$,"DCh.A"+Chr$(10),"way"}
+  !CheckStrEq{a$,"DCBh.A"+Chr$(10),"way"}
   !CheckEq{c,0,"rc"}
 !EndTestCase
