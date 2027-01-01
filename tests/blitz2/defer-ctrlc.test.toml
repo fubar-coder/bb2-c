@@ -1,0 +1,35 @@
+# defer-ctrlc.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# With runtime error checking (without it Ctrl-C does not end a program); the
+# port with its own libraries: the CD's have no Ctrl-C at a Print.
+extension = 1477
+runtime-errors = "on"
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib", "compiler=orig210,machine=a500", "compiler=orig210,machine=a600"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+machine = ["a500", "a600", "a1200"]
+
+[asserts]
+rc = "== 20"
+output = "contains \"***Break\""
+"end.case" = "not exists"
+"check.dc_last.order" = "== ok"
+
+[asserts."case=error_in_a_defer"]
+"end.case" = "exists"
+rc = "== 0"
+"check.dc_last.order" = "== not-run"
+
+[asserts."case=error_and_handler"]
+rc = "== 0"
+output = "contains \"way 1hA\n\""
+
+[deviations."compiler=orig210"]
+"end.case" = "not exists"
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.run" = "not exists"
+rc = "not exists"
+"check.dc_last.order" = "== not-run"

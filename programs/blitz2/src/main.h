@@ -63,6 +63,7 @@
 #define ownblit     0xc203
 #define disownblit  0xc204
 #define runerrlib   65500      /* runerrlib */
+#define ctrlcend    0xc321     /* Ctrl-C, only in the port's (#43) */
 #define finalscheck 0xc300
 #define remline     0xc301
 #define contjmp     0xc304
@@ -162,6 +163,7 @@
 #define recproc     0xd809     /* the end of a procedure with a Defer */
 #define reccall     0xd80a     /* recdrop in front of the code that ends the call */
 #define recall      0xd80b     /* End and the end of the source with a Defer */
+#define recctrlc    0xd80c     /* in place of ctrlcend with a Defer */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

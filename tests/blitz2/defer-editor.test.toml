@@ -1,0 +1,31 @@
+# defer-editor.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# The driver runs from the editor without a debugger module.
+extension = 1477
+editor-run = "on"
+runtime-errors = "on"
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+"end.case" = "not exists"
+
+[asserts."case=no_module"]
+"check.no_module.reached" = "== ok"
+"check.de_ran.ran" = "== not-run"
+
+[asserts."case=ctrl_c"]
+"check.de_ran.ran" = "== ok"
+
+[asserts."case=at_end"]
+"check.de_ran.ran" = "== ok"
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.run" = "not exists"
+"check.no_module.reached" = "== not-run"
+"check.de_ran.ran" = "== not-run"

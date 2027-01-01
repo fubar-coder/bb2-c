@@ -1,5 +1,5 @@
 /*
- * seterrlib - system library 64010 ($D800-$D80B), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D80C), the port's, not in the
  * original: the registered SetErr handlers and Defers of a program (OpenSpec
  * changes seterr-scope, #1466, and scope-cleanup, #1477).  The compiler embeds
  * it with compilerlib, so it works with every library set; a program without a
@@ -35,6 +35,8 @@
  *                  front of the code that takes the return address off
  *   $D80B recall   End and the end of the source in a program with a Defer: jsr recall
  *                  in front of the code that ends the program
+ *   $D80C recctrlc in a program with a Defer in place of runerrlib's ctrlcend
+ *                  (fixjsrs, asmlibs.c), jumped to or called: Ctrl-C
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -55,7 +57,7 @@
  *   recproc those of the procedure, P < A4, its subroutines included;
  *   recset, recdef, recclh, recend what lies deeper than d, left by a For without
  *          Pop For or an On..Goto; recset then replaces the handler of its block;
- *   recall all entries, and an error those above its handler.
+ *   recall, recctrlc all entries, and an error those above its handler.
  * A handler only goes, a Defer runs its statement.  Entries of calls that have
  * ended, by an RTS of the program, go first and without running: their frame
  * is gone.  With nothing to remove recclr returns after one or two comparisons,
@@ -169,22 +171,24 @@
  * with a Defer, the debugger (debuglib is linked), 8(sp) errtraplib's sethook,
  * 0 without it, 12(sp) the address of the string base, 0 in a program without
  * strings1lib, 16(sp) memlib's jump table, 0 without memlib or when its header
- * lacks BL_RECOVER (the CD's).  A program can run again without being loaded
- * again, so it sets everything.
+ * lacks BL_RECOVER (the CD's).  A program whose calls of ctrlcend go to
+ * recctrlc has its address at 20(sp); in any other what lies there is never
+ * used.  A program can run again without being loaded again, so it sets
+ * everything.
  */
 #include "blitzlib.h"
 
 void recset(void), recclr(void), recend(void), recclh(void);
 void recdrop(void), recret(void), recpop(void), rectop(void);
 void recdef(void), recproc(void), reccall(void);
-void recall(void);
+void recall(void), recctrlc(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d80c,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80c, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d80d,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80d, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
@@ -197,6 +201,7 @@ BLITZ_NULLSUB(recdef, 0, 0);            /* $D808 recdef */
 BLITZ_NULLSUB(recproc, 0, 0);           /* $D809 recproc */
 BLITZ_NULLSUB(reccall, 0, 0);           /* $D80A reccall */
 BLITZ_NULLSUB(recall, 0, 0);            /* $D80B recall */
+BLITZ_NULLSUB(recctrlc, 0, 0);          /* $D80C recctrlc */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -215,8 +220,9 @@ BLITZ_LIBFIN();
 #define TAKER  "36"             /* the handler that takes the error, the sentinel: none */
 #define AGAIN  "40"             /* the TRAP #0 of an error without a handler */
 #define PROGA5 "44"             /* a5 of the program */
-#define DEBUGGED "48"           /* a byte: the debugger */
-#define FIRST  "66"             /* the first records, behind the sentinel at 50 */
+#define CTRLC  "48"             /* runerrlib's ctrlcend */
+#define DEBUGGED "52"           /* a byte: the debugger */
+#define FIRST  "70"             /* the first records, behind the sentinel at 54 */
 /* an entry: P at 0 */
 #define KIND   "4"              /* a word: 0 a handler, 1 a Defer, 2 its statement runs */
 #define DEPTH  "6"
@@ -252,11 +258,11 @@ BLITZ_LIBFIN();
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recclh,_recinit,_recfinit\n"
 "   .globl  _recdrop,_recret,_recpop,_rectop\n"
-"   .globl  _recdef,_recproc,_reccall,_recall\n"
+"   .globl  _recdef,_recproc,_reccall,_recall,_recctrlc\n"
 "_rectop:\n"
 "data:   .long   -1,0\n"
 "   .word   -1,0\n"
-"   .long   0,0,0,0,0,0,0,0,0\n"
+"   .long   0,0,0,0,0,0,0,0,0,0\n"
 "   .word   0\n"
 "sentinel: .long -1\n"
 "   .word   0,-1\n"
@@ -272,6 +278,7 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   lea     data(pc),a3\n"
 "   move.l  a4," ROOT "(a3)\n"
 "   move.l  a5," PROGA5 "(a3)\n"
+"   move.l  36(sp)," CTRLC "(a3)\n"
 "   btst    #1,23(sp)\n"
 "   sne     " DEBUGGED "(a3)\n"
 "   clr.l   " LASTMSG "(a3)\n"
@@ -856,6 +863,11 @@ UNLESS_SYSTEM("a0", "1f")
 "   lea     sentinel(pc),a1\n"
 "   cmpa.l  data+" TOP "(pc),a1\n"
 "   bne.w   unwindto\n"
+"   rts\n"
+/* Ctrl-C, on the stack of the Print */
+"_recctrlc:\n"
+"   bsr.s   _recall\n"
+"   move.l  data+" CTRLC "(pc),-(sp)\n"
 "   rts\n"
 
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = where the program goes

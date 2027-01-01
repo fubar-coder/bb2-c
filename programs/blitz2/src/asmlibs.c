@@ -1435,7 +1435,9 @@ varslot:
 
 /* blitz2.s:6003 fixjsrs - OK, we have to create code and fill in offsets
    for all tokejsrs done through the program.  Lists may grow while being
-   processed (tokecode -> maketjsr): done in batches between sentinels. */
+   processed (tokecode -> maketjsr): done in batches between sentinels.
+   DIFF (#1477): in a program with a Defer Ctrl-C goes through seterrlib, which
+   runs the open Defers and then jumps to ctrlcend (seterrargs, libcall.c) */
 void fixjsrs(void)
 {
     struct tokejsrnode *till = NULL;    /* do list till this... */
@@ -1447,7 +1449,8 @@ void fixjsrs(void)
             struct addrnode *otill = NULL;
             struct addrnode *ofirst;
             while ((ofirst = node->offs) != otill) {
-                ULONG addr = tokecode(node->token, node->form);
+                UWORD tok = node->token == ctrlcend && errscope_defers() ? recctrlc : node->token;
+                ULONG addr = tokecode(tok, node->form);
                 if (!nomemleft) {
                     struct addrnode *o;
                     for (o = ofirst; o != otill; o = o->next)

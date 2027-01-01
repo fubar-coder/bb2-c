@@ -962,11 +962,25 @@ static void rootframe(void)
    takes the first library with the token's range.  All libraries of the
    program are known here; memlib is only looked at, so this neither links it
    nor gives a procedure a local list.  In a program with a Defer (#1477) the
-   first is 3 with the debugger, where an error unwinds nothing */
-static void seterrargs(void)
+   first is 3 with the debugger, where an error unwinds nothing, and where Ctrl-C
+   can end the program a fifth is below them, runerrlib's ctrlcend (fixjsrs).
+   Returns their bytes */
+static UWORD seterrargs(void)
 {
-    const struct blitzlib *bl = findlibnoerr(65530);
+    const struct blitzlib *bl;
+    BOOL defers = errscope_defers();
+    UWORD size = 16;
 
+    bl = findlibnoerr(runerrlib);
+    if (defers && bl && (bl->flags & LIBF_USED) && bl->lasttoken > ctrlcend) {
+        ULONG end = tokecode(ctrlcend, 0);
+
+        pokewd(0x4879);                 /* pea ctrlcend */
+        addoff();
+        pokel(end);
+        size = 20;
+    }
+    bl = findlibnoerr(65530);
     if (bl && (bl->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER)) {
         pokewd(0x2f2d);                 /* move.l x(a5),-(a7) */
         pokewd((UWORD)bl->varoff);
@@ -987,7 +1001,8 @@ static void seterrargs(void)
         pokel(hook);
     } else
         pokewd(0x42a7);                 /* clr.l -(a7) */
-    pokel(0x48780000UL | (!chklayout ? 0 : errscope_defers() && !makeexec ? 3 : 1));    /* pea n.w */
+    pokel(0x48780000UL | (!chklayout ? 0 : defers && !makeexec ? 3 : 1));   /* pea n.w */
+    return size;
 }
 
 /* blitz2.s:11140 makeinits - make any initialing jsr's */
@@ -995,7 +1010,7 @@ void makeinits(void)
 {
     ULONG start = pc;
     BOOL frame = chklayout;             /* the root frame is still to come */
-    UWORD libnum = 0xffff, n;
+    UWORD libnum = 0xffff, n, args = 0;
     struct blitzlib *bl = NULL;
 
     while (findhilib(&libnum, &bl)) {
@@ -1032,13 +1047,13 @@ void makeinits(void)
                 dbugat = (BPTR *)pc;
             pokel(hostdbug ? (ULONG)*hostdbug : 0);     /* dseg */
         } else if (n == seterrlib) {
-            seterrargs();
+            args = seterrargs();
         }
         /* .more */
         lasta6 = -1;
         makelibsub(bl, bl->initsub);
         if (n == seterrlib)
-            pokel(0x4fef0010UL);        /* lea 16(a7),a7 */
+            pokel(0x4fef0000UL | args); /* lea args(a7),a7 */
         if ((UWORD)bl->libnum == allocvars && intdata1) {
             pokewd(putidata1[0]);
             addoff();

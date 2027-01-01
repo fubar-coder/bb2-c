@@ -198,7 +198,7 @@ SetErr is allowed in the main program only (`doseterr`,
 subroutine reached by Gosub, and the error can come from a procedure
 called from a deeper subroutine. The handlers are therefore kept by
 seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
-`$D80B`), which the compiler embeds with compilerlib: one record per
+`$D80C`), which the compiler embeds with compilerlib: one record per
 registered handler, with the handler's address, the stack pointer at its
 SetErr, the number of blocks open around it in the source and, with runtime
 error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
