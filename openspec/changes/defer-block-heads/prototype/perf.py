@@ -63,7 +63,7 @@ Macro init                            ; places, hend and hsize, a name
   LEA 40(a7),a7
   MOVEA.l keepfive,a5
 End Macro
-Macro defer                           ; name, place, register: the place is known
+Macro setplace                           ; name, place, register: the place is known
   LEA r_`1(pc),a0
   MOVE.l a0,`2(`3)
   BRA.w x_`1
@@ -197,7 +197,7 @@ End Macro
   LINK a4,#-12
   TokeJsr $cc00
   !plink
-  !defer{pdone,-8,a4}
+  !setplace{pdone,-8,a4}
   !endone{pdone,-8,a4}
   MOVE.l -4(a4),-32760(a5)
   UNLK a4
@@ -234,7 +234,7 @@ End Macro
   LINK a4,#-8
   TokeJsr $cc00
   !plink
-  !defer{peone,-8,a4}
+  !setplace{peone,-8,a4}
   JSR tb
   !boom
 ''' % globals()
@@ -254,7 +254,7 @@ body = '''
   !endloop{q_empty,0,0,1}
   !mloop{a_defer}
     JSR tb
-    !defer{aaone,%(P0)d,a5}
+    !setplace{aaone,%(P0)d,a5}
     JSR te
     CLR.l %(P0)d(a5)
   !endloop{a_defer,1,0,1}
