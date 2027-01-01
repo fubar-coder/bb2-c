@@ -22,9 +22,9 @@ NPrint "file written"
 End
 ```
 
-`Defer CloseFile 0` does not close the file where it stands. It keeps the call
-of `CloseFile 0` for later, and the program makes it when it leaves the
-block, here at the `EndIf`.
+`Defer CloseFile 0` does not close the file where it stands. It keeps this
+call for later. The program makes it when it leaves the block, here at the
+`EndIf`.
 
 `Defer` is an addition of the BB2 C port. The original Blitz Basic 2 does not
 know the word, and a program that uses it does not compile there.
@@ -37,8 +37,8 @@ Before this page you should know the blocks of a program
 
 ### A file
 
-This Function leaves in three places, and two of them come after the file was
-opened. There is still only one `CloseFile`:
+This Function can end in three places. At two of them the file is open and has to be
+closed. One `CloseFile` is enough for both:
 
 ```blitzbasic
 Function.l firstlength{name$}
@@ -73,9 +73,9 @@ program has run it.
 
 ### A bitmap
 
-`Free` with an object can be deferred too. This Function draws a circle into a
-bitmap that it needs only for itself, counts the pixels, and gives the memory
-back when it returns:
+`Free` with an object can be deferred too. This Function needs a
+bitmap only for itself. It draws a circle into it and counts the pixels. When it
+returns, the memory of the bitmap is free again:
 
 ```blitzbasic
 Function.l pixels{r}
@@ -99,10 +99,12 @@ The deferred statement does not change the result of the Function.
 
 ### A Statement of your own
 
-Behind `Defer` stands exactly one call. If the clean-up takes more than that,
-or needs something that is no call, such as `Use` or an assignment, put it into
-a `Statement` and defer the call of it. Here `draw` works on a bitmap of
-its own and leaves the caller's bitmap in use, as it was before:
+Behind `Defer` stands exactly one call. Sometimes the clean-up takes more than that,
+or something that is no call, such as `Use` or an assignment. Then put it into a
+`Statement` and defer the call of this `Statement`.
+
+Here `draw` works on another bitmap than the program. When it ends, it
+puts the bitmap of the program into use again:
 
 ```blitzbasic
 Statement usebitmap{n}
@@ -131,7 +133,32 @@ the program uses bitmap 0
 ## When the statement runs
 
 A `Defer` belongs to the innermost block around it, and its statement runs when
-the program leaves this block:
+the program leaves this block. In an `If` that is the `EndIf`. In a `Statement`,
+outside its blocks, it is the end of the `Statement`.
+
+Blocks can lie inside one another. Here the outer `If` has the `Defer`s `A` and
+`B`, and the inner one has `C` and `D`. The letters stand for any statements. The
+notes at the side say what runs when the program leaves at this place, from left
+to right:
+
+```basic
+If x=1
+  Defer A
+  Defer B
+  If y=1
+    Defer C
+    Defer D
+    If z=1 Then Goto out  ; D, C, B, A
+  EndIf                   ; D, C
+EndIf                     ; B, A
+out:
+```
+
+So each block runs only its own `Defer`s, the last one first. If the `Goto` leaves
+both blocks at once, the inner block goes first. Each statement runs only once,
+whichever way the program takes.
+
+These are all the places:
 
 | The `Defer` stands in | Its statement runs |
 |---|---|
@@ -156,11 +183,11 @@ Put the work into the `If`, as in the first example, or leave early when the
 file cannot be opened, as `firstlength` does.
 :::
 
-The way out makes no difference. A `Goto` out of several blocks runs the
-statements of all the blocks it leaves, from the inside out. A `Goto` within the
-block runs none. `Pop For`, `Pop While`, `Pop Repeat`, `Pop If` and `Pop Select`
-run those of their block and of the blocks inside it, in front of the `Goto`
-that follows. `Return` also runs those of the blocks it leaves.
+A `Goto` to a label in the same block leaves nothing, so it runs no `Defer`. A
+`Return` leaves all blocks of its subroutine and runs their `Defer`s too. `Pop For`,
+`Pop While`, `Pop Repeat`, `Pop If` and `Pop Select` also end a block: they run its
+`Defer`s and those of the blocks inside it, before the program goes on to the
+`Goto` that follows.
 
 ### The order
 
@@ -188,9 +215,8 @@ close the window
 close the library
 ```
 
-If the program comes back to a `Defer` with a `Goto` while its statement still
-waits, nothing changes: the statement runs once and keeps its place in the
-order.
+A `Goto` can bring the program back to a `Defer` whose statement still waits. That
+changes nothing: the statement runs once and keeps its place in the order.
 
 ### In a loop
 
@@ -225,9 +251,9 @@ open.
 
 ### Subroutines and procedures
 
-Each call has `Defer`s of its own. They run when this call ends and not when a
-subroutine or procedure it has called comes back. This holds for a recursion
-too, in which every call cleans up for itself:
+Each call of a subroutine or procedure has `Defer`s of its own. They run when this
+call ends. They do not run when another subroutine or procedure, called from there,
+comes back. Even a procedure that calls itself cleans up for each call:
 
 ```blitzbasic
 Statement note{a$}
@@ -258,10 +284,20 @@ can use them.
 
 ## After an error
 
-When a [handler of `SetErr`](/docs/language/program-flow/#error-handlers-seterr)
-takes a runtime error, the program leaves all subroutines, procedures and blocks
-between the error and the block of the handler. Their `Defer`s run first, from
-the inside out, and then the handler starts:
+What the `Defer`s do depends on whether a handler takes the error.
+
+### Without a handler
+
+An error ends the program if no handler takes it. All `Defer`s that still wait run
+first, and then the error is shown. Under the debugger the program stops at the
+error instead ([below](#in-the-debugger)).
+
+### With a handler
+
+A [handler of `SetErr`](/docs/language/program-flow/#error-handlers-seterr) lets
+the program go on after an error. To get there, the program leaves the
+subroutines, procedures and blocks in which the error happened. Their `Defer`s run
+first, from the inside out. Then the handler starts:
 
 ```blitzbasic
 Statement note{a$}
@@ -290,13 +326,17 @@ handler
 the program goes on
 ```
 
-So `load` needs no handler to clean up, and it could not have one: `SetErr` is
-not allowed in a procedure, `Defer` is.
+So `load` cleans up although it has no handler. It could not even have one: `SetErr`
+is not allowed in a procedure, but `Defer` is.
 
-The `Defer`s in the block of the handler itself do *not* run at the error. The
-program goes on in this block, and they run at its end as always. So a file that is
-closed by such a `Defer` is still open in the handler. Here the handler and the
-`Defer` belong to the same pass of the loop:
+### A handler and a Defer in the same block
+
+The program does not leave the block of the handler at an error, but goes on in it.
+So the `Defer`s of this block do *not* run before the handler. They run at
+the end of the block as always. A file that such a `Defer` closes is still
+open in the handler.
+
+Here the handler and the `Defer` belong to the same pass of the loop:
 
 ```blitzbasic
 Statement note{a$}
@@ -323,25 +363,79 @@ work in pass 2
 end of pass 2
 ```
 
-How handlers and `Defer`s work together is described in more detail on
+More about handlers and `Defer`s together is on
 [Error handlers in depth](/docs/language/error-handlers/#handlers-and-defer).
 
-**Without a handler** an error ends the program. All `Defer`s that still wait run
-first, and then the error is shown. Under the debugger the program stops at the
-error instead ([below](#in-the-debugger)).
+### When the deferred statement itself fails
 
-**An error in the deferred statement itself** is an error like any other. The
-statement is not run a second time. The other `Defer`s of the same block that had
-still to run are dropped. Those of other blocks are not affected: a block around
-it runs its own `Defer`s as after every other error. When a block ends, its handler goes before its `Defer`s
-run, so such an error goes to the next handler around the block.
+The deferred statement can cause an error too, like any other statement. The program
+does not try it a second time. What happens to the other `Defer`s depends on their
+block:
+
+* Those of the **same block** that have not run yet are dropped. They never run.
+* Those of the **blocks around it** still run.
+
+In this program `A` belongs to the outer block, and `B` and `C` belong to the inner
+one. `C` was deferred last, so it runs first, and it fails:
+
+```blitzbasic
+Statement note{a$}
+  NPrint a$
+End Statement
+
+Statement fails{}
+  NPrint "C runs and fails"
+  InitBank 0,2000000000,0  ; fails
+End Statement
+
+SetErr
+  NPrint "the handler starts"
+  Goto goon
+End SetErr
+If 1                 ; the outer block
+  Defer note{"A runs"}
+  If 1               ; the inner block
+    Defer note{"B runs"}
+    Defer fails{}    ; C
+    NPrint "work"
+  EndIf              ; C fails here
+  NPrint "not reached"
+EndIf
+goon:
+NPrint "the program goes on"
+End
+```
+
+```text
+work
+C runs and fails
+A runs
+the handler starts
+the program goes on
+```
+
+`B runs` is missing. This is what happens at the inner `EndIf`, in this order:
+
+| Step | `Defer` | Its block | What happens |
+|---|---|---|---|
+| 1 | `C` | inner | runs and fails |
+| 2 | `B` | inner, the same as `C` | **dropped** |
+| 3 | `A` | outer | **still runs**, since the error leaves this block too |
+| 4 | | | the handler starts |
+
+If the handler stood in the outer block, beside `A`, the error would not leave this
+block. `A` would then wait for the end of the outer block, as in the section
+before.
+
+If a `Defer` fails at the end of the block that also holds a handler, this handler
+does not take the error. At the end of a block the handler goes first, and the
+`Defer`s run after that. The error goes to the next handler around the block.
 
 ## At the end of the program
 
 `End`, and the end of the source, run all `Defer`s that still wait, the newest
-first, also those of the subroutines and procedures in which the `End`
-stands. The libraries clean up only after that, so a deferred statement can use
-them as usual.
+first. If the `End` stands in a subroutine or procedure, its `Defer`s run too. The
+libraries clean up only after that, so a deferred statement can use them as usual.
 
 ```blitzbasic
 Statement note{a$}
@@ -362,14 +456,13 @@ work cleans up
 the program cleans up
 ```
 
-Ctrl-C, which ends an executable compiled with runtime error checking at its next
-`Print` or `Edit`, runs them too.
+Ctrl-C runs them too. It ends an executable that was compiled with runtime error
+checking, at its next `Print` or `Edit`.
 
 You do not have to defer everything. The libraries free all objects when the
 program ends, so a bitmap of the main program that is needed up to the end needs no
-`Defer`. It is worth most for what AmigaOS does not take back by itself, such as
-memory of `AllocMem_`, and for everything a part of the program needs only for a
-while.
+`Defer`. `Defer` is worth most in two cases: for what AmigaOS does not take back by itself, such
+as memory of `AllocMem_`, and for what a part of the program needs only for a while.
 
 ## In the debugger
 
@@ -411,7 +504,8 @@ mode command".
 ### Leave the variables of the statement unchanged
 
 `Defer` keeps the call, but not the values in it. Do not change a variable of the
-deferred statement before the statement has run. What it gets otherwise is undefined:
+deferred statement before the statement has run. Otherwise
+you cannot rely on the value it gets:
 
 ```basic
 n=1
@@ -445,9 +539,9 @@ deeper:
 ### Ways out that run no Defer
 
 * **A `Goto` out of a `For` without `Pop For`.** The loop still counts as
-  running, so its `Defer`s wait, at the latest until the subroutine, the
-  procedure or the program ends. The same happens to those of blocks around the
-  loop that the `Goto` leaves. Write `Pop For` in front of the `Goto`, as
+  running, so its `Defer`s go on waiting. They run at the latest when the subroutine,
+  the procedure or the program ends. If the `Goto` also leaves blocks around the
+  loop, their `Defer`s wait in the same way. Write `Pop For` in front of the `Goto`, as
   [without a `Defer`](/docs/language/program-flow/#leaving-a-loop-pop).
 * **`On … Goto` out of a block**, and a jump or `RTS` of inline assembler. The
   statement can run later, or not at all. Use an `If` with a `Goto`, and end
@@ -461,9 +555,9 @@ for every round. Use `While` or `Repeat` instead.
 
 ### Interrupts
 
-The compiler refuses a `Defer` between `SetInt` and `End SetInt`, but it cannot see
-that an interrupt calls a subroutine or a Statement with a `Defer`. Such a `Defer`
-does nothing, and its statement never runs.
+The compiler refuses a `Defer` between `SetInt` and `End SetInt`. But an interrupt can
+call a subroutine or a `Statement` that has a `Defer`, and the compiler does not see
+that. Such a `Defer` does nothing, and its statement never runs.
 
 ### Memory
 

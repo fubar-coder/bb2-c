@@ -142,11 +142,12 @@ The subroutine has no handler of its own, so the error goes to
 `handler of the program`.
 
 **Write it in front of the first label.** Put this `SetErr` in front of the first
-label of the program. If it is the only one, and the program has no
-[`Defer`](/docs/language/defer/), the program then runs as fast as
-without a handler: no `Return` and no end of a block has anything to check. Behind
-a label, a `Gosub` to that label could run the `SetErr` in a subroutine, and every
-`Return` has to check whether a handler ends with it.
+label of the program. The program then runs as fast as without a handler, if
+it has no other `SetErr` and no [`Defer`](/docs/language/defer/): no `Return` and no
+end of a block has anything to check.
+
+Behind a label it is different. A `Gosub` to that label could run the `SetErr` in a
+subroutine, so every `Return` has to check whether a handler ends with it.
 
 ### If and Else
 
@@ -399,10 +400,11 @@ End
 ```
 
 It prints `handler of the program` and `the program goes on`. The procedures are
-over: the program does not go back into them, and the memory of their local
-variables, such as `text$`, is freed before the handler starts. A
-[`Defer`](#handlers-and-defer) in them has run by then, so a procedure can clean
-up although it has no handler.
+over, and the program does not go back into them. The memory of their local
+variables, such as `text$`, is freed before the handler starts.
+
+A procedure can still clean up after an error, with a
+[`Defer`](#handlers-and-defer). It runs before the handler starts.
 
 A `ClrErr` in a procedure removes nothing. An `ErrFail` there is a compile error
 ([ErrFail stands in the handler](#errfail-stands-in-the-handler)).
@@ -701,14 +703,15 @@ It prints `clean up` and `handler of the program`.
 ## Handlers and Defer
 
 [`Defer`](/docs/language/defer/) keeps a statement back until its block,
-subroutine or procedure ends. It has the same scopes as a handler, and the
-two share the pile of this page: a handler in it waits for an error, a `Defer` for
-the end of its block. Three rules say what happens when they meet.
+subroutine or procedure ends. It has the same scopes as a handler: a
+handler waits in its block for an error, and a `Defer` waits for the end of the block.
+Both lie on the same pile. Three rules say what happens when they meet.
 
-**1. An error runs the `Defer`s it leaves, then the handler starts.** These are the
-`Defer`s of all blocks, subroutines and procedures inside the block of the handler.
-Those in the block of the handler itself wait for the end of this block, whether
-they stand in front of the `SetErr` or behind it:
+**1. An error runs the `Defer`s it leaves, then the handler starts.** An error
+leaves all blocks, subroutines and procedures inside the block of the handler, and
+their `Defer`s run. It does not leave the block of the handler itself. The `Defer`s
+there wait for the end of this block, whether they stand in front of the `SetErr` or
+behind it:
 
 ```blitzbasic
 Statement note{a$}
@@ -742,10 +745,13 @@ the If ends
 handler of the program
 ```
 
-The error leaves `load`, so its `Defer` runs first. The handler of the `If` passes
-the error on, and only that leaves the `If`. If the handler went on with a `Goto` to
-a label in the `If` instead, the `Defer` would run at the `EndIf`. If it left
-a subroutine with `Return`, the `Defer`s of this call would run at this `Return`.
+The error leaves `load`, so the `Defer` of `load` runs first. The `If` is not left yet.
+Only when its handler passes the error on, the program leaves the `If`, and the second
+`Defer` runs.
+
+A handler that does not pass the error on decides itself when the block ends. After a
+`Goto` to a label in the `If`, the `Defer` would run at the `EndIf`. When a handler
+leaves a subroutine with `Return`, the `Defer`s of this call run at this `Return`.
 
 **2. At the end of a block, its handler goes first, then its `Defer`s run.** An error
 in such a deferred statement therefore goes to the next handler around the
@@ -779,17 +785,18 @@ the Defer runs
 handler of the program
 ```
 
-The failed statement does not run again, and the other `Defer`s of the same block
-that had still to run are dropped. The `Defer`s of other blocks are not: if
-the `If` above stood in a second block with a `Defer` of its own, that one would
-run before the handler of the program.
+The failed statement does not run again. If the `If` had more `Defer`s that have not run
+yet, they would be dropped. This holds only for the same block: if the `If` stood in a
+second block with a `Defer` of its own, that one would still run, before the handler
+of the program. An example is in
+[Cleaning up with Defer](/docs/language/defer/#when-the-deferred-statement-itself-fails).
 
 **3. `ClrErr` and a new `SetErr` change only the handler.** The `Defer`s of the block
 stay and run at its end.
 
 A `Defer` in the lines of a handler belongs to the block of the `SetErr`, as these
-lines do. It runs when this block ends, not at the `End SetErr`, unless the
-error is passed on there.
+lines do. It runs when this block ends. The `End SetErr` ends the block only if it passes
+the error on.
 
 ## Old programs
 
@@ -850,10 +857,10 @@ recursion, one for each call.
 
 The **number of blocks** tells the blocks of one call apart, since most blocks
 leave no trace on the processor's stack. The compiler counts them while it reads
-the source. At the end of a block that contains a `SetErr` or a `Defer`, for a loop at
-the end of its pass, it adds a call that
-removes the records of this block and of the blocks in it. If a record belongs to a
-`Defer`, its statement runs then. A `Pop` and a `Goto` out of the block use the same
+the source. At the end of a block that contains a `SetErr` or a `Defer`, it adds a
+call that removes the records of this block and of the blocks in it. In a loop the
+call stands at the end of the pass. If a record belongs to a `Defer`, its statement
+runs then. A `Pop` and a `Goto` out of the block use the same
 call.
 
 This also explains the limits above. An assembler `RTS`, or an assembler jump out

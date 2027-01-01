@@ -11,14 +11,15 @@ next:
 ---
 
 import TwoStacks from "./two-stacks.svg";
+import DeferOrder from "./defer-order.svg";
 import Zones from "./zones.svg";
 
 A handler that `SetErr` installs ends with its block or its subroutine, and an
 error goes to the newest handler that is still there. The statement of a `Defer`
-runs when its block, subroutine or procedure ends, and belongs to the same
-mechanism. This page shows how the
-compiler and the compiled program achieve that: how handlers and `Defer`s are kept, which
-code is written for them, how an error finds its way, and what it costs.
+runs when its block, subroutine or procedure ends. Both use the same mechanism.
+
+This page shows how it works: how the program keeps its handlers and `Defer`s, which
+code the compiler writes for them, how an error finds its way, and what it costs.
 
 What the statements do, with many examples, is on
 [Error handlers in depth](/docs/language/error-handlers/) and
@@ -34,10 +35,10 @@ address, and the stack pointer it needs. A second `SetErr` overwrites both.
 A program of the BB2 C port keeps a *record* for every handler that is
 installed, and for every `Defer` whose statement still waits. The records form a
 stack of their own, apart from the processor's
-stack. Its order makes everything else simple. Blocks and calls end
-from the inside out, and a new record always belongs to the innermost block of
-the innermost call. So the newest record is always one of the innermost block, and it is
-the first to go.
+stack. 
+Its order makes everything else simple. A new record always belongs to the innermost
+block of the innermost call. Blocks and calls end from the inside out. So the newest
+record is always the first to go.
 
 Two numbers in a record say where the handler or the `Defer` belongs:
 
@@ -106,26 +107,43 @@ depth.
 
 ### A Defer lies below the handler of its block
 
-Within one block there is one more rule: its handler is always the newest record.
-A block has at most one handler, but any number of `Defer`s. If the program runs a
-`Defer` while the handler of the same block is on top, the new record goes in directly
-below the handler. All other records are added on top.
+Within one block there is one more rule: its handler is always the newest record. A
+block has at most one handler, but any number of `Defer`s. Here the `If` has a handler H
+and a `Defer` on each side of it:
 
-With this order the program only ever takes records from the top, and the rules for
+```basic
+If x=1
+  Defer A
+  SetErr
+    Goto goon  ; the handler H
+  End SetErr
+  Defer B
+  Gosub load
+goon:
+EndIf
+```
+
+When the program reaches `Defer B`, H is on top of the stack. The new record does not
+go on top of it, but directly below it. All other records are added on top. This
+picture has the newest record at the top, unlike the one before:
+
+<DeferOrder width="600" height={null} role="img" aria-label="The stack of records before and behind Defer B, with the newest on top. Before: H, Defer A, and the handler of the block around the If. Behind: Defer B lies between H and Defer A. At the EndIf H goes first, then B runs and goes, then A runs and goes. The outer handler stays." />
+
+With this order the program only ever takes records from the top. The rules for
 handlers and `Defer`s in one block follow from it:
 
-* An error that the handler takes removes what lies above the handler. The `Defer`s of its
-  own block lie below it, so they stay.
 * At the end of a block the handler goes first. An error in a `Defer` of the block
   then meets the handler further out.
+* An error that the handler takes removes what lies above the handler. The `Defer`s of
+  its own block lie below it, so they stay.
 
 ## Two operations
 
 Everything the program does with its records is made of two operations:
 
 1. **Remove down to a place.** A place is a call and a depth. All records at
-   this place or further inside go. They are always the newest ones, so the
-   program goes back from the newest until it meets one that stays. A handler
+   this place or further inside go. They are always the newest ones. So the program
+   starts at the newest and stops at the first one that stays. A handler
    just goes. For a `Defer` the program runs its statement first.
 2. **Add** a record.
 
@@ -155,10 +173,10 @@ of its own therefore removes nothing at its end.
 
 ### Reached again
 
-A `Goto` can bring the program back to a `Defer` whose record is still there. A `Defer`
-therefore first compares its statement with those of the other records of its block. If
-it finds itself, it does nothing. In a new call or at another depth it is a new one, so
-in a recursion each call has its own record.
+A `Goto` can bring the program back to a `Defer` whose record is still there. A
+`Defer` therefore first looks for its own statement in the other records of its block.
+If it is there, the `Defer` does nothing. In a new call it is not there, so in a
+recursion each call gets a record of its own.
 
 ### Which call is it?
 
@@ -285,10 +303,12 @@ unchanged until then.
 
 ### Registers
 
-`SetErr` and `Defer` may change d0, a0 and a1. All other statements of this page keep every
-register as long as no `Defer` runs, because d0 can hold a value the program still needs,
-for example that of a `Select`. If a `Defer` runs, they still keep d0, a4 and a5, and at the
-end of a procedure a3, which marks the end of a string result.
+`SetErr` and `Defer` may change d0, a0 and a1. All other statements of this page
+keep every register as long as no `Defer` runs, because d0 can hold a value the program
+still needs, for example that of a `Select`.
+
+If a `Defer` runs, they still keep d0, a4 and a5. At the end of a procedure they also
+keep a3, which marks the end of a string result.
 
 ### ClrErr and the end of a block
 
@@ -380,10 +400,10 @@ recdrop:
 At `remove`, all records with `P <= A7` go, and the `Defer`s among them that belong to
 this call run.
 
-The `Defer`s have to run before the return address leaves the stack. Suppose that one in an
-inner block fails at the `Return`, and the handler of the subroutine takes the error. This
-handler then finds the call as it was and can leave with `Return`. So everywhere the removal comes before the rest of the
-statement. In a program with a `Defer`, `Pop Gosub` calls `reccall` in front of its own
+The `Defer`s have to run before the return address leaves the stack. Suppose
+that one in an inner block fails at the `Return`, and the handler of the subroutine takes
+the error. This handler may leave with `Return`, so the return address must still be
+there. That is why the removal comes before the rest of the statement everywhere. In a program with a `Defer`, `Pop Gosub` calls `reccall` in front of its own
 code; without a `Defer` it calls `recdrop` behind it, where the order makes no difference.
 With runtime error checking, `Return` and `Pop Gosub` use
 longer forms of
@@ -405,16 +425,21 @@ done:
 
 Here a4, the address of the procedure's local variables on the stack, tells which records
 belong to it: those with `P < a4`. So a procedure with a `Defer` gets such an address even if
-it has no variables. In a `Function` that returns a string, the result lies in
-the work area for strings at this moment. The program moves the start of the area behind the
-result while the `Defer`s run, so they can build strings of their own.
+it has no variables. 
+
+In a `Function` that returns a string, the result lies in the work area for strings at
+this moment, and a `Defer` may build strings of its own there. So that it does not
+overwrite the result, the program moves the start of the area behind the result while
+the `Defer`s run.
 
 ### The end of the program
 
 In a program with a `Defer`, `End` and the end of the source call `recall` in front
-of the code that ends the program. Ctrl-C ends a program through a routine of another library;
-with a `Defer` the compiler puts `recctrlc` in its place, which calls `recall` and then jumps to that
-routine. The libraries clean up only after that.
+of the code that ends the program. The libraries clean up only after that.
+
+Ctrl-C ends a program through a routine of another library. In a program with a `Defer`
+the compiler puts `recctrlc` in its place. This calls `recall` and then jumps to that
+routine.
 
 ### Programs that pay nothing
 
@@ -582,29 +607,58 @@ If no handler is left, it depends on the debugger what happens:
 
 ### An error in a deferred statement
 
-Before the statement of a `Defer` runs, the program sets the address of the routine in its record
-to 0. The record itself stays until the statement has ended. So no statement can run twice, and after an error
-the program sees which `Defer` has failed. The others of the same block must not run any more. They
-are easy to find: they lie directly below it, with the same P and the same d, because the handler of the block
-has already gone. The program works in two steps:
+An error in a deferred statement must not start the same statement again, and it drops
+the `Defer`s of the same block that have not run yet. Those of other blocks still run.
+How does the program tell them apart?
 
-1. It goes from the newest record to the handler. If a record has no routine and the next one is a `Defer` of
-   the same block, this one loses its routine too. Nothing runs yet.
-2. It removes everything above the handler as at any other error. A record without a routine only goes.
+Before the statement of a `Defer` runs, the program sets the address of its routine in
+the record to 0. The record itself stays until the statement has ended. So no statement
+runs twice, and after an error a record without a routine shows which `Defer` has
+failed.
 
-Two steps are needed because a deferred `Statement` can have `Defer`s of its own, and one of them can execute
-`End`, which runs everything that still waits. In a single step this would include the `Defer`s that have
-to be dropped.
+The others of its block are easy to find. The handler of the block has already gone, so
+they lie directly below the failed one, with the same P and the same d. The program
+works in two steps:
+
+1. It goes from the newest record down to the handler. If a record has no routine and the
+   next one is a `Defer` of the same block, this one loses its routine too. Nothing runs
+   yet.
+2. It removes everything above the handler, as at any other error. A record without a
+   routine only goes. For the others the statement runs first.
+
+Here `A` was deferred in an outer block, and `B` and `C` in a block inside it. The
+handler stands outside both. `C` is the newest, so it ran first, and it failed. The
+table shows the stack of records with the newest on top, and what becomes of the
+routine address in each:
+
+| Record | d | `C` has failed | After step 1 | In step 2 |
+|---|---|---|---|---|
+| `C` | 2 | **0** | **0** | goes |
+| `B` | 2 | routine of B | **0** | goes, B never runs |
+| `A` | 1 | routine of A | routine of A | A runs, then the record goes |
+| handler | 0 | | | stays and starts |
+
+The 0 passes from `C` to `B`, because both have the depth 2. It stops at `A`, which has
+another depth.
+
+One step would be too few when a deferred `Statement` has `Defer`s of its own. If one of
+these fails, others of the same `Statement` may still have to run, while `Defer`s that are
+to be dropped lie further down. One that runs can execute `End`, and `End` runs everything
+that still waits. The `Defer`s to be dropped must have lost their routines by then.
 
 ### Interrupts
 
 A `SetInt` routine runs on the stack of the system, in the middle of the program.
 The records belong to the program it has interrupted, so it must not change them.
 Before a change, every operation compares a7 with the bounds of the system stack,
-which AmigaOS keeps in ExecBase. A `SetErr` or `Defer` in a subroutine that the interrupt calls
-therefore does nothing. The interrupt can come at any instruction, also while the program is
-adding a record. So the program completes a record before it links it into the stack. An error in the interrupt itself goes to no
-handler: `errtraplib` sees that it does not come from user mode.
+which AmigaOS keeps in ExecBase. A `SetErr` or `Defer` in a subroutine that the
+interrupt calls therefore does nothing.
+
+The interrupt can come at any instruction, also while the program is adding a record. So
+the program completes a record before it links it into the stack.
+
+An error in the interrupt itself goes to no handler: `errtraplib` sees that it does not
+come from user mode.
 
 ## What it costs
 
