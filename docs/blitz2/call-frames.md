@@ -198,7 +198,7 @@ SetErr is allowed in the main program only (`doseterr`,
 subroutine reached by Gosub, and the error can come from a procedure
 called from a deeper subroutine. The handlers are therefore kept by
 seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
-`$D808`), which the compiler embeds with compilerlib: one record per
+`$D80A`), which the compiler embeds with compilerlib: one record per
 registered handler, with the handler's address, the stack pointer at its
 SetErr, the number of blocks open around it in the source and, with runtime
 error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
@@ -248,8 +248,8 @@ program and one without SetErr contain nothing of seterrlib.
 Return and Pop Gosub remove the handlers of the call that ends, so the one that
 applied before the Gosub applies again. Their stack pointers lie at the return
 address of the Gosub or below it, those of outer calls above it. `recret` and
-`recpop` are `gosubret` and `gosubpop` with this removal at the end; they keep
-every register, A0 too. Only a program in which a call can run a SetErr gets
+`recpop` are `gosubret` and `gosubpop` with this removal in front of what they
+change; they keep every register, A0 too, when no Defer runs. Only a program in which a call can run a SetErr gets
 this code (`errscope_tests`, `errscope.h`): one with a SetErr that contains
 something and stands behind a label of the main program, or with a label in a
 loop behind such a SetErr anywhere in that loop. In every other program Return
@@ -271,8 +271,7 @@ program go on behind the statement. The error is a
 `TRAP #0` with the message in D0, so it is reported at the place of the End
 SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. ErrFail stands only between SetErr and End SetErr, elsewhere it is the
-compile error "ErrFail outside SetErr" (#1475), so a routine for it is not needed:
-`$D803` is free.
+compile error "ErrFail outside SetErr" (#1475), so a routine for it is not needed.
 
 A handler also starts with the base of the string work area (the library
 variable of strings1lib) at its value from the start of the program, and with

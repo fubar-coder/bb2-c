@@ -57,7 +57,8 @@ libs/gosublib/               gosublib (library 64020): the checked Return and
                              Pop Gosub (#1439), the check of Next and Pop
                              For (#1440), embedded with compilerlib
 libs/seterrlib/              seterrlib (library 64010): the registered SetErr
-                             handlers (#1466), embedded with compilerlib
+                             handlers (#1466) and Defers (#1477), embedded
+                             with compilerlib
 libs/compilerlib/            compilerlib (library 64030): routines of the
                              generated code no library set has (#1178),
                              embedded in blitz2 (asmlibs.c loadlibs) with

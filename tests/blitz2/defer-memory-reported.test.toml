@@ -1,0 +1,24 @@
+# defer-memory-reported.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# Only with runtime error checking: without it an error that is not taken is
+# an exception of the CPU.
+extension = 1477
+runtime-errors = "on"
+runwrap = "@INJECT@|track"
+exclude = ["compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+inject = "contains \"track: 0 allocations left, 0 bytes\""
+"check.recursion.goes_on" = "== not-run"
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+inject = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

@@ -153,12 +153,14 @@
 #define recset      0xd800     /* SetErr */
 #define recclr      0xd801     /* ClrErr, the end of a block, Pop */
 #define recend      0xd802     /* End SetErr, ErrFail */
-                               /* 0xd803 is free */
+#define recclh      0xd803     /* ClrErr that keeps the Defers of its block */
 #define recdrop     0xd804     /* the end of a call: Return, Pop Gosub */
 #define recret      0xd805     /* gosubret with recdrop */
 #define recpop      0xd806     /* gosubpop with recdrop */
-#define rectop      0xd807     /* data: P of the newest handler, a long; its d, a word at 8 */
+#define rectop      0xd807     /* data: P of the newest entry, a long; its d, a word at 8 */
 #define recdef      0xd808     /* Defer */
+#define recproc     0xd809     /* the end of a procedure with a Defer */
+#define reccall     0xd80a     /* recdrop in front of the code that ends the call */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

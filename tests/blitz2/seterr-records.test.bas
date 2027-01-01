@@ -75,7 +75,7 @@ End Macro
   Goto rc_go
 .sr_alloc
   MOVE.l a0,-(a7)
-  CMPI.l #256,d0
+  CMPI.l #260,d0
   BNE sr_alloc1
   MOVEA.l 276(a6),a0
   CMPA.l sr_task,a0

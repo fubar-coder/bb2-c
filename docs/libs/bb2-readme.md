@@ -363,8 +363,8 @@ stay for the contract of the original's library; the port's compiler does
 not call them.
 
 seterrlib (`libs/seterrlib/seterrlib.c`, system library 64010 with the
-tokens `$D800` to `$D808`) is joined into the same BigLib. It keeps the
-registered SetErr handlers of a program and chooses the one that takes an
+tokens `$D800` to `$D80A`) is joined into the same BigLib. It keeps the
+registered SetErr handlers and Defers of a program and chooses the one that takes an
 error; how it works with errtraplib is in
 [../blitz2/call-frames.md](../blitz2/call-frames.md), "SetErr" (#1466).
 
