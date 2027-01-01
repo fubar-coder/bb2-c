@@ -1029,6 +1029,27 @@ the libraries (`libs_emulator`) now run here via `amiga_emulation`
   error instead of a crash, so the stack can be about 16 KB (a deviation
   from the original's limits for the extreme cases only); smaller frames
   (`getelement2`, 136 bytes per level).
+  The first of three steps to more free memory, with the next two entries.
+- [ ] **Locals and Watch in the debugger instead of Execute** (user
+  decision 2027-01-02): the debugger shows the variables of the running call and
+  the expressions the user watches, and can change a variable. It reads
+  them by a table of names, types and addresses that the compiler writes
+  (related to the debug information, #1430), with a small evaluator for
+  `a(i)`, `*p\x` and simple arithmetic, so it does not need the compiler.
+  Execute, which compiles any line in direct mode, goes in this first step.
+  To plan: what becomes of Evaluate and of a line that calls a Function.
+- [ ] **The compiler in memory only while it compiles** (user decision
+  2027-01-02, after Locals and Watch): two libraries loaded at run time.
+  The common one loads `acidlibs`, `deflibs` and residents and has the
+  list of the commands, the help texts and the options; TED and
+  `blitz2-compiler` both use it. The other one only compiles, and is loaded
+  for a compile and removed behind it, so TED, the debugger and the
+  tested program have its memory. Of the two library files only the list of the
+  commands may have to stay. About 200 KB of `ted` (300 KB) are the compiler, and
+  `blitz2-compiler` (240 KB) has it a second time on the disk; `acidlibs`
+  and `deflibs` are 330 KB as files. The plan begins with a measurement:
+  what takes how much memory, and how long the loading takes from a floppy;
+  so perhaps only when memory is short or an option asks for it.
 - [ ] **`LIBS_UPDATE_FIX` cannot name a key that contains `;`** (found
   2026-11-18 in round W2): the cache variable is a CMake list (`KEY#N`
   separated by `;`, `libs/tests/CMakeLists.txt`), so a `;` in a key splits
