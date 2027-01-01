@@ -1,0 +1,140 @@
+; perf-built.bas.in - the part of perf.bas.in for the statement Defer of the compiler (task 6.1).
+; The deferred statement is p_none{}: the values hold its call, q_proc.
+Goto d_start
+.s_def1
+  Defer p_none{}
+  JSR tb
+  Return
+.s_def2
+  Defer p_none{}
+  Defer p_none{}
+  JSR tb
+  Return
+.s_err1
+  Defer p_none{}
+  JSR tb
+  !boom
+.s_err5
+  Defer p_none{}
+  Defer p_none{}
+  Defer p_none{}
+  Defer p_none{}
+  Defer p_none{}
+  JSR tb
+  !boom
+Statement p_fail{}
+  JSR tb
+  !boom
+End Statement
+Statement p_defer{}
+  Defer p_none{}
+End Statement
+.d_start
+  !mloop{q_defer_new}
+    If yes
+      JSR tb
+      Defer p_none{}
+      JSR te
+    EndIf
+  !endloop{q_defer_new,16,0,1}
+
+  !mloop{q_blockend_1}
+    If yes
+      Defer p_none{}
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_blockend_1,17,0,1}
+
+  !mloop{q_blockend_2}
+    If yes
+      Defer p_none{}
+      Defer p_none{}
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_blockend_2,24,0,1}
+
+  !mloop{q_blockend_5}
+    If yes
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_none{}
+      JSR tb
+    EndIf
+    JSR te
+  !endloop{q_blockend_5,25,0,1}
+
+  !mloop{q_for10_defer}
+    JSR tb
+    For i=1 To 10
+      Defer p_none{}
+    Next
+    JSR te
+  !endloop{q_for10_defer,28,6,10}
+
+  !mloop{q_return_defer1}
+    Gosub s_def1
+    JSR te
+  !endloop{q_return_defer1,30,0,1}
+
+  !mloop{q_return_defer2}
+    Gosub s_def2
+    JSR te
+  !endloop{q_return_defer2,31,0,1}
+
+  !mloop{q_proc_defer}
+    JSR tb
+    p_defer{}
+    JSR te
+  !endloop{q_proc_defer,34,14,1}
+
+  !mloop{q_error_defer1}
+    SetErr
+      JSR te
+      Goto e1_on
+    End SetErr
+    Gosub s_err1
+.e1_on
+    ClrErr
+  !endloop{q_error_defer1,37,0,1}
+
+  !mloop{q_error_defer5}
+    SetErr
+      JSR te
+      Goto e5_on
+    End SetErr
+    Gosub s_err5
+.e5_on
+    ClrErr
+  !endloop{q_error_defer5,38,0,1}
+
+  !mloop{q_fail_alone}                ; a Defer that fails at the end of a block
+    SetErr
+      JSR te
+      Goto f1_on
+    End SetErr
+    If yes
+      Defer p_fail{}
+    EndIf
+.f1_on
+    ClrErr
+  !endloop{q_fail_alone,39,0,1}
+
+  !mloop{q_fail_drops4}               ; the same with four others of its block
+    SetErr
+      JSR te
+      Goto f5_on
+    End SetErr
+    If yes
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_none{}
+      Defer p_fail{}
+    EndIf
+.f5_on
+    ClrErr
+  !endloop{q_fail_drops4,40,0,1}

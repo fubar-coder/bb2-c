@@ -48,8 +48,8 @@ Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr
 - [x] 4.5 Run them after Ctrl-C by the way found in 1.6; verify the scenario and the return code 20
 - [x] 4.6 Verify the scenario on the original libraries, and that an error there drops the `Defer`s without a crash
 
-Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr` (272 bytes more) or a `Defer`
-([prev-intended-group4.txt](prev-intended-group4.txt)).
+Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr` (976 bytes more than before the change) or a `Defer`
+([prev-intended.txt](prev-intended.txt)).
 
 ## 5. Texts
 
@@ -59,5 +59,5 @@ Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr
 ## 6. Whole change
 
 - [ ] 6.1 Measure the final code as in 1.3 and record it in design.md; verify that programs without `Defer` and `SetErr` are byte-identical to the prev build except for what 1.6 names, and that `memory_a500` is within its budget or the user has accepted the new value
-- [ ] 6.2 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings and only the named results changed
+- [x] 6.2 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings and only the named results changed
 - [x] 6.3 Correct `call-memory-cleanup` and `local-variable-cleanup` by what was built, the place of their entries above all; verify that their designs name the chain as it is

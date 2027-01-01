@@ -508,6 +508,29 @@ Cycles on a 68000 without checking, by the method of the prototype:
 
 The prototype kept fewer registers for an error past a `Defer`. With checking an error past no `Defer` costs 1158.
 
+## The runtime as built (final)
+
+With the rule that a `Defer` that fails drops the others of its own block only. Cycles as above, measured with the compiled
+statement ([perf-built.bas.in](prototype/perf-built.bas.in)), the call of the empty deferred `Statement` (36) taken off:
+
+| | Before the rule | Final |
+|---|---|---|
+| a `Defer` | 326 | 325 |
+| the end of its block; two, five | 479; 1069, 2070 | 471; 1025, 1990 |
+| a pass of a loop with a `Defer` in its body | 804 | 796 |
+| a Return with a `Defer` to run; two | 665; 979 | 634; 935 |
+| an error to its handler, past no `Defer`; one, five | 1105; 2011, 3658 | 1104; 1951, 3566 |
+| a `SetErr`, the end of its block, a pass, a Return with one handler | 333, 385, 718, 311 | unchanged |
+
+With runtime error checking: an error past no `Defer` 1158, a `Defer` 758, of which 432 are the trap in front of every statement.
+
+Sizes: seterrlib.obj 2880 bytes (before the change 1780). A program with a `SetErr` and no `Defer` grows by 976 bytes: each of the 124
+compared programs whose size differs. Programs without both are byte-identical to the build before the change (fc0d82acb), and of 803 library
+files only seterrlib.obj differs. All differences are listed in [prev-intended.txt](prev-intended.txt).
+
+Free memory on the a500 (`memory_a500`): 2776 bytes less than the reference values, with memsrc loaded 2800. TED with the compiler is
+2800 bytes longer.
+
 The library has 2916 bytes instead of 2596. A program with a `SetErr` and no `Defer` grows by 272 bytes, by the library alone
 (98 programs of the tests, each by exactly that), one with a `Defer` by 284 to 392, and every other is unchanged.
-The results that differ from the end of group 3 are in `prev-intended-group4.txt`, one entry of `PREV_INTENDED` a line.
+The results that differ from the build before the change are in `prev-intended.txt`, one entry of `PREV_INTENDED` a line.
