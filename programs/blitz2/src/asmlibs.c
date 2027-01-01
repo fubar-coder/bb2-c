@@ -165,6 +165,7 @@ void asmit(UWORD c)
     UBYTE *buff1, *buff2;               /* 14911/14912: src/dest text */
 
     alignpc();
+    errscope_callable();                /* not in blitz2.s (change defer-block-heads) */
     idx = (UWORD)(c - (0x8000 + fnum)) << 2;
     e = asmpnts[idx >> 2];
     /* (move d0,temp1: the asm keeps idx in temp1 for @5141) */

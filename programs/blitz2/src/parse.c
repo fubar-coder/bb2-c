@@ -1067,6 +1067,10 @@ UWORD makename4(char *at, UWORD len, UWORD *c)
  * name lists
  * ================================================================= */
 
+/* behind the node of a label: its LABELSPOT, at an even address */
+#define LABELMORE (1 + sizeof(struct spot))
+static struct node *addmore(struct node *link, UWORD nameoff, UWORD len, UWORD more);
+
 /* blitz2.s:7754 addhere2 - insert at beginning (after link) */
 struct node *addhere2(struct node *link, UWORD nameoff, UWORD len)
 {
@@ -1078,6 +1082,16 @@ struct node *addhere2(struct node *link, UWORD nameoff, UWORD len)
 
 /* blitz2.s:7761 addhere - add namebuff after a2,d7; d2=len of name */
 struct node *addhere(struct node *link, UWORD nameoff, UWORD len)
+{
+    return addmore(link, nameoff, len, 0);
+}
+
+struct label *labelnode(struct node *link, UWORD len)
+{
+    return (struct label *)addmore(link, NAMEOFF_LABEL, len, LABELMORE);
+}
+
+static struct node *addmore(struct node *link, UWORD nameoff, UWORD len, UWORD more)
 {
     UWORD size;
     struct node *n;
@@ -1091,7 +1105,7 @@ struct node *addhere(struct node *link, UWORD nameoff, UWORD len)
        allocates it with MEMF_PUBLIC only, and the fields nobody sets keep
        what the memory held - a constant's data and procnum went into the
        resident file like that (Create Resident, resconsts) */
-    n = doallocerr(size, MEMF_PUBLIC | MEMF_CLEAR);
+    n = doallocerr(size + more, MEMF_PUBLIC | MEMF_CLEAR);
     link->next = n;
     n->next = NULL;                         /* clear next */
     p = (UBYTE *)n + nameoff - 1;
@@ -1233,7 +1247,7 @@ void freelabels(void)
         }
         dead = l;
         l = l->next;
-        FreeMem(dead, dead->len);
+        FreeMem(dead, dead->len + (refs & 1 ? 0 : LABELMORE));
     }
     constpatclear();
     constredefclear();

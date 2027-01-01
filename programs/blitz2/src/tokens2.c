@@ -110,7 +110,7 @@ static void stateret(UWORD c);
 static void funcret(UWORD c);
 static void dogoto2(struct label *lab, UWORD op);
 static struct ongo *forongo(void);
-static void forgoto(struct label *lab, struct ongo *on);
+static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g);
 static void forfound(UWORD what, WORD line, BOOL late);
 static void donext2(struct fornode *f);
 static void dodim2(UWORD c);
@@ -148,6 +148,7 @@ void doongo(UWORD c)
     else {
         if (c != TOK_GOSUB)
             syntaxerr();
+        errscope_gosub();                       /* not in blitz2.s (change defer-block-heads) */
         code = ongosubcode; codeend = ongosubcodef;
         skipoff = 26;       /* gc2skip-ongosubcode */
         if (debugga)
@@ -166,8 +167,10 @@ void doongo(UWORD c)
         pc -= 2;            /* for makealab! (it records the ref at pc+2) */
         lab = makealab(NULL);
         pc += 2;
-        if (on)
-            forgoto(lab, on);
+        if (on) {
+            errscope_ongoto(lab->pc ? LABELSPOT(lab) : NULL, &on->g);
+            forgoto(lab, on, NULL);
+        }
         addoff();
         pokel(lab->pc);
         labcnt++;
@@ -194,6 +197,7 @@ void dogosub(UWORD c)
         pokel(0x2f2cfffcUL);            /* move.l -4(a4),-(a7) */
         pokel(0x294ffffcUL);            /* move.l a7,-4(a4) */
     }
+    errscope_gosub();                   /* not in blitz2.s (change defer-block-heads) */
     dogoto2(makealab(NULL), gosubcode[0]);
 }
 
@@ -202,19 +206,20 @@ void dogosub(UWORD c)
 void dogoto(UWORD c)
 {
     struct label *lab;
+    struct errjump g;
     ULONG start = pc;
     UWORD d;
 
     (void)c;
     lab = makealab(NULL);
-    d = errscope_goto(lab->pc != 0, lab->pc && lab->refs ? lab->refs->addr : 0);
+    d = errscope_goto(lab->pc ? LABELSPOT(lab) : NULL, &g);
     if (d) {
         recclear(d);
         if (!lab->pc)
             lab->refs->addr += pc - start;  /* makealab has noted the long of a jmp at start */
     }
     dogoto2(lab, gotocode[0]);
-    forgoto(lab, NULL);                         /* #1440: not in blitz2.s */
+    forgoto(lab, NULL, &g);                     /* #1440: not in blitz2.s */
     forblockend(FALSE);
 }
 
@@ -367,6 +372,7 @@ static void dofunc2(WORD mode, UWORD c)
     procnum2++;
     procnum = procnum2;
     procmode = mode;
+    errscope_proc((UWORD)procnum);      /* not in blitz2.s (change defer-block-heads) */
     /* DIFF (#1439, #1440): with runtime error checking the long at -4(a4)
        is the head of the list of active Gosubs and the one at -8(a4) the
        head of the list of open For loops, so every
@@ -620,6 +626,7 @@ static void endstate(void)
     procmode = 0;
     thisproc = NULL;
     procnum = 0;
+    errscope_endproc();     /* not in blitz2.s (change defer-block-heads) */
     droplocals();
     freepends();
     getchar3();
@@ -1171,6 +1178,7 @@ static void doend3(UWORD c)
             intlevel = 0;
         }
         intstring = 0;
+        errscope_endsetint();           /* not in blitz2.s (change defer-block-heads) */
         /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
            a procedure when the debugger skips the rest of the routine */
         if (chklayout)
@@ -1463,19 +1471,17 @@ static struct ongo *forongo(void)
 
 /* no asm counterpart (change seterr-scope): the reference of the Goto here
    to lab, a label further down, made a struct gotoref if the first pass has
-   to judge at the label which blocks the Goto leaves: PLACE_GOTO, else 0.  A
-   Goto outside every block leaves none */
-static ULONG gotoref(struct label *lab)
+   to judge the Goto at the label (errscope.h): PLACE_GOTO, else 0 */
+static ULONG gotoref(struct label *lab, const struct errjump *jump)
 {
     struct labref *r = lab->refs;
     struct gotoref *g;
 
-    if (!errscope_judged() || !errscope.open)
+    if (!errscope_judged())
         return 0;
     g = doallocerr(sizeof *g, MEMF_PUBLIC);
     g->r = *r;
-    g->number = errscope.gotos;
-    g->blocks = errscope.blocks;
+    g->g = *jump;
     lab->refs = &g->r;
     FreeMem(r, sizeof *r);
     return PLACE_GOTO;
@@ -1493,26 +1499,26 @@ void freelabref(struct labref *ref)
 }
 
 /* the Goto (on NULL) or On..Goto here to lab, behind makealab: judged now,
-   or noted in the reference makealab has made */
-static void forgoto(struct label *lab, struct ongo *on)
+   or noted in the reference makealab has made, with g of a Goto */
+static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g)
 {
     ULONG here = on ? on->place : forplace();
 
     if (!lab->pc) {
         if (!on)
-            here |= gotoref(lab);       /* another node in lab->refs */
+            here |= gotoref(lab, g);       /* another node in lab->refs */
         lab->refs->jump = on ? (ULONG)on : here;
     } else
         forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE);
 }
 
-void forforward(const struct labref *ref)
+void forforward(const struct labref *ref, struct spot *label)
 {
     struct ongo *on = ref->jump & 1 ? NULL : (struct ongo *)ref->jump;
     ULONG then = on ? on->place : ref->jump;
 
-    if (isgotoref(ref))
-        errscope_forward(((const struct gotoref *)ref)->number, ((const struct gotoref *)ref)->blocks);
+    if (on || isgotoref(ref))
+        errscope_forward(on ? &on->g : &((const struct gotoref *)ref)->g, label);
     forjudge(then, then, on, ref->line, TRUE);
 }
 
@@ -1520,11 +1526,10 @@ void forlabel(struct label *l)
 {
     struct labref *r;
 
-    if (!firstfor && !(errscope.open && errscope.any && errscope.pass == ERRSCOPE_LATER))
+    if (!firstfor)
         return;
     r = doallocerr(sizeof *r, MEMF_PUBLIC);
     r->next = NULL;
-    r->addr = errscope.blocks;
     r->jump = forplace();
     l->refs = r;
 }

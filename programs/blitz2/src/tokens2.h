@@ -120,7 +120,7 @@ void forblockend(BOOL stays);
    lines further up at the end of a pass, and the lists freed */
 extern UWORD fornumber;
 void forlabel(struct label *l);
-void forforward(const struct labref *ref);
+void forforward(const struct labref *ref, struct spot *label);
 void freelabref(struct labref *ref);
 /* the warning clrerrscope (#1466): at a ClrErr, at a SetErr */
 void clrerrwarn(void);

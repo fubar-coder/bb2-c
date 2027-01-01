@@ -612,6 +612,7 @@ void dodc(UWORD c)
 {
     UWORD size = getsize2(c);
 
+    errscope_callable();        /* not in blitz2.s (change defer-block-heads) */
     asmbuff = namebuff;
     if (size == 0) {
         /* Byte! */

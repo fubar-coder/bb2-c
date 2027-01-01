@@ -51,7 +51,36 @@
  * In the first pass and outside a compile (a line of direct mode) nothing
  * is removed; outside a compile depth and bytes are 0.
  *
- * Memory: nothing for a program without a SetErr that counts and a Defer.
+ * The places (change defer-block-heads, design, decisions 1 to 5, #1477).  Each
+ * call that can have a Defer has N places for them, and the main program
+ * and its subroutines places for the handlers.  The first pass gives them out
+ * at the end of each procedure and of the source, the later ones ask.  A body
+ * is a procedure or the main program without the text of the procedures, and a
+ * region of it what the design calls a subroutine: the text from a label directly
+ * behind an unconditional jump on, both outside every block and not in the code
+ * of a handler or a SetInt routine, or from the start of the body.  An entry is a
+ * Defer or a SetErr that counts.
+ *
+ *   errscope_deferplace    the place of the Defer just met, and whether it takes
+ *                          the first free one
+ *   errscope_endplaces     the places and the handlers that end with a block
+ *   errscope_handlerplace  the place of the handler of this block, and the first
+ *                          place behind the Defers of the block
+ *   errscope_bygosub       a Gosub can run this code: the Defer block is found by
+ *                          the stack pointer, else it is reached directly
+ *   errscope_waits         a Return or Pop Gosub here has a test
+ *   errscope_places        N of a procedure or of the main program
+ *   errscope.given         handlers: how many places the main program has for
+ *                          them; storeplaces, storehandlers: both of a Defer block of
+ *                          the store, 0: no Gosub can run an entry
+ *
+ * What a jump joins or leaves is known where the later of it and its label
+ * stands.  Blocks and entries have a common clock for it: a block that is
+ * open was open at an earlier place if it began before it.
+ *
+ * Memory: nothing for a program without a SetErr that counts and a Defer, but for
+ * the fields in the compiler's own nodes of a block, a label and a jump.  Else
+ * 16 bytes for each block with an entry in it and 8 for each region.
  */
 #ifndef ERRSCOPE_H
 #define ERRSCOPE_H
@@ -76,6 +105,35 @@ struct scope {
     uint8_t kind;           /**< SCOPE_... */
     uint8_t own;            /**< SCOPE_SETERR, SCOPE_DEFER: one stood in it, not only in a block
                                  inside it */
+    uint32_t clock;         /**< errscope.clock at its start */
+    uint32_t entered;       /**< the same at the last entry directly in it, 0: none */
+    uint16_t node;          /**< its number in errplaces.nodes, 0: none (so far) */
+    uint16_t defers;        /**< the Defers directly in it so far */
+    uint16_t pending;       /**< jumps in it to labels further down that leave it without its
+                                 end if it ends before the label */
+    uint16_t flags;         /**< NODE_... */
+};
+
+/** @brief A label, part of the compiler's node of it; the one that begins a region
+ *         stands for the region. */
+struct spot {
+    struct spot *next;      /**< a region: the next one of the body */
+    struct spot *up;        /**< the region of the label; a region: one further up it is
+                                 connected with, NULL: none */
+    uint32_t clock;         /**< errscope.clock at the label */
+    uint32_t region;        /**< the number of the region */
+    uint16_t defers;        /**< a region: the Defers outside every block so far */
+    uint16_t flags;         /**< a region: REGION_... */
+};
+
+/** @brief A Goto or On..Goto, part of the compiler's reference to a label
+ *         further down. */
+struct errjump {
+    uint32_t number;        /**< the Goto's, 0: an On..Goto or outside every block */
+    uint32_t clock;         /**< errscope.clock there */
+    uint32_t leaves;        /**< the clock of the innermost block that it leaves without its end
+                                 if the block ends before the label, 0: none */
+    struct spot *from;      /**< its region */
 };
 
 /** @brief The words of a wordmap block. */
@@ -110,6 +168,34 @@ enum {
     ERRSCOPE_LATER          /**< the passes that use its data */
 };
 
+/** @brief A procedure, or the main program without its procedures. */
+struct errbody {
+    struct spot start;      /**< its first region */
+    struct spot *region;    /**< the one the source is in, the last of the list */
+    uint32_t jumped;        /**< the unconditional jump that stood last outside every block: its
+                                 number among the statements */
+    uint32_t outside;       /**< errscope.clock at the last entry outside every block */
+    uint16_t proc;          /**< the procedure, 0: the main program */
+    uint16_t firstnode;     /**< the nodes in front of it */
+    uint8_t nested;         /**< in the code of a handler or a SetInt routine */
+    uint8_t flags;          /**< errscope.c BODY_... */
+};
+
+/** @brief What the first pass gives out. */
+struct errplaces {
+    struct wordmap nodes;   /**< eight words per block with an entry in it or in a block inside
+                                 it (errscope.c NODE_...) */
+    struct wordmap regions; /**< four words per region (REGION_...) */
+    struct wordmap procs;   /**< two words per procedure: its places; a Gosub can run its code */
+    uint16_t places;        /**< of the main program */
+    uint16_t own;           /**< of them those of the Defers outside every block */
+    uint16_t handlers;      /**< the places for the handlers of the main program */
+    uint16_t storeplaces;   /**< the same of a Defer block in the store */
+    uint16_t storehandlers;
+    uint8_t handler;        /**< a SetErr that counts stands outside every block */
+    uint8_t gosub;          /**< a Gosub can run code of the main program */
+};
+
 /** @brief The state of a compile. */
 struct errscope {
     struct scope *open;     /**< the innermost open block */
@@ -125,19 +211,26 @@ struct errscope {
     uint32_t firstseterrs;
     uint32_t firstdefers;
     uint32_t firstgotos;
-    struct wordmap held;    /**< a bit per block: a SetErr that counts or a Defer in it or in a
-                                 block inside it */
+    uint32_t clock;         /**< the blocks and entries so far */
+    uint32_t regions;       /**< the regions so far, without the first of the main program */
+    uint16_t nodes;         /**< the blocks with an entry in them so far (first pass) */
+    uint8_t inproc;         /**< the index in body */
+    struct errbody body[2]; /**< the main program; the procedure that is compiled */
+    struct errplaces given; /**< the places */
+    struct wordmap held;    /**< a word per block: its number in errplaces.nodes, if a SetErr that
+                                 counts or a Defer is in it or in a block inside it */
     struct wordmap counted; /**< a bit per SetErr: it counts */
     struct wordmap left;    /**< a word per Goto to a label further down: 1 + the number of blocks,
                                  from the outermost, open at the Goto and at the label */
     struct wordmap proctests;   /**< a bit per procedure: tests for the calls in it */
+#ifdef BLITZ2_SIZECHECK
+    uint16_t procs;         /**< the procedures so far */
+#endif
     uint8_t pass;           /**< ERRSCOPE_... */
     uint8_t any;            /**< a SetErr counts or a Defer is there */
     uint8_t anydefer;       /**< a Defer is there */
     uint8_t tests;          /**< a call in the main program can run a SetErr that counts or a Defer */
     uint8_t again;          /**< the first pass has ended and the program is compiled again */
-    uint8_t label;          /**< a label of the main program was there */
-    uint16_t labelproc;     /**< the procedure of the last label in one, 0: none was there */
     uint8_t behind;         /**< one stood in front of the SetErr just begun */
     uint8_t begun;          /**< in a SetErr that does not count so far */
     uint8_t filled;         /**< a statement has begun in it */
@@ -206,27 +299,41 @@ int errscope_clrerr(void);
  *         SetErr of a SetErr that counts and stands outside every block. */
 int errscope_returns(void);
 
-/** @brief A label is defined: in the procedure number proc, 0: in the main
- *         program. */
-void errscope_label(uint16_t proc);
+/** @brief A label is defined; s is its memory, up to the end of the pass. */
+void errscope_label(struct spot *s);
+
+/** @brief The procedure number proc begins, no block is open; it ends. */
+void errscope_proc(uint16_t proc);
+void errscope_endproc(void);
+
+/** @brief A SetInt routine begins; it ends. */
+void errscope_setint(void);
+void errscope_endsetint(void);
+
+/** @brief A Gosub or an On..Gosub. */
+void errscope_gosub(void);
+
+/** @brief A ?label or inline assembler: by it a label of the body can be called without a
+ *         Gosub. */
+void errscope_callable(void);
 
 /** @brief A Goto is there: its number is errscope.gotos from now on.
  *
- * A Goto to a label further down is judged at the label in the first pass
- * (errscope_forward), one to a label further up here.
- *  @param defined  the label is defined already
- *  @param blocks   errscope.blocks at that label, 0 if it stands outside
- *                  every block (only used in the later passes)
+ * A Goto to a label further down is judged at the label (errscope_forward), one
+ * to a label further up here.
+ *  @param label    the label, NULL: it stands further down
+ *  @param g        what errscope_forward needs, filled in here
  *  @return the depth from which the Goto removes handlers, 0: none */
-uint16_t errscope_goto(int defined, uint32_t blocks);
+uint16_t errscope_goto(struct spot *label, struct errjump *g);
 
-/** @brief The label of an earlier Goto is defined here.
- *  @param number   the Goto's
- *  @param blocks   errscope.blocks at the Goto */
-void errscope_forward(uint32_t number, uint32_t blocks);
+/** @brief The same for each label of an On..Goto, which removes nothing. */
+void errscope_ongoto(struct spot *label, struct errjump *g);
 
-/** @brief The Goto to labels further down are judged at their labels in this
- *         pass (errscope_forward). */
+/** @brief The label of an earlier Goto or On..Goto is defined here. */
+void errscope_forward(const struct errjump *g, struct spot *label);
+
+/** @brief This pass collects for the places, and the Goto to labels further down are
+ *         judged at their labels (errscope_forward). */
 #ifdef BLITZ2_SIZECHECK
 #define errscope_judged() (errscope.pass != ERRSCOPE_OFF)
 #else
@@ -280,14 +387,59 @@ int errscope_tests(uint16_t proc);
 /** @brief The SetErr begun last counts. */
 int errscope_counts(void);
 
+/** @brief A place that is none. */
+#define ERRSCOPE_NONE 0xffff
+
+/* The places, in a later pass of a program with an entry. */
+
+/** @brief The place of a Defer. */
+struct deferplace {
+    uint16_t place;
+    uint16_t first, end;    /**< the places from first up to, without, end: with search the
+                                 Defer takes the first free one of them, or none if it is in one */
+    uint8_t search;
+};
+void errscope_deferplace(struct deferplace *p);
+
+/** @brief What ends with a block. */
+struct endplaces {
+    uint16_t first, end;    /**< the places from first up to, without, end */
+    uint16_t handler;       /**< the handlers from this place on, ERRSCOPE_NONE: none */
+    uint8_t between;        /**< a handler can have been installed between the Defers of these
+                                 places, by a block left without its end */
+};
+
+/** @brief The open block s ends here or is left.
+ *  @return 0: nothing ends with it */
+int errscope_endplaces(const struct scope *s, struct endplaces *p);
+
+/** @brief The place of the handler of this block, ERRSCOPE_NONE: no SetErr that
+ *         counts stands in it, also not further down.  behind: the first place behind the Defers
+ *         of the block (may be NULL). */
+uint16_t errscope_handlerplace(uint16_t *behind);
+
+/** @brief A Gosub can run this code.  Asked where an entry stands or ends. */
+int errscope_bygosub(void);
+
+/** @brief Something of the running call can wait at a Return or Pop Gosub here. */
+int errscope_waits(void);
+
+/** @brief The places of the procedure number proc, 0: of the main program. */
+uint16_t errscope_places(uint16_t proc);
+
 #ifdef BLITZ2_SIZECHECK
 /** @brief The check of the numbers for the compiler of the test runs
  *         (sizecheck.h says how it is built): every program's passes must
  *         meet the same blocks, SetErr, Defer, labels and Goto at the same depths
  *         with the same bytes on the stack, and in a later pass a Goto must
- *         find at its label what the first pass has left behind. */
+ *         find at its label what the first pass has left behind.  Every pass gives out
+ *         the places, and they must be the same. */
 struct errscopecheck {
     uint32_t sum, firstsum;     /**< over the events of this and the first pass */
+    struct errplaces given;     /**< the places a later pass gives out */
+    uint32_t places;            /**< over those of the first pass */
+    uint8_t placeskew;          /**< the later passes meet one Gosub more (the test of the
+                                     comparison of the places) */
     uint32_t skew;              /**< added to the Goto counted in a later pass (the test of
                                      errscope_passend) */
     uint8_t bad;                /**< a pass was different */
@@ -296,7 +448,14 @@ struct errscopecheck {
      *  label of a Goto further up, 'P' Pop, '.' the end of a pass (number:
      *  any and tests, 4 more with a Defer).  value: 'B' the kind, 'S' it counts,
      *  'D' a Return there tests, 'b', 'e', 'P' and 'G' the depth to remove
-     *  from, 'F' the blocks still open */
+     *  from, 'F' the blocks still open.
+     *  In the later passes also the places, with other numbers than depth, keep and
+     *  value: 'd' a Defer: its place, the end of its range, 1 it takes the first free one + 2
+     *  errscope_bygosub; 'h' a SetErr that counts: errscope_handlerplace, the place behind the Defers,
+     *  errscope_bygosub; 'x' a block or branch ends: struct endplaces, the handler + 1, with
+     *  between 256 more; 'r' a Return or Pop Gosub: errscope_waits; 'n' a procedure begins: its
+     *  places; 'm' the source ends: the places of the main program, its handlers; 's' the
+     *  same of the store */
     void (*dump)(char what, uint32_t number, uint16_t depth, uint16_t keep, uint16_t value);
 };
 extern struct errscopecheck errscopecheck;

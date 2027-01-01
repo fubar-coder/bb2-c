@@ -10,8 +10,11 @@
 // with thousands of blocks, SetErr and Goto, out of memory at every block
 // of memory, passes that differ, blocks that end in a handler or are open at
 // its end, the ClrErr and Return with a warning (design D8), a Defer in the
-// main program and in procedures (change scope-cleanup, #1477), and no answer
-// outside a compile.
+// main program and in procedures (change scope-cleanup, #1477), no answer
+// outside a compile, and the places (change defer-block-heads, design, decisions 1
+// to 5): each row and point of decision 2, both kinds of code of decision 3, each
+// point of decision 4.  Built a second time with BLITZ2_SIZECHECK, where every
+// pass gives out the places and compares them (errscopecheck).
 #include <cstdint>
 #include <cstdlib>
 #include <list>
@@ -77,16 +80,18 @@ namespace {
 
 // The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
 // Else Case, SetErr EndSetErr ClrErr, Defer, Proc EndProc, PopFor PopIf ...,
-// PopGosub, Return, :NAME (a label), >NAME (a Goto to it), x (any other statement).
+// PopGosub, Return, End, :NAME (a label), >NAME (a Goto to it), *NAME,NAME (an
+// On..Goto), Gosub, ? (?label or assembler), SetInt EndSetInt, x (any other statement).
 struct reader {
     struct ref {
         std::string label;
-        uint32_t number, blocks;
+        struct errjump g;
     };
     std::list<struct scope> open;           // the compiler's nodes
-    std::map<std::string, uint32_t> labels; // the blocks at each
+    std::map<std::string, struct spot> labels;
     std::vector<ref> refs;
     std::string found;                      // the notes of the last pass
+    std::string given;                      // the places the last pass got (place)
     bool tests = false;                     // note the removals that expect no handler
 
     static uint8_t kindof(const std::string &w)
@@ -102,6 +107,32 @@ struct reader {
     void note(const std::string &w, long n)
     {
         found += (found.empty() ? "" : " ") + w + std::to_string(n);
+    }
+    // a note of the places; @: found by the stack pointer
+    void place(const std::string &s)
+    {
+        given += (given.empty() ? "" : " ") + s;
+    }
+    // }2-4 h1: the places and the handlers that end, !: a handler can stand between them
+    void endplaces(const struct scope *s)
+    {
+        struct endplaces e;
+
+        if (!errscope_endplaces(s, &e))
+            return;
+        place("}" + std::to_string(e.first) + "-" + std::to_string(e.end) +
+              (e.handler != ERRSCOPE_NONE ? "h" + std::to_string(e.handler) : "") + (e.between ? "!" : ""));
+    }
+    struct spot *labelat(const std::string &l)
+    {
+        auto i = labels.find(l);
+        return i != labels.end() ? &i->second : nullptr;
+    }
+    void unpop()                            // its Pops end with a jump (forblockend)
+    {
+        for (auto &s : open)
+            s.popped = 0;
+        errscope_jump();
     }
     void removal(const std::string &w, uint16_t d)
     {
@@ -127,6 +158,7 @@ struct reader {
         labels.clear();
         refs.clear();
         found.clear();
+        given.clear();
         errscope_passstart();
         uint16_t proc = 0, procs = 0;
         while (in >> w) {
@@ -136,17 +168,45 @@ struct reader {
             if (w == "SetErr") {
                 errscope_seterr();
                 note(errscope_counts() ? "S" : "s", errscope_depth() * 100 + errscope_keep());
+                // H1/3: its place, the first one behind the Defers of its block
+                uint16_t behind = 0, h = errscope_handlerplace(&behind);
+                if (errscope_counts())
+                    place((errscope_bygosub() ? "@H" : "H") + std::to_string(h) + "/" + std::to_string(behind));
             } else if (w == "Defer") {
                 errscope_defer(proc);
                 note("D", errscope_depth() * 100 + errscope_keep());
+                // D1, or D?1-3: the first free one of 1 and 2
+                if (errscope_defers()) {
+                    struct deferplace p;
+                    errscope_deferplace(&p);
+                    place((errscope_bygosub() ? "@D" : "D") +
+                          (p.search ? "?" + std::to_string(p.first) + "-" + std::to_string(p.end)
+                                    : std::to_string(p.place)));
+                }
             } else if (w == "Proc") {
                 proc = ++procs;
+                errscope_proc(proc);
+                place("P" + std::to_string(errscope_places(proc)));
             } else if (w == "EndProc") {
                 proc = 0;
+                errscope_endproc();
+            } else if (w == "SetInt") {
+                errscope_setint();
+            } else if (w == "EndSetInt") {
+                errscope_endsetint();
+            } else if (w == "Gosub") {
+                errscope_gosub();
+            } else if (w == "?") {
+                errscope_callable();
+            } else if (w == "End") {
+                unpop();
             } else if (w == "tests?") {
                 note("t", errscope_tests(proc));
             } else if (w == "ClrErr") {
                 note("c", errscope_clrerr());
+                uint16_t h = errscope_handlerplace(nullptr);
+                if (h != ERRSCOPE_NONE)
+                    place("c" + std::to_string(h));
             } else if (w == "EndSetErr") {
                 if (errscope_open_inside())
                     note("inside", errscope_depth());
@@ -154,16 +214,19 @@ struct reader {
             } else if (w == "Else" || w == "Case") {
                 auto s = innermost(w == "Else" ? SCOPE_IF : SCOPE_SELECT);
                 removal(w, errscope_removal(&*s));
+                endplaces(&*s);
                 errscope_branch(&*s);
                 incase.insert(&*s);
             } else if (w == "own?") {
                 note("own", errscope_own(&open.front()));
             } else if (w == "PopGosub") {
+                place(errscope_waits() ? "r1" : "r0");
                 errscope_popgosub();
             } else if (w == "Return") {
                 if (errscope_returns())
                     note("r", 1);
-                errscope_jump();
+                place(errscope_waits() ? "r1" : "r0");
+                unpop();
             } else if (w.rfind("Pop", 0) == 0) {
                 auto s = open.begin();
                 while (s != open.end() && (s->kind != kind || s->popped))
@@ -173,6 +236,7 @@ struct reader {
             } else if (kind && (w[0] == 'E' || w == "Next" || w == "Wend" || w == "Until")) {
                 auto s = innermost(kind);
                 removal(w, errscope_removal(&*s));
+                endplaces(&*s);
                 errscope_close(&*s);
                 open.erase(s);
             } else if (kind) {
@@ -180,20 +244,27 @@ struct reader {
                 incase.erase(&open.front());
                 errscope_open(&open.front(), kind);
             } else if (w[0] == ':') {
-                errscope_label(proc);
-                labels[w.substr(1)] = open.empty() ? 0 : errscope.blocks;
-                if (errscope.pass == ERRSCOPE_FIRST)
+                struct spot *l = &labels[w.substr(1)];
+                errscope_label(l);
+                if (errscope_judged())
                     for (const auto &r : refs)
                         if (r.label == w.substr(1))
-                            errscope_forward(r.number, r.blocks);
+                            errscope_forward(&r.g, l);
             } else if (w[0] == '>') {
-                auto l = labels.find(w.substr(1));
-                removal(">", errscope_goto(l != labels.end(), l != labels.end() ? l->second : 0));
-                // its Pops end with it (forblockend)
-                for (auto &s : open)
-                    s.popped = 0;
-                errscope_jump();
-                refs.push_back({ w.substr(1), errscope.gotos, errscope.blocks });
+                struct errjump g;
+                removal(">", errscope_goto(labelat(w.substr(1)), &g));
+                unpop();
+                if (!labelat(w.substr(1)))
+                    refs.push_back({ w.substr(1), g });
+            } else if (w[0] == '*') {
+                std::istringstream to(w.substr(1));
+                std::string l;
+                while (std::getline(to, l, ',')) {
+                    struct errjump g;
+                    errscope_ongoto(labelat(l), &g);
+                    if (!labelat(l))
+                        refs.push_back({ l, g });
+                }
             }
         }
         return errscope_passend();
@@ -224,6 +295,28 @@ std::string compile(const std::string &source, bool tests = false)
     r.tests = tests;
     std::string s = r.compile(source);
 
+    errscope_stop();
+    CHECK(blocksheld == 0);
+    return s;
+}
+
+// The notes of the places in the last pass of a compile, then N of the main program
+// and, if there are any, M: its handlers, S: the places of a block of the store and its
+// handlers
+std::string places(const std::string &source)
+{
+    reader r;
+
+    CHECK(r.compile(source) != "differs");
+    const struct errplaces &p = errscope.given;
+    std::string s = r.given + (r.given.empty() ? "N" : " N") + std::to_string(p.places);
+    if (p.handlers)
+        s += " M" + std::to_string(p.handlers);
+    if (p.storeplaces || p.storehandlers)
+        s += " S" + std::to_string(p.storeplaces) + "," + std::to_string(p.storehandlers);
+#ifdef BLITZ2_SIZECHECK
+    CHECK(!errscopecheck.bad);
+#endif
     errscope_stop();
     CHECK(blocksheld == 0);
     return s;
@@ -498,6 +591,242 @@ TEST_CASE("the calls that can run a Defer")
     CHECK(compile("Proc If >o Defer EndIf :o EndProc") == "2 >1 D100 EndIf1");
 }
 
+// The notes of the places (reader::place): D1 a Defer with place 1, D?1-3 one that takes
+// the first free one of 1 and 2, H0/2 a SetErr with its place and the first one behind the Defers of
+// its block, @ in front of both: found by the stack pointer; }0-2h1! the end of a block with its
+// places, its handlers and a handler between them; c0 a ClrErr that clears 0; r1, r0 a Return or Pop
+// Gosub with and without a test; P2 a procedure with N; then N, M and S (places).  The numbers
+// are those of model/places.py of the change.
+
+TEST_CASE("places: blocks beside one another and inside one another")
+{
+    // the row "beside one another": they share, also branches and Cases
+    CHECK(places("If Defer EndIf If Defer Defer EndIf") == "D0 }0-1 D0 D1 }0-2 N2");
+    CHECK(places("If Defer Else Defer EndIf Select Defer Case Defer Case Defer EndSelect") ==
+          "D0 }0-1 D0 }0-1 D0 }0-1 D0 }0-1 D0 }0-1 N1");
+    // further in, further up: behind all Defers of the block around it, also those that follow
+    CHECK(places("Defer While Defer If Defer EndIf Defer Wend Defer") == "D0 D2 D4 }4-5 D3 }2-4 D1 N5");
+    // a block without an entry of its own; one without any has no end
+    CHECK(places("While If Defer EndIf If EndIf Wend") == "D0 }0-1 N1");
+    // the most that one of them needs
+    CHECK(places("If Defer If Defer Defer EndIf EndIf If Defer EndIf") == "D0 D1 D2 }1-3 }0-1 D0 }0-1 N3");
+}
+
+TEST_CASE("places: a block left without its end")
+{
+    // a For without Pop For: its own, and they run with the block around it
+    CHECK(places("While For Defer >o Next :o If Defer EndIf Wend") == "D?0-1 }0-1 D1 }1-2 }0-1 N2");
+    // with a Pop For, or another loop: shared
+    CHECK(places("For Defer PopFor >o Next :o If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
+    CHECK(places("While Defer >o Wend :o If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
+    // the blocks around the For that the Goto leaves, not those inside it and not one it stays in
+    CHECK(places("While While Defer For If Defer >o EndIf Next Wend :o If Defer EndIf Wend") ==
+          "D?0-1 D1 }1-2 }0-2 D2 }2-3 }0-2 N3");
+    // the Goto stays in the For
+    CHECK(places("For Defer If Defer >i EndIf :i Next") == "D0 D1 }1-2 }0-1 N2");
+    // in front of the Defers of its blocks, and up
+    CHECK(places("For If >o EndIf Defer Next :o If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    CHECK(places(":s For Defer >s Next If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    // two Gotos, one to a label in the loop around it, one out of both
+    CHECK(places("While For Defer If >i EndIf >o Next :i If Defer EndIf Wend :o If Defer EndIf") ==
+          "D?0-1 }0-1 D1 }1-2 }0-1 D2 }2-3 N3");
+    // each branch for itself
+    CHECK(places("For If Defer >o Else Defer EndIf Next :o") == "D0 }0-1 D0 }0-1 N1");
+}
+
+TEST_CASE("places: an On..Goto")
+{
+    // it leaves every block open, and ends nothing
+    CHECK(places("If Defer *o,o EndIf :o If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    CHECK(places("While If Defer *i,o EndIf :i Wend :o If Defer EndIf") == "D?0-1 }0-1 }0-1 D1 }1-2 N2");
+    CHECK(places(":s If Defer *s EndIf If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    // one that stays in the block
+    CHECK(places("If Defer *i,i :i EndIf If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
+    // it connects, and the text goes on behind it
+    CHECK(places("End :a Defer *b,c Return :b Defer Return :c Defer Return") == "D0 r1 D1 r1 D2 r1 N3");
+    CHECK(places("End :a Defer Return :b Defer *c Return :c Return") == "D0 r1 D0 r1 r1 N1");
+}
+
+TEST_CASE("places: subroutines")
+{
+    // a label directly behind a jump: another subroutine, whose Defers share
+    for (const char *jump : { "Return", "End", ">o" })
+        CHECK(places(std::string("End :a Defer Defer ") + jump + " :b Defer End :o End") ==
+              std::string("D0 D1 ") + (jump[0] == 'R' ? "r1 " : "") + "D0 N2");
+    // not behind another statement, and not a label or jump in a block
+    CHECK(places("End :a Defer Return x :b Defer End") == "D0 r1 D1 N2");
+    CHECK(places("End :a Defer If Return EndIf :b Defer End") == "D0 r1 D1 N2");
+    CHECK(places("End :a Defer Return If :b EndIf Defer End") == "D0 r1 D1 N2");
+    // two labels in a row are one
+    CHECK(places("Defer End :a :b Defer End") == "D0 D0 N1");
+    // connected by a Goto down or up (back over a Defer: the first free place), also in a block, and by way of a third one
+    CHECK(places("End :a Defer >b :b Defer End") == "D0 D1 N2");
+    CHECK(places("End :a Defer End :b Defer If >a EndIf End") == "D?0-2 D?0-2 N2");
+    CHECK(places("End :a Defer >c :b Defer >c :c End :d Defer End") == "D0 D1 D0 N2");
+    // two that are connected in front of the first entry of the source, with a third one
+    CHECK(places("End :a >b :b Return :c Defer >a :d Defer Return") == "r1 D?0-1 D0 r1 N1");
+    // the blocks lie behind the Defers of all subroutines
+    CHECK(places("End :a If Defer EndIf End :b Defer Defer End") == "D2 }2-3 D0 D1 N3");
+}
+
+TEST_CASE("places: a label in a handler or a SetInt routine begins no subroutine")
+{
+    // the text behind it goes on in front of it
+    CHECK(places("Defer SetErr End :l x EndSetErr Defer") == "D?0-2 H0/2 D?0-2 N2 M1");
+    CHECK(places("Gosub End :u Defer SetErr Return :l x EndSetErr Return") == "@D?0-1 @H0/1 r1 r1 N1 M1 S1,1");
+    CHECK(places("Defer SetInt >b :a End :b >a EndSetInt Defer") == "D0 D1 N2");
+    // a jump in front of it and a label behind it: not directly
+    CHECK(places("Defer End SetInt x EndSetInt :a Defer") == "D0 D1 N2");
+    // behind both as everywhere
+    CHECK(places("SetErr End :l x EndSetErr Defer End :a Defer") == "H0/1 D?0-1 D0 N1 M1");
+}
+
+TEST_CASE("places: a Pop Gosub")
+{
+    // outside every block no subroutine shares with another one
+    CHECK(places("Defer End :a Defer Return :b PopGosub >c :c End") == "D?0-2 D?0-2 r1 r1 N2");
+    // a block with a Gosub can be left: an inner one and the one around it, not one beside it
+    CHECK(places("If Gosub If Defer Gosub EndIf EndIf If Defer EndIf :c End :b PopGosub >c") ==
+          "D?0-1 }0-1 }0-1 D1 }1-2 r1 N2");
+    CHECK(places("If Defer EndIf If Defer EndIf End :b PopGosub >c :c End") == "D0 }0-1 D0 }0-1 r1 N1");
+    // its Goto connects, and leaves no block of its own subroutine
+    CHECK(places("End :a For If Defer PopGosub >c EndIf Next Return :c If Defer EndIf Return :d Return") ==
+          "D0 r1 }0-1 r1 D0 }0-1 r1 r0 N1");
+    // each procedure and the main program for itself
+    CHECK(places("Proc Defer End :a Defer PopGosub >c :c EndProc Defer End :b Defer End") ==
+          "P2 D?0-2 D?0-2 r1 D0 D0 N1");
+}
+
+TEST_CASE("places: a Defer that takes the first free place")
+{
+    // a Goto back over a Defer of the same block
+    CHECK(places("While :l Defer If >l EndIf Defer Wend") == "D?0-2 D?0-2 }0-2 N2");
+    CHECK(places("While :l If Defer EndIf If >l EndIf Defer Wend") == "D1 }1-2 D0 }0-1 N2");
+    // over none: in front of the label, or only down
+    CHECK(places("While Defer :l If >l EndIf Wend") == "D0 }0-1 N1");
+    CHECK(places("While If >l EndIf Defer :l Wend") == "D0 }0-1 N1");
+    // the block of the SetErr, by a SetErr in front of it or behind it, not that of an empty one
+    CHECK(places("If Defer SetErr x EndSetErr If Defer EndIf EndIf") == "D?0-1 H0/1 D1 }1-2 }0-1h0 N2 M1");
+    CHECK(places("If Defer SetErr EndSetErr EndIf") == "D0 }0-1 N1");
+    // in its handler too
+    CHECK(places("If SetErr Defer EndSetErr Defer EndIf") == "H0/2 D?0-2 D?0-2 }0-2h0 N2 M1");
+    // outside every block: for all connected subroutines, and not for others
+    CHECK(places("End :a Defer >b :b Defer If >a EndIf End :c Defer End") == "D?0-2 D?0-2 D0 N2");
+    CHECK(places("End :a SetErr x EndSetErr >b :b Defer End :c Defer End") == "H0/1 D?0-1 D0 N1 M1");
+}
+
+TEST_CASE("places: directly or by the stack pointer")
+{
+    // in front of the first label directly, behind it by the stack pointer
+    CHECK(places("Defer If Defer EndIf Gosub :l Defer If Defer EndIf") == "D0 D2 }2-3 @D1 @D2 }2-3 N3 S3,0");
+    CHECK(places("SetErr x EndSetErr Gosub :l SetErr x EndSetErr") == "H0/0 @H0/0 N0 M1 S0,1");
+    // in a loop that contains a label, also further in and further down; an If is no loop
+    CHECK(places("Gosub While Defer If Defer EndIf If :l EndIf Wend") == "@D0 @D1 }1-2 }0-1 N2 S2,0");
+    CHECK(places("Gosub If Defer :l EndIf") == "D0 }0-1 N1");
+    CHECK(places("Gosub While Defer Wend While :l Wend") == "D0 }0-1 N1");
+    // without a Gosub, On..Gosub (the same word here), ?label or assembler all directly
+    CHECK(places(":l Defer While :m Defer Wend") == "D0 D1 }1-2 N2");
+    CHECK(places(":l Defer ?") == "@D0 N1 S1,0");
+    // each procedure and the main program for itself, a label and a Gosub of another one do not count
+    CHECK(places("Gosub :l Proc Defer Gosub EndProc Proc :m Defer EndProc Proc :n Defer Defer ? EndProc Defer") ==
+          "P1 D0 P1 D0 P2 @D0 @D1 @D0 N1 S2,0");
+    // the store: no body whose entries no Gosub can run
+    CHECK(places("Defer Defer Defer Gosub End :l Return Proc Gosub :n Defer EndProc") == "D0 D1 D2 r0 P1 @D0 N3 S1,0");
+}
+
+TEST_CASE("places: a Return")
+{
+    // a Defer or SetErr in front of it, outside every block or in one around it
+    CHECK(places("Return Defer Return") == "r0 D0 r1 N1");
+    CHECK(places("SetErr x EndSetErr Return") == "H0/0 r1 N0 M1");
+    CHECK(places("If Return Defer If Return EndIf EndIf If Return EndIf Return") == "r0 D0 r1 }0-1 r0 r0 N1");
+    CHECK(places("If SetErr x EndSetErr Return EndIf") == "H0/0 r1 }0-0h0 N0 M1");
+    CHECK(places("SetErr EndSetErr If Defer EndIf Return") == "D0 }0-1 r0 N1");
+    // a Goto back over one
+    CHECK(places("End :a If Return EndIf Defer If >a EndIf End") == "r1 D?0-1 N1");
+    CHECK(places("While :l If Return EndIf Defer If >l EndIf Wend Return") == "r1 D?0-1 }0-1 r0 N1");
+    // a block with an entry, also further in, that can be left without its end
+    CHECK(places("Return For If Defer EndIf >o Next :o Return") == "r1 D0 }0-1 r1 N1");
+    CHECK(places("Return For If EndIf >o Next :o If Defer EndIf Return") == "r0 D0 }0-1 r0 N1");
+    // a Pop Gosub, if an entry is there at all
+    CHECK(places("End :a Return PopGosub End :b Return If Defer EndIf") == "r1 r1 r0 D0 }0-1 N1");
+    CHECK(places("End :a Return PopGosub End Proc Defer EndProc") == "r0 r0 P1 D0 N0");
+    // all connected ones together, no other one
+    CHECK(places("End :a Return :b Defer >a :c Return") == "r1 D?0-1 r0 N1");
+    // behind it in the source and not connected
+    CHECK(places("End :a Defer Return :b Return") == "D0 r1 r0 N1");
+}
+
+TEST_CASE("places: the handlers")
+{
+    // one for a block, its place by the nesting; the first place behind the Defers of its block
+    CHECK(places("SetErr x EndSetErr If Defer SetErr x EndSetErr If SetErr x EndSetErr EndIf SetErr x EndSetErr EndIf") ==
+          "H0/0 D?0-1 H1/1 H2/1 }1-1h2 H1/1 }0-1h1 N1 M3");
+    // beside one another the same place; one of a block that has none
+    CHECK(places("If SetErr x EndSetErr Else SetErr x EndSetErr EndIf While If SetErr x EndSetErr EndIf Wend") ==
+          "H0/0 }0-0h0 H0/0 }0-0h0 H0/0 }0-0h0 N0 M1");
+    // a ClrErr and an empty SetErr
+    CHECK(places("ClrErr If ClrErr SetErr x EndSetErr SetErr EndSetErr EndIf ClrErr") == "c0 H0/0 }0-0h0 N0 M1");
+    // that of a block left without its end goes with the block around it, and it can stand
+    // between the Defers of the two
+    CHECK(places("While Defer For SetErr x EndSetErr Defer >o Next :o Wend") == "D0 H0/2 D?1-2 }1-2h0 }0-2h0! N2 M1");
+    CHECK(places("While SetErr x EndSetErr For Defer >o Next :o Wend") == "H0/0 D?0-1 }0-1 }0-1h0! N1 M1");
+}
+
+TEST_CASE("places: procedures in the text of the main program")
+{
+    // the main program goes on behind one as if it were not there
+    CHECK(places("Defer Proc Defer Defer EndProc Defer") == "D0 P2 D0 D1 D1 N2");
+    CHECK(places("Defer End Proc If Defer EndIf EndProc :a Defer") == "D0 P1 D0 }0-1 D0 N1");
+    CHECK(places("Defer Proc End EndProc :a Defer") == "D0 P0 D1 N2");
+    // subroutines of a procedure, and the blocks of several
+    CHECK(places("Proc Gosub Defer If Defer EndIf End :a Defer Return EndProc If Defer EndIf Proc If Defer EndIf EndProc") ==
+          "P2 D0 D1 }1-2 @D0 r1 D0 }0-1 P1 D0 }0-1 N1 S2,0");
+}
+
+TEST_CASE("places: memory")
+{
+    // jumps between subroutines and blocks, an empty SetErr, and no entry
+    long made = blocksmade;
+    CHECK(compile("Gosub :a For >b Next >b Return :b If >a EndIf *a,c SetErr EndSetErr PopGosub >a :c ? Return")[0] == '1');
+    CHECK(blocksmade == made);
+
+    // a large source: blocks inside one another and beside one another, and subroutines
+    std::string source, want, end;
+    for (int i = 0; i < 300; i++) {
+        source += "While Defer ";
+        want += "D" + std::to_string(i + 2) + " ";
+        end = "}" + std::to_string(i + 2) + "-" + std::to_string(i + 3) + " " + end;
+    }
+    want += end;
+    for (int i = 0; i < 300; i++)
+        source += "Wend ";
+    for (int i = 0; i < 2000; i++) {
+        source += "End :l" + std::to_string(i) + " Defer Defer If Defer EndIf Return ";
+        want += "D0 D1 D2 }2-3 r1 ";
+    }
+    bool same = places(source) == want + "N302";
+    CHECK(same);
+}
+
+#ifdef BLITZ2_SIZECHECK
+TEST_CASE("places: passes that give out different ones")
+{
+    reader r;
+
+    for (const char *s : { "If Defer EndIf", "x" }) {
+        errscopecheck.placeskew = 1;    // a Gosub more behind the first pass
+        CHECK(r.compile(s) != "differs");
+        CHECK(errscopecheck.bad == (s[0] == 'I'));
+        errscopecheck.placeskew = 0;
+        errscope_stop();
+        CHECK(r.compile(s) != "differs");
+        CHECK(!errscopecheck.bad);
+        errscope_stop();
+    }
+}
+#endif
+
 TEST_CASE("a large source")
 {
     std::string source = ":s ", want = "t";
@@ -534,14 +863,20 @@ TEST_CASE("out of memory")
     const std::string source = "While SetErr >o EndSetErr Wend :o";
     reader r;
 
-    for (long n = 0; n < 3; n++) {
+    // blocks, SetErrs, Gotos, and of the places those of blocks and of regions; the check
+    // gives the last two out once more
+    long needed = blocksmade;
+    CHECK(compile(source) == "2 S100 >1 Wend1");
+    needed = blocksmade - needed;
+    CHECK(needed >= 5);
+    for (long n = 0; n < needed; n++) {
         blocksleft = n;
         CHECK_THROWS_AS(r.compile(source), nomem);
         errscope_stop();
         CHECK(blocksheld == 0);
         CHECK(errscope.any == 0);
     }
-    blocksleft = 3;
+    blocksleft = needed;
     CHECK(compile(source) == "2 S100 >1 Wend1");
     blocksleft = -1;
 }
@@ -598,7 +933,19 @@ TEST_CASE("outside a compile")
     CHECK(errscope_depth() == 0);
     CHECK(errscope_keep() == 0);
     CHECK(errscope_removal(&t) == 0);
-    CHECK(errscope_goto(1, 0) == 0);
+    struct spot l = {};
+    struct errjump g;
+    errscope_label(&l);
+    CHECK(errscope_goto(&l, &g) == 0);
+    CHECK(errscope_goto(nullptr, &g) == 0);
+    errscope_ongoto(nullptr, &g);
+    errscope_gosub();
+    errscope_popgosub();
+    CHECK(!errscope_waits());
+    CHECK(!errscope_bygosub());
+    struct endplaces e;
+    CHECK(!errscope_endplaces(&t, &e));
+    CHECK(errscope_handlerplace(nullptr) == ERRSCOPE_NONE);
     CHECK(!errscope_counts());
     CHECK(!errscope_clrerr());
     CHECK(!errscope_tests(0));

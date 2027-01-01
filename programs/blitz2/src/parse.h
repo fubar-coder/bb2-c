@@ -370,6 +370,8 @@ struct var      *findvar(struct node *link, UWORD len, struct node **last);  /* 
    stored into link->next (rest of a list after link is dropped - asm).
    dirmode -> illdirerr.  Returns the node (asm a2; d2=size = node len). */
 struct node *addhere(struct node *link, UWORD nameoff, UWORD len);
+/* no asm counterpart: the same for a label, with the memory of its LABELSPOT */
+struct label *labelnode(struct node *link, UWORD len);
 /* blitz2.s:7754 addhere2 - same, but inserts after link (keeps old next) */
 struct node *addhere2(struct node *link, UWORD nameoff, UWORD len);
 

@@ -9,6 +9,56 @@
 
 struct errscope errscope;
 
+#define BODY (&errscope.body[errscope.inproc])
+
+/* errbody.flags */
+#define BODY_ENTRY  1       /* an entry was there */
+#define BODY_LABEL  2       /* a label was there */
+#define BODY_CALLED 4       /* an entry stands behind a label or in a loop with one */
+#define BODY_GOSUB  8       /* this pass: a Gosub, On..Gosub, ?label or assembler was there */
+#define BODY_POPS   16      /* a Pop Gosub was there */
+#define BODY_DEAD   32      /* main program: the procedure stands directly behind a jump */
+#define BODY_GIVEN  64      /* a later pass: the first one has found a BODY_GOSUB */
+
+/* the words of a block in errplaces.nodes.  While the places are given out
+   NODE_MOST and NODE_HMOST are the most that one of the blocks inside it needs
+   that share theirs, NODE_LEFTS what those need that are left without their end */
+enum {
+    NODE_UP,                /* the block around it, 0: none */
+    NODE_OWN,               /* the Defers directly in it */
+    NODE_FLAGS,
+    NODE_LEFTS,
+    NODE_BASE,              /* its first place */
+    NODE_MOST = NODE_BASE,
+    NODE_HBASE,             /* the place of its handler */
+    NODE_HMOST = NODE_HBASE,
+    NODE_NEXT,              /* the next place for a block left without its end */
+    NODE_WORDS = 8
+};
+/* NODE_FLAGS, and scope.flags while it is open */
+#define NODE_HANDLER    1   /* it has a SetErr that counts */
+#define NODE_GOSUB      2   /* a Gosub stands in it */
+#define NODE_LABEL      4   /* a label stands in it; a node: it or a loop around it is a loop
+                               with one */
+#define NODE_LEFT       8   /* it can be left without its end */
+#define NODE_BACK       16  /* a Goto leads back over an entry of it */
+#define NODE_HLEFT      32  /* a block left without its end in it has a handler */
+#define NODE_PROC       64  /* it stands in a procedure */
+
+/* the words of a region in errplaces.regions */
+enum { REGION_FIRST, REGION_TOTAL, REGION_FLAGS, REGION_WORDS = 4 };
+/* REGION_FLAGS, and spot.flags in front of the line */
+#define REGION_ENTRY    1   /* an entry stands outside every block */
+#define REGION_SETERR   2   /* a SetErr that counts does */
+#define REGION_BACK     4   /* a Goto leads back over an entry outside every block */
+#define REGION_POP      8   /* a Pop Gosub stands in it */
+#define REGION_LEFT     16  /* a block with an entry in it can be left without its end */
+#define REGION_GOSUBS   32  /* one of them has a Gosub in it */
+/* ---- given out, for all that are connected */
+#define REGION_BEHIND   64  /* an entry outside every block stands in one further up */
+#define REGION_WAITS    128 /* at each Return something can wait */
+#define REGION_SEARCH   256 /* a Defer takes the first free place */
+
 /* ------------------------------------------------------ words by number */
 
 static struct wordblock *wordfind(struct wordmap *m, uint32_t index)
@@ -60,6 +110,14 @@ void wordmap_kill(struct wordmap *m)
     }
 }
 
+/* the words of number n with size words each, a divisor of WORDMAP_N; made if
+   there are none */
+static uint16_t *record(struct wordmap *m, uint32_t n, unsigned size)
+{
+    wordmap_or(m, n * size, 0);     /* in front then */
+    return m->first->w + n * size % WORDMAP_N;
+}
+
 static int bitget(struct wordmap *m, uint32_t n)
 {
     return wordmap_get(m, n / 16) >> (n % 16) & 1;
@@ -74,6 +132,14 @@ static void bitset(struct wordmap *m, uint32_t n)
 
 #ifdef BLITZ2_SIZECHECK
 struct errscopecheck errscopecheck;
+
+#define errscope_collected() (errscope.pass == ERRSCOPE_FIRST ? &errscope.given : &errscopecheck.given)
+
+static void dumpplaces(char what, uint32_t number, uint16_t a, uint16_t b, uint16_t c)
+{
+    if (errscope_handlers() && errscopecheck.dump)
+        errscopecheck.dump(what, number, a, b, c);
+}
 
 static void checksum(uint32_t v)
 {
@@ -95,12 +161,356 @@ void errscope_event(char what, uint32_t number, uint16_t value)
     if (errscopecheck.dump)
         errscopecheck.dump(what, number, errscope_depth(), errscope_keep(), value);
 }
+
+/* the sum over the places a pass has given out */
+static uint32_t placesum(struct errplaces *p)
+{
+    uint32_t n, sum = errscopecheck.sum;
+
+    errscopecheck.sum = 0;
+    for (n = 0; n <= errscope.nodes * (uint32_t)NODE_WORDS + NODE_WORDS; n++)
+        checksum(wordmap_get(&p->nodes, n));
+    for (n = 0; n < (errscope.regions + 1) * REGION_WORDS; n++)
+        checksum(wordmap_get(&p->regions, n));
+    for (n = 0; n < (errscope.procs + 1U) * 2; n++)
+        checksum(wordmap_get(&p->procs, n));
+    checksum((uint32_t)p->places << 16 | p->own);
+    checksum((uint32_t)p->storeplaces << 16 | p->storehandlers);
+    checksum((uint32_t)p->handlers << 16 | (uint32_t)p->handler << 8 | p->gosub);
+    n = errscopecheck.sum;
+    errscopecheck.sum = sum;
+    return n;
+}
+#else
+#define errscope_collected() (&errscope.given)
+#define dumpplaces(what, number, a, b, c) ((void)0)
 #endif
+
+/* ----------------------------------------------------------- the places */
+
+static uint16_t *node(struct errplaces *p, uint16_t n)
+{
+    return record(&p->nodes, n, NODE_WORDS);
+}
+
+static uint16_t *region(struct errplaces *p, const struct spot *s)
+{
+    return record(&p->regions, s->region, REGION_WORDS);
+}
+
+static uint16_t atleast(uint16_t a, uint16_t b)
+{
+    return a > b ? a : b;
+}
+
+/* the block s has an entry in it: its node in the places this pass gives out */
+static void nodestart(const struct scope *s)
+{
+    uint16_t *n = node(errscope_collected(), s->node);
+
+    if (!n[NODE_UP] && s->outer)
+        n[NODE_UP] = s->outer->node;
+    if (errscope.inproc)
+        n[NODE_FLAGS] |= NODE_PROC;
+}
+
+/* an entry stands here: a Defer or the SetErr that counts */
+static void entry(uint16_t defer)
+{
+    struct scope *s = errscope.open;
+    struct errbody *b = BODY;
+
+    if (errscope.pass == ERRSCOPE_OFF)
+        return;
+    errscope.clock++;
+    if (s) {
+        s->entered = errscope.clock;
+        s->defers += defer;
+        if (!defer)
+            s->flags |= NODE_HANDLER;
+    } else {
+        b->outside = errscope.clock;
+        b->region->defers += defer;
+        b->region->flags |= defer ? REGION_ENTRY : REGION_ENTRY | REGION_SETERR;
+    }
+    b->flags |= b->flags & BODY_LABEL ? BODY_ENTRY | BODY_CALLED : BODY_ENTRY;
+    if (errscope.pass != ERRSCOPE_FIRST) {
+#ifdef BLITZ2_SIZECHECK
+        for (; s; s = s->outer)
+            if (s->node)
+                nodestart(s);
+#endif
+        return;
+    }
+    errscope.any = 1;
+    /* the blocks around it from the outside in, so a block has a greater number than
+       that around it */
+    while (errscope.open && !errscope.open->node) {
+        for (s = errscope.open; s->outer && !s->outer->node; s = s->outer)
+            ;
+        s->node = ++errscope.nodes;
+        wordmap_or(&errscope.held, s->number, s->node);
+        nodestart(s);
+    }
+}
+
+/* the block s, or its next branch, begins */
+static void begins(struct scope *s)
+{
+    s->number = ++errscope.blocks;
+    s->clock = ++errscope.clock;
+    s->own = 0;
+    s->entered = 0;
+    s->node = s->defers = s->pending = s->flags = 0;
+    if (errscope.pass != ERRSCOPE_LATER || !errscope.any)
+        return;
+    s->node = wordmap_get(&errscope.held, s->number);
+#ifdef BLITZ2_SIZECHECK
+    errscope.nodes = atleast(errscope.nodes, s->node);
+#endif
+}
+
+/* the block s, or its branch, ends */
+static void ends(const struct scope *s)
+{
+    uint16_t flags = s->flags, *n;
+#ifdef BLITZ2_SIZECHECK
+    struct endplaces e;
+
+    if (errscope_endplaces(s, &e))
+        dumpplaces('x', s->number, e.first, e.end, (uint16_t)((e.handler + 1) | e.between << 8));
+#endif
+    if (!errscope_judged())
+        return;
+    if (s->outer) {
+        s->outer->pending += s->pending;
+        s->outer->flags |= flags & (NODE_GOSUB | NODE_LABEL);
+    }
+    if (!s->node)
+        return;
+    if (s->pending)
+        flags |= NODE_LEFT;
+    if (s->kind > SCOPE_REPEAT)
+        flags &= ~NODE_LABEL;
+    BODY->region->flags |= flags & NODE_LEFT ? REGION_LEFT : flags & NODE_GOSUB ? REGION_GOSUBS : 0;
+    n = node(errscope_collected(), s->node);
+    n[NODE_OWN] = s->defers;
+    n[NODE_FLAGS] |= flags;
+}
+
+/* the region the region s is connected with, the one furthest up */
+static struct spot *root(struct spot *s)
+{
+    while (s->up) {
+        if (s->up->up)
+            s->up = s->up->up;
+        s = s->up;
+    }
+    return s;
+}
+
+static void connect(struct spot *a, struct spot *b)
+{
+    a = root(a);
+    b = root(b);
+    if (a->region < b->region)
+        b->up = a;
+    else if (a != b)
+        a->up = b;
+}
+
+/* the places of the blocks of the body b, whose Defers outside every block have own
+   places: first what each needs, from the inside out, then where it begins, from the
+   outside in.  Returns N; *handlers: the same for the handlers, on entry those outside
+   every block */
+static uint16_t giveblocks(struct errplaces *p, const struct errbody *b, uint16_t own, uint16_t *handlers)
+{
+    uint16_t top[NODE_WORDS] = { 0 }, *n, *up, i, size;
+
+    top[NODE_OWN] = own;
+    for (i = errscope.nodes; i > b->firstnode; i--) {
+        n = node(p, i);
+        if (!b->proc && n[NODE_FLAGS] & NODE_PROC)
+            continue;
+        if (b->flags & BODY_POPS && n[NODE_FLAGS] & NODE_GOSUB)
+            n[NODE_FLAGS] |= NODE_LEFT;
+        size = n[NODE_OWN] + n[NODE_LEFTS] + n[NODE_MOST];
+        up = n[NODE_UP] ? node(p, n[NODE_UP]) : top;
+        if (n[NODE_FLAGS] & NODE_LEFT) {
+            up[NODE_LEFTS] += size;
+            if (n[NODE_FLAGS] & (NODE_HANDLER | NODE_HLEFT))
+                up[NODE_FLAGS] |= NODE_HLEFT;
+        } else
+            up[NODE_MOST] = atleast(up[NODE_MOST], size);
+        up[NODE_HMOST] = atleast(up[NODE_HMOST], n[NODE_HMOST] + (n[NODE_FLAGS] & NODE_HANDLER));
+    }
+    own += top[NODE_LEFTS] + top[NODE_MOST];
+    top[NODE_FLAGS] = *handlers;        /* NODE_HANDLER */
+    *handlers += top[NODE_HMOST];
+    top[NODE_BASE] = top[NODE_HBASE] = 0;
+    top[NODE_NEXT] = top[NODE_OWN];
+    for (i = b->firstnode; i++ < errscope.nodes; ) {
+        n = node(p, i);
+        if (!b->proc && n[NODE_FLAGS] & NODE_PROC)
+            continue;
+        size = n[NODE_OWN] + n[NODE_LEFTS] + n[NODE_MOST];
+        up = n[NODE_UP] ? node(p, n[NODE_UP]) : top;
+        if (n[NODE_FLAGS] & NODE_LEFT) {
+            n[NODE_BASE] = up[NODE_NEXT];
+            up[NODE_NEXT] += size;
+        } else
+            n[NODE_BASE] = up[NODE_BASE] + up[NODE_OWN] + up[NODE_LEFTS];
+        n[NODE_NEXT] = n[NODE_BASE] + n[NODE_OWN];
+        n[NODE_HBASE] = up[NODE_HBASE] + (up[NODE_FLAGS] & NODE_HANDLER);
+        n[NODE_FLAGS] |= up[NODE_FLAGS] & NODE_LABEL;
+    }
+    return own;
+}
+
+/* the body b ends: its places are given out */
+static void give(struct errbody *b)
+{
+    struct errplaces *p = errscope_collected();
+    struct spot *s, *c;
+    uint16_t *r, *all, flags, own = 0, places, handlers = 0;
+
+    if (!(b->flags & BODY_ENTRY))
+        return;                 /* nothing waits in it */
+    /* the Defers outside every block: one place behind the other in the order of the
+       source for all regions that are connected, with a Pop Gosub for all of the body */
+    for (s = &b->start; s; s = s->next) {
+        c = b->flags & BODY_POPS ? &b->start : root(s);
+        r = region(p, s);
+        all = region(p, c);
+        r[REGION_FIRST] = all[REGION_TOTAL];
+        all[REGION_TOTAL] += s->defers;
+        own = atleast(own, all[REGION_TOTAL]);
+        all = region(p, root(s));
+        if (all[REGION_FLAGS] & REGION_ENTRY)
+            r[REGION_FLAGS] |= REGION_BEHIND;
+        all[REGION_FLAGS] |= s->flags;
+        if (s->flags & REGION_SETERR)
+            handlers = 1;
+    }
+    for (s = &b->start; s; s = s->next) {
+        r = region(p, s);
+        r[REGION_TOTAL] = region(p, b->flags & BODY_POPS ? &b->start : root(s))[REGION_TOTAL];
+        flags = region(p, root(s))[REGION_FLAGS];
+        if (flags & (REGION_BACK | REGION_POP | REGION_LEFT) ||
+            (b->flags & BODY_POPS && flags & REGION_GOSUBS))
+            r[REGION_FLAGS] |= REGION_WAITS;
+        if (b->flags & BODY_POPS || flags & (REGION_BACK | REGION_SETERR))
+            r[REGION_FLAGS] |= REGION_SEARCH;
+    }
+    if (handlers)
+        p->handler = 1;
+    places = giveblocks(p, b, own, &handlers);
+    if (b->proc) {
+        r = record(&p->procs, b->proc, 2);
+        r[0] = places;
+        r[1] = (b->flags & BODY_GOSUB) != 0;
+    } else {
+        p->places = places;
+        p->own = own;
+        p->handlers = handlers;
+        p->gosub = (b->flags & BODY_GOSUB) != 0;
+    }
+    if (b->flags & BODY_GOSUB && b->flags & BODY_CALLED) {
+        p->storeplaces = atleast(p->storeplaces, places);
+        p->storehandlers = atleast(p->storehandlers, handlers);
+    }
+}
+
+static void bodystart(struct errbody *b, uint16_t proc)
+{
+    struct spot *s = &b->start;
+
+    s->next = s->up = NULL;
+    s->clock = errscope.clock;
+    s->region = errscope.regions;
+    s->defers = s->flags = 0;
+    b->region = s;
+    b->jumped = b->outside = 0;
+    b->proc = proc;
+    b->firstnode = errscope.nodes;
+    b->nested = b->flags = 0;
+    if (errscope_handlers() && (proc ? wordmap_get(&errscope.given.procs, proc * 2U + 1) : errscope.given.gosub))
+        b->flags = BODY_GIVEN;
+}
+
+/* the statement here stands directly behind an unconditional jump outside every
+   block */
+static int behindjump(const struct errbody *b)
+{
+    return b->jumped && errscope.statements == b->jumped + 1;
+}
+
+void errscope_proc(uint16_t proc)
+{
+    if (behindjump(BODY))
+        BODY->flags |= BODY_DEAD;
+    errscope.inproc = 1;
+    errscope.regions++;
+#ifdef BLITZ2_SIZECHECK
+    errscope.procs = proc;
+#endif
+    bodystart(BODY, proc);
+    dumpplaces('n', proc, errscope_places(proc), 0, 0);
+}
+
+/* the text of the main program goes on as if the procedure were not there */
+void errscope_endproc(void)
+{
+    if (!errscope.inproc)
+        return;
+    if (errscope_judged())
+        give(BODY);
+    errscope.inproc = 0;
+    if (BODY->flags & BODY_DEAD) {
+        BODY->flags &= ~BODY_DEAD;
+        BODY->jumped = errscope.statements;
+    }
+}
+
+void errscope_setint(void)
+{
+    BODY->nested++;
+}
+
+void errscope_endsetint(void)
+{
+    BODY->nested--;
+}
+
+void errscope_callable(void)
+{
+    BODY->flags |= BODY_GOSUB;
+}
+
+void errscope_gosub(void)
+{
+    errscope_callable();
+    if (errscope.open)
+        errscope.open->flags |= NODE_GOSUB;
+}
 
 /* ----------------------------------------------------------- the passes */
 
+static void clearplaces(struct errplaces *p)
+{
+    wordmap_kill(&p->nodes);
+    wordmap_kill(&p->regions);
+    wordmap_kill(&p->procs);
+    p->places = p->own = p->handlers = p->storeplaces = p->storehandlers = 0;
+    p->handler = p->gosub = 0;
+}
+
 static void clear(void)
 {
+    clearplaces(&errscope.given);
+#ifdef BLITZ2_SIZECHECK
+    clearplaces(&errscopecheck.given);
+#endif
     wordmap_kill(&errscope.held);
     wordmap_kill(&errscope.counted);
     wordmap_kill(&errscope.left);
@@ -122,6 +532,7 @@ void errscope_stop(void)
     clear();
     errscope.pass = ERRSCOPE_OFF;
     errscope.handler = errscope.ended = 0;
+    errscope.inproc = 0;
 }
 
 void errscope_passstart(void)
@@ -129,17 +540,30 @@ void errscope_passstart(void)
     errscope.open = NULL;
     errscope.blocks = errscope.seterrs = errscope.defers = errscope.gotos = 0;
     errscope.statements = errscope.ended = errscope.handler = 0;
-    errscope.label = errscope.begun = 0;
-    errscope.labelproc = 0;
+    errscope.begun = 0;
+    errscope.clock = errscope.regions = 0;
+    errscope.nodes = 0;
+    errscope.inproc = 0;
+    bodystart(BODY, 0);
     errscope.gosubpopped = 0;
     errscope.again = 0;
 #ifdef BLITZ2_SIZECHECK
     errscopecheck.sum = 0;
+    errscope.procs = 0;
+    clearplaces(&errscopecheck.given);
 #endif
 }
 
 int errscope_passend(void)
 {
+#ifdef BLITZ2_SIZECHECK
+    if (errscopecheck.placeskew && errscope.pass == ERRSCOPE_LATER)
+        errscope_gosub();
+#endif
+    if (errscope_judged())
+        give(BODY);
+    dumpplaces('m', 0, errscope.given.places, errscope.given.handlers, 0);
+    dumpplaces('s', 0, errscope.given.storeplaces, errscope.given.storehandlers, 0);
     errscope_event('.', (uint32_t)errscope.anydefer << 2 | (uint32_t)errscope.any << 1 | errscope.tests, 0);
     if (errscope.pass == ERRSCOPE_FIRST) {
         errscope.firstblocks = errscope.blocks;
@@ -150,11 +574,12 @@ int errscope_passend(void)
         errscope.pass = ERRSCOPE_LATER;
 #ifdef BLITZ2_SIZECHECK
         errscopecheck.firstsum = errscopecheck.sum;
+        errscopecheck.places = placesum(&errscope.given);
 #endif
         return 1;
     }
 #ifdef BLITZ2_SIZECHECK
-    if (errscopecheck.sum != errscopecheck.firstsum)
+    if (errscopecheck.sum != errscopecheck.firstsum || placesum(&errscopecheck.given) != errscopecheck.places)
         errscopecheck.bad = 1;
     errscope.gotos += errscopecheck.skew;
 #endif
@@ -165,17 +590,6 @@ int errscope_passend(void)
 }
 
 /* ----------------------------------------------------------- the blocks */
-
-/* a SetErr that counts or a Defer stands here (first pass): the open blocks
-   are marked.  One that is marked has marked those around it */
-static void hold(void)
-{
-    const struct scope *s;
-
-    for (s = errscope.open; s && !bitget(&errscope.held, s->number); s = s->outer)
-        bitset(&errscope.held, s->number);
-    errscope.any = 1;
-}
 
 /* the SetErr just begun counts: a statement was in it that was not its End
    SetErr.  The open blocks still are those of the SetErr: the callers come
@@ -188,7 +602,7 @@ static void counts(void)
     if (errscope.pass != ERRSCOPE_FIRST)
         return;
     bitset(&errscope.counted, errscope.seterrs);
-    hold();
+    entry(0);
     errscope.tests |= errscope.behind;
     errscope_event('C', errscope.seterrs, 0);
 }
@@ -203,23 +617,29 @@ static void gosubend(const struct scope *s)
 
 void errscope_popgosub(void)
 {
+    dumpplaces('r', 0, (uint16_t)errscope_waits(), 0, 0);
     errscope.gosubpopped = 1;
     errscope.gosubin = errscope.open;
+    if (errscope.pass == ERRSCOPE_OFF)
+        return;
+    BODY->flags |= BODY_POPS;
+    BODY->region->flags |= REGION_POP;
 }
 
 void errscope_jump(void)
 {
     gosubend(errscope.open);
+    if (!errscope.open && !BODY->nested)
+        BODY->jumped = errscope.statements;
 }
 
 void errscope_open(struct scope *s, uint8_t kind)
 {
     counts();
     s->outer = errscope.open;
-    s->number = ++errscope.blocks;
     s->popped = 0;
     s->kind = kind;
-    s->own = 0;
+    begins(s);
     errscope.open = s;
     errscope_event('B', s->number, kind);
 }
@@ -237,8 +657,8 @@ void errscope_branch(struct scope *s)
     counts();
     errscope_event('b', s->number, errscope_removal(s));
     gosubend(s);
-    s->number = ++errscope.blocks;
-    s->own = 0;
+    ends(s);
+    begins(s);
 }
 
 /* the innermost block as a rule; "For : If : Next : End If" is accepted, as
@@ -251,6 +671,7 @@ void errscope_close(struct scope *s)
     counts();
     errscope_event('e', s->number, errscope_removal(s));
     gosubend(s);
+    ends(s);
     for (at = &errscope.open; *at; at = &(*at)->outer)
         if (*at == s) {
             *at = s->outer;
@@ -268,14 +689,25 @@ void errscope_statement(void)
 void errscope_seterr(void)
 {
     errscope.seterrs++;
-    errscope.behind = errscope.label;
+    errscope.behind = (BODY->flags & BODY_LABEL) != 0;
     errscope.begun = 1;
     errscope.filled = 0;
     errscope.gosubpopped = 0;
     errscope.handler = errscope.blocks + 1;
     if (errscope.open)
         errscope.open->own |= SCOPE_SETERR;
+    BODY->nested++;
     errscope_event('S', errscope.seterrs, (uint16_t)errscope_counts());
+    if (errscope_counts()) {
+        entry(0);
+#ifdef BLITZ2_SIZECHECK
+        {
+            uint16_t behind, place = errscope_handlerplace(&behind);
+
+            dumpplaces('h', errscope.seterrs, place, behind, (uint16_t)errscope_bygosub());
+        }
+#endif
+    }
 }
 
 void errscope_endseterr(void)
@@ -285,6 +717,7 @@ void errscope_endseterr(void)
     errscope.begun = 0;
     errscope.gosubpopped = 0;
     errscope.handler = 0;
+    BODY->nested--;
 }
 
 /* a call in the procedure proc, 0: in the main program, can run the SetErr or
@@ -305,13 +738,21 @@ void errscope_defer(uint16_t proc)
     errscope.gosubpopped = 0;
     if (errscope.open)
         errscope.open->own |= SCOPE_DEFER;
+    entry(1);
     if (errscope.pass == ERRSCOPE_FIRST) {
-        hold();
         errscope.anydefer = 1;
-        if (proc ? errscope.labelproc == proc : errscope.label)
+        if (BODY->flags & BODY_LABEL)
             callruns(proc);
     }
     errscope_event('D', errscope.defers, (uint16_t)errscope_tests(proc));
+#ifdef BLITZ2_SIZECHECK
+    if (errscope_handlers()) {
+        struct deferplace p;
+
+        errscope_deferplace(&p);
+        dumpplaces('d', errscope.defers, p.place, p.end, (uint16_t)(p.search | errscope_bygosub() << 1));
+    }
+#endif
 }
 
 int errscope_open_inside(void)
@@ -331,54 +772,118 @@ int errscope_clrerr(void)
 
 int errscope_returns(void)
 {
+    dumpplaces('r', 0, (uint16_t)errscope_waits(), 0, 0);
     return !errscope.open && errscope.ended && errscope.statements == errscope.ended + 1;
 }
 
-void errscope_label(uint16_t proc)
+void errscope_label(struct spot *l)
 {
     const struct scope *s;
+    struct errbody *b = BODY;
 
     counts();
     errscope_event('l', errscope.blocks, 0);
     errscope.gosubpopped = 0;
     errscope.ended = 0;
-    if (proc)
-        errscope.labelproc = proc;
-    else
-        errscope.label = 1;
-    if (errscope.pass != ERRSCOPE_FIRST || !errscope.any)
+    if (errscope.pass == ERRSCOPE_OFF)
         return;
+    l->next = NULL;
+    l->clock = errscope.clock;
+    l->defers = l->flags = 0;
+    if (!errscope.open && behindjump(b)) {
+        l->up = NULL;
+        l->region = ++errscope.regions;
+        b->region->next = l;
+        b->region = l;
+    } else {
+        l->up = b->region;
+        l->region = b->region->region;
+    }
+    b->flags |= BODY_LABEL;
+    if (errscope.open)
+        errscope.open->flags |= NODE_LABEL;
     for (s = errscope.open; s; s = s->outer)
-        if (s->kind <= SCOPE_REPEAT && bitget(&errscope.held, s->number))
-            callruns(proc);
+        if (s->kind <= SCOPE_REPEAT && s->node) {
+            b->flags |= BODY_CALLED;
+            if (errscope.pass == ERRSCOPE_FIRST)
+                callruns(b->proc);
+        }
 }
 
 /* ------------------------------------------------------------- the Goto */
 
 /* how many of the open blocks were open at the earlier place with the
-   number blocks: those that had begun */
-static uint16_t openthen(uint32_t blocks)
+   errscope.clock clock: those that had begun */
+static uint16_t openthen(uint32_t clock)
 {
     const struct scope *s;
     uint16_t n = 0;
 
     for (s = errscope.open; s; s = s->outer)
-        if (s->number <= blocks)
+        if (s->clock <= clock)
             n++;
     return n;
 }
 
-uint16_t errscope_goto(int defined, uint32_t blocks)
+/* a Goto or On..Goto here to label, NULL: further down.  from: the innermost block
+   that it leaves without its end, if it leaves it, and with it those around it that it
+   leaves; NULL: none */
+static void jump(struct spot *label, struct scope *from, struct errjump *g)
 {
-    const struct scope *s, *last = NULL;
+    struct errbody *b = BODY;
+    struct scope *s;
+    int left = 0;
+
+    g->number = 0;
+    g->leaves = from ? from->clock : 0;
+    g->clock = errscope.clock;
+    g->from = NULL;
+    if (!errscope_judged())
+        return;
+    g->from = b->region;
+    if (!label) {
+        if (from)
+            from->pending++;
+        return;
+    }
+    connect(b->region, label);
+    for (s = errscope.open; s && s->clock > label->clock; s = s->outer) {
+        left |= s == from;
+        if (left)
+            s->flags |= NODE_LEFT;
+    }
+    /* over an entry of the innermost block around both */
+    if (s) {
+        if (s->entered > label->clock)
+            s->flags |= NODE_BACK;
+    } else if (b->outside > label->clock)
+        b->region->flags |= REGION_BACK;
+}
+
+uint16_t errscope_goto(struct spot *label, struct errjump *g)
+{
+    const struct scope *last = NULL;
+    struct scope *s;
     uint16_t stay, depth, d = 0;
 
     counts();
     errscope.gotos++;
+    if (errscope.gosubpopped) {
+        /* the call has ended, and so has all that waited in it */
+        jump(NULL, NULL, g);
+        if (label && g->from)
+            connect(g->from, label);
+    } else {
+        for (s = errscope.open; s && (s->kind != SCOPE_FOR || s->popped); s = s->outer)
+            ;
+        jump(label, s, g);
+    }
+    if (errscope.open)
+        g->number = errscope.gotos;
     if (errscope.pass == ERRSCOPE_LATER && errscope.any && !errscope.gosubpopped) {
         depth = errscope_depth();
-        if (defined)
-            stay = openthen(blocks);
+        if (label)
+            stay = openthen(label->clock);
         else {
             stay = wordmap_get(&errscope.left, errscope.gotos);
             stay = stay ? stay - 1 : depth;
@@ -396,14 +901,35 @@ uint16_t errscope_goto(int defined, uint32_t blocks)
     return d;
 }
 
-void errscope_forward(uint32_t number, uint32_t blocks)
+void errscope_ongoto(struct spot *label, struct errjump *g)
 {
-    uint16_t stay = openthen(blocks) + 1;
+    counts();
+    jump(label, errscope.open, g);
+}
 
-    errscope_event('F', number, stay - 1);
+void errscope_forward(const struct errjump *g, struct spot *label)
+{
+    uint16_t stay = openthen(g->clock) + 1;
+    struct scope *s;
+
+    if (errscope_judged()) {
+        if (g->from)
+            connect(g->from, label);
+        /* what it leaves has ended; of the others the innermost one has the jump among its
+           pending ones (ends) */
+        if (g->leaves) {
+            for (s = errscope.open; s && s->clock > g->leaves; s = s->outer)
+                ;
+            if (s)
+                s->pending--;
+        }
+    }
+    if (!g->number)
+        return;
+    errscope_event('F', g->number, stay - 1);
 #ifdef BLITZ2_SIZECHECK
     if (errscope.pass != ERRSCOPE_FIRST) {
-        uint16_t then = wordmap_get(&errscope.left, number);
+        uint16_t then = wordmap_get(&errscope.left, g->number);
 
         if (then && then != stay)
             errscopecheck.bad = 1;
@@ -413,7 +939,7 @@ void errscope_forward(uint32_t number, uint32_t blocks)
     /* the blocks it leaves have ended: without a SetErr that counts or a Defer
        so far there is none in them */
     if (errscope.any)
-        wordmap_or(&errscope.left, number, stay);
+        wordmap_or(&errscope.left, g->number, stay);
 }
 
 /* -------------------------------------------------------- the questions */
@@ -445,7 +971,7 @@ uint16_t errscope_removal(const struct scope *s)
 {
     uint16_t n = 0;
 
-    if (!s || errscope.pass != ERRSCOPE_LATER || !errscope.any || !bitget(&errscope.held, s->number))
+    if (!s || errscope.pass != ERRSCOPE_LATER || !s->node)
         return 0;
     for (; s; s = s->outer)
         n++;
@@ -483,4 +1009,84 @@ int errscope_tests(uint16_t proc)
 int errscope_counts(void)
 {
     return errscope.pass == ERRSCOPE_LATER && errscope.any && bitget(&errscope.counted, errscope.seterrs);
+}
+
+void errscope_deferplace(struct deferplace *p)
+{
+    const struct scope *s = errscope.open;
+    const uint16_t *n;
+
+    if (s) {
+        n = node(&errscope.given, s->node);
+        p->first = n[NODE_BASE];
+        p->end = n[NODE_BASE] + n[NODE_OWN];
+        p->place = p->first + s->defers - 1;
+        p->search = (n[NODE_FLAGS] & (NODE_HANDLER | NODE_LEFT | NODE_BACK)) != 0;
+    } else {
+        n = region(&errscope.given, BODY->region);
+        p->first = 0;
+        p->end = n[REGION_TOTAL];
+        p->place = n[REGION_FIRST] + BODY->region->defers - 1;
+        p->search = (n[REGION_FLAGS] & REGION_SEARCH) != 0;
+    }
+}
+
+int errscope_endplaces(const struct scope *s, struct endplaces *p)
+{
+    const uint16_t *n;
+
+    if (!errscope_handlers() || !s->node)
+        return 0;
+    n = node(&errscope.given, s->node);
+    p->first = n[NODE_BASE];
+    p->end = n[NODE_BASE] + n[NODE_OWN] + n[NODE_LEFTS];
+    p->handler = n[NODE_FLAGS] & (NODE_HANDLER | NODE_HLEFT) ? n[NODE_HBASE] : ERRSCOPE_NONE;
+    p->between = n[NODE_FLAGS] & NODE_HLEFT || (n[NODE_FLAGS] & NODE_HANDLER && n[NODE_LEFTS]);
+    return p->first != p->end || p->handler != ERRSCOPE_NONE;
+}
+
+uint16_t errscope_handlerplace(uint16_t *behind)
+{
+    const struct scope *s = errscope.open;
+    const uint16_t *n;
+
+    if (!errscope_handlers() || (s ? !s->node : errscope.inproc))
+        return ERRSCOPE_NONE;
+    if (!s) {
+        if (behind)
+            *behind = errscope.given.own;
+        return errscope.given.handler ? 0 : ERRSCOPE_NONE;
+    }
+    n = node(&errscope.given, s->node);
+    if (behind)
+        *behind = n[NODE_BASE] + n[NODE_OWN];
+    return n[NODE_FLAGS] & NODE_HANDLER ? n[NODE_HBASE] : ERRSCOPE_NONE;
+}
+
+int errscope_bygosub(void)
+{
+    const struct errbody *b = BODY;
+    const struct scope *s = errscope.open;
+
+    return b->flags & BODY_GIVEN &&
+           (b->flags & BODY_LABEL || (s && s->node && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_LABEL));
+}
+
+int errscope_waits(void)
+{
+    const struct scope *s;
+
+    if (!errscope_handlers())
+        return 0;
+    for (s = errscope.open; s; s = s->outer)
+        if (s->entered || (s->node && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_BACK))
+            return 1;
+    return BODY->region->flags & REGION_ENTRY ||
+           wordmap_get(&errscope.given.regions, BODY->region->region * REGION_WORDS + REGION_FLAGS) &
+               (REGION_BEHIND | REGION_WAITS);
+}
+
+uint16_t errscope_places(uint16_t proc)
+{
+    return proc ? wordmap_get(&errscope.given.procs, proc * 2U) : errscope.given.places;
 }

@@ -32,7 +32,8 @@ programs/blitz2/             the compiler library blitz2_core (src/: sections of
                              entries), libent.c (a library's entry table:
                              the words read at a routine's start),
                              errscope.c (the open blocks and what the first
-                             pass leaves behind about SetErr)
+                             pass leaves behind about SetErr, and the places
+                             of the Defers)
 programs/ted/                the editor, linked with the compiler library into
                              the program ted (src/: Amiga part,
                              host.c: calls of b2host.h, src/compui/: the

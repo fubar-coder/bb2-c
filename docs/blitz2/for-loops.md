@@ -184,11 +184,10 @@ how many began in between:
 
 * **Back to a label:** a label defined in a loop keeps its place in a
   `labref` in `label.refs`, freed at the end of the pass (`errchx2`). A label
-  without one is outside every loop. (In a program compiled again for its
-  SetErr a label in any block has one, `errscope.h`.)
+  without one is outside every loop.
 * **Forward:** the place of the Goto is in the reference that waits for the
   label (`labref.jump`, 4 bytes, which `AllocMem` gives anyway; for a Goto
-  inside a block the first pass takes 8 bytes more, `struct gotoref`); it is
+  the first pass takes 16 bytes more, `struct gotoref`, for `errscope.h`); it is
   judged where the label is defined. The references of an On..Goto lead to
   its `struct ongo`, which has the place and the depth of the first target
   resolved.

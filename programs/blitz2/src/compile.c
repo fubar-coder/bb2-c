@@ -1381,8 +1381,8 @@ static void handlelab2(UWORD len)
     struct labref *ref;
 
     if (!l) {
-        l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
-        errscope_label((UWORD)procnum);
+        l = labelnode(last, len);
+        errscope_label(LABELSPOT(l));
         goto l_done;
     }
     /* .found */
@@ -1390,7 +1390,7 @@ static void handlelab2(UWORD len)
         illlaberr();
     if (l->pc)
         duplaberr();
-    errscope_label((UWORD)procnum);  /* not in blitz2.s (change seterr-scope) */
+    errscope_label(LABELSPOT(l));   /* not in blitz2.s (change seterr-scope) */
     l->procnum = procnum;
 
     /* now, we have to fill in blanks in the Bloody past code.... */
@@ -1412,7 +1412,7 @@ static void handlelab2(UWORD len)
         }
         /* .isaskip */
         if (ref->jump)
-            forforward(ref);    /* #1440: not in blitz2.s */
+            forforward(ref, LABELSPOT(l));  /* #1440: not in blitz2.s */
         next = ref->next;
         l->refs = next;         /* new first. */
         freelabref(ref);

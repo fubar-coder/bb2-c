@@ -4900,7 +4900,7 @@ static struct label *labfind(UWORD len, BOOL *ref)
         if (l->pc || ((ULONG)l->refs & 1))
             goto gotit;             /* already made, or a constant */
     } else {
-        l = (struct label *)addhere(last, NAMEOFF_LABEL, len);
+        l = labelnode(last, len);
         l->refs = 0;                /* no refs */
         l->pc = 0;                  /* not created yet (no PC) */
         l->data = 0;                /* no data label */
@@ -4964,6 +4964,7 @@ static __attribute__((noinline)) UWORD qmark(UWORD *type)
     if (!len)                       /* Fixed (#30): Z not tested in the asm */
         syntaxerr();
     lab = labfind(len, &ref);
+    errscope_callable();            /* not in blitz2.s (change defer-block-heads) */
     l = newleaf(ELK_LABEL, *type);
     l->value = (ULONG)lab;
     if (ref)

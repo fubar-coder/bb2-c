@@ -38,9 +38,7 @@ struct node {
 /* reference to a label not yet defined (12 bytes, makealab2 ~10352).
    DIFF (#1440): the long jump behind the original's 12 bytes; a label
    defined inside a For loop has one of these in refs until the end of the
-   pass, for the jumps back to it (its jump alone is used); so has one
-   inside any block in a program compiled again for its SetErr (its addr is
-   errscope.blocks at the label; change seterr-scope) */
+   pass, for the jumps back to it (its jump alone is used) */
 struct labref {
     struct labref *next;    /* 0 */
     ULONG addr;             /* 4  address of the long to patch (pc+2 of the
@@ -55,14 +53,13 @@ struct labref {
 };
 SIZE(labref, 16);
 
-/* the reference of a Goto inside a block of the main program in the first
-   pass (labref.jump has PLACE_GOTO; change seterr-scope, no asm counterpart) */
+/* the reference of a Goto in the first pass (labref.jump has PLACE_GOTO;
+   changes seterr-scope and defer-block-heads, no asm counterpart) */
 struct gotoref {
     struct labref r;        /* 0 */
-    ULONG number;           /* 16 the Goto's number */
-    ULONG blocks;           /* 20 errscope.blocks at the Goto */
+    struct errjump g;       /* 16 errscope.h */
 };
-SIZE(gotoref, 24);
+SIZE(gotoref, 32);
 /* labref.jump of a place (bit 0 set): the reference is a struct gotoref */
 #define PLACE_GOTO      0x8000UL
 
@@ -73,8 +70,9 @@ struct ongo {
     ULONG place;            /* 4  its place among the For loops (forplace) */
     WORD depth;             /* 8  the For depth of its targets, -1: unknown */
     UWORD given;            /* 10 its last warning, 0: none (one for all its targets) */
+    struct errjump g;       /* 12 errscope.h (change defer-block-heads) */
 };
-SIZE(ongo, 12);
+SIZE(ongo, 28);
 
 /* a message about a line further up, given at the end of the pass
    (firstlate; #1440, no asm counterpart), in the order of the lines */
@@ -103,6 +101,11 @@ struct label {
 };
 OFFS(label, refs, 4); OFFS(label, pc, 8); OFFS(label, data, 12);
 OFFS(label, procnum, 16); OFFS(label, len, 18); OFFS(label, name, 19);
+/* no asm counterpart (change defer-block-heads): the struct spot (errscope.h)
+   of a label lies behind its node, whose size len stands for the length of the
+   name (labelnode, freelabels).  A constant has none, since residents hold its
+   node as it is */
+#define LABELSPOT(l) ((struct spot *)((UBYTE *)(l) + (((l)->len + 1) & ~1)))
 
 /* ------------------------------------------------------ variables / types */
 
@@ -262,7 +265,7 @@ struct ifnode {
     UWORD kind;             /* 12 */
     struct scope scope;     /* 14 */
 };
-SIZE(ifnode, 26);
+SIZE(ifnode, 42);
 
 /* Repeat (firstrep, blitz2.s: 8 bytes) */
 struct repnode {
@@ -270,7 +273,7 @@ struct repnode {
     ULONG pc;               /* 4 loop top */
     struct scope scope;     /* 8 */
 };
-SIZE(repnode, 20);
+SIZE(repnode, 36);
 
 /* pending branch / patch address node (8 bytes): Select's end-of-case bra
    list, firstpend (End Statement jmp longs), tokeslist offsets */
@@ -290,7 +293,7 @@ struct selnode {
     ULONG pc;               /* 16 pc behind the Select (#1441) */
     struct scope scope;     /* 20 */
 };
-SIZE(selnode, 32);
+SIZE(selnode, 48);
 /* selnode.state: where the value is.  A number stays in d0 (T_SELWIDE:
    d0/d1), pushed while code in front of the first Case runs; the address
    of a string is on the stack until a body begins. */
@@ -301,7 +304,7 @@ SIZE(selnode, 32);
 
 /* For (firstfor, blitz2.s d7=17).  DIFF (#1440): where the loop's values
    are (flags) and the values that are part of its instructions */
-#define NAMEOFF_FOR 43
+#define NAMEOFF_FOR 59
 struct fornode {
     struct fornode *next;   /* 0 */
     ULONG toppc;            /* 4  pc of the compare code (loop top) */
@@ -313,13 +316,13 @@ struct fornode {
     ULONG step;             /* 20 the step (not FORF_STEP) */
     WORD offset;            /* 24 the counter's offset (not FORF_ADDR) */
     struct scope scope;     /* 26 */
-    WORD popline;           /* 38 the line of its Pop For (scope.popped) */
-    UWORD number;           /* 40 1 for the first For of the source, 2, ... */
-    UBYTE len;              /* 42 node size */
-    char name[];            /* 43 */
+    WORD popline;           /* 54 the line of its Pop For (scope.popped) */
+    UWORD number;           /* 56 1 for the first For of the source, 2, ... */
+    UBYTE len;              /* 58 node size */
+    char name[];            /* 59 */
 };
 OFFS(fornode, toppc, 4); OFFS(fornode, brapc, 8); OFFS(fornode, vartype, 12);
-OFFS(fornode, len, 42); OFFS(fornode, name, 43);
+OFFS(fornode, len, 58); OFFS(fornode, name, 59);
 /* fornode.flags: on the stack while the loop runs, in the order pushed */
 #define FORF_ADDR   1       /* the counter's address, a long */
 #define FORF_END    2       /* the end value: a word (Byte, Word) or a long */

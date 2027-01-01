@@ -831,6 +831,7 @@ void setint2(WORD strflag)
 
     errchx();
     intstring = strflag;
+    errscope_setint();                  /* not in blitz2.s (change defer-block-heads) */
     intlineat = linenumat;
     level = evalconst(NULL);            /* get constant - int level */
     if (level >= 14)
