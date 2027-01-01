@@ -2,6 +2,7 @@
 
 Tests follow the BASIC test model (`tests/README.md`). "Both modes" means with and without runtime error checking. Group 4 is one
 commit: the runtime, the code of the compiler and the tests that read the structure change together.
+What the code does today at the places that change stands in [code-facts.md](code-facts.md).
 
 ## 1. Evidence
 
