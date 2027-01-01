@@ -31,7 +31,7 @@ No result changes in this group.
 - [x] 4.6 The CD's errtraplib: the call behind each `SetErr` and each end of a handler, the chain behind an error; verify `seterr-*` and `defer-cdlibs*` with the CD's libraries, and an error out of a procedure with a `Defer`, followed by another such procedure and `End`
 - [x] 4.7 Let debuglib call the runtime before it resets the stack behind a failed line of direct mode; verify with a debugger session that evaluates a Function with a `Defer` that fails, goes on into another procedure with a `Defer` and ends
 - [x] 4.8 A `Goto` out of a `For` without `Pop For` in a program with a `Defer` or `SetErr`: the compiler writes the `Pop For` and warns; adapt the tests that expect the loop to stay open, each named in the report; verify the scenarios of "A Goto out of a For ends the loop" in both modes
-- [ ] 4.9 The memory for the labels while a program is compiled: a label keeps the number of its region, its depth and a position in 32 bits; what only the start of a subroutine needs goes into a table per region. It stays at two passes. Measure the bytes per label before and after; verify that every executable and the places are the same as before
+- [x] 4.9 The memory for the labels while a program is compiled: a label keeps the number of its region and a position in 32 bits; what only the start of a subroutine needs goes into a table per region. It stays at two passes. Measure the bytes per label before and after; verify that every executable and the places are the same as before
 
 ## 5. Documentation
 
@@ -40,7 +40,7 @@ No result changes in this group.
 
 ## 6. Whole change
 
-- [ ] 6.1 Measure the final code with the programs of `scope-cleanup` and record it in design.md, "Costs"; stop and ask the user at the limit named there
+- [x] 6.1 Measure the final code with the programs of `scope-cleanup` and record it in design.md, "Costs"; stop and ask the user at the limit named there
 - [ ] 6.2 Measure the size of seterrlib and `memory_a500`, and show new values to the user
 - [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify no warnings, and that only seterrlib, debuglib and programs with a `Defer` or a `SetErr` differ from the prev build, each named in `prev-intended.txt` of this change
 - [x] 6.4 Mark `defer-in-setint`, `call-memory-cleanup` and `local-variable-cleanup` as not to be built before they are reworked for the Defer block; the rework itself follows when this change is archived

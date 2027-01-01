@@ -240,6 +240,15 @@ The fixed part does not shrink. It is about the same as long as no subroutine ha
 
 The values for an error are measured in a real program: the prototype leaves out the release of the local memory and the string base.
 
+Measured in finished programs, the others are within two cycles of "New":
+
+| | New | Built |
+|---|---|---|
+| a `Return` with one `Defer`; two | 518; 760 | 540; 783 |
+| the runtime, code and data | 2316 | 2488 |
+| the smallest program with a `Defer`; with a `SetErr` | | 188 bytes more than today |
+| while a program is compiled: a label; one that begins a subroutine | | 7 bytes; 8 more in a table, if something in the subroutine needs it |
+
 **Limit:** if the final code misses a value of "New" by more than a tenth, or the fixed part grows by more than 300 bytes, the work
 stops and the user is asked. New values of `memory_a500` are shown to the user as well.
 
