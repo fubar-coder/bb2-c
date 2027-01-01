@@ -434,3 +434,42 @@ Measured beside these:
 
 A program with a `Defer` is compiled twice, as one with a `SetErr`. A program
 without a `Defer` and a `SetErr` has to stay byte-identical; Ctrl-C needs no change of runerrlib.
+
+## The runtime as built (group 3)
+
+The ends of blocks, passes and calls; errors, `End` and Ctrl-C are group 4. The interface is in the header of
+`libs/seterrlib/seterrlib.c`. What differs from the prototype or was open:
+
+- **Three new routines:** `recclh` ($D803), `recclr` for `ClrErr` and an empty `SetErr` in a program with a `Defer`: it
+  keeps the `Defer`s of its block; `recproc` ($D809), the end of a procedure; `reccall` ($D80A), in front of the inline code that
+  ends a call: Pop Gosub, and a Return behind `RunErrsOff`. The prototype's `recblk` is not taken over: `recclr`
+  has the fast path for a single `Defer` itself. A program with a `SetErr` and no `Defer` uses none of the
+  three, so its code is unchanged and only the library is larger.
+- **The removal comes first** in `recret` and `recpop` too, in a program without a `Defer` as well, which nothing can notice there.
+- **The registers:** no exit without a `Defer` to run changes a register (test `defer-calls`, case `registers`).
+  One that runs a `Defer` keeps D0, A4 and A5, at the end of a procedure A3 as well. D1 at the first `Case` needs nothing: the removal
+  stands in front of the taking back of the value.
+- **The place** of an exit is written at each `Defer` it runs, as designed; the kind 2 as well. Only group 4 reads the place.
+- **The CD's errtraplib** has one handler for the whole program. It is cleared when no *handler* is left in the chain; with a
+  `Defer` left the chain is not empty then.
+- **The order of the writes** was checked on the library itself at each of 5549 instruction boundaries of a run that adds and removes
+  entries (`defer-setint-steps`, on the a500 and the a600): no invalid chain. Two controls broken on purpose, the address before the entry
+  is complete and the link of the handler first, gave 85 and 11 invalid ones.
+
+Cycles on a 68000 without checking, by the method of the prototype:
+
+| | Before | Prototype | Built |
+|---|---|---|---|
+| `SetErr`, new; replacing one | 319; 450 | 323; 369 | 333; 391 |
+| the end of a block with one handler | 421 | 381 | 385 |
+| the end of a block with nothing to remove | 60 | 60 | 60 |
+| a pass of a loop with a `SetErr` in its body | 740 | 704 | 718 |
+| a Return with no entry; with one handler to remove | 54; 289 | 54; 309 | 54; 311 |
+| a `Defer` | - | 319 | 326 |
+| the end of its block, without the statement | - | 446; two 1001, five 2073 | 480; 1041, 2030 |
+| a pass of a loop with a `Defer` in its body | - | 764 | 804 |
+| a Return with a `Defer` to run; two | - | 663; 1001 | 642; 951 |
+
+The library has 2596 bytes instead of 1804 (prototype 2960). A program with a `SetErr` grows by 740 bytes, by the library alone.
+The smallest programs, without and with checking: empty 268 and 3324 bytes, one `SetErr` 2932 and 6004, one `Defer` 3036 and 6180,
+both 3092 and 6268.
