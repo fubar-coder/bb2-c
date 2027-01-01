@@ -241,7 +241,8 @@ BOOL callremoves(void)
    gosubpop, behind RunErrsOff inline (the asm compares "gS" here and
    calls retchk for the error).  Fixed (#1469): the handlers of the call
    go too (callremoves, libs/seterrlib), in recpop or in recdrop behind the
-   inline code */
+   inline code.  In a program with a Defer in reccall in front of it (#1477): the
+   statements run while the call is still there */
 void popreturn(void)
 {
     BOOL tests = callremoves();
@@ -249,13 +250,17 @@ void popreturn(void)
     if (chklayout && DEBUGGA)
         tokejsr(tests ? recpop : gosubpop);
     else {
+        BOOL first = tests && errscope_defers();
+
+        if (first)
+            tokejsr(reccall);
         if (chklayout) {
             pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
             pokewd(0xfffc);
             pokewd(0x508f);             /* addq.l #8,sp */
         } else
             pokewd(*sfix);
-        if (tests)
+        if (tests && !first)
             tokejsr(recdrop);
     }
     errscope_popgosub();        /* not in blitz2.s (change seterr-scope) */
@@ -277,12 +282,13 @@ static void recplace(UWORD d)
 }
 
 /* no asm counterpart (change seterr-scope): the handlers of the running
-   call from the depth d on are removed (libs/seterrlib).  Where none is
+   call from the depth d on are removed, and its Defers run (libs/seterrlib): tok
+   recclr, or recclh, which keeps the Defers of the depth d.  Where none is
    expected, a test stands in front of the 14 bytes of the call: the newest
-   handler has a smaller depth and does not belong to a call that has ended,
-   whose handlers go too.  60 cycles instead of 140 or, inside a block with a
+   entry has a smaller depth and does not belong to a call that has ended,
+   whose entries go too.  60 cycles instead of 140 or, inside a block with a
    handler, 250; 30 more when there is one */
-void recclear(UWORD d)
+static void recremove(UWORD tok, UWORD d)
 {
     if (!errscope_expects(d)) {
         ULONG top = tokeaddr(rectop);
@@ -298,13 +304,27 @@ void recclear(UWORD d)
         pokewd(0x630e);                 /* bls.s behind the call */
     }
     recplace(d);
-    tokejsr(recclr);
+    tokejsr(tok);
     pokewd(0x588f);                     /* addq.l #4,a7 */
+}
+
+void recclear(UWORD d)
+{
+    recremove(recclr, d);
+}
+
+/* no asm counterpart (change seterr-scope): the handler of the block ends here,
+   in front of the end of the block: at a ClrErr and an empty SetErr.  The Defers of the
+   block stay (#1477) */
+static void clearhandler(void)
+{
+    recremove(errscope_defers() ? recclh : recclr, errscope_depth());
 }
 
 /* no asm counterpart (change seterr-scope): the open block s or its branch
    ends here, and what it keeps on the stack is still there: its handlers and
-   those of the blocks inside it removed, if it can have one */
+   those of the blocks inside it are removed and their Defers run, if it can
+   have one */
 void scopeclear(const struct scope *s)
 {
     UWORD d = errscope_removal(s);
@@ -315,7 +335,7 @@ void scopeclear(const struct scope *s)
 
 /* no asm counterpart (#1475): a pass of the loop s ends here, in front of its
    Next, its Wend, the condition of its Until or its Forever: the handler of a
-   SetErr directly in its body ends with it.  A loop with one only in a block
+   SetErr and the Defers directly in its body end with it.  A loop with one only in a block
    inside it has the removal at its exit instead (loopends) */
 void passends(const struct scope *s)
 {
@@ -326,9 +346,9 @@ void passends(const struct scope *s)
     scopeclear(s);
 }
 
-/* no asm counterpart (#1475): the exit of the loop s.  With a SetErr directly
-   in its body the last pass has removed the handlers (passends), and a loop
-   without a pass has installed none */
+/* no asm counterpart (#1475): the exit of the loop s.  With a SetErr or a
+   Defer directly in its body the last pass has removed the handlers (passends),
+   and a loop without a pass has installed none */
 void loopends(const struct scope *s)
 {
     if (!errscope_own(s))
@@ -652,7 +672,7 @@ void doclrerr(UWORD c)
     (void)c;
     clrerrwarn();
     if (hasrecords())
-        recclear(errscope_depth());
+        clearhandler();
     else
         tokejsr(clrerr);
 }
@@ -771,7 +791,7 @@ void doseterr(UWORD c)
     if (!errscope_handlers())
         return;
     if (!errscope_counts()) {
-        recclear(errscope_depth());
+        clearhandler();
         return;
     }
     errdepth = errscope_depth();

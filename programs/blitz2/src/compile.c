@@ -1209,7 +1209,9 @@ static BOOL directive(UWORD c)
    behind the Select that is no part of it, taken back in front of its first
    Case, Default or End Select.  The code belongs to the Select: it
    stands in front of the statement's record (Skip of the statement
-   before goes there) and of a label. */
+   before goes there) and of a label.  The handler and the Defers of that part end
+   in front of the taking back, with the stack pointer of their statements
+   (#1477; tokens1.c selends) */
 static void selbefore(UWORD c)
 {
     struct selnode *s = firstsel;
@@ -1224,6 +1226,8 @@ static void selbefore(UWORD c)
     undodebug();
     skiplink();
     if (part) {
+        forblockend(TRUE);
+        scopeclear(&s->scope);
         selpull(s->type);
         s->state = SEL_VALUE;
     } else {

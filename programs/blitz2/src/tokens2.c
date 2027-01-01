@@ -281,7 +281,9 @@ static void funcret(UWORD c)
    behind its jsr; behind RunErrsOff inline.  Fixed (#1469): the original
    leaves a handler the subroutine has registered in place.  The Return
    removes those of the call (callremoves, libs/seterrlib): recret in place
-   of gosubret, or a jmp to recdrop in place of the RTS */
+   of gosubret, or a jmp to recdrop in place of the RTS.  Behind RunErrsOff in a
+   program with a Defer (#1477) reccall in front of the inline code: the statements
+   run while the call is still there */
 void doreturn(UWORD c)
 {
     BOOL tests = callremoves();
@@ -294,6 +296,10 @@ void doreturn(UWORD c)
         if (debugga)
             tokejsr(tests ? recret : gosubret);
         else {
+            if (tests && errscope_defers()) {
+                tokejsr(reccall);
+                tests = FALSE;
+            }
             pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
             pokewd(0xfffc);
             pokewd(0x2e9f);             /* move.l (sp)+,(sp) */

@@ -1362,6 +1362,17 @@ static void endsearch(struct selnode *s, BOOL first)
     selfree();
 }
 
+/* no asm counterpart (change seterr-scope): a body of the Select s or the part in
+   front of its first Case ends: its handlers and Defers with it.  A number that part
+   has pushed is taken back already, and in front of that they have ended
+   (compile.c selbefore) */
+static void selends(const struct selnode *s)
+{
+    forblockend(TRUE);
+    if (s->type == T_STRING || s->state != SEL_VALUE)
+        scopeclear(&s->scope);
+}
+
 /* blitz2.s:13032 doendsel - END SELECT.  DIFF (#1441): nothing is on the
    stack behind a body; what no Case matched is freed here, passed over by
    the last body */
@@ -1374,8 +1385,7 @@ void doendsel(UWORD c)
     (void)c;
     if (!s)
         eselerr();
-    forblockend(TRUE);
-    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
+    selends(s);
     if (s->bnepc && s->type == T_STRING)
         fillbra(s);
     fillbne(s);
@@ -1414,8 +1424,7 @@ void dodefault(UWORD c)
         defdeferr();                            /* DIFF (#1441) */
     caseblock(s);
     first = s->state < SEL_BODY;
-    forblockend(TRUE);
-    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
+    selends(s);
     fillbra(s);
     fillbne(s);
     errscope_branch(&s->scope);
@@ -1442,8 +1451,7 @@ void docase(UWORD c)
         casedeferr();
     caseblock(s);
     first = s->state < SEL_BODY;
-    forblockend(TRUE);
-    scopeclear(&s->scope);                      /* its handlers (change seterr-scope) */
+    selends(s);
     fillbra(s);
     fillbne(s);
     errscope_branch(&s->scope);
