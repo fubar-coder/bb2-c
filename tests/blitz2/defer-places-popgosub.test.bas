@@ -2,7 +2,7 @@
 ; behind a Pop Gosub belongs to the call of the caller, and a While of the
 ; caller left by Pop Gosub and a Goto.  A Pop Gosub changes which Defers of a
 ; program may share a place, so these cases are a program of their own.  The
-; expected orders are those of model/scenarios.py of the change.  Correct:
+; expected orders are those of the spec of the change.  Correct:
 ; the checks.  t$ is the way through a case: a digit for each deferred
 ; statement that has run, a letter for each other statement.
 DEFTYPE .l

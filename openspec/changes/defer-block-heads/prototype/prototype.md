@@ -1,22 +1,12 @@
 # The prototype of the runtime: its programs, cycles and size
 
-Task 1.2 of [defer-block-heads](../tasks.md). No part of the build.
-
-```
-python3 -I check.py DIR [programs [first seed]]
-python3 -I perf.py build/amiga DIR       # build/amiga is built; DIR: for the results
-```
-
-| File | Content |
-|---|---|
-| `runtime.s` | the whole runtime in assembler, with the layout of the blocks in its header |
-| `check.py` | runs programs of the [model](../model/model.md) on it |
-| `perf.py` | the code the compiler would write, as inline assembler around it, and the measurement |
+Task 1.2 of [defer-block-heads](../tasks.md). [runtime.s](runtime.s) is the whole runtime in assembler, with the layout of the blocks in its
+header; no part of the build. It was run and measured with throw-away programs, which are no part of this repository.
 
 ## It does what the model does
 
-`check.py` writes the code that the model gives a program as 68000 code around `runtime.s`, in the way the compiler will. It runs under
-volamos (`tests/README.md`) with the decisions of the model's run, and the traces are compared. Checked too: a program that ends leaves no
+The code that the [model](../model/model.md) gives a program was written as 68000 code around `runtime.s`, in the way the compiler will. It ran
+under volamos (`tests/README.md`) with the decisions of the model's run, and the traces were compared. Checked too: a program that ends leaves no
 block in use; D0 survives the end of a program block and of a procedure; where no `Defer` runs, a `Return` and the end of a program
 block keep all registers; `live` gives memlib the right answer at each statement.
 
@@ -72,7 +62,7 @@ variable, whose 28 cycles for clearing are taken off.
 2316 of code and data. Today's runtime has 2328 (`libs/seterrlib/seterrlib.c`, its section `.text`, compiled with the options of the build);
 256 of these are its eight records, which are not in the 2316. The header of the library comes on top in both.
 
-In the code of a program, counted from the instructions in `perf.py` and in `docs/blitz2/call-frames.md`:
+In the code of a program, counted from its instructions and from `docs/blitz2/call-frames.md`:
 
 | | Today | New |
 |---|---|---|

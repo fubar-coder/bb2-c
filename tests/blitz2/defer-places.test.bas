@@ -4,7 +4,7 @@
 ; On..Goto connects, an On..Goto out of an If, a Goto back, an If of a
 ; procedure with a label in it, a subroutine in the text of the For that
 ; calls it.  The expected orders are those of the scenarios of the change
-; (model/scenarios.py).  Correct: the checks.  t$ is the way through a case:
+; (its spec).  Correct: the checks.  t$ is the way through a case:
 ; a digit for each deferred statement that has run, a letter for each other
 ; statement, H for the handler.
 ; (With Pop Gosub: defer-places-popgosub, since that changes the rules for

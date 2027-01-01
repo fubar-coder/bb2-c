@@ -1,5 +1,5 @@
 | runtime.s - prototype of the runtime for the Defer block: a head and N places for each call.  For
-| its size and its cycles (perf.py); one position independent piece, the entries in a table in front.
+| its size and its cycles (prototype.md); one position independent piece, the entries in a table in front.
 | The rules themselves are checked on the model (../model/model.md), not with this code.
 |
 | At the start of the variable area of a program that has a Defer or a SetErr that counts:

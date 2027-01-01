@@ -1,33 +1,25 @@
 # The Defer block on a host model
 
-Task 1.1 of [defer-block-heads](../tasks.md). A one-off analysis kept as evidence, no part of the build.
+Task 1.1 of [defer-block-heads](../tasks.md). The result of a one-off analysis with throw-away programs, which are no part of this
+repository. They compared three things on random programs, small trees of blocks, jumps, calls, `Defer`s, handlers and errors:
 
-```
-python3 -I run.py scenarios
-python3 -I run.py random 150000 10000001    # number of programs, first seed
-python3 -I run.py sparse 100000 90000001
-python3 -I run.py jumps 120000 20000001
-python3 -I run.py ons 80000 30000001
-python3 -I run.py wild 80000 40000001
-python3 -I run.py flat 200000 50000001
-python3 -I run.py broken 4000 81000001
-```
+- **the structure** of design.md: two passes of a compiler that give out the places, and a runtime with the blocks in the frames, in the
+  main program and in the store. The frames lie in a stack that is written to, so a wrong link reads what lies there then;
+- **the reference**: the rules of the spec read literally, without places and without a stack;
+- **the runtime of today**: the list of records.
 
-Each run takes at most about a minute and half of the processors. The seeds are fixed. `result.txt` has the output of these runs.
-
-| File | Content |
+| Kind of program | Content |
 |---|---|
-| `places.py` | the structure of design.md: two passes of a compiler that give out the places, and a runtime with the blocks in the frames, in the main program and in the store. The frames lie in a stack that is written to, so a wrong link reads what lies there then |
-| `chain.py` | the runtime of today: the list of records |
-| `reference.py` | the rules of the spec read literally, without places and without a stack |
-| `program.py` | the programs as trees, their random generator, printer and shrinker. `Sparse` makes subroutines that mostly have no `Defer` outside their blocks, `Jumps` blocks with many labels and `Goto`s, `Ons` the same with `On..Goto` |
-| `wild.py` | two kinds of programs that `reference.py` cannot follow. `wild`: `Goto`s across subroutines and into blocks, `Pop Gosub` with any target, subroutines in the text of a loop. `flat`: short texts without a `Defer` in a block, full of `Pop Gosub`s and of `Goto`s between subroutines |
-| `scenarios.py` | 81 programs by hand with the trace the spec demands |
-| `run.py` | the comparisons and the rules broken on purpose |
+| random | blocks, calls, handlers and errors of all kinds |
+| sparse | subroutines that mostly have no `Defer` outside their blocks |
+| jumps; ons | blocks with many labels and `Goto`s; the same with `On..Goto` |
+| wild | `Goto`s across subroutines and into blocks, `Pop Gosub` with any target, subroutines in the text of a loop |
+| flat | short texts without a `Defer` in a block, full of `Pop Gosub`s and of `Goto`s between subroutines |
+| by hand | 81 programs with the trace the spec demands |
 
-`chain.py`, `reference.py` and `program.py` come from the model of
-[scope-cleanup](../../archive/2027-01-01-scope-cleanup/model/model.md), which says what is compared and how. They have the rule of
-`defer-error-continues`: an error in a `Defer` drops no other one.
+The reference cannot follow the wild and the flat ones, so they are compared with the runtime of today. What is compared and how is as in
+[scope-cleanup](../../archive/2027-01-01-scope-cleanup/model/model.md), with the rule of `defer-error-continues`: an error in a `Defer` drops
+no other one.
 
 ## Result
 
@@ -47,7 +39,7 @@ The model also stops when two `Defer`s that wait get the same place, when no pla
 test, when a handler starts while a frame is still linked, and when a routine would get the A4 of another call. None of this happened.
 
 **The wild programs that differ** do so behind a `Pop Gosub` whose `Goto` leaves a program block of the caller in which something waits. The
-spec says that it waits, and not for how long. `run.py` counts a difference anywhere else as an error. A program is compared up to the place
+spec says that it waits, and not for how long. There is no difference anywhere else. A program is compared up to the place
 where its own stack is wrong: a `Return` without a `Gosub`, or the end of a loop that belongs to the caller.
 
 Of the `Return`s in the random and sparse programs at which nothing waited, 81 of 100 had no test.
