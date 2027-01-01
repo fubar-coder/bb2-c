@@ -17,7 +17,8 @@ Defer MAY never run if the Gosub or the Return stands outside that For.
 
 ### Requirement: A Goto out of a For ends the loop
 In a program with a Defer or a SetErr that is not empty, a Goto that leaves a For without a Pop For SHALL act as
-if the Pop For stood in front of it, for each loop it leaves, with and without runtime error checking.
+if the Pop For stood in front of it, for each loop it leaves, with and without runtime error checking. Behind a
+Pop Gosub it SHALL leave the loops as they are: there they are those of the caller.
 
 #### Scenario: A For left with Goto
 - **WHEN** a For loop executes a Defer and is left with Goto and without Pop For

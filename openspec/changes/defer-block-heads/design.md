@@ -110,7 +110,8 @@ one is used again.
 `Pop For` itself, for each loop the `Goto` leaves, and warns (`forleave`). Otherwise the values of the loop would stay on the stack, with
 runtime error checking those of every loop, and decision 3 would not find the call any more. A program that jumps back into the loop
 breaks; `forenter` warns of it, and none of 640 sources of the CD does it. Before an `On..Goto` no `Pop For` can be written, so there the
-warning is all. Programs without a `Defer` and `SetErr` stay as they are.
+warning is all. Nor is one written behind a `Pop Gosub`, where the loop is that of the caller. Programs without a `Defer` and `SetErr`
+stay as they are.
 
 ### 3. Directly or by the stack pointer
 
