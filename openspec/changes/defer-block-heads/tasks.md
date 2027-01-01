@@ -36,7 +36,7 @@ No result changes in this group.
 ## 5. Documentation
 
 - [x] 5.1 `docs/blitz2/call-frames.md`, `extensions.md` and `deviations.md`, `docs/libs/bb2-readme.md`: the structure, its costs and the limits that design.md documents under "Risks"; verify that no text names a record of 32 bytes, eight entries or a token of seterrlib that is gone
-- [ ] 5.2 The site: the page on `Defer`, that on inline assembler, the article on the handlers with its tables and that on the lists of `Gosub` and the loops; verify with `ctest --preset site`
+- [x] 5.2 The site: the page on `Defer`, that on inline assembler, the article on the handlers with its tables and that on the lists of `Gosub` and the loops; verify with `ctest --preset site`
 
 ## 6. Whole change
 

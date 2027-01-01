@@ -222,7 +222,6 @@ libs/acidlibs/variants/selftest-renumbered-debuglib.obj
 libs/acidlibs/variants/selftest-same-debuglib.obj
 libs/seterrlib/seterrlib.obj
 site_examples_run:errtraplib-1
-site_examples_run:page-blitz2-internals-seterr-handlers-1
 site_examples_run:page-compared-with-original-compiled-programs-seterr-for
 site_examples_run:page-compared-with-original-compiled-programs-seterr-sub
 site_examples_run:page-compared-with-original-extensions-defer
