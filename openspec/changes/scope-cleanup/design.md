@@ -473,3 +473,52 @@ Cycles on a 68000 without checking, by the method of the prototype:
 The library has 2596 bytes instead of 1804 (prototype 2960). A program with a `SetErr` grows by 740 bytes, by the library alone.
 The smallest programs, without and with checking: empty 268 and 3324 bytes, one `SetErr` 2932 and 6004, one `Defer` 3036 and 6180,
 both 3092 and 6268.
+
+## The runtime as built (group 4)
+
+Errors, `End`, the end of the source and Ctrl-C. What differs from the prototypes or was open:
+
+- **Two new routines.** `recall` ($D80B) runs all open `Defer`s. The compiler calls it in a program with a `Defer` in front
+  of the code of `End`, and at the end of the source between `finalscheck` and the debug record of the last line, so a
+  stack error there is still found first and the `Defer`s run in front of "End of Program". `recctrlc` ($D80C) is `recall` and a jump
+  to runerrlib's `ctrlcend`. `fixjsrs` links it in place of `ctrlcend` in a program with a `Defer`; runerrlib and exitslib
+  are unchanged.
+- **The arguments of the init.** Its first long has the bit 1 in addition under the debugger, and the address of
+  `ctrlcend` is a fifth long. Both only in a program with a `Defer`, so a program with only a `SetErr` keeps its own code.
+- **`choose` changes nothing** but the field for the handler that it found. Where the program goes on is its answer: `start` (a handler),
+  `final` (no handler, and there are entries), or 0 (nothing to run, or the debugger).
+- **The two steps** are one routine, `leave`, for both. Only a running entry has a place, so the first step looks at the entries
+  above the handler once, and below a running one down to its place. With the place 0 it ends at the first
+  handler below, which is the one that takes the error: a `SetErr` stands in the main program only, so a deferred
+  statement cannot install one.
+- **The error again.** `final` keeps all registers on the stack, runs the `Defer`s and raises the error at the `TRAP #0` of the program
+  itself. The trap handler behind errtraplib gets the same place, stack pointer and registers as without a
+  `Defer` but D1, which has the answer of the hook; none reads it (`defer-place`).
+- **The CD's errtraplib** gets a start of its own, `direct`: it takes the newest handler and drops the `Defer`s above it. Without
+  a handler the error is reported as without a `Defer`, and none runs. The normal exits and `End` run them (`defer-cdlibs`).
+- **The handler in the block of the failing `Defer`.** At a Return the handler is the newest entry of its block and goes first
+  (decision 18). So a `Defer` of the same block that fails there is an error for the handler further out; the one of the
+  subroutine takes it only from a block inside. The scenarios "At a Return" and "The other Defers of the exit" are
+  tested so.
+- **The end of the source with runtime error checking in a subroutine** is a "Stack Error on Exit" first, as without a `Defer`. A handler
+  takes that error, and the `Defer`s run on the way to it.
+- **The debugger.** A step over the last statement of a body stops at the `Next` first, which has a line, then at
+  each deferred statement (`debugger_defer`). An error inside a deferred statement stops there, STP repeats it, and behind SKP the
+  exit goes on with the older `Defer`s.
+- **`End` in a deferred statement** runs the `Defer`s that the exit around it still had to run.
+
+Cycles on a 68000 without checking, by the method of the prototype:
+
+| | Group 3 | Prototype | Built |
+|---|---|---|---|
+| an error to its handler, past no `Defer` | 1269 | 1103 | 1105 |
+| the same past one and past five `Defer`s | - | 1800; 3528 | 2011; 3658 |
+| the end of a block with one `Defer`; two, five | 480; 1041, 2030 | 446; 1001, 2073 | 479; 1069, 2070 |
+| a Return with a `Defer` to run; two | 642; 951 | 663; 1001 | 665; 979 |
+| a `SetErr`, the end of its block, a pass, a Return with one handler | 333, 385, 718, 311 | 323, 381, 704, 309 | unchanged |
+
+The prototype kept fewer registers for an error past a `Defer`. With checking an error past no `Defer` costs 1158.
+
+The library has 2916 bytes instead of 2596. A program with a `SetErr` and no `Defer` grows by 272 bytes, by the library alone
+(98 programs of the tests, each by exactly that), one with a `Defer` by 284 to 392, and every other is unchanged.
+The results that differ from the end of group 3 are in `prev-intended-group4.txt`, one entry of `PREV_INTENDED` a line.
