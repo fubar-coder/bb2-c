@@ -331,8 +331,9 @@ first, and then the error is shown. Under the debugger the program stops at the
 error instead ([below](#in-the-debugger)).
 
 **An error in the deferred statement itself** is an error like any other. The
-statement is not run a second time. The other `Defer`s that were to run at the
-same end are dropped. When a block ends, its handler goes before its `Defer`s
+statement is not run a second time. The other `Defer`s of the same block that had
+still to run are dropped. Those of other blocks are not affected: a block around
+it runs its own `Defer`s as after every other error. When a block ends, its handler goes before its `Defer`s
 run, so such an error goes to the next handler around the block.
 
 ## At the end of the program

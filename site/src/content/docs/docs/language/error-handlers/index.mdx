@@ -779,8 +779,10 @@ the Defer runs
 handler of the program
 ```
 
-The failed statement does not run again, and the `Defer`s that the same end had
-still to run are dropped.
+The failed statement does not run again, and the other `Defer`s of the same block
+that had still to run are dropped. The `Defer`s of other blocks are not: if
+the `If` above stood in a second block with a `Defer` of its own, that one would
+run before the handler of the program.
 
 **3. `ClrErr` and a new `SetErr` change only the handler.** The `Defer`s of the block
 stay and run at its end.

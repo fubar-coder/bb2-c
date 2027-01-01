@@ -469,13 +469,13 @@ A record has 32 bytes:
 | Offset | A handler | A `Defer` |
 |---|---|---|
 | 0 | P, the stack pointer at the `SetErr` | the same, at the `Defer` |
-| 4 | the kind, a word: 0 | 1, or 2 while its statement runs |
+| 4 | the kind, a word: 0 | 1 |
 | 6 | d, the depth, a word | the same |
 | 8 | the record before it, the next one further out | the same |
 | 12 | the record behind it | the same |
-| 16 | the address of the handler | the address of the routine with the statement |
+| 16 | the address of the handler | the address of the routine with the statement, 0 while it runs |
 | 20 | the message of the error it has taken, 0 if none | a4 at the `Defer` |
-| 24 | with runtime error checking: the head of the list of `Gosub`s | while its statement runs: the record down to which the program is removing |
+| 24 | with runtime error checking: the head of the list of `Gosub`s | free |
 | 28 | with runtime error checking: the head of the list of loops | free |
 
 The two list heads are those at the moment of the `SetErr`
@@ -582,19 +582,19 @@ If no handler is left, it depends on the debugger what happens:
 
 ### An error in a deferred statement
 
-While the statement of a `Defer` runs, its record stays in the stack, with the kind 2 and the
-address of the record at which the removal is to stop. If the statement fails, the program
-finds there all it needs to know about the removal that the error has interrupted. It then
-works in two steps:
+Before the statement of a `Defer` runs, the program sets the address of the routine in its record
+to 0. The record itself stays until the statement has ended. So no statement can run twice, and after an error
+the program sees which `Defer` has failed. The others of the same block must not run any more. They
+are easy to find: they lie directly below it, with the same P and the same d, because the handler of the block
+has already gone. The program works in two steps:
 
-1. Every running `Defer` above the handler drops the rest of its removal: the `Defer`s below
-   it, down to the noted record. Nothing runs yet.
-2. The program removes everything above the handler as at any other error. A running `Defer`
-   only goes, so it does not run twice.
+1. It goes from the newest record to the handler. If a record has no routine and the next one is a `Defer` of
+   the same block, this one loses its routine too. Nothing runs yet.
+2. It removes everything above the handler as at any other error. A record without a routine only goes.
 
-Two steps are needed because removals can lie inside one another: a deferred `Statement` can have
-`Defer`s of its own, and an `End` in it starts a removal of everything. In a single step, a
-`Defer` could run before the program notices that an outer removal has dropped it.
+Two steps are needed because a deferred `Statement` can have `Defer`s of its own, and one of them can execute
+`End`, which runs everything that still waits. In a single step this would include the `Defer`s that have
+to be dropped.
 
 ### Interrupts
 
