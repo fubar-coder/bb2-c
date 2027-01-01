@@ -67,7 +67,7 @@ twice already, the first pass counts and the second one uses it.
 So no Defer block has to grow, and none needs a pointer to a further one. Nor does the head need a pointer to a routine that
 works off the places: the compiler knows each program block and calls the fitting one.
 
-In the store all Defer blocks have the size that the largest subroutine needs. What the compiler cannot know is how many calls run
+In the store all Defer blocks have the size that the largest procedure or main program with such code needs. What the compiler cannot know is how many calls run
 at the same time; the store is for that.
 
 *Alternative:* one stack for the `Defer`s of all calls, without a count. It needs searches and comparisons at each statement and can
@@ -92,7 +92,7 @@ Its `Defer`s stay until the program block around it or the call ends.
 
 **Connected** are two subroutines if a `Goto`, also the one behind a `Pop Gosub`, or an `On..Goto` leads from one into the other,
 directly or by way of further ones. A subroutine begins at a label directly behind a `Goto`, `Return`, `Statement Return`,
-`Function Return` or `End`, if both stand outside every program block. None begins in the code of a handler or of a `SetInt` routine: the text
+`Function Return`, `AsmExit` or `End`, if both stand outside every program block. None begins in the code of a handler or of a `SetInt` routine: the text
 behind it goes on in the subroutine in front of it.
 
 **Order.** As a rule `Defer`s run in the order of the source, and each has a fixed place. The order can be another one where

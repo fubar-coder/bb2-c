@@ -18,8 +18,8 @@ What the code does today at the places that change stands in [code-facts.md](cod
 
 No result changes in this group.
 
-- [ ] 3.1 Collect in the first pass what the decisions 2 to 4 need (`errscope`): the program blocks with a `Defer` or `SetErr`, the subroutines, and for each label and jump the program blocks around it. A program without a `Defer` and with only empty `SetErr`s allocates nothing for it. Verify with `test_errscope.cpp`: a case for each row and each point of decision 2, for both kinds of code of decision 3 and for each point of decision 4
-- [ ] 3.2 Give out the places at the end of that pass as `judge` in [places.py](model/places.py) does, N for each procedure, for the main program and for the store, and add them to what the compiler of the test runs compares between the passes; verify that every executable is byte-identical to the prev build
+- [x] 3.1 Collect in the first pass what the decisions 2 to 4 need (`errscope`): the program blocks with a `Defer` or `SetErr`, the subroutines, and for each label and jump the program blocks around it. A program without a `Defer` and with only empty `SetErr`s allocates nothing for it. Verify with `test_errscope.cpp`: a case for each row and each point of decision 2, for both kinds of code of decision 3 and for each point of decision 4
+- [x] 3.2 Give out the places at the end of that pass as `judge` in [places.py](model/places.py) does, N for each procedure, for the main program and for the store, and add them to what the compiler of the test runs compares between the passes; verify that every executable is byte-identical to the prev build
 
 ## 4. Runtime and code
 
