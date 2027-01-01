@@ -286,8 +286,8 @@ static void recplace(UWORD d)
    recclr, or recclh, which keeps the Defers of the depth d.  Where none is
    expected, a test stands in front of the 14 bytes of the call: the newest
    entry has a smaller depth and does not belong to a call that has ended,
-   whose entries go too.  60 cycles instead of 140 or, inside a block with a
-   handler, 250; 30 more when there is one */
+   whose entries go too.  60 cycles without the call; 30 more when there is an
+   entry to remove */
 static void recremove(UWORD tok, UWORD d)
 {
     if (!errscope_expects(d)) {
