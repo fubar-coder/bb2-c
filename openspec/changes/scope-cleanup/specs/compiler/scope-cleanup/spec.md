@@ -90,6 +90,16 @@ before the handler of its own block starts.
 - **WHEN** a While with a Defer contains a For with constant bounds, a Goto in the For leaves both without Pop For, and the program ends, without runtime error checking
 - **THEN** the statement runs once, not at the Goto
 
+### Requirement: A Goto behind Pop Gosub or out of a Select without Pop
+A Goto behind a Pop Gosub that leaves the block of the Gosub SHALL run none of the caller's
+Defers: its blocks count as not left. A Goto out of a Select in front of its first Case without
+Pop Select leaves the value of the Select on the stack; the Defers of the blocks around it MAY
+then run as those around a For with values on the stack.
+
+#### Scenario: Goto out of the caller's block
+- **WHEN** a While executes a Defer and a Gosub, the subroutine executes `Pop Gosub` and a Goto to a label behind the While, and the program ends
+- **THEN** the statement does not run at the Goto
+
 ### Requirement: The last Defer runs first, each once
 The Defers of a block SHALL run in the reverse order in which they were executed. A Defer
 that is executed again while its statement is still waiting in the same call and block
