@@ -616,19 +616,19 @@ are about 14 microseconds.
 |---|---|---|
 | `SetErr` | the call has no handler yet | 333 |
 | `SetErr` | it replaces a handler | 391 |
-| `Defer` | the first one of its call | 326 |
+| `Defer` | the first one of its call | 325 |
 | `ClrErr` | outside every block, no handler | 219 |
 | End of a block | nothing to remove, with the test in front of the call | 60 |
 | End of a block | one handler | 385 |
 | End of a block | one handler, with the test in front of the call | 415 |
-| End of a block | one `Defer` | 479 |
-| End of a block | two `Defer`s; five | 1069; 2070 |
+| End of a block | one `Defer` | 471 |
+| End of a block | two `Defer`s; five | 1025; 1990 |
 | `Return` | nothing to remove | 54 |
 | `Return` | one handler | 311 |
-| `Return` | one `Defer`; two | 665; 979 |
+| `Return` | one `Defer`; two | 634; 935 |
 | `Return` | in a program that needs no tests | 16 |
 | An error | from the failing statement to the handler | 1105 |
-| An error | the same, past one `Defer`; past five | 2011; 3658 |
+| An error | the same, past one `Defer`; past five | 1951; 3566 |
 
 The time of the deferred statements themselves comes on top in every row with a `Defer`.
 For comparison, a `SetErr` of the original takes 108 cycles: it only stores two
