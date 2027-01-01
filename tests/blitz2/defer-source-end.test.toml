@@ -1,0 +1,33 @@
+# defer-source-end.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile of the children ends at the word, whose token it
+# does not know.  takes.bas always without runtime error checking, which finds
+# a stack error at that end first, and with the port's libraries: with the CD's
+# errtraplib an error drops the Defers (defer-cdlibs).  The
+# cell with the CD's libraries only without runtime error checking: with it
+# the driver takes the TRAP #0 of its child.
+extension = 1477
+exclude = ["compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off", "compiler=port,libs=cd,runtime-errors=on"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[asserts."libs=clib,runtime-errors=on,case=runs_them"]
+requester = "contains \"End of Program\""
+
+[data]
+"ends.bas" = "basic-compile"
+
+[data."takes.bas"]
+action = "basic-compile"
+libs = "clib"
+runtime-errors = "off"
+
+[deviations."compiler=orig210"]
+"data.ends.bas" = "contains \"Garbage at End of Line\""
+"data.takes.bas" = "contains \"Garbage at End of Line\""
+"check.runs_them.way" = "== fail"
+"check.runs_them.rc" = "== fail"
+"check.handler.way" = "== fail"
+"check.handler.rc" = "== fail"

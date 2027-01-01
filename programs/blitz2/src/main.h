@@ -161,6 +161,7 @@
 #define recdef      0xd808     /* Defer */
 #define recproc     0xd809     /* the end of a procedure with a Defer */
 #define reccall     0xd80a     /* recdrop in front of the code that ends the call */
+#define recall      0xd80b     /* End and the end of the source with a Defer */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

@@ -179,6 +179,9 @@ void dostatement(void);     /* 2953 compile one statement (falls into
  * at srcptr; the Skip of its record goes to the code written next */
 void deferred(void);
 
+/* no asm counterpart (#1477): End and the end of the source run the open Defers */
+void rundefers(void);
+
 /* 3181 dolibtoke: emit a library statement/function call.
  * in: nparams (asm d1), blib (a2), sub (a3, from findtoke), usertype.
  * Returns current char (asm: tail `bra reget`, use eos()). */

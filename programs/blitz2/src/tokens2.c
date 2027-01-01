@@ -1092,6 +1092,7 @@ void doend(UWORD c)
         if (dirmode)
             baddirerr();
         forblockend(FALSE);
+        rundefers();
         tokejsr(endjmp);
         return;
     }

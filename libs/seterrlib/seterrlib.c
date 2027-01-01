@@ -1,5 +1,5 @@
 /*
- * seterrlib - system library 64010 ($D800-$D80A), the port's, not in the
+ * seterrlib - system library 64010 ($D800-$D80B), the port's, not in the
  * original: the registered SetErr handlers and Defers of a program (OpenSpec
  * changes seterr-scope, #1466, and scope-cleanup, #1477).  The compiler embeds
  * it with compilerlib, so it works with every library set; a program without a
@@ -33,6 +33,8 @@
  *   $D80A reccall  Pop Gosub, and with the layout of runtime error checking a Return
  *                  behind RunErrsOff, in a program with a Defer: jsr reccall in
  *                  front of the code that takes the return address off
+ *   $D80B recall   End and the end of the source in a program with a Defer: jsr recall
+ *                  in front of the code that ends the program
  *
  * (The arguments are not behind the jsr: a debugger may run a library call
  * through with a replaced return address, docs/blitz2/call-frames.md.)
@@ -52,7 +54,8 @@
  *   recdrop, recret, recpop, reccall those of the call that ends;
  *   recproc those of the procedure, P < A4, its subroutines included;
  *   recset, recdef, recclh, recend what lies deeper than d, left by a For without
- *          Pop For or an On..Goto; recset then replaces the handler of its block.
+ *          Pop For or an On..Goto; recset then replaces the handler of its block;
+ *   recall all entries.
  * A handler only goes, a Defer runs its statement.  Entries of calls that have
  * ended, by an RTS of the program, go first and without running: their frame
  * is gone.  With nothing to remove recclr returns after one or two comparisons,
@@ -60,14 +63,15 @@
  * of the same call d grows, so with a newest one of a smaller d there is none to
  * remove, unless that one belongs to a call that has ended (P < A7).
  *
- * The routine of a Defer (jsr) gets A4 as it was at the Defer, since it reads its
- * variables from there, and A5; it may change every other register, uses the
- * string work area from the string base on and leaves the stack as it was.  Its
- * entry stays in the chain while it runs, with the kind 2 and the place of the
- * exit that runs it: the address of the entry that stays.  What the statement
- * opens itself lies above.  The entry goes when the statement has ended, and with it what
- * the statement has left above it.  A Defer reached again while its entry is there, the
- * same routine in the same block and call, changes nothing.
+ * The routine of a Defer (jsr) gets A4 as it was at the Defer, since it reads
+ * its variables from there, and A5; it may change every other register, uses
+ * the string work area from the string base on and leaves the stack as it was.
+ * Its entry stays in the chain while it runs, with the kind 2 and the place of
+ * the exit that runs it: the address of the entry that stays, 0 at the end of
+ * the program.  What the statement opens itself lies above.  The entry goes
+ * when the statement has ended, and with it what the statement has left above
+ * it.  A Defer reached again while its entry is there, the same routine in the
+ * same block and call, changes nothing.
  *
  * Registers.  recset and recdef change d0, a0 and a1 (the original's SetErr d0
  * and a0), every other routine keeps every register, as long as no Defer runs.
@@ -160,13 +164,14 @@
 void recset(void), recclr(void), recend(void), recclh(void);
 void recdrop(void), recret(void), recpop(void), rectop(void);
 void recdef(void), recproc(void), reccall(void);
+void recall(void);
 void recinit(void), recfinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
-/* !syslibheader{64010,$d800,$d80b,init,0,finit,0} */
-BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80b, init, BL_NORET, finit, 0);
+/* !syslibheader{64010,$d800,$d80c,init,0,finit,0} */
+BLITZ_SYSLIBHEADER7(64010, 0xd800, 0xd80c, init, BL_NORET, finit, 0);
 BLITZ_NULLSUB(recset, 0, 0);            /* $D800 recset */
 BLITZ_NULLSUB(recclr, 0, 0);            /* $D801 recclr */
 BLITZ_NULLSUB(recend, 0, 0);            /* $D802 recend */
@@ -178,6 +183,7 @@ BLITZ_NULLSUB(rectop, 0, 0);            /* $D807 rectop, data */
 BLITZ_NULLSUB(recdef, 0, 0);            /* $D808 recdef */
 BLITZ_NULLSUB(recproc, 0, 0);           /* $D809 recproc */
 BLITZ_NULLSUB(reccall, 0, 0);           /* $D80A reccall */
+BLITZ_NULLSUB(recall, 0, 0);            /* $D80B recall */
 BLITZ_NULLSUB_AT(init, recinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, recfinit, 0, 0);
 BLITZ_LIBFIN();
@@ -229,7 +235,7 @@ BLITZ_LIBFIN();
 BLITZ_ASM_BLOCK(seterrlib,
 "   .globl  _recset,_recclr,_recend,_recclh,_recinit,_recfinit\n"
 "   .globl  _recdrop,_recret,_recpop,_rectop\n"
-"   .globl  _recdef,_recproc,_reccall\n"
+"   .globl  _recdef,_recproc,_reccall,_recall\n"
 "_rectop:\n"
 "data:   .long   -1,0\n"
 "   .word   -1,0\n"
@@ -370,13 +376,16 @@ SETHEAD("a0")
 "   rts\n"
 
 /* the entries down to a1, which stays, are taken off, the newest first, and the
-   Defers among them run; there is at least one entry.  Keeps d0, a1, a3 and a4, and
-   without a Defer every register but a2 */
+   Defers among them run, but one whose statement runs already (the end of the
+   program) only goes; there is at least one entry.  unwindto: a0 = the
+   place.  Keeps d0, a1, a3 and a4, and without a Defer every register but a0 and a2 */
 "unwind:\n"
-"   movem.l d0/a1/a3-a4,-(sp)\n"
+"   movea.l a1,a0\n"
+"unwindto:\n"
+"   movem.l d0/a0-a1/a3-a4,-(sp)\n"
 "1: movea.l data+" TOP "(pc),a2\n"
-"   tst.w   " KIND "(a2)\n"
-"   beq.s   3f\n"
+"   cmpi.w  #1," KIND "(a2)\n"
+"   bne.s   3f\n"
 "   move.l  4(sp)," PLACE "(a2)\n"
 "   move.w  #2," KIND "(a2)\n"
 "   move.l  a2,-(sp)\n"
@@ -386,9 +395,10 @@ SETHEAD("a0")
 "   movea.l " PREV "(a2),a1\n"
 "   lea     data(pc),a0\n"
 SETHEAD("a0")
-"2: cmpa.l  4(sp),a1\n"
+"2: cmpa.l  8(sp),a1\n"
 "   bne.s   1b\n"
-"   movem.l (sp)+,d0/a1/a3-a4\n"
+"   movem.l (sp)+,d0/a0-a1/a3-a4\n"
+"norun:\n"
 "   rts\n"
 "3: movea.l " PREV "(a2),a1\n"
 "   bsr.w   settop\n"
@@ -812,6 +822,19 @@ UNLESS_SYSTEM("a1", "1f")
 "   beq.s   3f\n"
 "   bsr.w   unwind\n"
 "3: movem.l (sp)+,a0-a1\n"
+"   rts\n"
+
+/* the program ends: all entries go, those of calls that have ended without running */
+"_recall:\n"
+UNLESS_SYSTEM("a0", "1f")
+"   rts\n"
+"1: lea     4(sp),a0\n"
+"   bsr.w   find\n"
+"   bsr.w   settop\n"
+"   suba.l  a0,a0\n"
+"   lea     sentinel(pc),a1\n"
+"   cmpa.l  data+" TOP "(pc),a1\n"
+"   bne.w   unwindto\n"
 "   rts\n"
 
 /* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no

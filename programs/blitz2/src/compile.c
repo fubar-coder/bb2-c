@@ -742,6 +742,15 @@ void setcvars(void)
 
 /* ===================================================== a pass */
 
+/* no asm counterpart (#1477): End or the end of the source in a program with a
+   Defer: the open ones run (libs/seterrlib), in front of the error "End of
+   Program" */
+void rundefers(void)
+{
+    if (errscope_defers())
+        tokejsr(recall);
+}
+
 /* blitz2.s:2556 dopass - compile entire program based on 'pass' */
 void dopass(void)
 {
@@ -813,6 +822,7 @@ void dopass(void)
     if (DEBUGON) {
         debugstuff();
         tokejsr(finalscheck);
+        rundefers();
         debugstuff();
         /* also in executables (makeexec), on purpose: a program that runs
            off its end (End jumps behind this) stops with a requester.
@@ -821,7 +831,8 @@ void dopass(void)
         pokel(L_(eopcode));
         if (lastcontlink)
             W_(lastcontlink + 6) = 0;
-    }
+    } else
+        rundefers();
 
     /* end of whole program! */
     /* Fixed (#979): pc is rounded up to even (a pad byte 0, like #969)
