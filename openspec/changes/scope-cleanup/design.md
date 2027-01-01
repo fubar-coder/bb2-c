@@ -528,7 +528,7 @@ Sizes: seterrlib.obj 2880 bytes (before the change 1780). A program with a `SetE
 compared programs whose size differs. Programs without both are byte-identical to the build before the change (fc0d82acb), and of 803 library
 files only seterrlib.obj differs. All differences are listed in [prev-intended.txt](prev-intended.txt).
 
-Free memory on the a500 (`memory_a500`): 2776 bytes less than the reference values, with memsrc loaded 2800. TED with the compiler is
+Free memory on the a500 (`memory_a500`): 2776 bytes less than before the change, with memsrc loaded 2800; accepted as the new reference values. TED with the compiler is
 2800 bytes longer.
 
 The library has 2916 bytes instead of 2596. A program with a `SetErr` and no `Defer` grows by 272 bytes, by the library alone
