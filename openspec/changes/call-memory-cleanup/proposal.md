@@ -1,7 +1,7 @@
 # Proposal
 
 Status: a sketch, the second of three changes that begin with
-[scope-cleanup](../scope-cleanup/proposal.md).
+[scope-cleanup](../archive/2027-01-01-scope-cleanup/proposal.md).
 
 ## Why
 

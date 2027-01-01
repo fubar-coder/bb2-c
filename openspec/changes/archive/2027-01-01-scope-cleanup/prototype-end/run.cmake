@@ -2,7 +2,7 @@
 # this commit with end.patch applied:
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX]
-#         -P openspec/changes/scope-cleanup/prototype-end/run.cmake
+#         -P openspec/changes/archive/2027-01-01-scope-cleanup/prototype-end/run.cmake
 #
 # BUILD: the finished build of the preset amiga; WORK: the directory for the
 # sources and reports (NAME.log); ONLY: the names of the runs: place,
@@ -16,7 +16,7 @@ foreach(v BUILD WORK)
     get_filename_component(${v} "${${v}}" ABSOLUTE)
 endforeach()
 set(here "${CMAKE_CURRENT_LIST_DIR}")
-get_filename_component(top "${here}/../../../.." ABSOLUTE)
+get_filename_component(top "${here}/../../../../.." ABSOLUTE)
 file(MAKE_DIRECTORY "${WORK}")
 file(WRITE "${WORK}/tests.toml" "root = true\n")
 file(READ "${here}/defer.bas.in" DEFER)

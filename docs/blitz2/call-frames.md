@@ -439,8 +439,8 @@ goes. Only then is the local memory of the procedures freed and the handler
 started (`start` of seterrlib).
 
 The routines and the layout of a record are in the header comment of
-`seterrlib.c`; the decisions and the measured costs in `design.md` of the change
-scope-cleanup (`openspec/changes/`).
+`seterrlib.c`; the decisions and the measured costs in `design.md` in
+`openspec/changes/archive/2027-01-01-scope-cleanup/`, issue #1477.
 
 ## What RunErrsOff and RunErrsOn switch
 

@@ -5,7 +5,7 @@
 A handler installed with `SetErr` in the body of a loop applies until the loop ends. So the same place
 in the loop is guarded differently in the first pass and in the later ones: an error in front of the
 `SetErr` goes to the handler outside in the first pass and to that of the pass before in all
-others. `Defer` ([scope-cleanup](../../scope-cleanup/proposal.md)) will end with each pass, and both
+others. `Defer` ([scope-cleanup](../2027-01-01-scope-cleanup/proposal.md)) will end with each pass, and both
 statements are to follow one rule.
 
 `ErrFail` passes the error of a handler on. The original manual describes it for handlers only, but

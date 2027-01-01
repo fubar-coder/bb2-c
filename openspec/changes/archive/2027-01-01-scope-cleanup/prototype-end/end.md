@@ -13,9 +13,9 @@ the calls of `ctrlcend` to a routine of seterrlib.
 [end.patch](end.patch) is made against commit fc0d82acb and changes `seterrlib.c`, `libcall.c` and `asmlibs.c`.
 
 ```
-git apply openspec/changes/scope-cleanup/prototype-end/end.patch
+git apply openspec/changes/archive/2027-01-01-scope-cleanup/prototype-end/end.patch
 cmake --preset amiga && cmake --build --preset amiga
-cmake -DBUILD=build/amiga -DWORK=/tmp/end -P openspec/changes/scope-cleanup/prototype-end/run.cmake
+cmake -DBUILD=build/amiga -DWORK=/tmp/end -P openspec/changes/archive/2027-01-01-scope-cleanup/prototype-end/run.cmake
 ```
 
 `-DONLY=REGEX` selects runs. Each `NAME.bas.in` gets `defer.bas.in` in front, macros that stand for

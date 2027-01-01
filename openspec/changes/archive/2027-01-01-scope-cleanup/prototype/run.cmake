@@ -1,7 +1,7 @@
 # run.cmake - runs the cases of the prototype (prototype.md), after build.cmake:
 #
 #   cmake -DBUILD=build/amiga -DWORK=DIR [-DVARIANT=R] [-DONLY=off|on] [-DCASE=NAME]
-#         [-DGENERATE=ON] -P openspec/changes/scope-cleanup/prototype/run.cmake
+#         [-DGENERATE=ON] -P openspec/changes/archive/2027-01-01-scope-cleanup/prototype/run.cmake
 #
 # Machines: a500 (68000, Kickstart 1.3), a600 (68000, Kickstart 3.1), a1200 (68020, 3.1); each
 # without and with runtime error checking.  The report: WORK/cases-MODE.log.

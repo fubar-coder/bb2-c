@@ -6,7 +6,7 @@ are those of that day; where it differs from [design.md](design.md), the design 
 Date: 2026-12-31. bb2-c `main` at 865976e06. Read only; nothing was built or run. Every
 statement about the code is **read** at the place named; what is concluded and not run is
 marked **supposed**. Paths are relative to the bb2-c checkout. `design`, `proposal`, `tasks`
-are the files of `openspec/changes/scope-cleanup/`; `spec SC` is
+are the files of `openspec/changes/archive/2027-01-01-scope-cleanup/`; `spec SC` is
 `specs/compiler/scope-cleanup/spec.md`, `spec EH` the delta
 `specs/compiler/error-handlers/spec.md`, `EH` the current
 `openspec/specs/compiler/error-handlers/spec.md`. "Decided N" is point N of the design.
@@ -365,9 +365,10 @@ handler 417 to 451, a `Return` 54 (original 16). Not named at all:
   the statement runs at the end of the line, at once. A macro that expands to several
   statements defers the first only. Both follow from the rules; name them in 6.1, and
   consider a warning for the first.
-- **M7 (text), limits missing in task 6.1.** A CPU exception and an error in supervisor
-  mode never reach the runtime (`libs/acidlibs/errtraplib.c:207-212`: only a user mode
-  `TRAP #0`), so no `Defer` runs; with the CD's memlib "Out of Memory!" frees everything
+- **M7 (text), limits missing in task 6.1.** An error in supervisor mode never reaches
+  the runtime (`libs/acidlibs/errtraplib.c:207-212`: only a user mode `TRAP #0`), so no
+  `Defer` runs. A CPU exception is a runtime error when runtime error checking is on, and
+  the `Defer`s run; without it none runs. With the CD's memlib "Out of Memory!" frees everything
   before a `Defer` runs (analysis 4.5); the objects chosen with `Use` are those of the
   moment the statement runs. The refusal in a direct-mode line is in the spec and task 3.2
   but not in the design's list.

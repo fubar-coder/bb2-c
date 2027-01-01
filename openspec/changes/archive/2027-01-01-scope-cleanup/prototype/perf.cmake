@@ -1,6 +1,6 @@
 # perf.cmake - measures the prototype on the cycle-exact A500 (prototype.md), after build.cmake:
 #
-#   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX] [-DGENERATE=ON] -P openspec/changes/scope-cleanup/prototype/perf.cmake
+#   cmake -DBUILD=build/amiga -DWORK=DIR [-DONLY=REGEX] [-DGENERATE=ON] -P openspec/changes/archive/2027-01-01-scope-cleanup/prototype/perf.cmake
 #
 # Runs: today (the compiler of BUILD, SetErr only: the control of the method), built (the
 # same compiler with its statement Defer, task 6.1), R, each -off and -on

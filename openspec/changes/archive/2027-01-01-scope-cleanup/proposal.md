@@ -23,8 +23,8 @@ describes the resource to be released.
 ## What Changes
 
 The chain of cleanups and its first user, `Defer`. The local memory of a call
-([call-memory-cleanup](../call-memory-cleanup/proposal.md)) and the local variables
-([local-variable-cleanup](../local-variable-cleanup/proposal.md)) follow as changes of their own.
+([call-memory-cleanup](../../call-memory-cleanup/proposal.md)) and the local variables
+([local-variable-cleanup](../../local-variable-cleanup/proposal.md)) follow as changes of their own.
 
 - **A list of cleanups.** An entry names a release routine and what it releases.
   The end of a scope runs the entries of that scope, the newest first; a runtime
@@ -47,15 +47,15 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 ## Not in scope
 
 - The end of a handler with each pass of a loop and the refusal of `ErrFail` outside a handler:
-  [seterr-pass-scope](../archive/2026-12-31-seterr-pass-scope/proposal.md), which is built first.
+  [seterr-pass-scope](../2026-12-31-seterr-pass-scope/proposal.md), which is built first.
 - The local memory of a call and the local variables, with #1461, #1467 and #1455: the two changes
   named above.
 - The capture list of `Defer`, a block as its body, and a switch for the cleanup at the end.
 - Freeing strings behind pointers when a scope ends: the program allocated what holds
   them and frees them itself.
 - The format and the allocation of strings
-  ([string-memory-management](../string-memory-management/proposal.md)) and the
-  allocator ([memlib-object-allocator](../memlib-object-allocator/proposal.md)).
+  ([string-memory-management](../../string-memory-management/proposal.md)) and the
+  allocator ([memlib-object-allocator](../../memlib-object-allocator/proposal.md)).
 - Removing `localloc`, `locfree` and the local lists: libraries of others use them.
 
 ## Capabilities
@@ -72,12 +72,12 @@ The chain of cleanups and its first user, `Defer`. The local memory of a call
 
 ## Impact
 
-- After [seterr-scope](../archive/2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
+- After [seterr-scope](../2026-12-31-seterr-scope/proposal.md), whose stack of handlers and
   whose start of a handler it extends, and after `seterr-pass-scope`. Programs with a `SetErr`
   change, since seterrlib does. Then `call-memory-cleanup` and `local-variable-cleanup`.
   Decided: `memlib-object-allocator` is measured against the design of the cleanups and cut, then
   `string-memory-management` is built on it.
-- [contradictions.md](../archive/2026-12-31-seterr-scope/contradictions.md) lists seven
+- [contradictions.md](../2026-12-31-seterr-scope/contradictions.md) lists seven
   places where the plans of these two changes do not fit the recovery as built. None is
   settled. `local-variable-cleanup` is expected to settle the first (how the strings of an abandoned
   call are found); the others are to be read again when the two changes are taken up.

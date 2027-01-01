@@ -1,11 +1,11 @@
 # Design
 
 Status: a sketch. It builds on the chain of
-[scope-cleanup](../scope-cleanup/design.md), whose decisions 1 to 9 hold here too.
+[scope-cleanup](../archive/2027-01-01-scope-cleanup/design.md), whose decisions 1 to 9 hold here too.
 
 ## The chain as scope-cleanup built it
 
-What the sketch below has to fit to ([design](../scope-cleanup/design.md), `libs/seterrlib/seterrlib.c`):
+What the sketch below has to fit to ([design](../archive/2027-01-01-scope-cleanup/design.md), `libs/seterrlib/seterrlib.c`):
 
 - The entries are records of 32 bytes in seterrlib, not in the frame: eight in the library, more in blocks of eight from
   `AllocMem`. Only a program with a `SetErr` or a `Defer` has seterrlib and with it a chain.

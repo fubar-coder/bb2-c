@@ -8,7 +8,7 @@ in the decisions repository. Read only; nothing was built or run in the
 emulator. Every statement is marked **read** (from the code at the place named),
 **measured** (a tool run of this analysis: a search or a decoded source) or **supposed**
 (a conclusion or a proposal, not checked). Paths are relative to the bb2-c checkout;
-`design` is `openspec/changes/scope-cleanup/design.md`, `archived design`
+`design` is `openspec/changes/archive/2027-01-01-scope-cleanup/design.md`, `archived design`
 `openspec/changes/archive/2026-12-31-seterr-scope/design.md`. "Decided N" is point N of
 the design's list.
 

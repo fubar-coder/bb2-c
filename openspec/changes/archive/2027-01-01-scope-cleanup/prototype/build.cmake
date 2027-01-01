@@ -1,6 +1,6 @@
 # build.cmake - builds the compiler with the runtime of the prototype (prototype.md):
 #
-#   cmake -DBUILD=build/amiga -DWORK=DIR [-DVARIANTS=LIST] -P openspec/changes/scope-cleanup/prototype/build.cmake
+#   cmake -DBUILD=build/amiga -DWORK=DIR [-DVARIANTS=LIST] -P openspec/changes/archive/2027-01-01-scope-cleanup/prototype/build.cmake
 #
 # The files of the repository are copied to WORK/src-VARIANT, seterrlib.c there replaced by the one
 # next to this script, and the compiler built from the copy.  VARIANT: R; on demand the controls,
@@ -16,7 +16,7 @@ foreach(v BUILD WORK)
     get_filename_component(${v} "${${v}}" ABSOLUTE)
 endforeach()
 set(here "${CMAKE_CURRENT_LIST_DIR}")
-get_filename_component(top "${here}/../../../.." ABSOLUTE)
+get_filename_component(top "${here}/../../../../.." ABSOLUTE)
 file(READ "${here}/seterrlib.c" runtime)
 if(NOT DEFINED VARIANTS)
     set(VARIANTS R)

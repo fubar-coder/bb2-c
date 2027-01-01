@@ -125,7 +125,7 @@ recursion. This SHALL hold with and without runtime error checking.
 - **THEN** A runs
 
 #### Scenario: A result in the registers
-- **WHEN** a subroutine with a SetErr sets data and address registers in assembler in front of its Return
+- **WHEN** a subroutine with a SetErr and without a Defer sets data and address registers in assembler in front of its Return
 - **THEN** the code behind the Gosub finds them unchanged
 
 #### Scenario: A loop at the start of the program
@@ -153,7 +153,7 @@ leaving with Goto, Return or End.
 ### Requirement: An empty SetErr is no handler
 A SetErr block without a statement or label SHALL register no handler; an earlier
 handler of the same block SHALL end there. A program whose SetErr blocks are all
-empty SHALL get no additional code in Gosub, Return and Pop Gosub.
+empty and that has no Defer SHALL get no additional code in Gosub, Return and Pop Gosub.
 
 #### Scenario: Only an empty SetErr
 - **WHEN** the only SetErr of a program is empty and a runtime error occurs behind it
@@ -165,8 +165,8 @@ empty SHALL get no additional code in Gosub, Return and Pop Gosub.
 
 ### Requirement: No memory for a handler
 When SetErr cannot get memory for its handler, it SHALL raise "Out of Memory!"
-without changing the registered handlers. Eight handlers registered at a time
-SHALL need no allocation.
+without changing the registered handlers. Eight handlers and Defers registered at a
+time SHALL need no allocation.
 
 #### Scenario: An allocation fails in a recursion
 - **WHEN** handler A is installed in the main program, a recursion installs handlers until an allocation for one fails
@@ -310,11 +310,11 @@ abandoned procedures until its end.
 
 ### Requirement: Programs without a handler are unchanged
 The compiler SHALL generate the same code as the previous version for a program
-without a SetErr, also if it uses ClrErr or Pop Gosub. In a program where no call can execute a SetErr, Gosub,
+without a SetErr and a Defer, also if it uses ClrErr or Pop Gosub. In a program where no call can execute a SetErr or a Defer, Gosub,
 Return and Pop Gosub SHALL stay as they are.
 
 #### Scenario: Comparison with the previous commit
-- **WHEN** a program without SetErr is compiled with the same libraries by both compilers
+- **WHEN** a program without SetErr and Defer is compiled with the same libraries by both compilers
 - **THEN** the executables are byte-identical
 
 #### Scenario: Only a handler at the start

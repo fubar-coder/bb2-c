@@ -18,7 +18,7 @@ assembler, as the compiler would emit them. Every number is **measured** unless 
 After `cmake --preset amiga && cmake --build --preset amiga`, with `W` a directory for the results:
 
 ```
-P=openspec/changes/scope-cleanup/prototype
+P=openspec/changes/archive/2027-01-01-scope-cleanup/prototype
 cmake -DBUILD=build/amiga -DWORK=W -P $P/build.cmake
 cmake -DBUILD=build/amiga -DWORK=W -P $P/run.cmake
 cmake -DBUILD=build/amiga -DWORK=W -P $P/perf.cmake

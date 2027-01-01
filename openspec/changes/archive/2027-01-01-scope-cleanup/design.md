@@ -3,12 +3,12 @@
 Status: the structure, what is decided about it, and the open questions. Issue: #1477. The groundwork
 is in [analysis.md](analysis.md), the review of the plan in [review.md](review.md).
 
-The change [seterr-pass-scope](../archive/2026-12-31-seterr-pass-scope/design.md) comes before this one: it lets a handler
+The change [seterr-pass-scope](../2026-12-31-seterr-pass-scope/design.md) comes before this one: it lets a handler
 end with each pass of a loop and refuses `ErrFail` outside a handler (17, 23 and 29 below).
 
 This change is the first of three: the chain of cleanups with `Defer`, then
-[call-memory-cleanup](../call-memory-cleanup/design.md), then
-[local-variable-cleanup](../local-variable-cleanup/design.md). The decisions 1 to 9
+[call-memory-cleanup](../../call-memory-cleanup/design.md), then
+[local-variable-cleanup](../../local-variable-cleanup/design.md). The decisions 1 to 9
 hold for all three.
 
 ## Decided (2026-12-31)
