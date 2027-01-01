@@ -302,6 +302,7 @@ site_examples_run:page-compared-with-original-extensions-defer
 site_examples_run:page-language-defer-bitmap
 site_examples_run:page-language-defer-end
 site_examples_run:page-language-defer-error
+site_examples_run:page-language-defer-fails
 site_examples_run:page-language-defer-file
 site_examples_run:page-language-defer-file-function
 site_examples_run:page-language-defer-handler-block
