@@ -115,6 +115,8 @@
  *                   of the comparison: errscope.h)
  *   errscope=on     only tedstub-c with the size check: the lines ERRSCOPE
  *                   below
+ *   errscope=places the same with the places of the Defers and handlers in
+ *                   place of the other events
  * Jobs, menu items, runs, command lines, help= and progress= go in the order of
  * the list.  Every job:
  * CurrentDir(DIR, default: the source's directory - relative
@@ -150,7 +152,9 @@
  *                                     event as WHAT NUMBER,DEPTH,BYTES,VALUE
  *                                     without a blank behind WHAT
  *                                     (errscope.h, errscopecheck.dump); "."
- *                                     ends a pass and its line
+ *                                     ends a pass and its line, with
+ *                                     errscope=places "s" that of each pass
+ *                                     behind the first
  *   MENU ID ITEM RET [MESSAGE]        a menu item: what it returned
  *                                     (menuret), the compiler's error
  *   HELP ID list|file TEXT            help=: the help text and where it
@@ -703,8 +707,9 @@ static void log_error(WORD ret)
 }
 
 #ifdef BLITZ2_SIZECHECK
-/* errscope=on: an event of a pass (errscope.h), gathered to one line per
-   pass, or more when it is full */
+/* errscope=on and errscope=places: an event of a pass (errscope.h), gathered to
+   one line per pass, or more when it is full */
+static BOOL errplaces;
 static char errbuf[560];
 static struct sb errline = { errbuf, 0, sizeof errbuf };
 
@@ -713,13 +718,19 @@ static void errscope_line(char what, uint32_t number, uint16_t depth, uint16_t k
     const LONG n[4] = { (LONG)number, depth, keep, value };
     int i;
 
+    static const char places[] = "dhxrnms";
+
+    for (i = 0; places[i] && places[i] != what; i++)
+        ;
+    if ((places[i] != 0) != errplaces)
+        return;
     for (i = 0; i < 4; i++) {
         sbc(&errline, i ? ',' : ' ');
         if (!i)
             sbc(&errline, what);
         sbn(&errline, n[i]);
     }
-    if (what == '.' || errline.len > sizeof errbuf - 40) {
+    if (what == '.' || what == 's' || errline.len > sizeof errbuf - 40) {
         LOG_BEGIN;
 
         sbs(&L, "ERRSCOPE\t");
@@ -1269,8 +1280,10 @@ void edstub_main(const char *arg)
                 sizecheck.skew = sizecheck.skew * 10 + (unsigned long)(*v++ - '0');
         else if ((v = value(p, "errskew=")))
             errscopecheck.skew = (uint32_t)(*v - '0');
-        else if (value(p, "errscope="))
+        else if ((v = value(p, "errscope="))) {
             errscopecheck.dump = errscope_line;
+            errplaces = *v == 'p';
+        }
 #endif
         else if ((v = value(p, "max="))) {
             UWORD k;

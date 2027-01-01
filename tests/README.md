@@ -3497,10 +3497,12 @@ result).
 The same define checks what the passes of a compile meet
 (`programs/blitz2/src/errscope.h`): every pass must find the same blocks,
 SetErr, Defer, labels and Goto, at the same depths and with the same bytes on the
-stack, and a Goto must find at its label what the first pass has left behind
-for it. Else the job's result is `RESULT ID failed errscope: the passes
+stack, a Goto must find at its label what the first pass has left behind
+for it, and every pass must give out the same places for the Defers and
+handlers. Else the job's result is `RESULT ID failed errscope: the passes
 differ` and its executable is deleted. The job list key `errscope=on` logs
-the events of each pass (`tests/blitz2/errscope/`, registered only with the
+the events of each pass, `errscope=places` the places of the Defers and
+handlers (`tests/blitz2/errscope/`, registered only with the
 option; the format in `tests/corpus/amiga/tedstub.c`). Every build of the
 compiler compares the numbers of blocks, SetErr, Defer and Goto of a program
 with a SetErr or a Defer and refuses a difference ("Blocks differ between the passes");
