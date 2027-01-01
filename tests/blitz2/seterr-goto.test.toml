@@ -1,7 +1,6 @@
 # seterr-goto.test.bas: an extension of the port (#1466).  In the original
-# the handler of the block that was left takes the error.  for_open leaves no
-# block, and in without_seterr and pop_gosub only the handler that is to take
-# the error is registered.
+# the handler of the block that was left takes the error.  In without_seterr
+# and pop_gosub only the handler that is to take the error is registered.
 extension = 1466
 exclude = ["compiler=orig210,libs=clib"]
 
@@ -47,6 +46,9 @@ runtime-errors = ["off", "on"]
 "check.entered_again.outer_handler" = "== fail"
 "check.entered_again.block_handler" = "== fail"
 "check.entered_again.stack" = "== fail"
+"check.for_open.outer_handler" = "== fail"
+"check.for_open.block_handler" = "== fail"
+"check.for_open.stack" = "== fail"
 "check.for_popped.outer_handler" = "== fail"
 "check.for_popped.block_handler" = "== fail"
 "check.for_popped.stack" = "== fail"

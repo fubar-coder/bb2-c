@@ -26,8 +26,9 @@
  *                      its handlers are removed, 0: none to remove
  *   errscope_popremoval  the same for a Pop, which removes nothing behind a
  *                      Pop Gosub unless the block has something on the stack
- *   errscope_goto      the same for a Goto, which removes nothing behind a Pop
- *                      Gosub
+ *   errscope_goto      the blocks a Goto leaves, none behind a Pop Gosub.  In front of it the
+ *                      compiler ends each of them, and for a For without Pop For writes the
+ *                      missing one
  *   errscope_own       a loop's handlers end with each pass, not at its exit
  *   errscope_expects   a removal finds a handler as a rule
  *   errscope_counts    the SetErr just begun counts
@@ -70,6 +71,7 @@
  *                          the stack pointer, else it is reached directly
  *   errscope_waits         a Return or Pop Gosub here has a test
  *   errscope_places        N of a procedure or of the main program
+ *   errscope_frame         the bytes of the frame of a procedure as the first pass found it
  *   errscope.given         handlers: how many places the main program has for
  *                          them; storeplaces, storehandlers: both of a Defer block of
  *                          the store, 0: no Gosub can run an entry
@@ -79,7 +81,8 @@
  * open was open at an earlier place if it began before it.
  *
  * Memory: nothing for a program without a SetErr that counts and a Defer, but for
- * the fields in the compiler's own nodes of a block, a label and a jump.  Else
+ * the fields in the compiler's own nodes of a block, a label and a jump, and a word for a
+ * Goto to a label further down that leaves a For without Pop For.  Else
  * 16 bytes for each block with an entry in it and 8 for each region.
  */
 #ifndef ERRSCOPE_H
@@ -131,8 +134,9 @@ struct spot {
 struct errjump {
     uint32_t number;        /**< the Goto's, 0: an On..Goto or outside every block */
     uint32_t clock;         /**< errscope.clock there */
-    uint32_t leaves;        /**< the clock of the innermost block that it leaves without its end
-                                 if the block ends before the label, 0: none */
+    uint32_t leaves;        /**< an On..Goto: the clock of the innermost block, which it leaves without
+                                 its end if the block ends before the label; a Goto: that of the
+                                 innermost For without a Pop For; 0: none */
     struct spot *from;      /**< its region */
 };
 
@@ -177,6 +181,7 @@ struct errbody {
     uint32_t outside;       /**< errscope.clock at the last entry outside every block */
     uint16_t proc;          /**< the procedure, 0: the main program */
     uint16_t firstnode;     /**< the nodes in front of it */
+    uint16_t frame;         /**< errscope_setframe */
     uint8_t nested;         /**< in the code of a handler or a SetInt routine */
     uint8_t flags;          /**< errscope.c BODY_... */
 };
@@ -186,7 +191,7 @@ struct errplaces {
     struct wordmap nodes;   /**< eight words per block with an entry in it or in a block inside
                                  it (errscope.c NODE_...) */
     struct wordmap regions; /**< four words per region (REGION_...) */
-    struct wordmap procs;   /**< two words per procedure: its places; a Gosub can run its code */
+    struct wordmap procs;   /**< four words per procedure with an entry (errscope.c PROC_...) */
     uint16_t places;        /**< of the main program */
     uint16_t own;           /**< of them those of the Defers outside every block */
     uint16_t handlers;      /**< the places for the handlers of the main program */
@@ -323,14 +328,17 @@ void errscope_callable(void);
  * to a label further up here.
  *  @param label    the label, NULL: it stands further down
  *  @param g        what errscope_forward needs, filled in here
- *  @return the depth from which the Goto removes handlers, 0: none */
-uint16_t errscope_goto(struct spot *label, struct errjump *g);
+ *  @param left     1: in the pass that judges the Goto here, it leaves a For without Pop For
+ *  @return in a later pass of a program with an entry: the depth of the outermost block it
+ *          leaves, 0: none */
+uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left);
 
 /** @brief The same for each label of an On..Goto, which removes nothing. */
 void errscope_ongoto(struct spot *label, struct errjump *g);
 
-/** @brief The label of an earlier Goto or On..Goto is defined here. */
-void errscope_forward(const struct errjump *g, struct spot *label);
+/** @brief The label of an earlier Goto or On..Goto is defined here.
+ *  @return 1: a Goto, and it leaves a For without Pop For */
+int errscope_forward(const struct errjump *g, struct spot *label);
 
 /** @brief This pass collects for the places, and the Goto to labels further down are
  *         judged at their labels (errscope_forward). */
@@ -418,7 +426,8 @@ int errscope_endplaces(const struct scope *s, struct endplaces *p);
  *         of the block (may be NULL). */
 uint16_t errscope_handlerplace(uint16_t *behind);
 
-/** @brief A Gosub can run this code.  Asked where an entry stands or ends. */
+/** @brief A Gosub can run this code.  Asked where an entry stands or ends, also by a Goto or
+ *         Pop out of blocks inside that of the entry. */
 int errscope_bygosub(void);
 
 /** @brief Something of the running call can wait at a Return or Pop Gosub here. */
@@ -426,6 +435,12 @@ int errscope_waits(void);
 
 /** @brief The places of the procedure number proc, 0: of the main program. */
 uint16_t errscope_places(uint16_t proc);
+
+/** @brief The bytes of the frame of the procedure that is open, without its Defer block: given in
+ *         every pass in front of its errscope_endproc; asked in a later pass for the procedure
+ *         number proc, if it has places. */
+void errscope_setframe(uint16_t bytes);
+uint16_t errscope_frame(uint16_t proc);
 
 #ifdef BLITZ2_SIZECHECK
 /** @brief The check of the numbers for the compiler of the test runs

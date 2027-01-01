@@ -20,8 +20,17 @@ runtime-errors = ["off", "on"]
 "outside.bas" = "basic-compile"
 "front.bas" = "basic-compile"
 "procend.bas" = "basic-compile"
+"only.bas" = "basic-compile"
 
 [data."handler.bas"]
+action = "basic-compile"
+libs = "clib"
+
+[data."leftend.bas"]
+action = "basic-compile"
+libs = "clib"
+
+[data."leftdirect.bas"]
 action = "basic-compile"
 libs = "clib"
 
@@ -34,6 +43,15 @@ libs = "clib"
 "data.outside.bas" = "contains \"Garbage at End of Line\""
 "data.front.bas" = "contains \"Garbage at End of Line\""
 "data.procend.bas" = "contains \"Garbage at End of Line\""
+"data.leftend.bas" = "contains \"Garbage at End of Line\""
+"data.leftdirect.bas" = "contains \"Garbage at End of Line\""
+"data.only.bas" = "contains \"Garbage at End of Line\""
+"check.only.way" = "== fail"
+"check.only.rc" = "== fail"
+"check.leftend.way" = "== fail"
+"check.leftend.rc" = "== fail"
+"check.leftdirect.way" = "== fail"
+"check.leftdirect.rc" = "== fail"
 "check.ifs.way" = "== fail"
 "check.ifs.rc" = "== fail"
 "check.loop.way" = "== fail"
@@ -43,7 +61,6 @@ libs = "clib"
 "check.back.way" = "== fail"
 "check.back.rc" = "== fail"
 "check.forleft.jump" = "== fail"
-"check.forleft.first" = "== fail"
 "check.forleft.second" = "== fail"
 "check.forleft.length" = "== fail"
 "check.forleft.rc" = "== fail"

@@ -32,7 +32,7 @@ runtime-errors = ["off", "on"]
 "data.dc.bas" = "== \"ok\""
 "compile.log.dc.bas" = "contains \"\td1,0,1,2 m0,1,0,0 s0,1,0,0\n\""
 "data.gotos.bas" = "== \"ok\""
-"compile.log.gotos.bas" = "contains \"\td1,2,3,3 x1,2,3,0 r0,1,0,0 d2,3,4,3 x3,3,4,0 d3,0,2,3 r0,1,0,0 d4,4,5,2 x4,4,5,0 d5,1,2,3 r0,1,0,0 d6,0,1,2 r0,1,0,0 m0,5,0,0 s0,5,0,0\n\""
+"compile.log.gotos.bas" = "contains \"\td1,3,4,2 x1,3,4,0 r0,1,0,0 d2,2,3,3 x3,2,3,0 d3,0,2,3 r0,1,0,0 d4,3,4,2 x4,3,4,0 d5,1,2,3 r0,1,0,0 d6,0,1,2 r0,1,0,0 m0,4,0,0 s0,4,0,0\n\""
 "data.jumps.bas" = "== \"ok\""
 "compile.log.jumps.bas" = "contains \"\td1,0,1,2 r0,1,0,0 d2,0,2,2 d3,1,2,2 d4,0,2,2 d5,1,2,2 r0,1,0,0 n1,2,0,0 d6,0,1,0 d7,0,1,0 d8,0,2,0 d9,1,2,0 n2,1,0,0 d10,0,1,0 d11,0,1,0 d12,0,1,2 r0,1,0,0 m0,2,0,0 s0,2,0,0\n\""
 "data.popgosub.bas" = "== \"ok\""

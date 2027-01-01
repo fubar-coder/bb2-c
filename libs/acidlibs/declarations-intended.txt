@@ -188,3 +188,9 @@ lib 64040: header +$0C: $00 != $20
 lib 64040: 8 entries != 9
 lib 64040: declaration part $D6 != $EA bytes
 lib 64040: relocations in the declaration part 10 != 11
+# debuglib (#1477): the token $D50A setcut, and LIBF_RECOVER (bit 13 of the
+# word at 12), by which the compiler knows that the library has it
+lib 64060: header +$0C: $00 != $20
+lib 64060: 12 entries != 13
+lib 64060: declaration part $126 != $13A bytes
+lib 64060: relocations in the declaration part 14 != 15

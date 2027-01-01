@@ -1,7 +1,9 @@
-; defer-memory (OpenSpec change scope-cleanup, #1477) - the entries of the
-; Defers and handlers (libs/seterrlib): eight at a time need no memory,
-; further ones come in blocks of eight, which stay for the next ones and go
-; when the program ends.  A Defer that gets none runs its statement at once,
+; defer-memory (OpenSpec changes scope-cleanup and defer-block-heads, #1477) - the
+; Defer blocks (libs/seterrlib): the one of a call by Gosub comes from a store of eight;
+; eight more at a time come from AllocMem, which stay for the next calls and go
+; when the program ends.  The Defers of one call need no memory, however many they
+; are, and those of a Statement none at any depth.  A Defer whose call gets no
+; block runs its statement at once,
 ; raises "Out of Memory!" and registers nothing.  The program runs through
 ; inject (track: what the process leaves allocated).  (Without a handler:
 ; defer-memory-reported.)
@@ -11,18 +13,44 @@ Statement dm_run{a$}
   Shared t$
   t$=t$+a$
 End Statement
-; AllocMem as this program sees it: the blocks of records counted (dm_n),
+Statement dm_next{}                    ; the number of the call, and back to the one around it
+  Shared t$,lvl
+  t$=t$+Str$(lvl)
+  lvl-1
+End Statement
+Statement dm_mark{n.l}
+  Shared ran,bad
+  If n<>100-ran Then bad+1
+  ran+1
+End Statement
+Statement dm_down{n.l}
+  k=101-n
+  Defer dm_mark{k}
+  If n>1 Then dm_down{n-1}
+End Statement
+; AllocMem as this program sees it: those for eight Defer blocks counted (dm_n),
 ; refused while dm_no is set
 .dm_task
+  Dc.l 0
+.dm_size
   Dc.l 0
 .dm_old
   Dc.l 0
 .dm_n
   Dc.l 0
+.dm_all                               ; every call of this program
+  Dc.l 0
 .dm_no
   Dc.l 0
 Macro patch
   MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  MOVEA.l -32764(a5),a1               ; what eight Defer blocks more take, with a
+  MOVEA.l 8(a1),a1                    ; link: one lies behind the other (libs/seterrlib)
+  MOVE.l 8(a1),d0
+  SUB.l a1,d0
+  LSL.l #3,d0
+  ADDQ.l #4,d0
+  MOVE.l d0,dm_size
   MOVEA.l 4,a6
   MOVE.l 276(a6),dm_task
   CLR.l dm_n
@@ -48,10 +76,11 @@ End Macro
   Goto bl_go
 .dm_alloc
   MOVE.l a0,-(a7)
-  CMPI.l #260,d0                      ; a block of eight records
-  BNE dm_alloc1
   MOVEA.l 276(a6),a0
   CMPA.l dm_task,a0
+  BNE dm_alloc1
+  ADDQ.l #1,dm_all
+  CMP.l dm_size,d0                    ; eight Defer blocks
   BNE dm_alloc1
   TST.l dm_no
   BNE dm_alloc2
@@ -80,7 +109,7 @@ End Macro
   Next
   MOVE.l dm_n,d0:PutReg d0,n8
   s$=t$
-  For k=1 To 3                        ; the blocks stay
+  For k=1 To 3                        ; they stay
     t$="":lvl=0
     Gosub bl_sub
   Next
@@ -92,7 +121,7 @@ End Macro
   !CheckEq{n20,2,"blocks_for_twenty"}
 !EndTestCase
 
-!TestCase{below_handler}              ; the ninth entry goes in below a handler
+!TestCase{one_call}                   ; eleven Defers and a handler between them
   t$=""
   !patch
   For i=1 To 2
@@ -116,32 +145,44 @@ End Macro
   !unpatch
   MOVE.l dm_n,d0:PutReg d0,n
   !CheckStrEq{t$,"BA987654321BA987654321","order"}
-  !CheckEq{n,1,"blocks"}
+  !CheckEq{n,0,"blocks"}
 !EndTestCase
 
-!TestCase{no_memory}                  ; the handler of the block takes the error
+!TestCase{procedures}                 ; its Defer block is in its frame
+  ran=0:bad=0
+  !patch
+  CLR.l dm_all
+  dm_down{100}
+  MOVE.l dm_all,d0:PutReg d0,a
+  !unpatch
+  !CheckEq{ran,100,"each_once"}
+  !CheckEq{bad,0,"the_last_first"}
+  !CheckEq{a,0,"allocations"}
+!EndTestCase
+
+!TestCase{no_memory}                  ; the ninth block: the handler outside takes the error
   t$="":m=0
+  Goto nm_go
+.nm_sub
+  lvl+1
+  Defer dm_next{}
+  If lvl<20 Then Gosub nm_sub
+  t$=t$+"wrong"
+  Return
+.nm_go
+  lvl=0
   !patch
   MOVE.l #1,dm_no
-  If 1
-    SetErr
-      PutReg d0,m
-      t$=t$+"h"
-      Goto nm_on
-    End SetErr
-    Defer dm_run{"1"}
-    Defer dm_run{"2"}
-    Defer dm_run{"3"}
-    Defer dm_run{"4"}
-    Defer dm_run{"5"}
-    Defer dm_run{"6"}
-    Defer dm_run{"7"}
-    Defer dm_run{"8"}
-    t$=t$+"wrong"
+  SetErr                              ; the case has the first of the eight blocks
+    PutReg d0,m
+    t$=t$+"h"
+    Goto nm_on
+  End SetErr
+  Gosub nm_sub
+  t$=t$+"wrong"
 .nm_on
-    t$=t$+"."
-  EndIf
+  t$=t$+"."
   !unpatch
-  !CheckStrEq{t$,"8h.7654321","order"}
+  !CheckStrEq{t$,"87654321h.","order"}
   !CheckStrEq{Peek$(m),"Out of Memory!","message"}
 !EndTestCase

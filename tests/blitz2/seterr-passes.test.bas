@@ -471,7 +471,7 @@ End Function
     SetErr
       b+1
       If b<3 Then Goto oh_next
-      GetReg d0,sp0:MOVE.l d0,a7
+      Pop For
       Goto oh_on
     End SetErr
     c+1

@@ -1,5 +1,5 @@
 ; defer-places-unchecked (OpenSpec change defer-block-heads, #1477) - a For
-; left by Goto without Pop For, and a block with a Defer beside it in the same
+; left by On..Goto without Pop For, and a block with a Defer beside it in the same
 ; subroutine.  When the first runs is left open: checked is only that each
 ; statement runs once and not at the jump.  Correct: the checks.  t$ is the
 ; way through a case.  Only without runtime error checking (see the .toml).
@@ -28,7 +28,7 @@ End Function
 .fb_sub
   For i=1 To 3
     Defer dq_run{"1"}
-    Goto fb_out
+    On i Goto fb_out
   Next
 .fb_out
   t$=t$+"."

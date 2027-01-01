@@ -16,7 +16,7 @@ set(blitz2_test_data)
 foreach(f literal-include.inc directmode-lines.dbgscript.src directmode-stack.dbgscript.src
 		directmode-libcode.dbgscript.src seterr-directmode.dbgscript.src defaultdbug.dbgscript.src
 		seterr-directmode-lines.dbgscript.src seterr-errfail-directmode.dbgscript.src
-		seterr-directmode-return.dbgscript.src
+		seterr-directmode-return.dbgscript.src defer-directmode-fails.dbgscript.src
 		units-directmode-linked.dbgscript.src units-directmode-none.dbgscript.src
 		warn-resclash.r1.src warn-resclash.r2.src select-include.case.src select-include.code.src
 		errscope/errscope.inc.src)
@@ -411,6 +411,7 @@ foreach(c syntax datafrac mode nosource noexe noargs oom oom_seterr warn_seterr 
 		warn_decwrap warn_decwrap_off warn_decwrap_werr
 		warn_decpattern warn_decpattern_off warn_decpattern_werr
 		warn_for warn_for_checks warn_for_off warn_for_werr warn_for_none incfor incfor_err
+		warn_for_defer warn_for_defer_checks
 		warn_shift warn_none typewarn_r typewarn_off typewarn_werr typewarn_err asm_bra_l_bb2 chr_bb2
 		funcstmt_bb2 macthen_bb2 proc_bb2_at proc_bb2_ntret proc_bb2_seven incerr incwarn incnest
 		incnest_out inctext_err inctext_warn)

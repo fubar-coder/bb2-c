@@ -67,3 +67,34 @@ End Macro
   !CheckEq{back,1,"behind_the_gosub"}
   !CheckEq{sp1-sp0,0,"stack_behind"}
 !EndTestCase
+
+!TestCase{return_check_for}           ; the subroutine in the text of the For that calls it
+  a=0:back=0:msg=0:lim=1
+  !sp{sp0}
+  For i=1 To lim
+    Gosub rf_sub
+    back+1
+    Goto rf_next
+.rf_sub
+    !sp{s}
+    SetErr
+      PutReg d0,msg
+      !sp{v}
+      a+1
+      If a>1
+        End
+      EndIf
+      Return
+    End SetErr
+    CLR.l -(a7)
+    Return
+.rf_next
+  Next
+  !sp{sp1}
+  ClrErr
+  !CheckEq{a,1,"handler"}
+  !CheckEq{v-s,0,"stack"}
+  !CheckStrEq{Peek$(msg),"Return without Gosub","message"}
+  !CheckEq{back,1,"behind_the_gosub"}
+  !CheckEq{sp1-sp0,0,"stack_behind"}
+!EndTestCase

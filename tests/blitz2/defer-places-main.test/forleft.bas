@@ -1,4 +1,4 @@
-; a child of defer-places-main.test.bas: a For left by Goto without Pop For,
+; a child of defer-places-main.test.bas: a For left by On..Goto without Pop For,
 ; then an If with a Defer, then End; no Gosub
 DEFTYPE .l
 Statement run{a$}
@@ -12,7 +12,7 @@ End Statement
 Defer last{}
 For i=1 To 3
   Defer run{"1"}
-  Goto out
+  On i Goto out
 Next
 .out
 t$=t$+"."

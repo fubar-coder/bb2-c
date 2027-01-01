@@ -28,6 +28,11 @@ Statement dz_deep{n.l}
   EndIf
   dz_deep{n+1}
 End Statement
+Statement dz_plain{}
+  Shared t$
+  Defer dz_run{"p"}
+  t$=t$+"."
+End Statement
 
 !TestCase{passes_and_calls}
   t$=""
@@ -83,4 +88,21 @@ End Statement
     Return
   EndIf
 .ed_on
+!EndTestCase
+
+!TestCase{procedures_behind_it}        ; the chain of the procedures is that of the handler
+  t$=""
+  For i=1 To 2
+    SetErr
+      t$=t$+"h"
+      Goto pb_on
+    End SetErr
+    dz_deep{12}
+    t$=t$+"wrong"
+.pb_on
+    ClrErr
+    dz_plain{}
+    t$=t$+"/"
+  Next
+  !CheckStrEq{t$,"h.p/h.p/","order"}
 !EndTestCase

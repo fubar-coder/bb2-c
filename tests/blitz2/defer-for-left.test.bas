@@ -1,19 +1,20 @@
-; defer-for-left (OpenSpec change scope-cleanup, #1477) - a For loop left by
-; Goto without Pop For counts as still open: its Defers, and those of the
-; blocks that the Goto leaves with it, wait, at the latest until the call
-; ends.  The bounds are constants, so the loop has nothing on the stack.
-; Correct: each statement runs once, at the Return and not at the Goto.
+; defer-for-left (OpenSpec changes scope-cleanup and defer-block-heads, #1477) - a For loop
+; left by Goto without Pop For: in a program with a Defer the compiler writes the
+; missing Pop For, so the loop ends at the Goto as any other block does, its Defers run
+; and nothing of it stays on the stack, with constant bounds and with others.
+; Correct: each statement runs once, at the Goto, from the inside out; the stack pointer
+; is the one in front of the loop.
 DEFTYPE .l
 Statement dt_run{a$}
   Shared t$
   t$=t$+a$
 End Statement
 
-!TestCase{at_return}
+!TestCase{at_the_goto}
   t$=""
   Gosub ar_sub
   t$=t$+"/"
-  !CheckStrEq{t$,".A/","order"}
+  !CheckStrEq{t$,"A./","order"}
   Goto ar_on
 .ar_sub
   For i=1 To 3
@@ -30,7 +31,7 @@ End Statement
   t$=""
   Gosub wa_sub
   t$=t$+"/"
-  !CheckStrEq{t$,".BA/","order"}
+  !CheckStrEq{t$,"BA./","order"}
   Goto wa_on
 .wa_sub
   While t$=""
@@ -46,11 +47,11 @@ End Statement
 .wa_on
 !EndTestCase
 
-!TestCase{later_seterr}               ; a SetErr, ClrErr or Defer of a block further out
-  t$=""                               ; can run them, each once
+!TestCase{later_seterr}               ; nothing of it is left for a SetErr behind it
+  t$=""
   Gosub ls_sub
   t$=t$+"/"
-  !Check{t$=".A,/" OR t$=".,A/","order"}
+  !CheckStrEq{t$,"A.,/","order"}
   Goto ls_on
 .ls_sub
   For i=1 To 3
@@ -85,4 +86,68 @@ End Statement
   Pop Gosub
   Goto pg_out
 .pg_on
+!EndTestCase
+
+!TestCase{two_loops}                  ; with values on the stack, and a Defer behind them
+  t$="":n=3:k=1
+  MOVE.l a7,d0:PutReg d0,s
+  Gosub tl_sub
+  MOVE.l a7,d0:PutReg d0,v
+  t$=t$+"/"
+  !CheckStrEq{t$,"CDCBA.E/","order"}
+  !CheckEq{v-s,0,"stack"}
+  !CheckEq{w-u,0,"stack_behind_the_goto"}
+  Goto tl_on
+.tl_sub
+  MOVE.l a7,d0:PutReg d0,u
+  While n
+    Defer dt_run{"A"}
+    For i=1 To n Step k
+      Defer dt_run{"B"}
+      For j=n To 1 Step -1
+        Defer dt_run{"C"}
+        If j=2
+          Defer dt_run{"D"}
+          Goto tl_out
+        EndIf
+      Next
+    Next
+  Wend
+.tl_out
+  MOVE.l a7,d0:PutReg d0,w
+  Defer dt_run{"E"}
+  t$=t$+"."
+  Return
+.tl_on
+!EndTestCase
+
+!TestCase{in_a_while}                 ; to a label in front of the Wend: once in each pass
+  t$="":n=0
+  While n<3
+    n+1
+    Defer dt_run{"W"}
+    For i=1 To 3
+      Goto iw_9
+    Next
+.iw_9
+    t$=t$+"."
+  Wend
+  !CheckStrEq{t$,".W.W.W","order"}
+!EndTestCase
+
+!TestCase{no_entry}                   ; a loop without a Defer of its own, in a subroutine
+  t$="":a=0
+  For k=1 To 20
+    Gosub ne_sub
+  Next
+  !CheckEq{a,20,"returned"}
+  Goto ne_on
+.ne_sub
+  For i=1 To k
+    Goto ne_out
+  Next
+.ne_out
+  a+1
+  Return
+.ne_on
 !EndTestCase

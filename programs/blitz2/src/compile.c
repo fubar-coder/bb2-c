@@ -771,6 +771,7 @@ void dopass(void)
     resetlibs();
     freeemup();
     errscope_passstart();       /* not in blitz2.s (change seterr-scope) */
+    dblkvars();                /* not in blitz2.s (change defer-block-heads) */
     typewarnpass();             /* only the first pass reports */
 
     for (i = 1; i <= 4; i++)
@@ -798,6 +799,8 @@ void dopass(void)
             uselib(rundebuglib);
         }
     }
+
+    dblklibs();                /* not in blitz2.s (change defer-block-heads) */
 
     /* the result of the first nextline is not tested (TED always has a line) */
     nextline();

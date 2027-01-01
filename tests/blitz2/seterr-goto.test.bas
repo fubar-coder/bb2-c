@@ -406,7 +406,7 @@ End Macro
   !CheckEq{v-sp0,0,"stack"}
 !EndTestCase
 
-!TestCase{for_open}                   ; without Pop For the loop is not left
+!TestCase{for_open}                   ; without Pop For: the compiler writes it
   !outer{fo_on}
   For i=1 To 3 Step k
     SetErr
@@ -415,16 +415,15 @@ End Macro
       Pop For
       Goto fo_on
     End SetErr
-    !sp{sp1}
     If i=2 Then Goto fo_out
   Next
 .fo_out
   !boom
 .fo_on
   ClrErr
-  !CheckEq{a,0,"outer_handler"}
-  !CheckEq{b,1,"block_handler"}
-  !CheckEq{v-sp1,0,"stack"}
+  !CheckEq{a,1,"outer_handler"}
+  !CheckEq{b,0,"block_handler"}
+  !CheckEq{v-sp0,0,"stack"}
 !EndTestCase
 
 !TestCase{pop_gosub}                  ; behind it the handlers are the caller's

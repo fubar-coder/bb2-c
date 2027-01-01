@@ -1,16 +1,23 @@
-; defer-setint (OpenSpec change scope-cleanup, #1477) - a vertical blank
-; routine calls subroutines and a Statement with Defers of their own, in
+; defer-setint (OpenSpec changes scope-cleanup and defer-block-heads, #1477) - a
+; vertical blank routine calls subroutines and a Statement with Defers of their own, in
 ; blocks, loops, behind a Return, a Pop Gosub and an End Statement, while
-; the main program adds and removes entries in ten nested calls, above
-; and below handlers.  The chain is that of the interrupted program: on the
-; system stack nothing is added and nothing taken off (libs/seterrlib).  On
+; the main program registers and ends Defers in ten nested calls, between
+; handlers.  The subroutines find the Defer blocks of the interrupted program: on the
+; system stack nothing is registered and nothing ends (libs/seterrlib).  The Statement has
+; its Defer block in its frame, so its Defers run.  On
 ; Kickstart 1.3 that stack lies above the program's, on 3.1 below it.  (At
 ; every instruction: defer-setint-steps; handlers: seterr-setint-calls.)
-; Correct: no statement of the routine runs, each of the main program once.
+; Correct: no statement of the routine's subroutines runs, those of its Statement run
+; at each of its ends, each of the main program once.
 DEFTYPE .l
-Statement ds_int{}                    ; of the routine
+Statement ds_int{}                    ; of the routine's subroutines
   Shared ri
   ri+1
+End Statement
+Statement ds_own{l.l}                 ; of its Statement
+  Shared pn,pbad
+  pn+1
+  If l<>5 Then pbad+1
 End Statement
 Statement ds_main{l.l}                ; of the main program
   Shared n,lvl,bad
@@ -19,9 +26,10 @@ Statement ds_main{l.l}                ; of the main program
 End Statement
 Statement ds_proc{l.l}
   Shared px
-  Defer ds_int{}
+  m=5
+  Defer ds_own{m}
   If l
-    Defer ds_int{}
+    Defer ds_own{m}
     px+1
     Statement Return
   EndIf
@@ -76,7 +84,7 @@ End Statement
   Return
 
 .ic_go
-  k=1:ic=0:iback=0:ri=0:px=0:n=0:bad=0:rounds=0
+  k=1:ic=0:iback=0:ri=0:px=0:pn=0:pbad=0:n=0:bad=0:rounds=0
   SetInt 5
     ic+1
     Gosub ic_sub
@@ -101,6 +109,8 @@ End Statement
   !Check{ic>=150,"interrupts"}
   !CheckEq{iback,ic,"routine_returned"}
   !CheckEq{px,ic,"routine_statement"}
+  !CheckEq{pn,ic*3,"statement_defers"}
+  !CheckEq{pbad,0,"its_variables"}
   !CheckEq{ri,0,"routine_defers"}
   !CheckEq{early,0,"block_waits"}
   !CheckEq{once,1,"block_end"}

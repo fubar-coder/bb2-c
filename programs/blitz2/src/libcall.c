@@ -952,34 +952,65 @@ static void rootframe(void)
     pokel(0x49ef000cUL);                /* lea 12(a7),a4 */
 }
 
-/* no asm counterpart (change seterr-scope): the four longs the init of
-   seterrlib takes on the stack: 1 with runtime error checking, below it sethook of
-   an errtraplib that has it, else 0, the address of the string base (the
-   library variable of strings1lib, whose init has run: makeinits goes down),
-   0 in a program without strings1lib (#1470), and the jump table of a memlib
-   that has release (its library variable), else 0 (#1471).  The headers say
-   whether sethook and release are there: a token does not, since b2findtoke
-   takes the first library with the token's range.  All libraries of the
-   program are known here; memlib is only looked at, so this neither links it
-   nor gives a procedure a local list.  In a program with a Defer (#1477) the
-   first is 3 with the debugger, where an error unwinds nothing, and where Ctrl-C
-   can end the program a fifth is below them, runerrlib's ctrlcend (fixjsrs).
-   Returns their bytes */
+/* an address in the variable area at off, or 0, as an argument on the stack */
+static void pushvar(UWORD off)
+{
+    if (off) {
+        pokewd(0x486d);                 /* pea x(a5) */
+        pokewd(off);
+    } else
+        pokewd(0x42a7);                 /* clr.l -(a7) */
+}
+
+/* the routine tok of a library as an argument, 0: the program does not have it.  The
+   headers say whether it is there: a token does not, since b2findtoke takes the first
+   library with the token's range */
+static void pushtoke(BOOL there, UWORD tok)
+{
+    ULONG at;
+
+    if (there) {
+        at = tokecode(tok, 0);
+        pokewd(0x4879);                 /* pea routine */
+        addoff();
+        pokel(at);
+    } else
+        pokewd(0x42a7);                 /* clr.l -(a7) */
+}
+
+/* no asm counterpart (changes seterr-scope, defer-block-heads): the longs the init of
+   seterrlib takes on the stack, from the last one on (libs/seterrlib, its header): setcut of
+   a debuglib of the program that has it; the sizes in a Defer block and the blocks at the start
+   of the variable area (dblkvars); the stack pointer of the main program: under the
+   arguments lies the return address of this init subroutine (rootframe); runerrlib's
+   ctrlcend, where a program with a Defer can be ended by Ctrl-C (fixjsrs, #1477); the jump
+   table of a memlib that has release (its library variable, #1471); the address of
+   the string base (the library variable of strings1lib, whose init has run: makeinits
+   goes down, #1470); sethook of an errtraplib that has it; the flags.  All libraries of
+   the program are known here; memlib is only looked at, so this neither links it
+   nor gives a procedure a local list.  Returns their bytes */
 static UWORD seterrargs(void)
 {
     const struct blitzlib *bl;
-    BOOL defers = errscope_defers();
-    UWORD size = 16;
+    UWORD flags = chklayout ? 1 : 0;
 
+    if (chklayout && !makeexec)
+        flags |= 2;
+    if (intsused)
+        flags |= 4;
+    bl = findlibnoerr(debuglib);
+    pushtoke(bl && (bl->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER), setcut);
+    pokewd(0x2f3c);                     /* move.l #end<<16|handler,-(a7) */
+    pokewd(dblkend());
+    pokewd(dblkhandler());
+    pokewd(0x2f3c);                     /* move.l #main<<16|store,-(a7) */
+    pokewd(4 * errscope.given.places);
+    pokewd(4 * errscope.given.storeplaces);
+    pushvar(dblkstore());
+    pushvar(dblkmain());
+    pokel(0x486f0018UL);                /* pea 24(a7): behind these five and the return address */
     bl = findlibnoerr(runerrlib);
-    if (defers && bl && (bl->flags & LIBF_USED) && bl->lasttoken > ctrlcend) {
-        ULONG end = tokecode(ctrlcend, 0);
-
-        pokewd(0x4879);                 /* pea ctrlcend */
-        addoff();
-        pokel(end);
-        size = 20;
-    }
+    pushtoke(errscope_defers() && bl && (bl->flags & LIBF_USED) && bl->lasttoken > ctrlcend, ctrlcend);
     bl = findlibnoerr(65530);
     if (bl && (bl->flags & (LIBF_USED | LIBF_RECOVER)) == (LIBF_USED | LIBF_RECOVER)) {
         pokewd(0x2f2d);                 /* move.l x(a5),-(a7) */
@@ -987,22 +1018,11 @@ static UWORD seterrargs(void)
     } else
         pokewd(0x42a7);                 /* clr.l -(a7) */
     bl = findlibnoerr(65235);
-    if (bl && (bl->flags & LIBF_USED)) {
-        pokewd(0x486d);                 /* pea x(a5) */
-        pokewd((UWORD)bl->varoff);
-    } else
-        pokewd(0x42a7);                 /* clr.l -(a7) */
+    pushvar(bl && (bl->flags & LIBF_USED) ? (UWORD)bl->varoff : 0);
     bl = findlibnoerr(errtraplib);
-    if (bl && (bl->flags & LIBF_RECOVER)) {
-        ULONG hook = tokecode(sethook, 0);
-
-        pokewd(0x4879);                 /* pea sethook */
-        addoff();
-        pokel(hook);
-    } else
-        pokewd(0x42a7);                 /* clr.l -(a7) */
-    pokel(0x48780000UL | (!chklayout ? 0 : defers && !makeexec ? 3 : 1));   /* pea n.w */
-    return size;
+    pushtoke(bl && (bl->flags & LIBF_RECOVER), sethook);
+    pokel(0x48780000UL | flags);        /* pea n.w */
+    return 44;
 }
 
 /* blitz2.s:11140 makeinits - make any initialing jsr's */

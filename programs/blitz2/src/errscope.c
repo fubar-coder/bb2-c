@@ -45,6 +45,9 @@ enum {
 #define NODE_HLEFT      32  /* a block left without its end in it has a handler */
 #define NODE_PROC       64  /* it stands in a procedure */
 
+/* the words of a procedure in errplaces.procs: its places; a Gosub can run its code; its frame */
+enum { PROC_PLACES, PROC_GOSUB, PROC_FRAME, PROC_WORDS = 4 };
+
 /* the words of a region in errplaces.regions */
 enum { REGION_FIRST, REGION_TOTAL, REGION_FLAGS, REGION_WORDS = 4 };
 /* REGION_FLAGS, and spot.flags in front of the line */
@@ -162,6 +165,17 @@ void errscope_event(char what, uint32_t number, uint16_t value)
         errscopecheck.dump(what, number, errscope_depth(), errscope_keep(), value);
 }
 
+/* errscope_removal of the open block of the depth d, 0: none */
+static uint16_t removalat(uint16_t d)
+{
+    const struct scope *s;
+    uint16_t n = errscope_depth();
+
+    for (s = errscope.open; d && n > d; s = s->outer)
+        n--;
+    return d ? errscope_removal(s) : 0;
+}
+
 /* the sum over the places a pass has given out */
 static uint32_t placesum(struct errplaces *p)
 {
@@ -172,7 +186,7 @@ static uint32_t placesum(struct errplaces *p)
         checksum(wordmap_get(&p->nodes, n));
     for (n = 0; n < (errscope.regions + 1) * REGION_WORDS; n++)
         checksum(wordmap_get(&p->regions, n));
-    for (n = 0; n < (errscope.procs + 1U) * 2; n++)
+    for (n = 0; n < (errscope.procs + 1U) * PROC_WORDS; n++)
         checksum(wordmap_get(&p->procs, n));
     checksum((uint32_t)p->places << 16 | p->own);
     checksum((uint32_t)p->storeplaces << 16 | p->storehandlers);
@@ -406,9 +420,10 @@ static void give(struct errbody *b)
         p->handler = 1;
     places = giveblocks(p, b, own, &handlers);
     if (b->proc) {
-        r = record(&p->procs, b->proc, 2);
-        r[0] = places;
-        r[1] = (b->flags & BODY_GOSUB) != 0;
+        r = record(&p->procs, b->proc, PROC_WORDS);
+        r[PROC_PLACES] = places;
+        r[PROC_GOSUB] = (b->flags & BODY_GOSUB) != 0;
+        r[PROC_FRAME] = b->frame;
     } else {
         p->places = places;
         p->own = own;
@@ -433,8 +448,10 @@ static void bodystart(struct errbody *b, uint16_t proc)
     b->jumped = b->outside = 0;
     b->proc = proc;
     b->firstnode = errscope.nodes;
+    b->frame = 0;
     b->nested = b->flags = 0;
-    if (errscope_handlers() && (proc ? wordmap_get(&errscope.given.procs, proc * 2U + 1) : errscope.given.gosub))
+    if (errscope_handlers() &&
+        (proc ? wordmap_get(&errscope.given.procs, proc * (uint32_t)PROC_WORDS + PROC_GOSUB) : errscope.given.gosub))
         b->flags = BODY_GIVEN;
 }
 
@@ -456,6 +473,11 @@ void errscope_proc(uint16_t proc)
 #endif
     bodystart(BODY, proc);
     dumpplaces('n', proc, errscope_places(proc), 0, 0);
+}
+
+void errscope_setframe(uint16_t bytes)
+{
+    BODY->frame = bytes;
 }
 
 /* the text of the main program goes on as if the procedure were not there */
@@ -825,9 +847,9 @@ static uint16_t openthen(uint32_t clock)
     return n;
 }
 
-/* a Goto or On..Goto here to label, NULL: further down.  from: the innermost block
-   that it leaves without its end, if it leaves it, and with it those around it that it
-   leaves; NULL: none */
+/* a Goto or On..Goto here to label, NULL: further down.  from: the innermost block of an
+   On..Goto, which it leaves without its end, if it leaves it, and with it those around it that
+   it leaves; NULL: a Goto, which leaves none so */
 static void jump(struct spot *label, struct scope *from, struct errjump *g)
 {
     struct errbody *b = BODY;
@@ -860,23 +882,27 @@ static void jump(struct spot *label, struct scope *from, struct errjump *g)
         b->region->flags |= REGION_BACK;
 }
 
-uint16_t errscope_goto(struct spot *label, struct errjump *g)
+uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left)
 {
-    const struct scope *last = NULL;
-    struct scope *s;
+    const struct scope *s, *loop = NULL;
     uint16_t stay, depth, d = 0;
 
     counts();
+    *left = 0;
     errscope.gotos++;
+    for (s = errscope.open; s && !loop; s = s->outer)
+        if (s->kind == SCOPE_FOR && !s->popped)
+            loop = s;
     if (errscope.gosubpopped) {
         /* the call has ended, and so has all that waited in it */
         jump(NULL, NULL, g);
         if (label && g->from)
             connect(g->from, label);
     } else {
-        for (s = errscope.open; s && (s->kind != SCOPE_FOR || s->popped); s = s->outer)
-            ;
-        jump(label, s, g);
+        jump(label, NULL, g);
+        if (loop && !label)
+            g->leaves = loop->clock;
+        *left = loop && label && loop->clock > label->clock;
     }
     if (errscope.open)
         g->number = errscope.gotos;
@@ -888,16 +914,10 @@ uint16_t errscope_goto(struct spot *label, struct errjump *g)
             stay = wordmap_get(&errscope.left, errscope.gotos);
             stay = stay ? stay - 1 : depth;
         }
-        /* last: the outermost block left.  A For that no Pop For has
-           removed counts as not left, and so do the blocks around it */
-        for (s = errscope.open; s && depth > stay; s = s->outer, depth--) {
-            if (s->kind == SCOPE_FOR && !s->popped)
-                break;
-            last = s;
-        }
-        d = errscope_removal(last);
+        if (depth > stay)
+            d = stay + 1;
     }
-    errscope_event('G', errscope.gotos, d);
+    errscope_event('G', errscope.gotos, removalat(d));
     return d;
 }
 
@@ -907,25 +927,25 @@ void errscope_ongoto(struct spot *label, struct errjump *g)
     jump(label, errscope.open, g);
 }
 
-void errscope_forward(const struct errjump *g, struct spot *label)
+int errscope_forward(const struct errjump *g, struct spot *label)
 {
     uint16_t stay = openthen(g->clock) + 1;
     struct scope *s;
+    int left = 0;
 
-    if (errscope_judged()) {
-        if (g->from)
-            connect(g->from, label);
-        /* what it leaves has ended; of the others the innermost one has the jump among its
-           pending ones (ends) */
-        if (g->leaves) {
-            for (s = errscope.open; s && s->clock > g->leaves; s = s->outer)
-                ;
-            if (s)
-                s->pending--;
-        }
+    if (g->leaves) {
+        for (s = errscope.open; s && s->clock > g->leaves; s = s->outer)
+            ;
+        if (g->number)          /* a Goto */
+            left = !s || s->clock != g->leaves;
+        else if (s && errscope_judged())
+            s->pending--;       /* what it leaves has ended; of the others the innermost one has
+                                   the jump among its pending ones (ends) */
     }
+    if (errscope_judged() && g->from)
+        connect(g->from, label);
     if (!g->number)
-        return;
+        return left;
     errscope_event('F', g->number, stay - 1);
 #ifdef BLITZ2_SIZECHECK
     if (errscope.pass != ERRSCOPE_FIRST) {
@@ -933,13 +953,14 @@ void errscope_forward(const struct errjump *g, struct spot *label)
 
         if (then && then != stay)
             errscopecheck.bad = 1;
-        return;
+        return left;
     }
 #endif
-    /* the blocks it leaves have ended: without a SetErr that counts or a Defer
+    /* the other blocks it leaves have ended: without a SetErr that counts or a Defer
        so far there is none in them */
-    if (errscope.any)
+    if (errscope.any || left)
         wordmap_or(&errscope.left, g->number, stay);
+    return left;
 }
 
 /* -------------------------------------------------------- the questions */
@@ -1068,8 +1089,10 @@ int errscope_bygosub(void)
     const struct errbody *b = BODY;
     const struct scope *s = errscope.open;
 
+    while (s && !s->node)           /* a block without an entry, in that of the entry */
+        s = s->outer;
     return b->flags & BODY_GIVEN &&
-           (b->flags & BODY_LABEL || (s && s->node && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_LABEL));
+           (b->flags & BODY_LABEL || (s && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_LABEL));
 }
 
 int errscope_waits(void)
@@ -1088,5 +1111,11 @@ int errscope_waits(void)
 
 uint16_t errscope_places(uint16_t proc)
 {
-    return proc ? wordmap_get(&errscope.given.procs, proc * 2U) : errscope.given.places;
+    return proc ? wordmap_get(&errscope.given.procs, proc * (uint32_t)PROC_WORDS + PROC_PLACES)
+                : errscope.given.places;
+}
+
+uint16_t errscope_frame(uint16_t proc)
+{
+    return wordmap_get(&errscope.given.procs, proc * (uint32_t)PROC_WORDS + PROC_FRAME);
 }

@@ -1,0 +1,6 @@
+# defer-return.test.bas: the port only; without runtime error checking, where a
+# Return is an RTS.
+runtime-errors = "off"
+
+[matrix]
+libs = ["cd", "clib"]

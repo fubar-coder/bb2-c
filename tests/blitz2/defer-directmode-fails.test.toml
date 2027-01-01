@@ -1,0 +1,7 @@
+# defer-directmode-fails.test.bas: the port only, as the original has no Defer.  The
+# driver runs from the editor with runtime error checking (the debugger) and the
+# scripted debugger module.
+editor-run = "on"
+runtime-errors = "on"
+defaultdbug = "@SCRIPTDBUG@"
+files = ["dbgscript|@TESTDATA@/defer-directmode-fails.dbgscript"]

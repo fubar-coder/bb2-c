@@ -1,0 +1,7 @@
+[compile]
+warn_for_defer.bas:16: warning: Goto out of a For loop without Pop For [forleave]
+warn_for_defer.bas:8: warning: Goto out of a For loop without Pop For [forleave]
+warn_for_defer.bas:19: warning: Goto out of a For loop without Pop For [forleave]
+rc=5
+[executable]
+yes

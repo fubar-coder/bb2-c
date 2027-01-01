@@ -80,3 +80,27 @@ End Function
   !CheckStrEq{a$,"a1"+Chr$(10),"way"}
   !CheckEq{c,0,"rc"}
 !EndTestCase
+
+!TestCase{only}
+  *r.TLRun=!RunProgram{"@TESTDIR@/only","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"1"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase
+
+!TestCase{leftend}
+  *r.TLRun=!RunProgram{"@TESTDIR@/leftend","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"hO"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase
+
+!TestCase{leftdirect}
+  *r.TLRun=!RunProgram{"@TESTDIR@/leftdirect","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"hO"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase

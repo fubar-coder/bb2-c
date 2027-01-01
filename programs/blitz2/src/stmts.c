@@ -56,7 +56,7 @@ UWORD intstart0[] = {
 /* blitz2.s:3684-3686 */
 UWORD inerr;            /* flag - in error trap mode */
 ULONG errjmp_;          /* asm errjmp: where err jump is; 0: none */
-static UWORD errdepth;  /* not in blitz2.s: the depth of the SetErr */
+static UWORD errplace;  /* not in blitz2.s: the place of its handler in a Defer block */
 ULONG errstart;         /* not in blitz2.s: pc in front of the SetErr */
 
 /* blitz2.s:3726 */
@@ -226,91 +226,326 @@ static BOOL hasrecords(void)
     return bl && (bl->flags & LIBF_USED);
 }
 
-/* no asm counterpart (#1469): Return and Pop Gosub remove the handlers and
-   Defers of the call that ends: in a program in which a call can run a SetErr
-   or a Defer, in a procedure where one in it can run a Defer.  A line of direct
+/* no asm counterpart (#1469): Return and Pop Gosub end what waits in the
+   call, where something can wait (errscope_waits).  A line of direct
    mode takes seterrlib's routines when the program has them: gosublib need not
    be in it then */
 BOOL callremoves(void)
 {
-    return dirmode ? hasrecords() : errscope_tests((UWORD)procnum);
+    return dirmode ? hasrecords() : errscope_waits() != 0;
+}
+
+/* no asm counterpart (#1477): the end of the running call in front of the code for it:
+   at a Pop Gosub, behind RunErrsOff, and where the text of a For stands around the
+   statement: that loop is the caller's, and keep are its bytes.  checked: with the check
+   of recret */
+void callends(UWORD keep, BOOL checked)
+{
+    pokewd(0x3f3c);                     /* move.w #K,-(a7) */
+    pokewd(checked ? keep + 1 : keep);
+    tokejsr(reccall);
+    pokewd(0x548f);                     /* addq.l #2,a7 */
 }
 
 /* blitz2.s:3403 popreturn - Pop Gosub.  DIFF (#1439): with runtime error
    checking the entry leaves the list of Gosubs, checked by gosublib's
    gosubpop, behind RunErrsOff inline (the asm compares "gS" here and
    calls retchk for the error).  Fixed (#1469): the handlers of the call
-   go too (callremoves, libs/seterrlib), in recpop or in recdrop behind the
-   inline code.  In a program with a Defer in reccall in front of it (#1477): the
-   statements run while the call is still there */
+   go too, and its Defers run (#1477): in recpop or in reccall in front of the
+   inline code, while the call is still there */
 void popreturn(void)
 {
-    BOOL tests = callremoves();
+    UWORD keep = errscope_keep();
+    BOOL tests = callremoves(), checked = chklayout && DEBUGGA;
 
-    if (chklayout && DEBUGGA)
-        tokejsr(tests ? recpop : gosubpop);
-    else {
-        BOOL first = tests && errscope_defers();
-
-        if (first)
-            tokejsr(reccall);
-        if (chklayout) {
-            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
-            pokewd(0xfffc);
-            pokewd(0x508f);             /* addq.l #8,sp */
-        } else
-            pokewd(*sfix);
-        if (tests && !first)
-            tokejsr(recdrop);
+    if (tests && (keep || !checked)) {
+        callends(keep, checked);
+        checked = FALSE;
     }
+    if (checked)
+        tokejsr(tests ? recpop : gosubpop);
+    else if (chklayout) {
+        pokel(0x296f0004UL);            /* move.l 4(sp),-4(a4) */
+        pokewd(0xfffc);
+        pokewd(0x508f);                 /* addq.l #8,sp */
+    } else
+        pokewd(*sfix);
     errscope_popgosub();        /* not in blitz2.s (change seterr-scope) */
     getchar3();
 }
 
-/* no asm counterpart (change seterr-scope): the depth d and the bytes of the
-   open blocks here on the stack, an argument of seterrlib */
-static void recplace(UWORD d)
-{
-    ULONG v = ((ULONG)d << 16) | errscope_keep();
+/* scope.popped in gotoleaves only: no depth */
+#define LEFTMARK 0xffff
 
-    if (v < 0x8000)
-        pokel(0x48780000UL | v);        /* pea K.w */
+/* ------------------------------------------------------- the Defer blocks
+
+   No asm counterpart (change defer-block-heads, #1477).  The Defer block of a call has a
+   place for each Defer that can wait in it and for each handler: errscope.h gives
+   them out, libs/seterrlib/seterrlib.c describes the blocks.  Code that no Gosub can run
+   reaches them directly, at a5 or, in a procedure, at a4; all other code (errscope_bygosub)
+   finds the block of its call by the stack pointer. */
+
+/* the bytes of a handler: address, message, stack pointer, with runtime error checking the
+   heads of the two lists */
+UWORD dblkhandler(void)
+{
+    return chklayout ? 20 : 12;
+}
+
+/* the base of the main program's block, from a5: its places lie below it, its head and the
+   handlers from it on */
+UWORD dblkmain(void)
+{
+    return 0x8000 + REC_VARS + 4 * errscope_places(0);
+}
+
+/* the end of the last handler, from the base of a block */
+UWORD dblkend(void)
+{
+    return REC_HEAD + errscope.given.handlers * dblkhandler();
+}
+
+/* the first place of the store, from a5; 0: no Gosub can run a Defer or a SetErr */
+UWORD dblkstore(void)
+{
+    return errscope.given.storeplaces || errscope.given.storehandlers ? dblkmain() + dblkend() : 0;
+}
+
+/* a pass starts: the bytes at the start of the variable area, which the init of
+   seterrlib (makeinits) fills */
+void dblkvars(void)
+{
+    if (!errscope_handlers())
+        return;
+    varoff = (WORD)(dblkmain() + dblkend());
+    if (dblkstore())
+        varoff += REC_STORE * (4 * errscope.given.storeplaces + dblkend());
+}
+
+/* behind it, when the first libraries are there: some of the code calls nothing of
+   seterrlib, and a program without a variable would have no area */
+void dblklibs(void)
+{
+    if (!errscope_handlers())
+        return;
+    uselib(seterrlib);
+    usevars();
+}
+
+/* the bytes between a4 and the places of a procedure's block: with runtime error
+   checking the heads of the two lists, then the link */
+#define DBLKLINK (chklayout ? 12 : 4)
+
+/* the bytes of the block in the frame of the procedure that is open */
+UWORD dblkframe(void)
+{
+    UWORD n = errscope_handlers() ? errscope_places((UWORD)procnum) : 0;
+
+    return n ? 4 * n + 4 : 0;
+}
+
+/* the place number i: from the base of a block; its displacement from DBLKREG */
+#define PLACEOFF(i) ((UWORD)(-4 * ((i) + 1)))
+#define DBLKREG    (procmode ? 4 : 5)
+static UWORD placeat(UWORD i)
+{
+    return PLACEOFF(i) + (procmode ? -DBLKLINK : dblkmain());
+}
+
+/* the handler number h, from the base of a block */
+static UWORD handleroff(UWORD h)
+{
+    return REC_HEAD + h * dblkhandler();
+}
+
+/* an errtraplib that has one handler and no sethook (the CD's) is told by seterrlib that one came
+   or went; here behind code that does not go through seterrlib */
+static void tellhandler(void)
+{
+    const struct blitzlib *bl = findlibnoerr(errtraplib);
+
+    if (bl && !(bl->flags & LIBF_RECOVER))
+        tokejsr(rectell);
+}
+
+/* a short branch op to a place further down, branchhere */
+static ULONG branchon(UWORD op)
+{
+    pokewd(op);
+    return pc;
+}
+
+static void branchhere(ULONG at)
+{
+    if (!nomemleft)
+        ((UBYTE *)at)[-1] = (UBYTE)(pc - at);
+}
+
+/* v into the register dn */
+static void loadword(UWORD n, WORD v)
+{
+    if (v >= -128 && v < 128)
+        pokewd(0x7000 | n << 9 | (UBYTE)v);     /* moveq */
     else {
-        pokewd(0x2f3c);                 /* move.l #d<<16|K,-(a7) */
-        pokel(v);
+        pokewd(0x303c | n << 9);                /* move.w */
+        pokewd((UWORD)v);
     }
 }
 
-/* no asm counterpart (change seterr-scope): the handlers of the running
-   call from the depth d on are removed, and its Defers run (libs/seterrlib): tok
-   recclr, or recclh, which keeps the Defers of the depth d.  Where none is
-   expected, a test stands in front of the 14 bytes of the call: the newest
-   entry has a smaller depth and does not belong to a call that has ended,
-   whose entries go too.  60 cycles without the call; 30 more when there is an
-   entry to remove */
-static void recremove(UWORD tok, UWORD d)
+/* a1 = P, the stack pointer of the call: that of its statements outside every For and
+   Select with values on the stack */
+static void loadp(void)
 {
-    if (!errscope_expects(d)) {
-        ULONG top = tokeaddr(rectop);
+    UWORD keep = errscope_keep();
 
-        pokewd(0x0c79);                 /* cmpi.w #d,top+8 */
-        pokewd(d);
-        addoff();
-        pokel(top + 8);
-        pokewd(0x6c08);                 /* bge.s the call */
-        pokewd(0xbff9);                 /* cmpa.l top,a7 */
-        addoff();
-        pokel(top);
-        pokewd(0x630e);                 /* bls.s behind the call */
-    }
-    recplace(d);
-    tokejsr(tok);
-    pokewd(0x588f);                     /* addq.l #4,a7 */
+    if (keep) {
+        pokewd(0x43ef);                 /* lea K(a7),a1 */
+        pokewd(keep);
+    } else
+        pokewd(0x224f);                 /* movea.l a7,a1 */
 }
 
-void recclear(UWORD d)
+/* K and a place, or K = -1, as a long on the stack */
+static void pushplace(UWORD keep, UWORD off)
 {
-    recremove(recclr, d);
+    pokewd(0x2f3c);                     /* move.l #K<<16|off,-(a7) */
+    pokewd(keep);
+    pokewd(off);
+}
+
+/* in a procedure, in code that a Gosub can run: does it run at the level of the procedure
+   itself?  Then it goes on directly; returns the branch to the other code.  keepa1: a1
+   stays as it is */
+static ULONG proclevel(BOOL keepa1)
+{
+    UWORD at = errscope_keep() + errscope_frame((UWORD)procnum) + dblkframe();
+
+    if (keepa1) {
+        pokewd(0x2f09);                 /* move.l a1,-(a7) */
+        at += 4;
+    }
+    pokewd(0x43ef);                     /* lea K+frame(a7),a1 */
+    pokewd(at);
+    pokewd(0xb3cc);                     /* cmpa.l a4,a1 */
+    if (keepa1)
+        pokewd(0x225f);                 /* movea.l (a7)+,a1: keeps the CCR */
+    return branchon(0x6600);            /* bne.s */
+}
+
+/* the place number i, directly: what waits runs; keeps d0, all without a Defer */
+static void runplace(UWORD i)
+{
+    UWORD at = placeat(i), reg = DBLKREG;
+    ULONG none;
+
+    pokewd(0x4aa8 | reg);               /* tst.l place */
+    pokewd(at);
+    none = branchon(0x6700);            /* beq.s */
+    pokewd(0x2f00);                     /* move.l d0,-(a7) */
+    pokewd(0x2068 | reg);               /* movea.l place,a0 */
+    pokewd(at);
+    pokewd(0x42a8 | reg);               /* clr.l place */
+    pokewd(at);
+    pokewd(0x4e90);                     /* jsr (a0) */
+    pokewd(0x201f);                     /* move.l (a7)+,d0 */
+    branchhere(none);
+}
+
+/* the places from first up to, without, end, directly: the last one first */
+static void runplaces(UWORD first, UWORD end)
+{
+    if (end - first == 1)
+        runplace(first);
+    else if (end != first) {
+        pokewd(0x4868 | DBLKREG);      /* pea place */
+        pokewd(placeat(end - 1));
+        pokewd(0x3f3c);                 /* move.w #n,-(a7) */
+        pokewd(end - first);
+        tokejsr(recrun);
+        pokewd(0x5c8f);                 /* addq.l #6,a7 */
+    }
+}
+
+/* the handler number h of the main program goes, directly */
+static void clearplace(UWORD h)
+{
+    pokewd(0x42ad);                     /* clr.l handler(a5) */
+    pokewd(dblkmain() + handleroff(h));
+    tellhandler();
+}
+
+/* what ends with a block (e), by the stack pointer.  In front of the call for one
+   Defer a comparison that finds most calls without a Defer block */
+static void findplaces(const struct endplaces *e)
+{
+    UWORD keep = errscope_keep(), n = e->end - e->first;
+    ULONG none = 0;
+
+    if (e->handler != ERRSCOPE_NONE) {
+        pushplace(keep, handleroff(e->handler));
+        tokejsr(recclh);
+        pokewd(0x588f);                 /* addq.l #4,a7 */
+    }
+    if (n == 1) {
+        if (!keep) {
+            pokewd(0xbfed);             /* cmpa.l GTOPP(a5),a7 */
+            pokewd(REC_GTOPP);
+            none = branchon(0x6500);    /* bcs.s */
+        }
+        pushplace(keep, PLACEOFF(e->first));
+        tokejsr(recone);
+        pokewd(0x588f);
+        if (none)
+            branchhere(none);
+    } else if (n) {
+        pokewd(0x3f3c);                 /* move.w #n,-(a7) */
+        pokewd(n);
+        pushplace(keep, PLACEOFF(e->end - 1));
+        tokejsr(recblk);
+        pokewd(0x5c8f);                 /* addq.l #6,a7 */
+    }
+}
+
+/* no asm counterpart (change seterr-scope): the open block s or its branch
+   ends here, and what it keeps on the stack is still there: its handler goes and then its
+   Defers run, with those of the blocks inside it that were left without their end */
+void scopeclear(const struct scope *s)
+{
+    struct endplaces e;
+    ULONG found, over;
+
+    if (!errscope_endplaces(s, &e))
+        return;
+    if (e.between) {
+        pushplace(e.end - e.first, handleroff(e.handler));
+        pushplace(errscope_bygosub() ? errscope_keep() : 0xffff, PLACEOFF(e.end - 1));
+        tokejsr(recout);
+        pokewd(0x508f);                 /* addq.l #8,a7 */
+    } else if (!errscope_bygosub()) {
+        if (e.handler != ERRSCOPE_NONE)
+            clearplace(e.handler);
+        runplaces(e.first, e.end);
+    } else if (procmode) {
+        found = proclevel(TRUE);
+        runplaces(e.first, e.end);
+        over = branchon(0x6000);        /* bra.s */
+        branchhere(found);
+        findplaces(&e);
+        branchhere(over);
+    } else
+        findplaces(&e);
+}
+
+/* no asm counterpart (change seterr-scope): the same for all open blocks from the depth d
+   on, the innermost first: a Pop leaves them; d = 0: none */
+static void scopesclear(UWORD d)
+{
+    const struct scope *s;
+    UWORD n = errscope_depth();
+
+    if (d)
+        for (s = errscope.open; s && n >= d; s = s->outer, n--)
+            scopeclear(s);
 }
 
 /* no asm counterpart (change seterr-scope): the handler of the block ends here,
@@ -318,52 +553,97 @@ void recclear(UWORD d)
    block stay (#1477) */
 static void clearhandler(void)
 {
-    recremove(errscope_defers() ? recclh : recclr, errscope_depth());
-}
+    UWORD h = errscope_handlerplace(NULL);
 
-/* no asm counterpart (change seterr-scope): the open block s or its branch
-   ends here, and what it keeps on the stack is still there: its handlers and
-   those of the blocks inside it are removed and their Defers run, if it can
-   have one */
-void scopeclear(const struct scope *s)
-{
-    UWORD d = errscope_removal(s);
-
-    if (d)
-        recclear(d);
+    if (h == ERRSCOPE_NONE)
+        return;
+    if (errscope_bygosub()) {
+        pushplace(errscope_keep(), handleroff(h));
+        tokejsr(recclh);
+        pokewd(0x588f);                 /* addq.l #4,a7 */
+    } else
+        clearplace(h);
 }
 
 /* no asm counterpart (#1475): a pass of the loop s ends here, in front of its
-   Next, its Wend, the condition of its Until or its Forever: the handler of a
-   SetErr and the Defers directly in its body end with it.  A loop with one only in a block
-   inside it has the removal at its exit instead (loopends) */
+   Next, its Wend, the condition of its Until or its Forever, and with it what scopeclear
+   says.  At the exit of the loop nothing is left to end: the last pass has done
+   it, and a loop without a pass has nothing */
 void passends(const struct scope *s)
 {
-    if (!errscope_own(s))
+    struct endplaces e;
+
+    if (!errscope_endplaces(s, &e))
         return;
     if (s->kind != SCOPE_FOR)
         forblockend(TRUE);
     scopeclear(s);
 }
 
-/* no asm counterpart (#1475): the exit of the loop s.  With a SetErr or a
-   Defer directly in its body the last pass has removed the handlers (passends),
-   and a loop without a pass has installed none */
-void loopends(const struct scope *s)
-{
-    if (!errscope_own(s))
-        scopeclear(s);
-}
-
 /* no asm counterpart (change seterr-scope): the same for a Pop, which marks
-   the block s as removed */
+   the block s as removed, and the blocks inside it */
 static void popscope(struct scope *s)
 {
-    UWORD d = errscope_popremoval(s);
-
-    if (d)
-        recclear(d);
+    scopesclear(errscope_popremoval(s));
     scopepopped(s);
+}
+
+/* no asm counterpart (#1477): the end of a procedure: what waits runs, first in its own
+   subroutines that still run, and its Defer block leaves the chain.  The result is in
+   d0 or, a string, in the work area up to a3 with its length on the stack; the
+   string base goes behind it for the strings of the statements, and a3 is there again
+   behind them */
+void dblkleave(void)
+{
+    UWORD n = errscope_handlers() ? errscope_places((UWORD)procnum) : 0, base = 0;
+    BOOL subs = errscope_bygosub() && dblkstore(), text = thisproc->rettype == T_STRING;
+    ULONG none = 0;
+
+    if (!n)
+        return;
+    if (text) {
+        if (n == 1 && !subs) {
+            pokewd(0x4aac);             /* tst.l place(a4) */
+            pokewd(placeat(0));
+            none = branchon(0x6700);    /* beq.s */
+        }
+        base = (UWORD)uselib(65235)->varoff;
+        pokewd(0x2f2d);                 /* move.l base,-(a7) */
+        pokewd(base);
+        pokewd(savesbase2[0]);          /* move.l a3,base */
+        pokewd(base);
+    }
+    if (subs)
+        tokejsr(recproc);
+    runplaces(0, n);
+    if (text) {
+        pokewd(geta3[0]);               /* movea.l base,a3 */
+        pokewd(base);
+        pokewd(0x2b5f);                 /* move.l (a7)+,base */
+        pokewd(base);
+        if (none)
+            branchhere(none);
+    }
+    pokewd(0x2b6c);                     /* move.l link(a4),PTOP(a5) */
+    pokewd(-DBLKLINK);
+    pokewd(REC_PTOP);
+}
+
+/* no asm counterpart (#1477): the start of a procedure, behind the code for its parameters:
+   its Defer block, which clrloc has cleared, enters the chain */
+void dblkenter(void)
+{
+    UWORD n = dblkframe();
+
+    if (!n)
+        return;
+    pokewd(0x296d);                     /* move.l PTOP(a5),link(a4) */
+    pokewd(REC_PTOP);
+    pokewd(-DBLKLINK);
+    pokewd(0x41ec);                     /* lea the last place+1(a4),a0 */
+    pokewd(placeat(n / 4 - 2) + 1);
+    pokewd(0x2b48);                     /* move.l a0,PTOP(a5) */
+    pokewd(REC_PTOP);
 }
 
 /* blitz2.s:3446 popnext.  DIFF (#1440): the check is gosublib's nextchk,
@@ -396,6 +676,34 @@ void popnext3(struct fornode *f)
         pokewd(0x504f | (UWORD)((n & 7) << 9));     /* addq.w #n,a7 */
     if (chklayout)
         pokel(0x295ffff8UL);            /* move.l (a7)+,-8(a4) */
+}
+
+/* no asm counterpart (change defer-block-heads): a Goto leaves the open blocks from the depth d
+   on, d = 0: none.  From the inside out each ends as at scopeclear, and a For
+   that no Pop For has removed gets the code of the missing one in front of it and behind
+   it.  In the source the blocks stay open: what stands behind the Goto is still in them */
+void gotoleaves(UWORD d)
+{
+    struct scope *s, *outer;
+    UWORD n = errscope_depth();
+
+    if (!d)
+        return;
+    for (s = errscope.open; s && n >= d; s = s->outer, n--) {
+        struct fornode *f = s->kind == SCOPE_FOR && !s->popped ? fornodeof(s) : NULL;
+
+        if (f)
+            popnext(f, TRUE);
+        scopeclear(s);
+        if (f) {
+            popnext3(f);
+            s->popped = LEFTMARK;       /* for errscope_keep of the blocks around it */
+        }
+    }
+    outer = s;
+    for (s = errscope.open; s != outer; s = s->outer)
+        if (s->popped == LEFTMARK)
+            s->popped = 0;
 }
 
 /* blitz2.s:3424 popnext2 - Pop For.  Fixed (#1451): of the innermost loop
@@ -672,7 +980,7 @@ void doclrerr(UWORD c)
     (void)c;
     clrerrwarn();
     if (hasrecords())
-        clearhandler();
+        clearhandler();                     /* nothing in a line of direct mode */
     else
         tokejsr(clrerr);
 }
@@ -681,10 +989,10 @@ void doclrerr(UWORD c)
    in ends with those of its block, and its error is raised again */
 static void recpass(void)
 {
-    ULONG handler = errjmp_ + 4;
+    ULONG handler = errjmp_ + 6;
     LONG d;
 
-    recplace(errdepth);
+    pushplace(errscope_bygosub() ? errscope_keep() : 0xffff, errplace);
     d = handler - (pc + 2);
     if (d >= -32768) {
         pokewd(0x487a);                 /* pea handler(pc) */
@@ -733,47 +1041,18 @@ void doerrfail(UWORD c)
         recpass();
 }
 
-/* no asm counterpart (change seterr-scope): the registration of a handler
-   (tok recset) or a deferred statement (recdef) of the depth d, whose code
-   comes next: d in d0, A7+K in a1, the code in a0, and the jmp over it.
-   Returns the address of the jmp's long, to be patched at the end of the
-   code.  recdef takes d as a long, recset as a word */
-static ULONG recregister(UWORD tok, UWORD d)
-{
-    UWORD keep = errscope_keep();
-    ULONG at;
-
-    if (d < 128)
-        pokewd(0x7000 | d);             /* moveq #d,d0 */
-    else if (tok == recdef) {
-        pokewd(0x203c);                 /* move.l #d,d0 */
-        pokel(d);
-    } else {
-        pokewd(0x303c);                 /* move.w #d,d0 */
-        pokewd(d);
-    }
-    if (keep) {
-        pokewd(0x43ef);                 /* lea K(a7),a1 */
-        pokewd(keep);
-    } else
-        pokewd(0x224f);                 /* movea.l a7,a1 */
-    pokel(0x41fa000eUL);                /* lea behind the jmp(pc),a0 */
-    tokejsr(tok);
-    pokewd(0x4ef9);                     /* JMP */
-    at = pc;
-    addoff();
-    pokel(0x4ef9);
-    return at;
-}
-
 /* blitz2.s:3703 doseterr.  DIFF (#1466): the handler is registered with
-   its block (libs/seterrlib recset, which keeps a4 and the heads of the
-   lists of Gosubs and For loops too, #1439, #1440).  An empty SetErr
-   registers none: ClrErr in a program with a handler, else nothing.  The
+   its block: its address, no message and the stack pointer, and the heads of
+   the lists of Gosubs and For loops too (#1439, #1440), go into its place (libs/seterrlib),
+   and in front of its code stands where the places of the blocks inside its own begin.  An
+   empty SetErr registers none: ClrErr in a program with a handler, else nothing.  The
    first pass of a compile does not know yet; its code is only used when
    the program has no handler */
 void doseterr(UWORD c)
 {
+    UWORD h, behind, at;
+    ULONG lea;
+
     (void)c;
     if (dirmode)
         baddirerr();
@@ -794,18 +1073,82 @@ void doseterr(UWORD c)
         clearhandler();
         return;
     }
-    errdepth = errscope_depth();
-    errjmp_ = recregister(recset, errdepth);    /* patched by End SetErr */
+    h = errscope_handlerplace(&behind);
+    errplace = handleroff(h);
+    if (errscope_bygosub())
+        loadp();
+    pokewd(0x41fa);                         /* lea handler(pc),a0 */
+    lea = pc;
+    pokewd(0);
+    if (errscope_bygosub()) {
+        loadword(0, (WORD)errplace);
+        tokejsr(recset);
+    } else {
+        at = dblkmain() + errplace;
+        pokewd(0x2b48);                     /* move.l a0,handler(a5) */
+        pokewd(at);
+        pokewd(0x42ad);                     /* clr.l handler+4(a5) */
+        pokewd(at + 4);
+        pokewd(0x2b4f);                     /* move.l a7,handler+8(a5) */
+        pokewd(at + 8);
+        if (chklayout) {
+            pokel(0x2b6cfffcUL);            /* move.l -4(a4),handler+12(a5) */
+            pokewd(at + 12);
+            pokel(0x2b6cfff8UL);            /* move.l -8(a4),handler+16(a5) */
+            pokewd(at + 16);
+        }
+        tellhandler();
+    }
+    pokewd(0x4ef9);                         /* jmp behind the handler */
+    errjmp_ = pc;                           /* patched by End SetErr */
+    addoff();
+    pokel(0x4ef9);
+    pokewd(PLACEOFF(behind) + 4);           /* -4 * behind */
+    if (!nomemleft)
+        W_(lea) = (UWORD)(pc - lea);
+}
+
+/* no asm counterpart (#1477): the code of a Defer, whose routine comes next: its address
+   goes into the place p, directly or by the stack pointer.  at: the displacement of the lea of
+   the routine and that of the bra.w over it, to be patched */
+static void deferplace(const struct deferplace *p, BOOL direct, ULONG at[2])
+{
+    WORD last = p->end - p->first - 1;
+
+    if (!direct)
+        loadp();
+    pokewd(0x41fa);                     /* lea routine(pc),a0 */
+    at[0] = pc;
+    pokewd(0);
+    if (direct && !p->search) {
+        pokewd(0x2148 | DBLKREG << 9); /* move.l a0,place */
+        pokewd(placeat(p->place));
+    } else if (direct) {
+        pokewd(0x43e8 | DBLKREG);      /* lea 4 above the first place,a1 */
+        pokewd(placeat(p->first) + 4);
+        loadword(1, last);
+        tokejsr(recsrch);
+    } else {
+        loadword(0, (WORD)PLACEOFF(p->search ? p->first : p->place));
+        if (p->search)
+            loadword(1, last);
+        tokejsr(p->search ? recfind : recadd);
+    }
+    pokewd(0x6000);                     /* bra.w */
+    at[1] = pc;
+    pokewd(0);
 }
 
 /* no asm counterpart (#1477): Defer.  Its statement, one call (deferred), is
-   written out of line, as a routine that ends with an RTS; here it is
-   only registered with its block (libs/seterrlib recdef, which keeps a4: in a
-   procedure its variables are addressed by it).  Refused where a SetErr is, in a
-   procedure it is allowed */
+   written out of line, as a routine that ends with an RTS; here only its address goes into
+   its place.  One line of source is far shorter than the 32 KB of the branch.
+   Refused where a SetErr is, in a procedure it is allowed.  The first pass does not know the
+   places yet, and its code is not used */
 void dodefer(UWORD c)
 {
-    ULONG at;
+    struct deferplace p;
+    ULONG at[2][2], other, routine;
+    UWORD n = 0;
 
     if (dirmode)
         baddirerr();
@@ -814,14 +1157,28 @@ void dodefer(UWORD c)
     if (intstring)
         defererr3();
     bakup();
-    if (procmode)
-        procdefer = TRUE;
     errscope_defer((UWORD)procnum);
-    at = recregister(recdef, errscope_depth());
+    if (errscope_handlers()) {
+        errscope_deferplace(&p);
+        if (!errscope_bygosub())
+            deferplace(&p, TRUE, at[n++]);
+        else {
+            if (procmode) {
+                other = proclevel(FALSE);
+                deferplace(&p, TRUE, at[n++]);
+                branchhere(other);
+            }
+            deferplace(&p, FALSE, at[n++]);
+        }
+    }
+    routine = pc;
     deferred();
     pokewd(0x4e75);                     /* rts */
     if (!nomemleft)
-        L_(at) = pc;
+        while (n--) {
+            W_(at[n][0]) = (UWORD)(routine - at[n][0]);
+            W_(at[n][1]) = (UWORD)(pc - at[n][1]);
+        }
 }
 
 /* blitz2.s:3730 setint2 - d1 = intstring value */
@@ -869,6 +1226,13 @@ void setint2(WORD strflag)
            gouse at the routine's end, so the TRAP #2 needs it before.
            blitz2.s: TRAP #2, its parameter, then gosup (the skip of the
            routine jumped past it to gouse) */
+        if (errscope_defers()) {
+            /* #1477: an error in the routine leaves the procedures it has called without their
+               ends: the chain of their Defer blocks is saved, above what gosup puts on
+               the stack (libs/seterrlib recsave; End SetInt: recback) */
+            pokewd(0x598f);             /* subq.l #4,a7 */
+            tokejsr(recsave);
+        }
         tokejsr(gosup);
         maketrap(2);
         addoff();

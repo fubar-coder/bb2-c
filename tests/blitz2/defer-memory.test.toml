@@ -12,6 +12,10 @@ runtime-errors = ["off", "on"]
 [asserts]
 inject = "contains \"track: 0 allocations left, 0 bytes\""
 
+# with the CD's errtraplib an error drops the Defers it leaves (defer-cdlibs)
+[asserts."compiler=port,libs=cd,case=no_memory"]
+"check.no_memory.order" = "== fail"
+
 [deviations."compiler=orig210"]
 compile = "contains \"Garbage at End of Line\""
 output = "not exists"

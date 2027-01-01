@@ -22,7 +22,7 @@ For i=1 To 2
     SetErr
       Goto upper                ; out of the While
     End SetErr
-    If a=3 Then Goto done       ; the For stays: out of the While
+    If a=3 Then Goto done       ; out of the While and the For
     If a=4 Then Pop For:Goto done
     a+1
   Wend

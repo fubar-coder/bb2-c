@@ -29,8 +29,6 @@ static BOOL proctraps;      /* not in blitz2.s (#1438): the procedure being
                                TRAP #5 and droplocals fills the longs at
                                proclocals, whatever RunErrsOn and RunErrsOff
                                in it have set */
-BOOL procdefer;             /* not in blitz2.s (#1477): a Defer stood in the
-                               procedure being compiled */
 ULONG proclocals;           /* blitz2.s:13489 for debugga!  Global: set by
                                Statement/Function (dofunc2), read by
                                droplocals at End Statement/Function, i.e.
@@ -110,7 +108,7 @@ static void stateret(UWORD c);
 static void funcret(UWORD c);
 static void dogoto2(struct label *lab, UWORD op);
 static struct ongo *forongo(void);
-static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g);
+static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g, BOOL left);
 static void forfound(UWORD what, WORD line, BOOL late);
 static void donext2(struct fornode *f);
 static void dodim2(UWORD c);
@@ -169,7 +167,7 @@ void doongo(UWORD c)
         pc += 2;
         if (on) {
             errscope_ongoto(lab->pc ? LABELSPOT(lab) : NULL, &on->g);
-            forgoto(lab, on, NULL);
+            forgoto(lab, on, NULL, FALSE);
         }
         addoff();
         pokel(lab->pc);
@@ -201,25 +199,23 @@ void dogosub(UWORD c)
     dogoto2(makealab(NULL), gosubcode[0]);
 }
 
-/* blitz2.s:13439 dogoto.  DIFF (#1466): out of a block that has a SetErr it
-   removes the handlers of the blocks it leaves, in front of the jmp */
+/* blitz2.s:13439 dogoto.  DIFF (#1466, #1477): in a program with a SetErr that counts or a
+   Defer the blocks it leaves end in front of the jmp, a For with a Pop For that the source has
+   not (gotoleaves) */
 void dogoto(UWORD c)
 {
     struct label *lab;
     struct errjump g;
     ULONG start = pc;
-    UWORD d;
+    uint8_t left;
 
     (void)c;
     lab = makealab(NULL);
-    d = errscope_goto(lab->pc ? LABELSPOT(lab) : NULL, &g);
-    if (d) {
-        recclear(d);
-        if (!lab->pc)
-            lab->refs->addr += pc - start;  /* makealab has noted the long of a jmp at start */
-    }
+    gotoleaves(errscope_goto(lab->pc ? LABELSPOT(lab) : NULL, &g, &left));
+    if (!lab->pc)
+        lab->refs->addr += pc - start;      /* makealab has noted the long of a jmp at start */
     dogoto2(lab, gotocode[0]);
-    forgoto(lab, NULL, &g);                     /* #1440: not in blitz2.s */
+    forgoto(lab, NULL, &g, left);               /* #1440: not in blitz2.s */
     forblockend(FALSE);
 }
 
@@ -285,34 +281,40 @@ static void funcret(UWORD c)
    gosublib's gosubret (not runerrlib's retchk), which returns to the RTS
    behind its jsr; behind RunErrsOff inline.  Fixed (#1469): the original
    leaves a handler the subroutine has registered in place.  The Return
-   removes those of the call (callremoves, libs/seterrlib): recret in place
-   of gosubret, or a jmp to recdrop in place of the RTS.  Behind RunErrsOff in a
-   program with a Defer (#1477) reccall in front of the inline code: the statements
-   run while the call is still there */
+   removes those of the call and runs its Defers (#1477), where something can wait
+   (callremoves): recret in place of gosubret, without runtime error checking a test in front of
+   the RTS.
+   recret also where a call in this text can run a SetErr or a Defer at all (errscope_tests):
+   unlike gosubret it keeps a0.
+   callends in front of the code where that does not do: behind RunErrsOff, and in the text
+   of a For with values on the stack */
 void doreturn(UWORD c)
 {
-    BOOL tests = callremoves();
+    UWORD keep = errscope_keep();       /* in front of forblockend */
+    BOOL tests = callremoves(), checked = chklayout && debugga;
 
     (void)c;
     if (errscope_returns())
         typewarn(W_SETERRRETURN);           /* #1466: not in blitz2.s */
     forblockend(FALSE);
-    if (chklayout) {
-        if (debugga)
-            tokejsr(tests ? recret : gosubret);
-        else {
-            if (tests && errscope_defers()) {
-                tokejsr(reccall);
-                tests = FALSE;
-            }
-            pokel(0x296f0004UL);        /* move.l 4(sp),-4(a4) */
-            pokewd(0xfffc);
-            pokewd(0x2e9f);             /* move.l (sp)+,(sp) */
-        }
+    if (tests && (keep || (chklayout && !checked))) {
+        callends(keep, checked);
+        tests = checked = FALSE;
     }
-    if (tests && !(chklayout && debugga)) {
+    if (checked)
+        tokejsr(tests || errscope_tests((UWORD)procnum) ? recret : gosubret);
+    else if (chklayout) {
+        pokel(0x296f0004UL);            /* move.l 4(sp),-4(a4) */
+        pokewd(0xfffc);
+        pokewd(0x2e9f);                 /* move.l (sp)+,(sp) */
+    }
+    if (tests && !checked) {
         ULONG drop = tokeaddr(recdrop);
 
+        pokewd(0xbfed);                 /* cmpa.l GTOPP(a5),a7 */
+        pokewd(REC_GTOPP);
+        pokewd(0x6402);                 /* bcc.s behind the rts */
+        normret();
         pokewd(0x4ef9);                 /* jmp recdrop */
         addoff();
         pokel(drop);
@@ -377,7 +379,7 @@ static void dofunc2(WORD mode, UWORD c)
        is the head of the list of active Gosubs and the one at -8(a4) the
        head of the list of open For loops, so every
        procedure has a frame */
-    locvaroff = chklayout ? -8 : 0;
+    locvaroff = (chklayout ? -8 : 0) - dblkframe();    /* #1477: its Defer block */
     len = makename2(&c);
     if (c != '{')
         syntaxerr();
@@ -392,7 +394,6 @@ static void dofunc2(WORD mode, UWORD c)
     p->pc = pc;             /* new! */
     thisproc = p;
     pokecode2(nops8, nopsf);
-    procdefer = FALSE;
     proctraps = debugga != 0;
     if (proctraps) {
         maketrap(4);
@@ -454,6 +455,7 @@ static void dofunc2(WORD mode, UWORD c)
         pokel(tl(least));
         tokejsr(lastring);
     }
+    dblkenter();                       /* #1477: not in blitz2.s */
     getchar3();
 }
 
@@ -525,34 +527,6 @@ static void procfixer(void)
     pokewd(0x4e75);
 }
 
-/* no asm counterpart (#1477): the open Defers of the procedure run (libs/seterrlib
-   recproc), if it has one: the newest entry lies below its frame.  Its result is in
-   d0 or, a string, in the work area up to a3 with its length on the stack; the
-   string base goes behind it for the strings of the statements */
-static void procends(void)
-{
-    BOOL text = thisproc->rettype == T_STRING;
-    UWORD base = 0;
-    ULONG top = tokeaddr(rectop);
-
-    pokewd(0xb9f9);                     /* cmpa.l top,a4 */
-    addoff();
-    pokel(top);
-    pokewd(text ? 0x6312 : 0x6306);     /* bls.s behind the call */
-    if (text) {
-        base = (UWORD)uselib(65235)->varoff;
-        pokewd(0x2f2d);                 /* move.l base,-(a7) */
-        pokewd(base);
-        pokewd(savesbase2[0]);          /* move.l a3,base */
-        pokewd(base);
-    }
-    tokejsr(recproc);
-    if (text) {
-        pokewd(0x2b5f);                 /* move.l (a7)+,base */
-        pokewd(base);
-    }
-}
-
 /* blitz2.s:14001 endstate - End Statement / End Function */
 static void endstate(void)
 {
@@ -567,8 +541,7 @@ static void endstate(void)
     if (!nomemleft)
         for (pend = firstpend; pend; pend = pend->next)
             L_(pend->addr) = pc;
-    if (procdefer)
-        procends();
+    dblkleave();                       /* #1477: not in blitz2.s */
     if (proctraps)
         maketrap(5);
     statics = calcstatic2(firstlocal, &tab);
@@ -588,10 +561,7 @@ static void endstate(void)
     p = thisproc;
     save = p->pc;
     p->linksize = locvaroff & ~3;
-    /* a4 tells the runtime whose Defers they are: a frame also without
-       parameters and local variables (#1477) */
-    if (procdefer && !p->linksize)
-        p->linksize = (UWORD)-4;
+    errscope_setframe((UWORD)-p->linksize - dblkframe());  /* #1477 */
     if (p->rettype == T_STRING)
         pokewd(getstlen[0]);    /* the length of End Function / Function
                                    Return (Fixed (#940): only those end a
@@ -1074,9 +1044,7 @@ static void doendif(UWORD kind)
 void freetheifz(struct ifnode *node)
 {
     forblockend(TRUE);
-    if (node->scope.kind == SCOPE_WHILE)
-        loopends(&node->scope);
-    else
+    if (node->scope.kind != SCOPE_WHILE)    /* its passes have ended them (passends) */
         scopeclear(&node->scope);   /* its handlers (change seterr-scope) */
     errscope_close(&node->scope);
     firstif = node->next;
@@ -1181,7 +1149,10 @@ static void doend3(UWORD c)
         errscope_endsetint();           /* not in blitz2.s (change defer-block-heads) */
         /* the routine's root frame (setint2).  Not UNLK: a4 can be that of
            a procedure when the debugger skips the rest of the routine */
-        if (chklayout)
+        if (chklayout && errscope_defers()) {
+            tokejsr(recback);           /* #1477: setint2 */
+            pokel(0x4fef0010UL);        /* lea 16(a7),a7 */
+        } else if (chklayout)
             pokel(0x4fef000cUL);        /* lea 12(a7),a7 */
         pokel(tl(intfin));
         pokel(0x70004e75);
@@ -1218,6 +1189,11 @@ void freefors(void)
 
 /* the node of the block s */
 #define SCOPENODE(s, node) ((struct node *)((UBYTE *)(s) - offsetof(struct node, scope)))
+
+struct fornode *fornodeof(struct scope *s)
+{
+    return SCOPENODE(s, fornode);
+}
 
 /* the number of open blocks: If, While, Repeat, Select and SetErr */
 static UWORD fordepth(void)
@@ -1337,6 +1313,7 @@ UWORD fornumber;
 /* what else a jump can give than a warning (latemsg.what) */
 #define JUMP_BETWEEN    32      /* forjumperr */
 #define JUMP_DEPTHS     33      /* ongodeptherr */
+#define JUMP_LEFT       34      /* W_FORLEAVE in a program with a SetErr that counts or a Defer */
 
 static ULONG forplace(void)
 {
@@ -1407,7 +1384,10 @@ void forlate(void)
     const struct latemsg *m;
 
     for (m = firstlate; m; m = m->next)
-        if (m->what >= JUMP_BETWEEN) {
+        if (m->what == JUMP_LEFT) {
+            if (errscope.any)
+                latewarn(W_FORLEAVE, m->line);
+        } else if (m->what >= JUMP_BETWEEN) {
             linenumat = m->line;
             forfound(m->what, 0, FALSE);
         } else
@@ -1422,8 +1402,10 @@ void freejumps(void)
 }
 
 /* a jump between here and the earlier place then: forward from there, else
-   back to it.  from: the place of the Goto (then, or of its On..Goto on) */
-static void forjudge(ULONG then, ULONG from, struct ongo *on, WORD line, BOOL forward)
+   back to it.  from: the place of the Goto (then, or of its On..Goto on).  left: a Goto that
+   leaves a For without Pop For: one that has nothing on the stack is warned of too in a
+   program with a SetErr that counts or a Defer, which is known at the end of the pass */
+static void forjudge(ULONG then, ULONG from, struct ongo *on, WORD line, BOOL forward, BOOL left)
 {
     const struct fornode *f;
     WORD ended = PLACE_DEPTH(then), begun = 0, leaves, enters, depth = ended;
@@ -1454,6 +1436,8 @@ static void forjudge(ULONG then, ULONG from, struct ongo *on, WORD line, BOOL fo
     }
     if (what)
         forfound(what, line, forward);
+    if (left && what != W_FORLEAVE)
+        latenote(JUMP_LEFT, forward ? line : host_place(linenumat), 0);
 }
 
 /* a new On..Goto */
@@ -1500,7 +1484,7 @@ void freelabref(struct labref *ref)
 
 /* the Goto (on NULL) or On..Goto here to lab, behind makealab: judged now,
    or noted in the reference makealab has made, with g of a Goto */
-static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g)
+static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g, BOOL left)
 {
     ULONG here = on ? on->place : forplace();
 
@@ -1509,7 +1493,7 @@ static void forgoto(struct label *lab, struct ongo *on, const struct errjump *g)
             here |= gotoref(lab, g);       /* another node in lab->refs */
         lab->refs->jump = on ? (ULONG)on : here;
     } else
-        forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE);
+        forjudge(lab->refs ? lab->refs->jump : PLACE_NONE, here, on, linenumat, FALSE, left);
 }
 
 void forforward(const struct labref *ref, struct spot *label)
@@ -1517,9 +1501,11 @@ void forforward(const struct labref *ref, struct spot *label)
     struct ongo *on = ref->jump & 1 ? NULL : (struct ongo *)ref->jump;
     ULONG then = on ? on->place : ref->jump;
 
+    BOOL left = FALSE;
+
     if (on || isgotoref(ref))
-        errscope_forward(on ? &on->g : &((const struct gotoref *)ref)->g, label);
-    forjudge(then, then, on, ref->line, TRUE);
+        left = errscope_forward(on ? &on->g : &((const struct gotoref *)ref)->g, label);
+    forjudge(then, then, on, ref->line, TRUE, left);
 }
 
 void forlabel(struct label *l)
@@ -1811,8 +1797,8 @@ void donext(UWORD c)
 }
 
 /* blitz2.s:14163 donext .unknown2 - close For node a2 (= firstfor).  Fixed
-   (#1468): the SetErr handlers of the loop end with it, at the exit, or
-   with each pass, in front of all that Next does (#1475) */
+   (#1468): the SetErr handlers of the loop end with each pass, in front of all
+   that Next does (#1475) */
 static void donext2(struct fornode *f)
 {
     UWORD op;
@@ -1832,7 +1818,6 @@ static void donext2(struct fornode *f)
         pokel((ULONG)op << 16);
         fordist(pc - 2, dist);
     }
-    loopends(&f->scope);   /* #1468 */
     errscope_close(&f->scope);
     popnext3(f);            /* fix stack */
     FreeMem(f, f->len);

@@ -65,7 +65,6 @@ extern WORD procnum2;       /* 13491 proc counter */
 extern UWORD prolineat;     /* 13492 line of the open proc (errchx) */
 extern ULONG localslist;    /* 13488 unused */
 extern ULONG proclocals;    /* 13489 output address of the 2 debug longs */
-extern BOOL procdefer;      /* a Defer stood in the open proc (#1477) */
 
 /* ------------------------------------------------------- End and others */
 
@@ -112,6 +111,8 @@ BOOL forentry(const struct fornode *f, UWORD d);
 struct scope *scopepop(UBYTE kind);
 void scopepopped(struct scope *s);
 struct fornode *forpopped(void);
+/* the node of the block s, a For */
+struct fornode *fornodeof(struct scope *s);
 struct selnode *selpopped(void);
 void forblockend(BOOL stays);
 /* no asm counterpart (#1440): the jumps out of and into For loops: the

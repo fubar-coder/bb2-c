@@ -1,6 +1,6 @@
 ; defer-places (OpenSpec change defer-block-heads, #1477) - the order of all
 ; statements where Defers of different blocks and subroutines could get in
-; each other's way: a handler in a For left open, two subroutines that an
+; each other's way: a handler in a For left by Goto, two subroutines that an
 ; On..Goto connects, an On..Goto out of an If, a Goto back, an If of a
 ; procedure with a label in it, a subroutine in the text of the For that
 ; calls it.  The expected orders are those of the scenarios of the change
@@ -8,7 +8,7 @@
 ; a digit for each deferred statement that has run, a letter for each other
 ; statement, H for the handler.
 ; (With Pop Gosub: defer-places-popgosub, since that changes the rules for
-; the whole program; a For left and a Return: defer-places-unchecked; the
+; the whole program; a For left by On..Goto and a Return: defer-places-unchecked; the
 ; main program without a Gosub: defer-places-main.)
 DEFTYPE .l
 Statement dq_run{a$}
@@ -38,8 +38,8 @@ Statement dq_mark{}                    ; an If with a label and a Gosub of its o
   Return
 End Statement
 
-!TestCase{for_handler}                 ; the handler of the For left open ends
-  t$="":n=0                            ; with the While around it
+!TestCase{for_handler}                 ; the handler of a For left by Goto ends
+  t$="":n=0                            ; there, in a While
   SetErr
     t$=t$+"H"
     Goto fh_out

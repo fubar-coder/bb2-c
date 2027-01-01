@@ -406,7 +406,8 @@ static void debugtest(struct set *s)
     SETUP(r.d[0] = 0x100);              /* d0.b = 0: stop at once */
     {
         struct regs in = r;
-        callregs(entry_code(l, 10), &r, 0, 0);
+        /* behind the tokens; the port has one more, setcut (LIBF_RECOVER in the header, #1477) */
+        callregs(entry_code(l, W(l->code + 12) & 0x2000 ? 11 : 10), &r, 0, 0);
         dtrap = me->tc_TrapCode;
         me->tc_TrapCode = trap;
         me->tc_UserData = udata;
@@ -497,7 +498,7 @@ static void debugtest(struct set *s)
     }
     VEC[0] = 0;
     *(ULONG *)(state + 6) = 0;
-    SETUP((void)0); call("debug finit", entry_code(l, 11));
+    SETUP((void)0); call("debug finit", entry_code(l, W(l->code + 12) & 0x2000 ? 12 : 11));
     {
         UBYTE *p = entry_code(l, 9);
         LOG("docall code", "docall code %04x %04x %04x", W(p), W(p + 4), W(p + 6));

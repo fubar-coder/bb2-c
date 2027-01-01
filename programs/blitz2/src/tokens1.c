@@ -1240,15 +1240,12 @@ void freesels(void)
     freeslist(&firstsel, sizeof(struct selnode));
 }
 
-/* blitz2.s:13266 unlinkrep.  exits: the program can go on behind the block,
-   so its handlers end here (change seterr-scope) */
-static void unlinkrep(BOOL exits)
+/* blitz2.s:13266 unlinkrep */
+static void unlinkrep(void)
 {
     struct repnode *r = firstrep;
 
     forblockend(TRUE);
-    if (exits)
-        loopends(&r->scope);
     errscope_close(&r->scope);
     firstrep = r->next;
     FreeMem(r, sizeof(struct repnode));
@@ -1274,7 +1271,7 @@ void doforever(UWORD c)
     if (d >= 0 || d < -32768)
         unterr2();
     pokewd((UWORD)d);
-    unlinkrep(FALSE);
+    unlinkrep();
 }
 
 /* blitz2.s:13241 dountil */
@@ -1302,7 +1299,7 @@ void dountil(UWORD c)
     errscope_close(&n->scope);                  /* its condition was made as an If */
     firstif = n->next;
     FreeMem(n, sizeof(struct ifnode));
-    unlinkrep(TRUE);
+    unlinkrep();
 }
 
 /* ================================================================ Select */

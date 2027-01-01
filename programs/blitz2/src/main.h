@@ -126,6 +126,7 @@
 #define modquick    0xd403
 #define modfloat    0xd404
 #define debuglib    64060
+#define setcut      0xd50a     /* only with LIBF_RECOVER */
 #define dhandlerlib 1
 #define rundebuglib 64050
 #define errtraplib  64040
@@ -151,19 +152,32 @@
 /* the port's (#1466): seterrlib, library 64010, embedded with compilerlib
    (libs/seterrlib) */
 #define seterrlib   64010
-#define recset      0xd800     /* SetErr */
-#define recclr      0xd801     /* ClrErr, the end of a block, Pop */
-#define recend      0xd802     /* End SetErr, ErrFail */
-#define recclh      0xd803     /* ClrErr that keeps the Defers of its block */
-#define recdrop     0xd804     /* the end of a call: Return, Pop Gosub */
-#define recret      0xd805     /* gosubret with recdrop */
-#define recpop      0xd806     /* gosubpop with recdrop */
-#define rectop      0xd807     /* data: P of the newest entry, a long; its d, a word at 8 */
-#define recdef      0xd808     /* Defer */
-#define recproc     0xd809     /* the end of a procedure with a Defer */
-#define reccall     0xd80a     /* recdrop in front of the code that ends the call */
-#define recall      0xd80b     /* End and the end of the source with a Defer */
-#define recctrlc    0xd80c     /* in place of ctrlcend with a Defer */
+#define recadd      0xd800     /* Defer, its block found by the stack pointer */
+#define recfind     0xd801     /* the same, the first free place */
+#define recset      0xd802     /* SetErr */
+#define recone      0xd803     /* the end of a block with one Defer */
+#define recblk      0xd804     /* with several */
+#define recclh      0xd805     /* the handler of a block goes */
+#define recout      0xd806     /* the end of a block with a handler, others left open in it */
+#define recend      0xd807     /* End SetErr, ErrFail */
+#define recdrop     0xd808     /* Return, behind its test */
+#define recret      0xd809     /* gosubret with the end of the call */
+#define recpop      0xd80a     /* gosubpop with it */
+#define reccall     0xd80b     /* the end of the call in front of the code for it */
+#define recproc     0xd80c     /* the end of a procedure: its subroutines */
+#define recall      0xd80d     /* End and the end of the source with a Defer */
+#define recctrlc    0xd80e     /* in place of ctrlcend with a Defer */
+#define recrun      0xd80f     /* several places at a constant address */
+#define recsrch     0xd810     /* the first free one of them taken */
+#define rectell     0xd811     /* an errtraplib with one handler: one was set or went */
+#define recsave     0xd812     /* around a SetInt routine */
+#define recback     0xd813
+/* its data at the start of the variable area, from a5 */
+#define REC_GTOPP   0x8000     /* P of the newest Defer block outside the frames */
+#define REC_PTOP    0x8008     /* the newest one in a frame */
+#define REC_VARS    16         /* the bytes in front of the main program's block */
+#define REC_HEAD    12         /* of the head of a block */
+#define REC_STORE   8          /* the blocks of the store */
 
 #define loclabch    39         /* "'" local label char */
 #ifndef inclen

@@ -1,6 +1,7 @@
 ; seterr-records (OpenSpec change seterr-scope, #1466) - the registered
-; SetErr handlers (libs/seterrlib): one per block of each call, the newest
-; on top, in blocks of eight.  An error starts the newest one with the stack
+; SetErr handlers (libs/seterrlib): one per block of each call, in the Defer block
+; of the call, of which eight need no memory and eight more at a time come from AllocMem.  An
+; error starts the newest one with the stack
 ; of its SetErr and the message in D0; ClrErr takes away that of its own
 ; block and call.  The program runs through inject (track: what the process
 ; leaves allocated).
@@ -18,9 +19,11 @@ End Macro
 .sr_boom
   Dc.b "Boom",0
   Even
-; AllocMem as this program sees it: the blocks of records counted (sr_n),
+; AllocMem as this program sees it: those for eight Defer blocks counted (sr_n),
 ; refused while sr_fail is set
 .sr_task
+  Dc.l 0
+.sr_size                              ; eight Defer blocks and a link
   Dc.l 0
 .sr_old
   Dc.l 0
@@ -49,6 +52,7 @@ End Function
 
 Macro patch
   MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  JSR sr_sizes
   MOVEA.l 4,a6
   MOVE.l 276(a6),sr_task
   CLR.l sr_n
@@ -73,9 +77,37 @@ End Macro
 !TestCase{recursion}                  ; 20 calls, each with a handler
   Dim sp(41)
   Goto rc_go
+.sr_sizes                             ; one block lies behind the other.  A program of the
+  CLR.l sr_size                       ; original compiler has none, and anything there
+  MOVE.l -32764(a5),d0
+  BSR sr_next
+  BNE sr_sizes1
+  MOVE.l d0,d1
+  BSR sr_next
+  BNE sr_sizes1
+  SUB.l d1,d0
+  LSL.l #3,d0
+  ADDQ.l #4,d0
+  MOVE.l d0,sr_size
+.sr_sizes1
+  RTS
+.sr_next                              ; d0 = the one behind the block d0, NE: it is none
+  BTST #0,d0
+  BNE sr_next1
+  CMPI.l #$1000,d0
+  BCS sr_next1
+  CMPI.l #$80000000,d0
+  BCC sr_next1
+  MOVEA.l d0,a0
+  MOVE.l 8(a0),d0
+  CMP.l d0,d0
+  RTS
+.sr_next1
+  MOVEQ #1,d0
+  RTS
 .sr_alloc
   MOVE.l a0,-(a7)
-  CMPI.l #260,d0
+  CMP.l sr_size,d0
   BNE sr_alloc1
   MOVEA.l 276(a6),a0
   CMPA.l sr_task,a0

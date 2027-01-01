@@ -1,4 +1,4 @@
-; defer-memory-reported (OpenSpec change scope-cleanup, #1477) - as
+; defer-memory-reported (OpenSpec changes scope-cleanup and defer-block-heads, #1477) - as
 ; defer-memory, without a handler: the first Defer that gets no memory runs
 ; its statement at once, and then "Out of Memory!" is reported and the
 ; program ends.
@@ -12,13 +12,22 @@ Statement dm_run{l.l}                 ; the first one: that without memory
   EndIf
   ran+1
 End Statement
-; AllocMem as this program sees it: the first block of records is refused
+; AllocMem as this program sees it: the first eight Defer blocks are refused
 .dm_task
+  Dc.l 0
+.dm_size
   Dc.l 0
 .dm_old
   Dc.l 0
 Macro patch
   MOVEM.l d0-d1/a0-a1/a6,-(a7)
+  MOVEA.l -32764(a5),a1               ; what eight Defer blocks more take, with a
+  MOVEA.l 8(a1),a1                    ; link: one lies behind the other (libs/seterrlib)
+  MOVE.l 8(a1),d0
+  SUB.l a1,d0
+  LSL.l #3,d0
+  ADDQ.l #4,d0
+  MOVE.l d0,dm_size
   MOVEA.l 4,a6
   MOVE.l 276(a6),dm_task
   MOVEA.l a6,a1
@@ -33,7 +42,7 @@ End Macro
   Goto nr_go
 .dm_alloc
   MOVE.l a0,-(a7)
-  CMPI.l #260,d0                      ; a block of eight records
+  CMP.l dm_size,d0                     ; eight Defer blocks
   BNE dm_alloc1
   MOVEA.l 276(a6),a0
   CMPA.l dm_task,a0

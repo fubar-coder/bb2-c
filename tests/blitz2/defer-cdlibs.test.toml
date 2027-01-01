@@ -17,6 +17,9 @@ runtime-errors = ["off", "on"]
 [asserts."libs=clib,case=error_in_a_defer"]
 "check.error_in_a_defer.order" = "== fail"
 
+[asserts."libs=clib,case=procedures_behind_it"]
+"check.procedures_behind_it.order" = "== fail"
+
 [deviations."compiler=orig210"]
 compile = "contains \"Garbage at End of Line\""
 output = "not exists"

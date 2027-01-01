@@ -1,4 +1,4 @@
-; a Goto down, up and an On..Goto join subroutines, and each can leave a For
+; a Goto down, up and an On..Goto join subroutines; the On..Goto leaves an If open, the Goto its For not
 x.w=1
 Gosub first
 End

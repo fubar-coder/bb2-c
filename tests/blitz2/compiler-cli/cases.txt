@@ -41,7 +41,8 @@ incfor_err|-s incfor_err.bas -e @EXE@|-s ok.bas -e @EXE@
 # decpattern (warn_decpattern, warn_decpattern_off, warn_decpattern_werr); the
 # errors of the BB2 rules (*_bb2); the warnings of the For loops (#1440):
 # warn_for with -r, warn_for_checks with runtime error checking,
-# warn_for_off (the executable of warn_for), warn_for_werr, warn_for_none; the
+# warn_for_off (the executable of warn_for), warn_for_werr, warn_for_none, in a
+# program with a Defer warn_for_defer and warn_for_defer_checks (#1477); the
 # warnings of the SetErr handlers (#1466): warn_handler, warn_handler_checks,
 # warn_handler_werr
 warn_datafrac_many|-s warn_datafrac_many.bas -e @EXE@|-s ok.bas -e @EXE@
@@ -65,6 +66,8 @@ warn_for_checks|-s warn_for.bas -e @EXE@|-s warn_for.bas -e @EXE@ -r
 warn_for_off|-s warn_for.bas -e @EXE@ -r -w none|-s warn_for.bas -e @EXE@ -r
 warn_for_werr|-s warn_for.bas -e @EXE@ -werr popforstay|-s warn_for.bas -e @EXE@
 warn_for_none|-s warn_for_none.bas -e @EXE@|-s warn_for.bas -e @EXE@
+warn_for_defer|-s warn_for_defer.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
+warn_for_defer_checks|-s warn_for_defer.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_seterr|-s warn_seterr.bas -e @EXE@|-s ok.bas -e @EXE@
 warn_handler|-s warn_handler.bas -e @EXE@ -r|-s ok.bas -e @EXE@ -r
 warn_handler_checks|-s warn_handler.bas -e @EXE@|

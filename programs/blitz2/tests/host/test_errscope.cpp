@@ -81,7 +81,8 @@ namespace {
 // The words: For While Repeat If Select, Next Wend Until EndIf EndSelect,
 // Else Case, SetErr EndSetErr ClrErr, Defer, Proc EndProc, PopFor PopIf ...,
 // PopGosub, Return, End, :NAME (a label), >NAME (a Goto to it), *NAME,NAME (an
-// On..Goto), Gosub, ? (?label or assembler), SetInt EndSetInt, x (any other statement).
+// On..Goto), Gosub, ? (?label or assembler), SetInt EndSetInt, bygosub? (asks for it), x (any
+// other statement).
 struct reader {
     struct ref {
         std::string label;
@@ -92,6 +93,8 @@ struct reader {
     std::vector<ref> refs;
     std::string found;                      // the notes of the last pass
     std::string given;                      // the places the last pass got (place)
+    std::string depths;                     // what errscope_goto gives in the last pass
+    int lefts = 0;                          // the Gotos that leave a For without Pop For, in the first
     bool tests = false;                     // note the removals that expect no handler
 
     static uint8_t kindof(const std::string &w)
@@ -159,6 +162,7 @@ struct reader {
         refs.clear();
         found.clear();
         given.clear();
+        depths.clear();
         errscope_passstart();
         uint16_t proc = 0, procs = 0;
         while (in >> w) {
@@ -217,6 +221,8 @@ struct reader {
                 endplaces(&*s);
                 errscope_branch(&*s);
                 incase.insert(&*s);
+            } else if (w == "bygosub?") {
+                place(errscope_bygosub() ? "@1" : "@0");
             } else if (w == "own?") {
                 note("own", errscope_own(&open.front()));
             } else if (w == "PopGosub") {
@@ -248,11 +254,19 @@ struct reader {
                 errscope_label(l);
                 if (errscope_judged())
                     for (const auto &r : refs)
-                        if (r.label == w.substr(1))
-                            errscope_forward(&r.g, l);
+                        if (r.label == w.substr(1) && errscope_forward(&r.g, l) && errscope.pass == ERRSCOPE_FIRST)
+                            lefts++;
             } else if (w[0] == '>') {
                 struct errjump g;
-                removal(">", errscope_goto(labelat(w.substr(1)), &g));
+                uint8_t left;
+                // the outermost block it leaves, if something ends with it
+                uint16_t d = errscope_goto(labelat(w.substr(1)), &g, &left), n = errscope_depth();
+                depths += std::to_string(d);
+                lefts += left && errscope.pass == ERRSCOPE_FIRST;
+                const struct scope *s = errscope.open;
+                for (; d && n > d; n--)
+                    s = s->outer;
+                removal(">", d ? errscope_removal(s) : 0);
                 unpop();
                 if (!labelat(w.substr(1)))
                     refs.push_back({ w.substr(1), g });
@@ -324,6 +338,48 @@ std::string places(const std::string &source)
 
 } // namespace
 
+TEST_CASE("places: a Goto out of a block without an entry, in a loop with one and a label")
+{
+    // a Gosub to l runs through the Next into the next pass and to this Goto
+    CHECK(places("For If bygosub? >o EndIf Defer :l Next :o Gosub") == "@1 @D0 }0-1 N1 S1,0");
+    CHECK(places("For If bygosub? >o EndIf Defer Next :o Gosub") == "@0 D0 }0-1 N1");
+    CHECK(places("For If bygosub? >o EndIf Defer :l Next :o") == "@0 D0 }0-1 N1");
+}
+
+TEST_CASE("the frame of a procedure")
+{
+    for (int pass = 0; pass < 2; pass++) {
+        if (!pass)
+            errscope_start();
+        errscope_passstart();
+        for (uint16_t proc = 1; proc <= 2; proc++) {
+            errscope_proc(proc);
+            errscope_statement();
+            errscope_defer(proc);
+            errscope_setframe(proc * 8);
+            errscope_endproc();
+        }
+        CHECK(errscope_passend());
+    }
+    CHECK(errscope_frame(1) == 8);
+    CHECK(errscope_frame(2) == 16);
+    CHECK(errscope_places(2) == 1);
+#ifdef BLITZ2_SIZECHECK
+    CHECK(!errscopecheck.bad);
+    // another frame in a later pass is found
+    errscope_passstart();
+    errscope_proc(1);
+    errscope_statement();
+    errscope_defer(1);
+    errscope_setframe(12);
+    errscope_endproc();
+    errscope_passend();
+    CHECK(errscopecheck.bad);
+#endif
+    errscope_stop();
+    CHECK(blocksheld == 0);
+}
+
 TEST_CASE("which SetErr count")
 {
     CHECK(compile("SetErr x EndSetErr") == "2 S0");
@@ -350,10 +406,13 @@ TEST_CASE("a program without a SetErr that counts has one pass and no memory")
 {
     long made = blocksmade;
 
-    CHECK(compile(":a For If >b EndIf Next :b Select Case EndSelect >a") == "1 >0 EndIf0 Next0 Case0 EndSelect0 >0");
-    CHECK(compile("For SetErr EndSetErr >b Next :b") == "1 s104 >0 Next0");
+    CHECK(compile(":a While If >b EndIf Wend :b Select Case EndSelect >a") == "1 >0 EndIf0 Wend0 Case0 EndSelect0 >0");
+    CHECK(compile("For SetErr EndSetErr PopFor >b Next :b") == "1 s104 PopFor0 >0 Next0");
     CHECK(compile("Proc :a If Return EndIf >a EndProc") == "1 EndIf0 >0");
     CHECK(blocksmade == made);
+    // but a word for a Goto further down out of a For without Pop For: an entry can still come
+    CHECK(compile("For If >b EndIf Next :b") == "1 >0 EndIf0 Next0");
+    CHECK(blocksmade == made + 1);
 }
 
 TEST_CASE("the ends of blocks")
@@ -511,11 +570,35 @@ TEST_CASE("a Goto up")
 
 TEST_CASE("a Goto out of a For")
 {
-    // without Pop For the loop and what is around it count as not left
-    CHECK(compile("For SetErr >o EndSetErr Next :o") == "2 S104 >0 Next1");
-    CHECK(compile("While For While SetErr >o EndSetErr Wend Next Wend :o") == "2 S304 >3 Wend3 Next2 Wend1");
+    // with or without Pop For the loop ends, and what is around it
+    CHECK(compile("For SetErr >o EndSetErr Next :o") == "2 S104 >1 Next1");
+    CHECK(compile("While For While SetErr >o EndSetErr Wend Next Wend :o") == "2 S304 >1 Wend3 Next2 Wend1");
     CHECK(compile("While For SetErr PopFor >o EndSetErr Next Wend :o") == "2 S204 PopFor2 >1 Next2 Wend1");
-    CHECK(compile("For For SetErr PopFor >o EndSetErr Next Next :o") == "2 S208 PopFor2 >2 Next2 Next1");
+    CHECK(compile("For For SetErr PopFor >o EndSetErr Next Next :o") == "2 S208 PopFor2 >1 Next2 Next1");
+}
+
+TEST_CASE("a Goto out of a For without Pop For")
+{
+    // the compiler writes the missing one: errscope_goto's depth, also for a loop without an
+    // entry in front of the first one, and where the first pass finds that it leaves one
+    for (const char *source : { "While For If >o EndIf Next :m Wend :o Defer", ":o While For If >o EndIf Next :m Wend Defer",
+                                "While For If >m EndIf Next :m Wend :o Defer" }) {
+        reader r;
+        bool inner = std::string(source).find(">m") != std::string::npos;
+        CHECK(r.compile(source) != "differs");
+        CHECK(r.depths == (inner ? "2" : "1"));
+        CHECK(r.lefts == 1);
+        errscope_stop();
+    }
+    // with a Pop For, in the loop, out of another block
+    for (const char *source : { "For If PopFor >o EndIf Next :o Defer", "For If >m EndIf :m Next Defer",
+                                "While If >o EndIf Wend :o Defer" }) {
+        reader r;
+        CHECK(r.compile(source) != "differs");
+        CHECK(r.lefts == 0);
+        errscope_stop();
+    }
+    CHECK(blocksheld == 0);
 }
 
 TEST_CASE("the programs with the tests in Return")
@@ -545,7 +628,7 @@ TEST_CASE("a Defer ends like a handler")
     CHECK(compile("While If PopWhile >o EndIf Defer Wend :o") == "2 PopWhile1 >1 EndIf0 D100 Wend1");
     // a Goto down and up, one out of a For without a Pop For
     CHECK(compile(":s While If Defer >o >s EndIf Wend :o") == "t D200 >1 >1 EndIf2 Wend1");
-    CHECK(compile("For Defer >o Next :o") == "2 D104 >0 Next1");
+    CHECK(compile("For Defer >o Next :o") == "2 D104 >1 Next1");
     // directly in the body of its loop, or only in a block inside it
     CHECK(compile("While own? Defer own? If own? EndIf own? Wend") ==
           "2 own0 D100 own1 own0 EndIf0 own1 Wend1");
@@ -596,7 +679,7 @@ TEST_CASE("the calls that can run a Defer")
 // its block, @ in front of both: found by the stack pointer; }0-2h1! the end of a block with its
 // places, its handlers and a handler between them; c0 a ClrErr that clears 0; r1, r0 a Return or Pop
 // Gosub with and without a test; P2 a procedure with N; then N, M and S (places).  The numbers
-// are those of model/places.py of the change.
+// are those of the change's model (model/model.md).
 
 TEST_CASE("places: blocks beside one another and inside one another")
 {
@@ -614,21 +697,23 @@ TEST_CASE("places: blocks beside one another and inside one another")
 
 TEST_CASE("places: a block left without its end")
 {
-    // a For without Pop For: its own, and they run with the block around it
-    CHECK(places("While For Defer >o Next :o If Defer EndIf Wend") == "D?0-1 }0-1 D1 }1-2 }0-1 N2");
-    // with a Pop For, or another loop: shared
+    // an On..Goto: its own, and they run with the block around it
+    CHECK(places("While For Defer *o Next :o If Defer EndIf Wend") == "D?0-1 }0-1 D1 }1-2 }0-1 N2");
+    // a Goto ends what it leaves, a For too, with and without Pop For: shared
+    CHECK(places("While For Defer >o Next :o If Defer EndIf Wend") == "D0 }0-1 D0 }0-1 N1");
     CHECK(places("For Defer PopFor >o Next :o If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
     CHECK(places("While Defer >o Wend :o If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
-    // the blocks around the For that the Goto leaves, not those inside it and not one it stays in
-    CHECK(places("While While Defer For If Defer >o EndIf Next Wend :o If Defer EndIf Wend") ==
-          "D?0-1 D1 }1-2 }0-2 D2 }2-3 }0-2 N3");
-    // the Goto stays in the For
-    CHECK(places("For Defer If Defer >i EndIf :i Next") == "D0 D1 }1-2 }0-1 N2");
+    // the blocks that the On..Goto leaves, not one it stays in
+    CHECK(places("While While Defer For If Defer *o EndIf Next Wend :o If Defer EndIf Wend") ==
+          "D?0-1 D?1-2 }1-2 }1-2 }0-2 D2 }2-3 }0-2 N3");
+    // it stays in the For
+    CHECK(places("For Defer If Defer *i EndIf :i Next") == "D0 D?1-2 }1-2 }0-2 N2");
     // in front of the Defers of its blocks, and up
-    CHECK(places("For If >o EndIf Defer Next :o If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
-    CHECK(places(":s For Defer >s Next If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
-    // two Gotos, one to a label in the loop around it, one out of both
-    CHECK(places("While For Defer If >i EndIf >o Next :i If Defer EndIf Wend :o If Defer EndIf") ==
+    CHECK(places("For If *o EndIf Defer Next :o If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    CHECK(places(":s For Defer *s Next If Defer EndIf") == "D?0-1 }0-1 D1 }1-2 N2");
+    CHECK(places(":s For Defer >s Next If Defer EndIf") == "D0 }0-1 D0 }0-1 N1");
+    // two, one to a label in the loop around it, one out of both
+    CHECK(places("While For Defer If *i EndIf *o Next :i If Defer EndIf Wend :o If Defer EndIf") ==
           "D?0-1 }0-1 D1 }1-2 }0-1 D2 }2-3 N3");
     // each branch for itself
     CHECK(places("For If Defer >o Else Defer EndIf Next :o") == "D0 }0-1 D0 }0-1 N1");
@@ -746,8 +831,9 @@ TEST_CASE("places: a Return")
     CHECK(places("End :a If Return EndIf Defer If >a EndIf End") == "r1 D?0-1 N1");
     CHECK(places("While :l If Return EndIf Defer If >l EndIf Wend Return") == "r1 D?0-1 }0-1 r0 N1");
     // a block with an entry, also further in, that can be left without its end
-    CHECK(places("Return For If Defer EndIf >o Next :o Return") == "r1 D0 }0-1 r1 N1");
-    CHECK(places("Return For If EndIf >o Next :o If Defer EndIf Return") == "r0 D0 }0-1 r0 N1");
+    CHECK(places("Return For If Defer EndIf *o Next :o Return") == "r1 D0 }0-1 r1 N1");
+    CHECK(places("Return For If EndIf *o Next :o If Defer EndIf Return") == "r0 D0 }0-1 r0 N1");
+    CHECK(places("Return For If Defer EndIf >o Next :o Return") == "r0 D0 }0-1 r0 N1");
     // a Pop Gosub, if an entry is there at all
     CHECK(places("End :a Return PopGosub End :b Return If Defer EndIf") == "r1 r1 r0 D0 }0-1 N1");
     CHECK(places("End :a Return PopGosub End Proc Defer EndProc") == "r0 r0 P1 D0 N0");
@@ -769,8 +855,9 @@ TEST_CASE("places: the handlers")
     CHECK(places("ClrErr If ClrErr SetErr x EndSetErr SetErr EndSetErr EndIf ClrErr") == "c0 H0/0 }0-0h0 N0 M1");
     // that of a block left without its end goes with the block around it, and it can stand
     // between the Defers of the two
-    CHECK(places("While Defer For SetErr x EndSetErr Defer >o Next :o Wend") == "D0 H0/2 D?1-2 }1-2h0 }0-2h0! N2 M1");
-    CHECK(places("While SetErr x EndSetErr For Defer >o Next :o Wend") == "H0/0 D?0-1 }0-1 }0-1h0! N1 M1");
+    CHECK(places("While Defer For SetErr x EndSetErr Defer *o Next :o Wend") == "D0 H0/2 D?1-2 }1-2h0 }0-2h0! N2 M1");
+    CHECK(places("While SetErr x EndSetErr For Defer *o Next :o Wend") == "H0/0 D?0-1 }0-1 }0-1h0! N1 M1");
+    CHECK(places("While Defer For SetErr x EndSetErr Defer >o Next :o Wend") == "D0 H0/2 D?1-2 }1-2h0 }0-1 N2 M1");
 }
 
 TEST_CASE("places: procedures in the text of the main program")
@@ -788,7 +875,7 @@ TEST_CASE("places: memory")
 {
     // jumps between subroutines and blocks, an empty SetErr, and no entry
     long made = blocksmade;
-    CHECK(compile("Gosub :a For >b Next >b Return :b If >a EndIf *a,c SetErr EndSetErr PopGosub >a :c ? Return")[0] == '1');
+    CHECK(compile("Gosub :a While >b Wend >b Return :b If >a EndIf *a,c SetErr EndSetErr PopGosub >a :c ? Return")[0] == '1');
     CHECK(blocksmade == made);
 
     // a large source: blocks inside one another and beside one another, and subroutines
@@ -936,8 +1023,9 @@ TEST_CASE("outside a compile")
     struct spot l = {};
     struct errjump g;
     errscope_label(&l);
-    CHECK(errscope_goto(&l, &g) == 0);
-    CHECK(errscope_goto(nullptr, &g) == 0);
+    uint8_t left;
+    CHECK(errscope_goto(&l, &g, &left) == 0);
+    CHECK(errscope_goto(nullptr, &g, &left) == 0);
     errscope_ongoto(nullptr, &g);
     errscope_gosub();
     errscope_popgosub();

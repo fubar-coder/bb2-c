@@ -35,10 +35,6 @@ Statement dp_way{way.l}
   Statement Return
 .dw_end
 End Statement
-Statement dp_stale{}
-  Shared z
-  z+1
-End Statement
 Statement dp_plain{}                  ; no parameter, no local variable
   Shared t$
   Defer dp_run{"P"}
@@ -90,16 +86,6 @@ Statement dp_nested{}                  ; a deferred Statement with Defers of its
 .ne_sub
   Defer dp_run{"4"}
   Return
-End Statement
-Statement dp_rts{n.l}                 ; an end of its own: its Defers have no end
-  Shared z
-  v=n
-  Defer dp_stale{}
-  If v
-    Defer dp_stale{}
-    UNLK a4
-    RTS
-  EndIf
 End Statement
 Function.l dp_num{n.l}
   Defer dp_wreck{}
@@ -209,33 +195,4 @@ End Function
     Defer dp_run{"B"}
   EndIf
   !CheckStrEq{t$,"B.P2.P341A","order"}
-!EndTestCase
-
-!TestCase{own_rts}                    ; the calls behind it have their own Defers and frames
-  t$="":z=0:MOVE.l a7,d0:PutReg d0,s:PutReg a4,f
-  If 1
-    Defer dp_run{"M"}
-    dp_rts{1}
-    dp_locals{1,"x"}
-    t$=t$+"/"
-    dp_rts{1}
-    dp_down{7}
-    t$=t$+"/"
-  EndIf
-  dp_rts{1}
-  !CheckEq{dp_num{2},6,"function"}
-  dp_rts{1}
-  Gosub or_sub
-  t$=t$+"/"
-  MOVE.l a7,d0:PutReg d0,v:PutReg a4,g
-  !CheckStrEq{t$,".x-local1-2-1.5/.987/M,R/","order"}
-  !CheckEq{v-s,0,"stack"}
-  !CheckEq{g-f,0,"frame"}
-  !Check{z<=8,"each_once_at_most"}
-  Goto or_on
-.or_sub
-  Defer dp_run{"R"}
-  t$=t$+","
-  Return
-.or_on
 !EndTestCase

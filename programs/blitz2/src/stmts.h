@@ -80,15 +80,27 @@ void debugmode(void);
 /* -------------------------------------------------------- Pop helpers */
 
 void popreturn(void);                   /* Pop Gosub, ends with getchar3 */
-/* the block s ends or a Pop removes it: its SetErr handlers removed */
+/* the block s ends: its handler goes and its Defers run; a Goto leaves the blocks from the depth
+   d on, 0: none */
 void scopeclear(const struct scope *s);
-/* a pass of the loop s ends, the loop ends: its handlers (#1475) */
+void gotoleaves(UWORD d);
+/* a pass of the loop s ends: the same (#1475) */
 void passends(const struct scope *s);
-void loopends(const struct scope *s);
-/* Return and Pop Gosub remove the handlers of the call that ends */
+/* something can wait at this Return or Pop Gosub; the end of the call in front of its code */
 BOOL callremoves(void);
-/* the handlers of the running call from the depth d on removed */
-void recclear(UWORD d);
+void callends(UWORD keep, BOOL checked);
+/* the Defer blocks: the bytes at the start of the variable area, its libraries; the base of
+   the main program's, the end of its handlers, the bytes of one, the store (0: none); the bytes
+   in the frame of a procedure, its start and its end */
+void dblkvars(void);
+void dblklibs(void);
+UWORD dblkmain(void);
+UWORD dblkend(void);
+UWORD dblkhandler(void);
+UWORD dblkstore(void);
+UWORD dblkframe(void);
+void dblkenter(void);
+void dblkleave(void);
 void popnext2(void);                    /* Pop For: uses firstfor */
 void popnext3(struct fornode *f);       /* emit stack drop of a For (donext 14211) */
 void popnext(struct fornode *f, BOOL keep);     /* debug: the check of Next and Pop For */

@@ -1,5 +1,5 @@
 /*
- * debuglib - system library 64060 ($D500-$D509): the run time part of the
+ * debuglib - system library 64060 ($D500-$D50A): the run time part of the
  * Blitz debugger.  Programs compiled with the debugger contain TRAP
  * instructions that come here through the task's trap handler (fixed
  * (#1069): tc_TrapCode, set by init; in a SetInt routine through the
@@ -16,6 +16,9 @@
  *   $D502 dosethandler                $D507 dofindoff  ascii offset
  *   $D503 dodetoke    a0 -> a1        $D508 doskip
  *   $D504 doevaluate  a0 = expression $D509 docall     calls handler 6
+ * and the port's compiler's runtime of SetErr and Defer (libs/seterrlib) through
+ *   $D50A setcut      a0 = the routine direrr calls (not in the original;
+ *                     BL_RECOVER in the header says that it is there)
  * dosethandler (d0 = pointer to a word: call handler 7 at procedure
  * start/end when non zero, a0 = table of 8 handlers: state, super error,
  * user error, wait, eval, (unused), docall, procedure) returns the old
@@ -60,13 +63,14 @@
 void donewmode(void), dostop(void), dosethandler(void), dodetoke(void);
 void doevaluate(void), doexecute(void), doquit(void), dofindoff(void);
 void doskip(void), debuglib_docall(void), debuglib_codeinit(void);
+void dosetcut(void);
 static void codefinit(void);
 
 BLITZ_ENTRY_DECL(init);
 BLITZ_ENTRY_DECL(finit);
 
 /* !syslibheader{#debuglib,$d500,$d509,init,0,finit,0} - binary: $d510 */
-BLITZ_SYSLIBHEADER7(LIB_debuglib, 0xd500, 0xd510, init, BL_NORET, finit, 0);
+BLITZ_SYSLIBHEADER(LIB_debuglib, 0xd500, 0xd510, init, BL_NORET, finit, 0, BL_RECOVER);
 BLITZ_NULLSUB(donewmode, 0, 0);                 /* $D500 */
 BLITZ_NULLSUB(dostop, 0, 0);                    /* $D501 */
 BLITZ_NULLSUB(dosethandler, 0, 0);              /* $D502 */
@@ -77,6 +81,7 @@ BLITZ_NULLSUB(doquit, 0, 0);                    /* $D506 */
 BLITZ_NULLSUB(dofindoff, 0, 0);                 /* $D507 */
 BLITZ_NULLSUB(doskip, 0, 0);                    /* $D508 */
 BLITZ_NULLSUB(debuglib_docall, 0, 0);           /* $D509 */
+BLITZ_NULLSUB(dosetcut, 0, 0);                  /* $D50A setcut */
 BLITZ_NULLSUB_AT(init, debuglib_codeinit, 0, 0);
 BLITZ_NULLSUB_AT(finit, codefinit, 0, 0);
 BLITZ_LIBFIN();
@@ -331,8 +336,15 @@ __asm__(
    The lists (docs/blitz2/call-frames.md) exist only in a program with the
    port's call frames, which is not known here: an entry is taken out only
    if it lies in the part of the stack the line used, so nothing is written
-   in a program without the frames. */
+   in a program without the frames.
+   In a program with a Defer or a SetErr the routine of setcut ($D50A, not in the original:
+   seterrlib) takes their Defer blocks out (#1477): a0 = the stack pointer
+   before the line, a7 as at the error, so the frames are still there. */
+BLITZ_ASM_ROUTINE(dosetcut,
+"   move.l  a0,cuthook\n"
+"   rts");
 __asm__(
+"cuthook:   .long   0\n"
 "direrr:\n"
 "   move.l  a4_(pc),a0\n"              /* the frame of the stopped place */
 "   move.l  a0,d0\n"
@@ -353,7 +365,12 @@ __asm__(
 "   bra.s   1b\n"
 "3: subq.l  #4,a0\n"                   /* the head at -8(a4) */
 "   dbra    d1,1b\n"
-"2: move.l  dira7(pc),a7\n"
+"2: move.l  cuthook(pc),d0\n"
+"   beq.s   4f\n"
+"   move.l  d0,a1\n"
+"   move.l  dira7(pc),a0\n"
+"   jsr     (a1)\n"
+"4: move.l  dira7(pc),a7\n"
 "   move.l  dirproc(pc),a0\n"
 "   move.l  a0,_procsp\n"
 "   move.w  dirnest(pc),4(a0)\n"
