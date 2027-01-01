@@ -1,0 +1,401 @@
+$ python3 -I run.py scenarios
+Scenarios of the spec
+  75 scenarios, 0 wrong
+
+Left out of the comparison: what this structure does
+  A block around a For left by Goto without Pop For: it waits too, as the spec says
+    in order: s3 D1 end
+    here:     s3 D1 end
+  A For with values on the stack left without Pop For: the Defers of the block around it
+    in order: D1 s3 end
+    here:     D1 s3 end
+  The same, a Defer in the block of a handler, behind the loop, and an error
+    in order: s3 H1 s4 D2 end
+    here:     s3 H1 s4 D2 end
+  The same, the subroutine returns
+    in order: s2 D1 s3 end
+    here:     s2 RETURN TO NOWHERE
+  With runtime error checking every For has a value on the stack
+    in order: s2 D1 s3 end
+    here:     s2 RETURN WITHOUT GOSUB
+  A Select left by Goto in front of its first Case without Pop Select
+    in order: D1 s3 end
+    here:     D1 s3 end
+  Pop Gosub and Goto out of the block of the Gosub
+    in order: D1 s3 end
+    here:     s3 D1 end
+  A subroutine in the text of a For with values on the stack leaves it in front of its Return
+    in order: s4 D1 s3 end
+    here:     s4 s3 end
+  A Gosub into the text of such a For from outside
+    in order: D2 s3 D1 end
+    here:     s3 D2 end
+
+OK
+
+$ python3 -I run.py random 150000 10000001
+Places against the reference, random, seeds 10000001 to 10150000
+  # Defer executed                                                                        1294337
+  # Defer executed, block found by P                                                       493400
+  # Defer executed, place at a constant address                                            800937
+  # Defer of a Statement                                                                   564360
+  # Defer reached again                                                                    122127
+  # Defer run by Case                                                                        4325
+  # Defer run by End                                                                       198995
+  # Defer run by Forever                                                                    13657
+  # Defer run by Goto                                                                       30005
+  # Defer run by If                                                                         54340
+  # Defer run by Next                                                                       30451
+  # Defer run by Pop                                                                        32368
+  # Defer run by Pop Gosub                                                                   6373
+  # Defer run by Return                                                                     66245
+  # Defer run by Until                                                                      26019
+  # Defer run by Wend                                                                        8846
+  # Defer run by an error                                                                   62649
+  # Defer run by an error without a handler                                                 67990
+  # Defer run by first Case                                                                 20887
+  # Defer run by the end of a procedure                                                    356938
+  # End SetErr reached                                                                      21131
+  # Gosub                                                                                  183021
+  # Goto                                                                                  1180945
+  # Pop Gosub                                                                                8921
+  # Pop Gosub with the test                                                                 10845
+  # Pop Gosub with the test, nothing there                                                   3712
+  # Pop Gosub with the test, something there                                                 7133
+  # Pop Gosub without the test                                                                157
+  # Return with the test                                                                    71170
+  # Return with the test, nothing there                                                      5302
+  # Return with the test, something there                                                   65868
+  # Return without the test                                                                 18649
+  # SetErr executed                                                                        388248
+  # block from the store                                                                   117845
+  # break in a deferred statement                                                           20468
+  # end in a deferred statement                                                             69024
+  # error at e:call                                                                          4714
+  # error at e:case                                                                           770
+  # error at e:for                                                                           3201
+  # error at e:gosub                                                                         8382
+  # error at e:if                                                                            7509
+  # error at e:lib                                                                          65178
+  # error at e:next                                                                          1110
+  # error at e:nomem-defer                                                                   1898
+  # error at e:nomem-seterr                                                                  3336
+  # error at e:select                                                                        2773
+  # error at e:stmt                                                                         53034
+  # error at e:until                                                                          852
+  # error at e:while                                                                         2843
+  # error in a deferred statement                                                          109857
+  # handler ended by Case                                                                     644
+  # handler ended by Forever                                                                13770
+  # handler ended by Goto                                                                    4540
+  # handler ended by If                                                                      6842
+  # handler ended by Next                                                                    5348
+  # handler ended by Pop                                                                     9469
+  # handler ended by Until                                                                   4226
+  # handler ended by Wend                                                                    1910
+  # handler ended by first Case                                                              3988
+  # handler ended with its call                                                            143678
+  # handler replaced                                                                       127241
+  # handler started                                                                         68886
+  # most blocks in the store                                                                87662
+  # procedure called                                                                       109240
+  # stale block dropped                                                                      1191
+  compared to the end                                                                      149564
+  compared up to: For with values on the stack left without Pop For                           275
+  compared up to: handler in a For left without Pop For                                       161
+  cut off                                                                                   19151
+  ended by: break                                                                            6589
+  ended by: end                                                                             70744
+  ended by: report                                                                          53080
+  events compared                                                                         5348000
+  programs                                                                                 150000
+  reference: Defer left in a For without Pop For                                              417
+  reference: Defer left in a block around it                                                   23
+  reference: loose Defer run                                                                  351
+
+OK
+
+$ python3 -I run.py sparse 100000 90000001
+Places against the reference, sparse, seeds 90000001 to 90100000
+  # Defer executed                                                                         327285
+  # Defer executed, block found by P                                                       199639
+  # Defer executed, place at a constant address                                            127646
+  # Defer of a Statement                                                                   122222
+  # Defer reached again                                                                     53555
+  # Defer run by Case                                                                        2060
+  # Defer run by End                                                                        33166
+  # Defer run by Forever                                                                     8641
+  # Defer run by Goto                                                                       20786
+  # Defer run by If                                                                         31139
+  # Defer run by Next                                                                       16068
+  # Defer run by Pop                                                                        21853
+  # Defer run by Pop Gosub                                                                   2770
+  # Defer run by Return                                                                     14359
+  # Defer run by Until                                                                      15678
+  # Defer run by Wend                                                                        5134
+  # Defer run by an error                                                                   15959
+  # Defer run by an error without a handler                                                 16123
+  # Defer run by first Case                                                                 10391
+  # Defer run by the end of a procedure                                                     37020
+  # End SetErr reached                                                                       9741
+  # Gosub                                                                                  108662
+  # Goto                                                                                   781257
+  # Pop Gosub                                                                                5914
+  # Pop Gosub with the test                                                                  6423
+  # Pop Gosub with the test, nothing there                                                   2621
+  # Pop Gosub with the test, something there                                                 3802
+  # Pop Gosub without the test                                                                352
+  # Return with the test                                                                    30869
+  # Return with the test, nothing there                                                      4782
+  # Return with the test, something there                                                   26087
+  # Return without the test                                                                 24577
+  # SetErr executed                                                                        216798
+  # block from the store                                                                    51776
+  # break in a deferred statement                                                            4408
+  # end in a deferred statement                                                             12757
+  # error at e:call                                                                          2306
+  # error at e:case                                                                           474
+  # error at e:for                                                                           1859
+  # error at e:gosub                                                                         5182
+  # error at e:if                                                                            4671
+  # error at e:lib                                                                          22414
+  # error at e:next                                                                           700
+  # error at e:nomem-defer                                                                    555
+  # error at e:nomem-seterr                                                                  1967
+  # error at e:select                                                                        1588
+  # error at e:stmt                                                                         24189
+  # error at e:until                                                                          560
+  # error at e:while                                                                         1615
+  # error in a deferred statement                                                           37082
+  # handler ended by Case                                                                     477
+  # handler ended by Forever                                                                10095
+  # handler ended by Goto                                                                    3329
+  # handler ended by If                                                                      4958
+  # handler ended by Next                                                                    4053
+  # handler ended by Pop                                                                     6488
+  # handler ended by Until                                                                   3277
+  # handler ended by Wend                                                                    1382
+  # handler ended by first Case                                                              3013
+  # handler ended with its call                                                             84581
+  # handler replaced                                                                        65210
+  # handler started                                                                         35193
+  # most blocks in the store                                                                39205
+  # procedure called                                                                        51187
+  # stale block dropped                                                                      1807
+  compared to the end                                                                       99698
+  compared up to: For with values on the stack left without Pop For                           170
+  compared up to: handler in a For left without Pop For                                       132
+  cut off                                                                                    7224
+  ended by: break                                                                            4428
+  ended by: end                                                                             57015
+  ended by: report                                                                          31031
+  events compared                                                                         2335374
+  programs                                                                                 100000
+  reference: Defer left in a For without Pop For                                              196
+  reference: Defer left in a block around it                                                    7
+  reference: loose Defer run                                                                  162
+
+OK
+
+$ python3 -I run.py jumps 120000 20000001
+Places against the reference, jumps, seeds 20000001 to 20120000
+  # Defer executed                                                                        1787833
+  # Defer executed, block found by P                                                       683540
+  # Defer executed, place at a constant address                                           1104293
+  # Defer of a Statement                                                                   324474
+  # Defer reached again                                                                    668148
+  # Defer run by Case                                                                        4174
+  # Defer run by End                                                                       109435
+  # Defer run by Forever                                                                     9780
+  # Defer run by Goto                                                                       14434
+  # Defer run by If                                                                         53249
+  # Defer run by Next                                                                       33980
+  # Defer run by Pop                                                                        16749
+  # Defer run by Pop Gosub                                                                   2117
+  # Defer run by Return                                                                     47379
+  # Defer run by Until                                                                      26487
+  # Defer run by Wend                                                                        8979
+  # Defer run by an error                                                                   37904
+  # Defer run by an error without a handler                                                137135
+  # Defer run by first Case                                                                 28608
+  # Defer run by the end of a procedure                                                    348364
+  # Gosub                                                                                   58589
+  # Goto                                                                                  2151645
+  # Pop Gosub                                                                                2620
+  # Pop Gosub with the test                                                                  3128
+  # Pop Gosub with the test, nothing there                                                   1135
+  # Pop Gosub with the test, something there                                                 1993
+  # Pop Gosub without the test                                                                  6
+  # Return with the test                                                                    34581
+  # Return with the test, nothing there                                                      2980
+  # Return with the test, something there                                                   31601
+  # Return without the test                                                                  3217
+  # SetErr executed                                                                        257475
+  # block from the store                                                                    44858
+  # break in a deferred statement                                                             427
+  # end in a deferred statement                                                              1796
+  # error at e:call                                                                          1644
+  # error at e:case                                                                           160
+  # error at e:for                                                                           1270
+  # error at e:gosub                                                                         2793
+  # error at e:if                                                                           46909
+  # error at e:lib                                                                          81116
+  # error at e:next                                                                           331
+  # error at e:nomem-defer                                                                   1068
+  # error at e:nomem-seterr                                                                   609
+  # error at e:select                                                                         971
+  # error at e:stmt                                                                         11337
+  # error at e:until                                                                          254
+  # error at e:while                                                                         1121
+  # error in a deferred statement                                                          107594
+  # handler ended by Case                                                                      82
+  # handler ended by Forever                                                                  763
+  # handler ended by Goto                                                                    2496
+  # handler ended by If                                                                      1348
+  # handler ended by Next                                                                    1031
+  # handler ended by Pop                                                                     3715
+  # handler ended by Until                                                                   1001
+  # handler ended by Wend                                                                     420
+  # handler ended by first Case                                                               675
+  # handler ended with its call                                                             69457
+  # handler replaced                                                                       154286
+  # handler started                                                                         38854
+  # most blocks in the store                                                                31061
+  # procedure called                                                                        35564
+  # stale block dropped                                                                       235
+  compared to the end                                                                      119799
+  compared up to: For with values on the stack left without Pop For                           100
+  compared up to: handler in a For left without Pop For                                       101
+  cut off                                                                                   21878
+  ended by: break                                                                             411
+  ended by: end                                                                             43728
+  ended by: report                                                                          53782
+  events compared                                                                         5619813
+  programs                                                                                 120000
+  reference: Defer left in a For without Pop For                                              430
+  reference: Defer left in a block around it                                                   30
+  reference: loose Defer run                                                                  157
+
+OK
+
+$ python3 -I run.py ons 80000 30000001
+Places against the reference, ons, seeds 30000001 to 30080000
+  # Defer executed                                                                        1234171
+  # Defer executed, block found by P                                                       457613
+  # Defer executed, place at a constant address                                            776558
+  # Defer of a Statement                                                                   246204
+  # Defer reached again                                                                    396592
+  # Defer reached again, the same place                                                         2
+  # Defer run by Case                                                                        2921
+  # Defer run by End                                                                        82263
+  # Defer run by Forever                                                                     7448
+  # Defer run by Goto                                                                        5909
+  # Defer run by If                                                                         39194
+  # Defer run by Next                                                                       24811
+  # Defer run by Pop                                                                         7630
+  # Defer run by Pop Gosub                                                                   1292
+  # Defer run by Return                                                                     35608
+  # Defer run by Until                                                                      21640
+  # Defer run by Wend                                                                        6644
+  # Defer run by an error                                                                   25754
+  # Defer run by an error without a handler                                                 91596
+  # Defer run by first Case                                                                 20971
+  # Defer run by the end of a procedure                                                    275826
+  # Gosub                                                                                   42054
+  # Goto                                                                                  1002130
+  # On..Goto                                                                               292083
+  # Pop Gosub                                                                                1898
+  # Pop Gosub with the test                                                                  2261
+  # Pop Gosub with the test, nothing there                                                    997
+  # Pop Gosub with the test, something there                                                 1264
+  # Return with the test                                                                    25819
+  # Return with the test, nothing there                                                      2312
+  # Return with the test, something there                                                   23507
+  # Return without the test                                                                  2577
+  # SetErr executed                                                                        152603
+  # block from the store                                                                    35456
+  # break in a deferred statement                                                             362
+  # end in a deferred statement                                                              1366
+  # error at e:call                                                                          1231
+  # error at e:case                                                                           135
+  # error at e:for                                                                            985
+  # error at e:gosub                                                                         2048
+  # error at e:if                                                                           14578
+  # error at e:lib                                                                          60485
+  # error at e:next                                                                           244
+  # error at e:nomem-defer                                                                    872
+  # error at e:nomem-seterr                                                                   498
+  # error at e:select                                                                         803
+  # error at e:stmt                                                                          8024
+  # error at e:until                                                                          214
+  # error at e:while                                                                          854
+  # error in a deferred statement                                                           73587
+  # handler ended by Case                                                                      60
+  # handler ended by Forever                                                                  537
+  # handler ended by Goto                                                                    1060
+  # handler ended by If                                                                       963
+  # handler ended by Next                                                                     695
+  # handler ended by Pop                                                                     2048
+  # handler ended by Until                                                                    523
+  # handler ended by Wend                                                                     198
+  # handler ended by first Case                                                               425
+  # handler ended with its call                                                             48000
+  # handler replaced                                                                        83238
+  # handler started                                                                         19966
+  # most blocks in the store                                                                25128
+  # procedure called                                                                        26209
+  # stale block dropped                                                                       101
+  compared to the end                                                                       75757
+  compared up to: For with values on the stack left without Pop For                          2912
+  compared up to: handler in a For left without Pop For                                      1331
+  cut off                                                                                   13334
+  ended by: break                                                                             251
+  ended by: end                                                                             29517
+  ended by: report                                                                          32655
+  events compared                                                                         3452833
+  programs                                                                                  80000
+  reference: Defer left in a For without Pop For                                              661
+  reference: Defer left in a block around it                                                 6265
+  reference: loose Defer run                                                                 3271
+
+OK
+
+$ python3 -I run.py wild 80000 40000001
+Places against the runtime of today, wild, seeds 40000001 to 40080000
+  alike                                                                                     42519
+  no program                                                                                32634
+  alike up to a Return without a Gosub, or the end of a For of the caller                    4823
+  differs behind a Pop Gosub and Goto out of a block in which something waits                  24
+
+OK
+
+$ python3 -I run.py flat 200000 50000001
+Places against the runtime of today, flat, seeds 50000001 to 50200000
+  alike                                                                                    172489
+  alike up to a Return without a Gosub, or the end of a For of the caller                   27511
+
+OK
+
+$ python3 -I run.py broken 4000 81000001
+A rule broken on purpose: how many programs show it, of 4000 of each kind (flat: of 20000) and of the scenarios
+                                                  random  sparse   jumps     ons    wild    flat by hand
+  no search where a Goto leads back                    0       0       8       8      11      30       1
+  no search beside a handler                          46      23      44      27      12       0       1
+  no search in a block left open                       0       0       0       0       0       0       1
+  no search with a Pop Gosub                           0       0       0       0       0      11       2
+  a Goto connects nothing                             18       8      16      31      19     196       2
+  with a Pop Gosub regions share                       0       0       0       0       0      16       3
+  a block left open shares                             0       1       1      13       0       0       4
+  a block left by Pop Gosub shares                     0       0       0       0       0       0       1
+  an On..Goto leaves nothing open                      0       0       0      10       0       0       2
+  the end of a block forgets those left in it          0       0       0       0       0       0       2
+  Return asks only for blocks                        476     162     360     290      86    1189      15
+  Return does not ask for blocks left open             0       0       0       0       0       0       2
+  Return does not ask behind a jump back               0       0       0       0       1       9       1
+  Return does not ask behind a Pop Gosub               0       0       0       0       0       6       2
+  a Return in a For of the caller                      0       0       0       0      79       0       1
+  a stale block hides the others                       0       1       0       0       0       0       1
+  the handler goes first                             499     400     239     212     126       0      22
+
+OK
+
