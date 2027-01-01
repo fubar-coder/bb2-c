@@ -81,7 +81,7 @@ Four rules are shown only by the programs made for them by hand.
 The random programs and the reviews of the structure brought these in:
 
 - a `Defer` in a handler stands further up than those of its block that are executed before it;
-- a `Goto` back executes two `Defer`s in the other order; so does a `For` left open that is entered again, and a `Pop Gosub` whose
+- a `Goto` back executes two `Defer`s in the other order; so does a program block left open that is entered again, and a `Pop Gosub` whose
   subroutine stands in front of its caller;
 - a program block left by `Pop Gosub` and `Goto` still waits, and the one beside it must not take its places;
 - a `Return` without the test leaves the empty block of its call in the store, so each search for a block first drops those of

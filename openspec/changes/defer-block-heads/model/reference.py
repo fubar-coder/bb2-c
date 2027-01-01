@@ -6,9 +6,9 @@ tree, a jump is an exception that carries the scope it goes to.
 What is decided is written where it is done: 11 the pass is the scope, 13 the block of the
 handler keeps its Defers, 14 the order and "reached again", 15 a Defer that fails drops the
 others of its block, 16 the end of the program, 17 calls, 18 the handler of a block
-goes first, 24 no memory, 25 a For left without Pop For.
+goes first, 24 no memory, 25 a block left by On..Goto.
 
-Where the spec leaves the runtime a choice (the Defers of a For left without Pop For, here
+Where the spec leaves the runtime a choice (the Defers of a block left by On..Goto, here
 "loose") the reference looks at what the chain did next and accepts it only at the places the
 spec names; everything else has to come out alike.
 """
@@ -366,7 +366,7 @@ class Reference:
                 if any(x[0] == 'label' and x[1] == l for x in s.body.stmts))
         out, kept = call.scopes[:n:-1], []
         for k, s in enumerate(out):
-            if s.body.kind == FOR and not s.popped or unseen:
+            if unseen:
                 out, kept = out[:k], out[k:]                    # 25: still open
                 break
         if any(s.body.kind == HEAD and not s.popped for s in out):

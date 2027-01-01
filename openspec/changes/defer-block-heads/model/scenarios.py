@@ -73,7 +73,7 @@ SPEC = [
     ('Return out of a block',
      P([gosub('u'), s(3)], {'u': [D(1), If(D(2), RET)]}), 'D2 D1 s3 end'),
     ('A For left without Pop For',
-     P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9)), L(9), s(2)]}), 's2 D1 s3 end'),
+     P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9)), L(9), s(2)]}), 'D1 s2 s3 end'),
     ('The reverse order', P([If(D(1), D(2), D(3))]), 'D3 D2 D1 end'),
     ('Reached again',
      P([If(L(9), D(1), s(4), D(2), ['if', 77, B(IF, goto(9)), None])], script={('branch', 77): {1}}),
@@ -180,9 +180,9 @@ SPEC = [
 
 
 def entered_again():
-    a, b = If(goto(7)), If(goto(9))
-    return P([gosub('u'), s(3)], {'u': [L(9), For(5, a, D(1), L(7), D(2), b), s(4)]},
-             script={('branch', a[1]): {1}, ('branch', b[1]): {1}})
+    a = If(goto(7))
+    return P([gosub('u'), s(3)], {'u': [L(9), If(a, D(1), L(7), D(2), on(76, 9)), s(4)]},
+             script={('branch', a[1]): {1}, ('on', 76): {1}})
 
 
 SPEC += [
@@ -201,10 +201,10 @@ SPEC += [
     ('A recursion by Gosub',
      P([gosub('u'), s(3)], {'u': [D(1), ['if', 77, B(IF, gosub('u')), None], s(2)]},
        script={('branch', 77): {1, 2}}), 's2 D1 s2 D1 s2 D1 s3 end'),
-    ('A For left open, then a block beside it',
+    ('A For left without Pop For, then a block beside it',
      P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9)), L(9), If(D(2), s(4)), s(2)]}),
-     's4 D2 s2 D1 s3 end'),
-    ('A For left open and entered again, while its second Defer still waits', entered_again(),
+     'D1 s4 D2 s2 s3 end'),
+    ('An If left by On..Goto and entered again, while its second Defer still waits', entered_again(),
      'D1 D2 s4 s3 end'),
     ('A Return in front of the Defer in the source, reached behind it',
      P([gosub('u'), s(3)], {'u': [goto(8), L(7), RET, L(8), D(1), goto(7)]}), 'D1 s3 end'),
@@ -223,6 +223,15 @@ SPEC += [
     ('On..Goto out of an If, then one beside it with a Goto back',
      P([If(D(1), on(7, 9)), L(9), If(L(8), D(2), s(3), ['if', 77, B(IF, goto(8)), None]), s(4)],
        script={('on', 7): {1}, ('branch', 77): {1}}), 's3 s3 D2 s4 D1 end'),
+    ('A While around a For left without Pop For',
+     P([While(5, D(1), For(6, D(2), goto(9))), L(9), s(3)], script=twice(5)), 'D2 D1 s3 end'),
+    ('A For with values on the stack left without Pop For, the subroutine returns',
+     P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9), cells=2), L(9), D(2), s(2)]}), 'D1 s2 D2 s3 end'),
+    ('An If left by On..Goto, then the Return',
+     P([gosub('u'), s(3)], {'u': [If(D(1), on(76, 9)), L(9), s(2)]}, script={('on', 76): {1}}), 's2 D1 s3 end'),
+    ('Two of them in one another',
+     P([gosub('u'), s(3)], {'u': [While(4, D(7), For(5, D(1), For(6, D(2), goto(9), cells=2), cells=3)), L(9), s(2)]},
+       script=twice(4)), 'D2 D1 D7 s2 s3 end'),
 ]
 
 # what the reference cannot follow: code behind a Pop Gosub that is not in the block of the Gosub
@@ -253,7 +262,7 @@ DIRECT = [
      P([D(1), H(2, END, L(8), s(3)), D(4), s(5)]), 's5 D4 D1 end'),
     ('The same, a Return behind it',
      P([gosub('u'), s(9)], {'u': [D(1), H(2, RET, L(8), s(3)), s(5)]}), 's5 D1 s9 end'),
-    ('A handler in a For left open ends with the While around it',
+    ('A handler in a For left without Pop For ends there',
      P([H(1, END), While(5, For(6, H(2, END), goto(9)), L(9), s(3)), s(4)], script={**twice(5), **ERR(4)}),
      's3 s4 H1 end'),
     ('A subroutine in the text of the For that calls it',
@@ -262,18 +271,6 @@ DIRECT = [
 ]
 
 LIMITS = [
-    ('A block around a For left by Goto without Pop For: it waits too, as the spec says',
-     P([While(5, D(1), For(6, goto(9))), L(9), s(3)], script=twice(5)), 's3 D1 end'),
-    ('A For with values on the stack left without Pop For: the Defers of the block around it',
-     P([If(D(1), For(6, goto(9), cells=2), L(9)), s(3)]), 'D1 s3 end'),
-    ('The same, a Defer in the block of a handler, behind the loop, and an error',
-     P([H(1, s(4), END), For(6, goto(9), cells=2), L(9), D(2), s(3)], script=ERR(3)),
-     's3 H1 s4 D2 end'),
-    ('The same, the subroutine returns',
-     P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9), cells=2), L(9), s(2)]}), 's2 D1 s3 end'),
-    ('With runtime error checking every For has a value on the stack',
-     P([gosub('u'), s(3)], {'u': [For(5, D(1), goto(9), cells=1), L(9), s(2)]}, checked=True),
-     's2 D1 s3 end'),
     ('A Select left by Goto in front of its first Case without Pop Select',
      P([If(D(1), ['select', 6, B(HEAD, goto(9)), []], L(9)), s(3)]), 'D1 s3 end'),
     ('Pop Gosub and Goto out of the block of the Gosub',
@@ -337,8 +334,6 @@ def scenarios(compare, which):
     for name, p, want in SPEC:
         own(p)
         for checked in (False, True):
-            if checked and name.startswith('A For left'):
-                continue                # see below: the For has a value on the stack then
             p.checked = checked
             for f in [x for b in [p.main] + [b for b, _ in p.subs.values()] for x in b.stmts]:
                 if f[0] == 'for':

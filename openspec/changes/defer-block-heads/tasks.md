@@ -30,6 +30,7 @@ No result changes in this group.
 - [ ] 4.5 `Return` and `Pop Gosub` with the test only where decision 4 asks for it, in a line of direct mode when the program has seterrlib; verify the scenarios of "A Return where nothing can wait" by the instruction at the `Return`
 - [ ] 4.6 The CD's errtraplib: the call behind each `SetErr` and each end of a handler, the chain behind an error; verify `seterr-*` and `defer-cdlibs*` with the CD's libraries, and an error out of a procedure with a `Defer`, followed by another such procedure and `End`
 - [ ] 4.7 Let debuglib call the runtime before it resets the stack behind a failed line of direct mode; verify with a debugger session that evaluates a Function with a `Defer` that fails, goes on into another procedure with a `Defer` and ends
+- [ ] 4.8 A `Goto` out of a `For` without `Pop For` in a program with a `Defer` or `SetErr`: the compiler writes the `Pop For` and warns; adapt the tests that expect the loop to stay open, each named in the report; verify the scenarios of "A Goto out of a For ends the loop" in both modes
 
 ## 5. Documentation
 

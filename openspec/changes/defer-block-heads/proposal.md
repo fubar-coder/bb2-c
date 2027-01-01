@@ -24,10 +24,13 @@ The rules for when a `Defer` runs, in which order, and what an error does stay a
   the stack: 4 for each call and 4 for each place;
 - one in a Statement or Function that a `SetInt` routine calls runs; today it is ignored;
 - a call with a `Defer` or a `SetErr` cannot leave with an assembler `RTS`; `AsmExit` is the way out of a Statement or Function;
-- a program block can be left without its end: a `For` by a `Goto` without `Pop For`, a program block by `On..Goto`, one of the caller
+- a `Goto` out of a `For` without `Pop For` ends the loop as if the `Pop For` were there, and the compiler warns. Its `Defer`s run and its
+  handler ends at the `Goto`; today both wait. A program that jumps back into the loop breaks;
+- a program block can be left without its end: by `On..Goto`, or one of the caller
   by `Pop Gosub` and a `Goto`. Its `Defer`s then stay until the program block around it or the call ends, and its handler at most as
   long; today the next `Defer` or end of a program block can take them. The spec allows both;
-- a subroutine in the text of a `For` has to be called and left inside that loop. Otherwise its `Defer`s can be lost; today they run.
+- a subroutine in the text of a `For` has to be called and left inside that loop. Otherwise its `Defer`s can be lost
+  or the stack be wrong; today it works.
 
 ## Not in scope
 
@@ -44,7 +47,8 @@ None.
 
 ### Modified Capabilities
 
-- `compiler/error-handlers`: which `Return` has no additional code.
+- `compiler/error-handlers`: which `Return` has no additional code; the handler of a `For` left without `Pop For`.
+- `compiler/for-loops`, `compiler/warnings`: a `Goto` out of a `For` in a program with a `Defer` or `SetErr`.
 - `compiler/scope-cleanup`: which `Defer` needs no allocation; a `Defer` in a procedure that a `SetInt` routine calls; the
   assembler `RTS`; a subroutine in the text of a `For`.
 

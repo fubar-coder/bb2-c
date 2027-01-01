@@ -169,14 +169,9 @@ class Code:
                 if broken != 'a Goto connects nothing':
                     self.connect(g.region, label.region)
                 n = g.common(label)
-                # from the inside out; from a For without Pop For on nothing is ended
-                for i in range(len(g.around) - 1, n - 1, -1):
-                    node, popped, _ = g.around[i]
-                    if g.unseen and broken != 'an On..Goto leaves nothing open' \
-                            or node.kind == FOR and not popped:
-                        for x, _, _ in g.around[n:i + 1]:
-                            x.left = True
-                        break
+                if g.unseen and broken != 'an On..Goto leaves nothing open':
+                    for x, _, _ in g.around[n:]:
+                        x.left = True
                 if label.at <= g.at:    # back, over an entry?
                     if n and g.around[n - 1][2] > label.around[n - 1][2]:
                         g.around[n - 1][0].back = True
@@ -444,10 +439,11 @@ class Code:
             n = g.common(self.b.labels[l])
             if n and self.open[n].popped:
                 raise Invalid('goto')
-            for o in self.open[:n:-1]:      # a For without Pop For and what is around it stay open
-                if o.node.kind == FOR and not o.popped:
-                    break
+            for o in self.open[:n:-1]:
                 self.ends(o, 'Goto')
+                if o.node.kind == FOR and not o.popped:     # the missing Pop For
+                    self.emit('drop', o.cells)
+                    o.popped = True
         self.emit('jmp', ('L', l))
         self.away()
 

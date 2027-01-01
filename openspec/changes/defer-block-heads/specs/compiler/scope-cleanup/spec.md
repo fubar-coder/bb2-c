@@ -15,21 +15,40 @@ Defer MAY never run if the Gosub or the Return stands outside that For.
 - **WHEN** a For loop with a variable as its limit contains a Gosub to a label in the loop, and the code there executes a Defer and ends with a Return in the loop
 - **THEN** the statement runs once at each of these Returns
 
+### Requirement: A Goto out of a For ends the loop
+In a program with a Defer or a SetErr that is not empty, a Goto that leaves a For without a Pop For SHALL act as
+if the Pop For stood in front of it, for each loop it leaves, with and without runtime error checking.
+
+#### Scenario: A For left with Goto
+- **WHEN** a For loop executes a Defer and is left with Goto and without Pop For
+- **THEN** the statement runs once, at the Goto, and the stack pointer is the one from before the loop
+
+#### Scenario: A While around the For
+- **WHEN** a While with a Defer contains a For with a Defer, and a Goto in the For leaves both without Pop For
+- **THEN** the statement of the For runs, then that of the While, then the code at the label
+
+#### Scenario: A For inside a While
+- **WHEN** a While with a Defer contains a For that is left without Pop For to a label in front of the Wend, with runtime error checking
+- **THEN** the statement runs once in each pass, at the Wend
+
+## REMOVED Requirements
+
+### Requirement: Blocks around a For left without Pop For
+**Reason**: no For stays open behind a Goto.
+**Migration**: "A Goto out of a For ends the loop".
+
 ## MODIFIED Requirements
 
 ### Requirement: Exits that do not run Defers
-A For left by Goto without Pop For SHALL count as still open: its Defers wait,
-at the latest until the call ends. The next Defer, SetErr, ClrErr or end of a block outside
-that loop in the same call MAY run them. An
-`On..Goto` out of a block and an assembler jump MAY leave the Defers waiting, drop
-them, or let them run later in another call.
+An `On..Goto` out of a block and an assembler jump SHALL run no Defer at the jump. They MAY leave
+the Defers waiting, drop them, or let them run later in another call.
 
 #### Scenario: A For left without Pop For
-- **WHEN** a For loop with constant bounds in a subroutine executes a Defer and is left with Goto and without Pop For, and the subroutine returns, in a program without runtime error checking
-- **THEN** the statement runs once, at the Return and not at the Goto
+- **WHEN** a For loop in a subroutine executes a Defer and is left with On..Goto and without Pop For, its bounds are constants, and the subroutine returns, in a program without runtime error checking
+- **THEN** the statement runs once, at the latest at the Return and not at the jump
 
-#### Scenario: A For left open and a block behind it
-- **WHEN** a For loop with constant bounds in a subroutine executes a Defer and is left with Goto and without Pop For, and an If behind it executes a Defer of its own, in a program without runtime error checking
+#### Scenario: On..Goto out of an If, and a block behind it
+- **WHEN** an If in a subroutine executes a Defer and is left with On..Goto, and an If behind it executes a Defer of its own
 - **THEN** both statements run, each once, at the latest at the Return
 
 ### Requirement: Where a Defer is refused

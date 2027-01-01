@@ -84,8 +84,7 @@ run out of memory in a procedure too.
 
 **Left without its end** can be
 
-- a `For` that a `Goto` leaves with no `Pop For` in front of it, and each program block that an `On..Goto` leaves; with it those
-  around it that the same jump leaves;
+- each program block that an `On..Goto` leaves;
 - a program block that contains a `Gosub`, in a procedure or main program with a `Pop Gosub`: the `Goto` behind that can leave it.
 
 Its `Defer`s stay until the program block around it or the call ends.
@@ -106,6 +105,12 @@ There every `Defer` takes the first free place of its program block, not countin
 has one already. For the `Defer`s outside every program block the first two points hold for all connected subroutines together, and
 the places are those of all of them. If inline assembler has jumped out of a program block, all places can be taken; then the last
 one is used again.
+
+**A `Goto` out of a `For`** leaves none open. In a program with a `Defer` or a `SetErr` that is not empty the compiler writes a missing
+`Pop For` itself, for each loop the `Goto` leaves, and warns (`forleave`). Otherwise the values of the loop would stay on the stack, with
+runtime error checking those of every loop, and decision 3 would not find the call any more. A program that jumps back into the loop
+breaks; `forenter` warns of it, and none of 640 sources of the CD does it. Before an `On..Goto` no `Pop For` can be written, so there the
+warning is all. Programs without a `Defer` and `SetErr` stay as they are.
 
 ### 3. Directly or by the stack pointer
 
@@ -249,7 +254,9 @@ stops and the user is asked. New values of `memory_a500` are shown to the user a
 - [A case is missing in decision 2: two `Defer`s that wait at the same time share a place, and one is lost] → the model, a host test
   for each rule, and the tests of group 2, written before the change.
 - [A subroutine stands in the text of a `For` with values on the stack, and its `Gosub` or its `Return` outside that loop] → its
-  `Defer`s can be lost; today they run. Documented.
+  `Defer`s can be lost, and a `Goto` out of the loop takes the values of the caller's loop from the stack, as a `Pop For` there. Today both
+  work. Documented, with the warning `forleave`.
+- [An `On..Goto` leaves a `For` with values on the stack] → the `Defer`s of its call can run later or be lost. Documented, with that warning.
 - [Inline assembler jumps out of a program block or into another subroutine, or runs BASIC code in an interrupt server of its own]
   → its `Defer`s can be lost. Documented.
 - [A deep recursion needs more stack] → 8 bytes for each call with one `Defer`. Documented.
