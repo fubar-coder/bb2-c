@@ -443,7 +443,8 @@ and the handler started (`start` of seterrlib).
 
 The routines and the layout of a record are in the header comment of
 `seterrlib.c`; the decisions and the measured costs in `design.md` in
-`openspec/changes/archive/2027-01-01-scope-cleanup/`, issue #1477.
+`openspec/changes/archive/2027-01-01-scope-cleanup/`, for an error in a
+deferred statement in `openspec/changes/archive/2027-01-01-defer-error-continues/`, issue #1477.
 
 ## What RunErrsOff and RunErrsOn switch
 

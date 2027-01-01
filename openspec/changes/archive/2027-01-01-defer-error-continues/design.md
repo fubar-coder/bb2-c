@@ -3,7 +3,7 @@
 ## Context
 
 See [proposal.md](proposal.md) for the reason. The chain is that of
-[scope-cleanup](../archive/2027-01-01-scope-cleanup/design.md). This change replaces its
+[scope-cleanup](../2027-01-01-scope-cleanup/design.md). This change replaces its
 decision 15 in one point: the other `Defer`s of the block of a failed one run.
 
 Today `leave` in `libs/seterrlib/seterrlib.c` goes through the chain twice at an error. The first walk passes the
@@ -72,7 +72,7 @@ On a 68000 without checking, in cycles. The original has no `Defer`.
 | seterrlib.obj | 2880 bytes | 2824 bytes |
 
 The errors and the size are measured with
-[perf-built.bas.in](../archive/2027-01-01-scope-cleanup/prototype/perf-built.bas.in), before and after the
+[perf-built.bas.in](../2027-01-01-scope-cleanup/prototype/perf-built.bas.in), before and after the
 change on the same machine; the call of the empty deferred `Statement` (36) is taken off for each `Defer`.
 Every other value of that program is unchanged but for less than 1 cycle.
 A `Defer` that fails alone takes 1810 to its handler instead of 1980. With runtime error checking: past no `Defer` 1158 as

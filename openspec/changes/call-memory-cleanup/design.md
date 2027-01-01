@@ -3,7 +3,7 @@
 ## Context
 
 See [proposal.md](proposal.md) for the reasons. Three changes come before this one: every `Defer` above the handler runs
-([defer-error-continues](../defer-error-continues/design.md)), the chain is a stack with one head for each block or call
+([defer-error-continues](../archive/2027-01-01-defer-error-continues/design.md)), the chain is a stack with one head for each block or call
 ([defer-block-heads](../defer-block-heads/design.md)), and each `SetInt` routine has a chain of its own
 ([defer-in-setint](../defer-in-setint/design.md)).
 

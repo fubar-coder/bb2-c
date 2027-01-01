@@ -141,8 +141,7 @@ statement SHALL run with these values. Local variables of the call SHALL be read
 When a handler takes a runtime error, the Defers of all calls and blocks inside the
 block of the handler SHALL run before the first statement of the handler, from the inside
 out. The Defers of the block of the handler itself SHALL keep waiting, wherever they stand
-to the SetErr, since that block goes on; for an error of a deferred statement the next
-requirement says which are dropped.
+to the SetErr, since that block goes on.
 
 #### Scenario: Out of nested calls
 - **WHEN** a handler is installed, a procedure with a Defer calls a second one with a Defer, and the second raises an error
@@ -162,10 +161,8 @@ requirement says which are dropped.
 
 ### Requirement: An error in a deferred statement
 An error in a deferred statement SHALL be raised as any other runtime error and SHALL not
-run that statement again. The other Defers of its block that had still to run SHALL be dropped
-without running. The Defers of all other blocks and calls SHALL run as after any other error,
-or wait for their own end. When the error ends several deferred statements that lie inside one
-another, this SHALL hold for the block of each.
+run that statement again. The Defers that still wait, those of its own block included, SHALL
+run as after any other error, or wait for their own end.
 
 #### Scenario: At a Return
 - **WHEN** a subroutine installs a handler that ends with Return, and returns from an If whose Defer fails
@@ -173,7 +170,7 @@ another, this SHALL hold for the block of each.
 
 #### Scenario: The other Defers of the block
 - **WHEN** a subroutine with a handler executes Defers A, B and C in an If, and B fails at a Return in the If, and the handler leaves with Return
-- **THEN** C and B have run once each, and A does not run
+- **THEN** C, B and A have run in this order, once each, before the handler starts
 
 #### Scenario: A Defer of an outer block
 - **WHEN** a subroutine with a handler executes Defer A and, in an If, Defers B and C, and B fails at a Return in the If, and the handler leaves with Return
@@ -181,7 +178,7 @@ another, this SHALL hold for the block of each.
 
 #### Scenario: Two blocks inside the handler
 - **WHEN** a handler is installed, an If executes Defer A and an If inside it Defers B and C, a Goto leaves both, and C fails
-- **THEN** B does not run, and A runs once before the handler
+- **THEN** B and then A run once each before the handler
 
 #### Scenario: The error does not come from a Defer
 - **WHEN** a subroutine with a handler executes a Defer, another statement raises an error, and the handler leaves with Return
@@ -198,6 +195,19 @@ another, this SHALL hold for the block of each.
 #### Scenario: In a loop
 - **WHEN** handler A is installed in front of a loop and the statement of a Defer fails at the end of a pass or at a Pop
 - **THEN** A runs once
+
+### Requirement: The last error is the one that arrives
+When an error is raised while the Defers left by another error run, the later error SHALL
+replace the earlier one: the handler SHALL start once, with the message of the last error, and
+without a handler the last error SHALL be the one reported.
+
+#### Scenario: Two Defers fail
+- **WHEN** a handler is installed, a block inside it executes Defers A, B and C, and C and B fail with different messages when the block ends
+- **THEN** A runs once, and the handler starts once, with the message of B
+
+#### Scenario: Without a handler
+- **WHEN** the same block ends in a program with runtime error checking that has no handler and runs without the debugger
+- **THEN** A runs once, and the message of B is reported
 
 ### Requirement: The end of the program runs the open Defers
 The open Defers of all calls and blocks SHALL run, the newest first, at `End`, at the end
@@ -232,7 +242,7 @@ block of the handler and those further out SHALL keep waiting.
 
 #### Scenario: At End with a handler
 - **WHEN** the main program executes a Defer A and installs a handler, a block executes Defers B and C and then `End`, C fails, and the handler goes on behind the block by Goto
-- **THEN** B does not run, and A runs once, when the program ends
+- **THEN** B runs once before the handler, and A runs once, when the program ends
 
 ### Requirement: Errors that run no Defers
 After an error in a SetInt routine, and after an error in a run from the editor without the

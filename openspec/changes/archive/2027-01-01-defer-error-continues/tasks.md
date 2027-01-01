@@ -13,5 +13,5 @@ without runtime error checking.
 
 ## 2. Whole change
 
-- [x] 2.1 Measure an error past no, one and five `Defer`s and the size of seterrlib with the method of `scope-cleanup` ([perf-built.bas.in](../archive/2027-01-01-scope-cleanup/prototype/perf-built.bas.in)), and record them in design.md, "Costs"; verify that no value is higher than today
+- [x] 2.1 Measure an error past no, one and five `Defer`s and the size of seterrlib with the method of `scope-cleanup` ([perf-built.bas.in](../2027-01-01-scope-cleanup/prototype/perf-built.bas.in)), and record them in design.md, "Costs"; verify that no value is higher than today
 - [x] 2.2 Name the changed results with `-DPREV_INTENDED`; verify with `ctest --preset all` that only `seterrlib.obj` and programs with a `SetErr` or a `Defer` differ, or that this run is shared with `call-memory-cleanup`

@@ -33,5 +33,5 @@ None. The behaviour does not change, so the change has no spec delta (`skip_spec
 ## Impact
 
 - `libs/seterrlib/seterrlib.c` is rewritten at its core. Every program with a `SetErr` or a `Defer` changes by the library alone.
-- After [defer-error-continues](../defer-error-continues/proposal.md), before the two changes above. If the prototype shows that heads
+- After [defer-error-continues](../archive/2027-01-01-defer-error-continues/proposal.md), before the two changes above. If the prototype shows that heads
   are too slow, this change is dropped and the other two are built on the records of today.
