@@ -217,9 +217,9 @@ the sum of its two statements. The original has no `Defer`.
 | the end of a program block with one `Defer`; not reached | | 471; 222 (counted) | 317; 28 to 263 |
 | a `Return` with one `Defer`; two; only a handler | | 634; 935; 311 | 518; 760; 319 |
 | a `SetErr` | 108 | 333 | 317 |
-| *an error* to its handler; past one `Defer`; past five | | 1104; 1825; 3112 | 1298; 2225; 3682 |
+| *an error* to its handler; past one `Defer`; past five; past one of a procedure | | 1104; 1825; 3112; 1825 | 1512; 2439; 3754; 2301 |
 
-Slower than today are an error, by about a fifth, since the runtime looks through all places then, and two cases in which the end of a
+Slower than today are an error, by a fifth to more than a third, since the runtime looks through all places then, and two cases in which the end of a
 program block finds nothing that waits. A `Return` that only ends a handler costs the same, and 341 in a program that also has a
 `Defer` there.
 
@@ -236,6 +236,8 @@ program block finds nothing that waits. A `Return` that only ends a handler cost
 
 The fixed part does not shrink. It is about the same as long as no subroutine has an entry. Then the store adds 128 bytes for one
 `Defer` in a call, 224 for a `Defer` and a handler.
+
+The values for an error are measured in a real program: the prototype leaves out the release of the local memory and the string base.
 
 **Limit:** if the final code misses a value of "New" by more than a tenth, or the fixed part grows by more than 300 bytes, the work
 stops and the user is asked. New values of `memory_a500` are shown to the user as well.
