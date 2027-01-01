@@ -185,12 +185,17 @@ the machine as fast as it can. `AMIGA_EMULATION_SNAPSHOT=0` in the environment
 
 * **Per-slot directories** `slot-K/` next to the lock files: Amiberry
   keeps the host paths of the mounted directories in the savestate and
-  uses those on a restore, so a session mounts fixed paths of its slot.
-  On a restore they are links to the session's own directories:
-  `slot-K/test` to its `TEST:`, `slot-K/mnt-I` to its mount I (also the
-  read-only ones). An extra volume `SNAP:` (`slot-K/ctl`) holds the waiter
-  and the job. At the end of the session the links and `SNAP:` are
-  removed; only the snapshots `slot-K/snap-OWNER-ID-KEY.uss` stay (about
+  restores a drive only if the configuration names the same path (since
+  8.6.2, after resolving links, so a link does not do). A session thus
+  mounts fixed paths of its slot, and on a restore its own directories are
+  bind-mounted there: its `TEST:` on `slot-K/test`, its mount I on
+  `slot-K/mnt-I` (also the read-only ones). The mounts are in a mount
+  namespace of the Amiberry process, without root: no other process sees
+  them, and they end with it. This needs Linux with unprivileged user
+  namespaces; where they are not allowed every session boots cold
+  (`cold: no mounts of its own` in `snapshot.log`). An extra volume `SNAP:` (`slot-K/ctl`) holds the waiter
+  and the job. At the end of the session these directories and `SNAP:`
+  are removed; only the snapshots `slot-K/snap-OWNER-ID-KEY.uss` stay (about
   0.6 MB on the A1200, 80 KB on the A500), the 24 most recently used per
   slot over all owners (`AMIGA_EMULATION_SNAP_KEEP`; e.g. 12 slots × 24 ×
   0.6 MB is at most about 170 MB). The tests of one build directory ask
@@ -199,8 +204,7 @@ the machine as fast as it can. `AMIGA_EMULATION_SNAPSHOT=0` in the environment
   ones are not pushed out. The pruning also removes
   the snapshots of build directories that are gone or no longer tested.
 * **The first session** of a configuration in a slot boots cold, with
-  real empty directories at those paths (Amiberry resolves a link when it
-  mounts, the state would keep the link's target): `TEST:run.script` is a
+  empty directories at those paths: `TEST:run.script` is a
   fixed prologue (AmigaDOS 1.3 syntax) that writes `SNAP:ready` and runs
   `SNAP:waitjob`, a 68000 program (`tools/lib/amiga_emulation/waitjob.s`,
   dos.library V0, polls `SNAP:job.script` every 40 ms). The session's

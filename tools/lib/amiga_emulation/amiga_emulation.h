@@ -311,9 +311,11 @@ int amiga_emulation_alert_check(const struct amiga_emulation_alert_words *base,
  * a session with a slot starts Amiberry from a savestate of the booted
  * system instead of booting it (the times: README.md, "Snapshot mode").
  * Amiberry keeps the host paths of the directory mounts in the savestate
- * and uses those on a restore, not the configuration's; the session therefore
- * mounts fixed paths of its slot, which are links to the real
- * directories: slot-K/test to TEST:, slot-K/mnt-I to mount I.  An extra
+ * and restores a drive only if the configuration names the same path; the
+ * session therefore mounts fixed paths of its slot, on which the real
+ * directories are bind-mounted in a mount namespace of the Amiberry process:
+ * TEST: on slot-K/test, mount I on slot-K/mnt-I.  Where the system allows no
+ * unprivileged user namespaces, every session boots cold.  An extra
  * volume SNAP: (slot-K/ctl) holds the waiter and the job; a mount of the
  * test must not be called SNAP (the session then boots cold).
  * TEST:run.script is a fixed prologue (1.3 syntax) that writes

@@ -25,6 +25,8 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#include <linux/sched.h>
+#include <sys/mount.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 #endif
@@ -798,7 +800,64 @@ static char *make_runtime_dir(void)
     return d;
 }
 
-static void child(const char *work_dir, const char *runtime_dir, const char *home_dir,
+/* A mount namespace of its own for this process, with the same user and
+   without root (a user namespace that maps only the own ids); 0 = done.
+   Fails where the system does not allow it. */
+static int own_mounts(void)
+{
+#ifdef __linux__
+    static const char *const files[] = { "setgroups", "uid_map", "gid_map" };
+    unsigned id[] = { 0, (unsigned)getuid(), (unsigned)getgid() };
+    char path[32], text[32];
+    size_t i;
+
+    if (syscall(SYS_unshare, CLONE_NEWUSER | CLONE_NEWNS))
+        return -1;
+    for (i = 0; i < 3; i++) {
+        int fd, n, bad;
+
+        snprintf(path, sizeof path, "/proc/self/%s", files[i]);
+        n = i ? snprintf(text, sizeof text, "%u %u 1", id[i], id[i])
+              : snprintf(text, sizeof text, "deny");
+        fd = open(path, O_WRONLY);
+        if (fd < 0)
+            return -1;
+        bad = write(fd, text, (size_t)n) != n;
+        close(fd);
+        if (bad)
+            return -1;
+    }
+    return mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) ? -1 : 0;
+#else
+    return -1;
+#endif
+}
+
+/* 1 if a child can have its own mounts and bind dir */
+static int can_bind(const char *dir)
+{
+    int st;
+    pid_t pid = fork();
+
+    if (pid == 0) {
+#ifdef __linux__
+        _exit(own_mounts() || mount(dir, dir, NULL, MS_BIND | MS_REC, NULL) ? 1 : 0);
+#else
+        (void)dir;
+        _exit(1);
+#endif
+    }
+    if (pid < 0)
+        return 0;
+    while (waitpid(pid, &st, 0) < 0)
+        if (errno != EINTR)
+            return 0;
+    return WIFEXITED(st) && !WEXITSTATUS(st);
+}
+
+static int snap_bind(const struct amiga_emulation *e);
+
+static void child(const struct amiga_emulation *e, const char *work_dir, const char *runtime_dir, const char *home_dir,
                   const char *amiberry, int visible, int log_on, const char *statefile,
                   pid_t parent)
 {
@@ -810,6 +869,9 @@ static void child(const char *work_dir, const char *runtime_dir, const char *hom
     int log;
 
     setpgid(0, 0);
+    /* before PR_SET_PDEATHSIG, which a change of the credentials may clear */
+    if (snap_bind(e))
+        _exit(126);
 #ifdef __linux__
     /* the emulator dies with the process that started it (a crashed or
        killed runner would leave it running in its own group) */
@@ -1079,7 +1141,7 @@ static int launch(struct amiga_emulation *e, const char *statefile, char *err, s
         return -1;
     }
     if (e->pid == 0)
-        child(e->work_dir, e->runtime_dir, e->home_dir, e->amiberry, e->visible, e->log_on,
+        child(e, e->work_dir, e->runtime_dir, e->home_dir, e->amiberry, e->visible, e->log_on,
               statefile, e->parent);
     setpgid(e->pid, e->pid);
     if (e->sh) {
@@ -1939,12 +2001,10 @@ static int snap_save(struct amiga_emulation *e)
     return saved;
 }
 
-/* the slot's TEST: and mounts: real empty directories (link 0) or links
-   to the session's directories (link 1).  Amiberry resolves a link when
-   it mounts, so the session that saves the state has the real
-   directories; on a restore it opens the paths of the state, through the
-   links. */
-static int snap_dirs(struct amiga_emulation *e, int link)
+/* the slot's TEST: and mounts: empty directories; prologue: with
+   TEST:run.script for the session that saves the state.  For the others
+   snap_bind mounts the session's directories there. */
+static int snap_dirs(struct amiga_emulation *e, int prologue)
 {
     size_t i;
 
@@ -1953,8 +2013,8 @@ static int snap_dirs(struct amiga_emulation *e, int link)
         int r;
 
         remove_path(path);
-        r = !path || (link ? symlink(i ? e->mount_dirs[i - 1] : e->real_test_dir, path) : mkdir(path, 0700));
-        if (!r && !link && !i) {
+        r = !path || mkdir(path, 0700);
+        if (!r && prologue && !i) {
             /* the prologue, as the session's TEST: has it */
             char *rs = str_printf("%s/run.script", path);
 
@@ -1965,6 +2025,34 @@ static int snap_dirs(struct amiga_emulation *e, int link)
         if (r)
             return -1;
     }
+    return 0;
+}
+
+/* In the child that becomes Amiberry: the session's directories mounted on
+   the slot's, visible to this process only.  Since 8.6.2 Amiberry restores
+   a directory drive only if the configuration names the path of the state,
+   after resolving links, so links to the session's directories do not
+   work.  0 = done, or nothing to mount. */
+static int snap_bind(const struct amiga_emulation *e)
+{
+#ifdef __linux__
+    size_t i;
+
+    if (e->snap != SNAP_RESTORING && e->snap != SNAP_STARTING)
+        return 0;
+    if (own_mounts())
+        return -1;
+    for (i = 0; i <= e->nmounts; i++) {
+        char *path = i ? slot_path(e->slot_dir, "mnt", i - 1) : slot_path(e->slot_dir, "test", (size_t)-1);
+        int r = !path || mount(i ? e->mount_dirs[i - 1] : e->real_test_dir, path, NULL, MS_BIND | MS_REC, NULL);
+
+        free(path);
+        if (r)
+            return -1;
+    }
+#else
+    (void)e;
+#endif
     return 0;
 }
 
@@ -2028,6 +2116,10 @@ static int snap_setup(struct amiga_emulation *e, const struct amiga_emulation_pa
         snap_log(e, "cold: no slot directory");
         return -1;
     }
+    if (!can_bind(e->slot_dir)) {
+        snap_log(e, "cold: no mounts of its own (user namespaces not allowed?)");
+        return -1;
+    }
     e->ctl_dir = slot_path(e->slot_dir, "ctl", (size_t)-1);
     if (!(*cfg = amiga_emulation_snapshot_config(p, emulation_dir, e->slot_dir, err, sizeof err))) {
         snap_log(e, "cold: %s", err);
@@ -2069,7 +2161,7 @@ static int snap_setup(struct amiga_emulation *e, const struct amiga_emulation_pa
                  : -1;
     free(dir);
     e->snap = file_exists(e->snap_path) ? SNAP_RESTORING : shared ? SNAP_CREATING : SNAP_STARTING;
-    if (snap_dirs(e, e->snap != SNAP_CREATING) || snap_prepare(e)) {
+    if (snap_dirs(e, e->snap == SNAP_CREATING) || snap_prepare(e)) {
         snap_log(e, "cold: cannot prepare the slot directory %s", e->slot_dir);
         snap_finish(e);
         free(*cfg);
@@ -2994,7 +3086,7 @@ static void supervise(struct amiga_emulation *e)
                 if (booted || ended || e->saves)
                     unlink(e->snap_path);
                 e->job_pending = 0;
-                if (again && !snap_dirs(e, 0) && !snap_prepare(e)) {
+                if (again && !snap_dirs(e, 1) && !snap_prepare(e)) {
                     /* booted as the first time, to SNAP:ready and the save */
                     e->snap = SNAP_CREATING;
                     e->ready_at = 0;
@@ -3031,15 +3123,15 @@ static void supervise(struct amiga_emulation *e)
                 e->ready_at = now() + SNAP_SAVE_DELAY;
             free(ready);
             if (e->ready_at && now() >= e->ready_at && !reaped(e)) {
-                /* saved, then restored as every later session (its
-                   mounts are the slot's real directories) */
+                /* saved, then restored as every later session (this
+                   one had the slot's empty directories) */
                 char err[256];
                 int saved = snap_save(e);
 
                 stop_group(e);
                 /* the job of the restore: once the crash check is armed */
                 e->job_pending = e->crash_mode != CRASH_OFF;
-                if (saved && !snap_dirs(e, 1) && !snap_prepare(e) && (e->job_pending || !snap_write_job(e))) {
+                if (saved && !snap_dirs(e, 0) && !snap_prepare(e) && (e->job_pending || !snap_write_job(e))) {
                     e->snap = SNAP_RESTORING;
                     e->restore_until = now() + restore_grace();
                     snap_log(e, "restore %s", e->snap_path);
