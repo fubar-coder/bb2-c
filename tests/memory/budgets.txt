@@ -15,13 +15,14 @@
 # lowest of its runs where they differ. A change that frees memory raises
 # the values it frees in the same commit; a change that costs more memory
 # than the tolerance lowers them, a decision named in the commit message.
-# Measured with the statement Defer (OpenSpec change scope-cleanup, task 6.1,
-# 2027-01-01); against those before it 2800 (memsrc loaded) and 2776 bytes
-# lower: TED with the compiler is 2800 bytes longer, seterrlib in it about 1100.
+# Measured with the Defer blocks (OpenSpec change defer-block-heads, task 6.2,
+# 2027-01-02); against those before it 7152 (memsrc; zombies loaded) and 7312 bytes
+# lower: the compiler in TED gives out the places of the Defers and writes the code
+# that reaches them directly.
 
 tolerance 256
 
-memsrc   loaded    224864
-memsrc   compiled  142520
-zombies  loaded    216208
-zombies  compiled  179056
+memsrc   loaded    217712
+memsrc   compiled  135368
+zombies  loaded    209056
+zombies  compiled  171744
