@@ -1,0 +1,19 @@
+# defer-places-unchecked.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# Only without runtime error checking: with it every For has an entry on the
+# stack, and the Return behind such a Goto is "Return without Gosub".
+extension = 1477
+exclude = ["compiler=orig210,libs=clib"]
+
+runtime-errors = "off"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

@@ -1,0 +1,55 @@
+# defer-places-main.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile of the children ends at the word, whose token it
+# does not know.  handler.bas always with the port's libraries: with the CD's
+# errtraplib an error drops the Defers (defer-cdlibs).  The cell with the CD's
+# libraries only without runtime error checking: with it the driver takes the
+# TRAP #0 of its child.
+extension = 1477
+exclude = ["compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off", "compiler=port,libs=cd,runtime-errors=on"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[data]
+"ifs.bas" = "basic-compile"
+"loop.bas" = "basic-compile"
+"back.bas" = "basic-compile"
+"forleft.bas" = "basic-compile"
+"outside.bas" = "basic-compile"
+"front.bas" = "basic-compile"
+"procend.bas" = "basic-compile"
+
+[data."handler.bas"]
+action = "basic-compile"
+libs = "clib"
+
+[deviations."compiler=orig210"]
+"data.ifs.bas" = "contains \"Garbage at End of Line\""
+"data.loop.bas" = "contains \"Garbage at End of Line\""
+"data.handler.bas" = "contains \"Garbage at End of Line\""
+"data.back.bas" = "contains \"Garbage at End of Line\""
+"data.forleft.bas" = "contains \"Garbage at End of Line\""
+"data.outside.bas" = "contains \"Garbage at End of Line\""
+"data.front.bas" = "contains \"Garbage at End of Line\""
+"data.procend.bas" = "contains \"Garbage at End of Line\""
+"check.ifs.way" = "== fail"
+"check.ifs.rc" = "== fail"
+"check.loop.way" = "== fail"
+"check.loop.rc" = "== fail"
+"check.handler.way" = "== fail"
+"check.handler.rc" = "== fail"
+"check.back.way" = "== fail"
+"check.back.rc" = "== fail"
+"check.forleft.jump" = "== fail"
+"check.forleft.first" = "== fail"
+"check.forleft.second" = "== fail"
+"check.forleft.length" = "== fail"
+"check.forleft.rc" = "== fail"
+"check.outside.way" = "== fail"
+"check.outside.rc" = "== fail"
+"check.front.way" = "== fail"
+"check.front.rc" = "== fail"
+"check.procend.way" = "== fail"
+"check.procend.rc" = "== fail"
