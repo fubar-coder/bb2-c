@@ -184,6 +184,8 @@ int amiga_emulation_alert_check(const struct amiga_emulation_alert_words *base,
     } else {
         return AMIGA_EMULATION_ALERT_NONE;
     }
+    if (!c)         /* read while exec writes the words: "HELP" comes before the code */
+        return AMIGA_EMULATION_ALERT_NONE;
     if (code)
         *code = c;
     if (task)

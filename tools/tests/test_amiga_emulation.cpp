@@ -1522,6 +1522,9 @@ TEST_CASE("amiga_emulation: the crash check's replies and rules", "[amiga_emulat
         struct amiga_emulation_alert_words w = base;
 
         CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
+        /* "HELP" is there, the code not yet */
+        w = { 0xFFFFFFFFul, 0, AMIGA_EMULATION_ALERT_HELP, 0, 0 };
+        CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_NONE);
         /* 3.1: "HELP" at 0 on the way through the reset, then LastAlert */
         w = { 0xFFFFFFFFul, 0, AMIGA_EMULATION_ALERT_HELP, 0x81000005ul, 0x40010AF0ul };
         CHECK(amiga_emulation_alert_check(&base, &w, &code, &task) == AMIGA_EMULATION_ALERT_DEADEND);

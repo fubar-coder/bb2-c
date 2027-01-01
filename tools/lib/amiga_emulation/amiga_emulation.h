@@ -301,7 +301,7 @@ enum {
     AMIGA_EMULATION_ALERT_RECOVERABLE   /* a code from $100 without bit 31 */
 };
 /* now against the words at the job's start (base): one of the values
-   above, the new alert's code and task in *code and *task (may be NULL) */
+   above (none also for a code 0: exec is still writing it, the next look has it), the new alert's code and task in *code and *task (may be NULL) */
 int amiga_emulation_alert_check(const struct amiga_emulation_alert_words *base,
                                 const struct amiga_emulation_alert_words *now,
                                 unsigned long *code, unsigned long *task);
