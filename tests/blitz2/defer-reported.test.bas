@@ -5,8 +5,8 @@
 ; the program's strings are still there for them.
 ; Correct: the check of dq_last, which the first Defer of a case calls, so
 ; that it runs last; the announced requester and no other.
-; An error in a Defer is the one reported, and the older ones do
-; not run.
+; An error in a Defer is the one reported; the older ones of its block do
+; not run, those of outer blocks do.
 DEFTYPE .l
 .dq_boom
   Dc.b "Boom",0
@@ -110,6 +110,19 @@ End Statement
   Defer dq_run{"3"}
   !ExpectError{"Second","reported"}
   End
+!EndTestCase
+
+!TestCase{outer_blocks}               ; the blocks around that of the failed one
+  t$=""
+  Defer dq_last{"3F1"}
+  Defer dq_run{"1"}
+  If 1
+    Defer dq_run{"wrong"}
+    Defer dq_fail{"F"}
+    Defer dq_run{"3"}
+    !ExpectError{"Second","reported"}
+    End
+  EndIf
 !EndTestCase
 
 !TestCase{out_of_memory}

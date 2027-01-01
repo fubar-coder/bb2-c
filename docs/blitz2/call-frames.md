@@ -427,14 +427,16 @@ program ends.
 every other register and leaves the stack as it was. An exit that runs a Defer
 keeps D0, A4 and A5, the end of a procedure also A3; a Return or Pop Gosub keeps
 no more, and without a Defer to run changes none. The entry stays in the chain
-while its statement runs, marked as running, with the entry at which its exit
-stops, so what the statement opens lies above it.
+while its statement runs, with 0 in place of its routine, and what the
+statement opens lies above it.
 
-**At an error** that a handler takes, each running entry first drops the Defers
-that its exit had still to run. Then the Defers above the handler run, the newest
-first, with the stack pointer of the error, so the frames and variables they
-read are still there. Only then is the local memory of the procedures freed and
-the handler started (`start` of seterrlib).
+**At an error** that a handler takes, each Defer whose statement runs has failed
+and drops the other Defers of its block. They lie directly below it, with the
+same stack pointer and depth, and lose their routine too. Then the Defers above
+the handler run, the newest first, with the stack pointer of the error, so the
+frames and variables they read are still there; an entry without a routine only
+goes. Only then is the local memory of the procedures freed and the handler
+started (`start` of seterrlib).
 
 The routines and the layout of a record are in the header comment of
 `seterrlib.c`; the decisions and the measured costs in `design.md` of the change

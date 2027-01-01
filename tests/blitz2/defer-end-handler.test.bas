@@ -2,8 +2,8 @@
 ; together.  A Defer that fails at End: a handler still registered takes the
 ; error and the program goes on in it; the Defers of its block and those
 ; further out wait for the next end.  An End in a statement that an
-; error runs: the handler does not start.  An error first drops what the exits
-; that run had still to do, and only then the Defers that are left run.
+; error runs: the handler does not start.  A Defer that fails first drops the
+; others of its block, and only then the Defers that are left run.
 ; (End without an error: defer-end.)
 ; Correct: the check of dx_last, which the first Defer of each case calls, so
 ; that it runs last; drops_first: the line "way pQ".

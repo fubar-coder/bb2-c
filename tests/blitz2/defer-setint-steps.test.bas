@@ -95,10 +95,12 @@ End Statement
 .st_p
   MOVE.l d0,d1
   MOVE.w 6(a1),d2
-  CMPI.w #2,4(a1)
+  CMPI.w #1,4(a1)
   BHI st_wrong
+  BEQ st_defer                        ; no routine while its statement runs
   TST.l 16(a1)
   BEQ st_wrong
+.st_defer
   ADDQ.l #1,d4
   CMPI.l #30,d4
   BEQ st_wrong

@@ -207,16 +207,16 @@ of Memory!".
   the block of the handler run before the handler, from the inside out. Those
   of its own block and further out wait: the program goes on there.
 * **An error in a deferred statement** is a runtime error like any other. The
-  statement does not run again, and the `Defer`s that the same exit still had
-  to run are dropped without running; those of blocks and calls further out
-  wait for their own end. At the end of a block the handler of that block has
-  ended before its `Defer`s run, so the error goes to the handler further out.
+  statement does not run again, and the other `Defer`s of the same block that
+  had still to run are dropped. Those of other blocks and calls are not: they
+  run as after any other error, or wait for their own end. At the end of a
+  block the handler of that block has ended before its `Defer`s run, so the
+  error goes to the handler further out.
 * **A deferred statement that fails at `End`, at the end of the source or
   after Ctrl-C** is taken by a handler that is still registered, and the
-  program goes on in it. When the `End` stands in a deferred statement, the
-  `Defer`s that the exit around it had still to run can be dropped.
-* **No handler, without the debugger:** all open `Defer`s run, then the error
-  is reported as in a program without them. "Out of Memory!" keeps the memory
+  program goes on in it.
+* **No handler, without the debugger:** all open `Defer`s run, but
+  those dropped as above, then the error is reported as in a program without them. "Out of Memory!" keeps the memory
   of the program for them.
 * **No handler, with the debugger** (a run from the editor with runtime error
   checking): the program stops at the error with no `Defer` run, and can go on

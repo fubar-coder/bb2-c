@@ -68,9 +68,9 @@
  * The routine of a Defer (jsr) gets A4 as it was at the Defer, since it reads
  * its variables from there, and A5; it may change every other register, uses
  * the string work area from the string base on and leaves the stack as it was.
- * Its entry stays in the chain while it runs, with the kind 2 and the place of
- * the exit that runs it: the address of the entry that stays, 0 at the end of
- * the program.  What the statement opens itself lies above.  The entry goes
+ * Its entry stays in the chain while it runs, with 0 in place of the routine, so
+ * it does not run twice and an error finds which Defer has failed.
+ * What the statement opens itself lies above.  The entry goes
  * when the statement has ended, and with it what the statement has left above
  * it.  A Defer reached again while its entry is there, the same routine in the
  * same block and call, changes nothing.
@@ -98,16 +98,16 @@
  *
  *                 a handler                        a Defer
  *   0             P                                the same
- *   4  word       the kind, 0                      1, 2 while its statement runs
+ *   4  word       the kind, 0                      1
  *   6  word       d                                the same
  *   8             the entry before it, the         the same
  *                 next one further out
  *   12            the record behind it, 0: none    the same
- *   16            the handler's address            the routine
+ *   16            the handler's address            the routine, 0 while it runs
  *   20            the message of the error it      a4 at the Defer
  *                 took, 0: none
- *   24            with runtime error checking      while its statement runs the
- *                 the head of the list of Gosubs,  entry that stays
+ *   24            with runtime error checking      free
+ *                 the head of the list of Gosubs,
  *   28            that of the For loops            free
  *                 (gosublib)
  *
@@ -136,12 +136,10 @@
  * program can go on.  Otherwise the program goes on at final, which takes
  * all entries off, loads the registers of the error and raises it again at its own
  * TRAP #0; the chain is empty then, and the trap handler before gets it.
- * leave takes two steps.  First each running entry drops the rest of its exit:
- * the Defers below it down to its place get an empty routine, handlers stay,
- * and nothing runs.  With the place 0 that ends at the handler that takes the
- * error, the first one below.  The empty ones below the handler go with their
- * block. Then the Defers that are left run, from the top down to the handler;
- * the running entries only go.
+ * leave: a Defer whose statement has failed drops the other Defers of its block that
+ * had still to run.  They lie directly below it, and the handler of the block has
+ * gone before them, so they are above the handler that takes the error.  They lose
+ * their routine and only go; all other Defers run, from the top down to the handler.
  * An errtraplib without sethook (the CD's) has one handler: recset registers
  * direct there, the removal of the last one clears it; the error goes to the newest
  * handler.  The stack pointer is that of a SetErr already, so the Defers above it
@@ -224,16 +222,15 @@ BLITZ_LIBFIN();
 #define DEBUGGED "52"           /* a byte: the debugger */
 #define FIRST  "70"             /* the first records, behind the sentinel at 54 */
 /* an entry: P at 0 */
-#define KIND   "4"              /* a word: 0 a handler, 1 a Defer, 2 its statement runs */
+#define KIND   "4"              /* a word: 0 a handler, 1 a Defer */
 #define DEPTH  "6"
 #define PREV   "8"
 #define NEXT   "12"
-#define ROUTINE "16"            /* the handler's address or the routine of the Defer */
+#define ROUTINE "16"            /* the handler's address or the routine of the Defer, 0: it runs */
 #define MSG    "20"             /* a handler's */
 #define GOSUBS "24"
 #define FORS   "28"
 #define FRAMEA4 "20"            /* a Defer's */
-#define PLACE  "24"
 #define RSIZE  "32"
 #define BSIZE  "260"            /* a block: the link to the one before, 8 records */
 #define DEFERBIT "#16"          /* of d0: the kind 1 above d */
@@ -404,29 +401,28 @@ SETHEAD("a0")
 "   rts\n"
 
 /* the entries down to a1, which stays, are taken off, the newest first, and the
-   Defers among them run, but one whose statement runs already (the end of the
-   program, an error) only goes; there is at least one entry.  unwindto: a0 = the
-   place.  Keeps d0, a1, a3 and a4, and without a Defer every register but a0 and a2 */
+   Defers among them run, but one without a routine (its statement runs already, or
+   an error drops it) only goes; there is at least one entry.  Keeps d0, a1, a3 and a4,
+   and without a Defer every register but a0 and a2 */
 "unwind:\n"
-"   movea.l a1,a0\n"
-"unwindto:\n"
-"   movem.l d0/a0-a1/a3-a4,-(sp)\n"
+"   movem.l d0/a1/a3-a4,-(sp)\n"
 "1: movea.l data+" TOP "(pc),a2\n"
-"   cmpi.w  #1," KIND "(a2)\n"
-"   bne.s   3f\n"
-"   move.l  4(sp)," PLACE "(a2)\n"
-"   move.w  #2," KIND "(a2)\n"
+"   tst.w   " KIND "(a2)\n"
+"   beq.s   3f\n"
+"   move.l  " ROUTINE "(a2),d0\n"
+"   beq.s   3f\n"
+"   clr.l   " ROUTINE "(a2)\n"
 "   move.l  a2,-(sp)\n"
-"   movem.l " ROUTINE "(a2),a0/a4\n"
+"   movea.l d0,a0\n"
+"   movea.l " FRAMEA4 "(a2),a4\n"
 "   jsr     (a0)\n"
 "   movea.l (sp)+,a2\n"
 "   movea.l " PREV "(a2),a1\n"
 "   lea     data(pc),a0\n"
 SETHEAD("a0")
-"2: cmpa.l  8(sp),a1\n"
+"2: cmpa.l  4(sp),a1\n"
 "   bne.s   1b\n"
-"   movem.l (sp)+,d0/a0-a1/a3-a4\n"
-"norun:\n"
+"   movem.l (sp)+,d0/a1/a3-a4\n"
 "   rts\n"
 "3: movea.l " PREV "(a2),a1\n"
 "   bsr.w   settop\n"
@@ -659,10 +655,9 @@ SETHEAD("a0")
 "   ble.s   6b\n"
 "10: bsr.w  unwind\n"
 "   bra.s   4b\n"
-"9: move.l  a1," PLACE "(a2)\n"
-"   move.w  #2," KIND "(a2)\n"
-"   move.l  a2,-(sp)\n"
+"9: move.l  a2,-(sp)\n"
 "   movea.l " ROUTINE "(a2),a0\n"
+"   clr.l   " ROUTINE "(a2)\n"
 "   jsr     (a0)\n"
 "   movea.l (sp)+,a2\n"
 "   movea.l " PREV "(a2),a1\n"
@@ -859,10 +854,9 @@ UNLESS_SYSTEM("a0", "1f")
 "1: lea     4(sp),a0\n"
 "   bsr.w   find\n"
 "   bsr.w   settop\n"
-"   suba.l  a0,a0\n"
 "   lea     sentinel(pc),a1\n"
 "   cmpa.l  data+" TOP "(pc),a1\n"
-"   bne.w   unwindto\n"
+"   bne.w   unwind\n"
 "   rts\n"
 /* Ctrl-C, on the stack of the Print */
 "_recctrlc:\n"
@@ -921,43 +915,35 @@ UNLESS_SYSTEM("a0", "1f")
 "3: movem.l (sp)+,a0-a1\n"
 "   rts\n"
 
-/* an error leaves all above TAKER: a0 = its A7, d1 = the place.  Keeps nothing but
-   the stack; a5 may be any at the error */
+/* an error leaves all above TAKER: a0 = its A7.  Keeps nothing but the stack; a5 may be
+   any at the error.  A Defer that has failed has no routine, and takes that of the next
+   entry when this is a Defer of the same block, with the same P and d, and so on */
 "leave:\n"
 "   movea.l data+" PROGA5 "(pc),a5\n"
-"   move.l  d1,-(sp)\n"
 "   bsr.w   find\n"
 "   bsr.w   settop\n"
-"   lea     norun(pc),a3\n"
-/* what the running ones had still to do is dropped */
 "1: cmpa.l  data+" TAKER "(pc),a1\n"
-"   beq.s   5f\n"
-"   cmpi.w  #2," KIND "(a1)\n"
-"   bne.s   4f\n"
-"   movea.l a1,a0\n"
-"   move.l  " PLACE "(a1),d1\n"
-"2: movea.l " PREV "(a0),a0\n"
-"   cmpa.l  d1,a0\n"
-"   beq.s   4f\n"
-"   tst.w   " KIND "(a0)\n"
 "   beq.s   3f\n"
-"   move.l  a3," ROUTINE "(a0)\n"
-"   bra.s   2b\n"
-"3: tst.l   d1\n"
-"   bne.s   2b\n"                      /* a handler in between stays */
-"4: movea.l " PREV "(a1),a1\n"
+"   movea.l " PREV "(a1),a0\n"
+"   tst.l   " ROUTINE "(a1)\n"
+"   bne.s   2f\n"
+"   move.l  " KIND "(a1),d0\n"         /* the kind and d */
+"   cmp.l   " KIND "(a0),d0\n"
+"   bne.s   2f\n"
+"   move.l  (a1),d0\n"
+"   cmp.l   (a0),d0\n"
+"   bne.s   2f\n"
+"   clr.l   " ROUTINE "(a0)\n"
+"2: movea.l a0,a1\n"
 "   bra.s   1b\n"
-/* the rest runs */
-"5: movea.l (sp)+,a0\n"
-"   cmpa.l  data+" TOP "(pc),a1\n"
-"   bne.w   unwindto\n"
+"3: cmpa.l  data+" TOP "(pc),a1\n"
+"   bne.w   unwind\n"
 "   rts\n"
 
 /* an error without a handler: the Defers, then the error again at its place */
 "final:\n"
 "   movem.l d0-d7/a0-a6,-(sp)\n"
 "   lea     60(sp),a0\n"
-"   moveq   #0,d1\n"
 "   bsr.s   leave\n"
 "   movem.l (sp)+,d0-d7/a0-a6\n"
 "   move.l  data+" AGAIN "(pc),-(sp)\n"
@@ -977,7 +963,6 @@ UNLESS_SYSTEM("a0", "1f")
 "   movea.l " TAKER "(a1),a0\n"
 "   cmpa.l  " TOP "(a1),a0\n"
 "   beq.s   took\n"
-"   move.l  a0,d1\n"
 "   movea.l sp,a0\n"
 "   move.l  d0,-(sp)\n"
 "   bsr.w   leave\n"

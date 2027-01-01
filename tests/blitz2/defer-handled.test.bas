@@ -1,9 +1,9 @@
 ; defer-handled (OpenSpec change scope-cleanup, #1477) - a handler takes an
 ; error: the Defers of all calls and blocks that the error leaves run first,
 ; the newest first, with the stack and the variables of their calls; those of
-; the block of the handler and further out wait.  An error in a deferred
-; statement drops what the same exit had still to run, and the
-; statement does not run again.  (The error in the block of the handler
+; the block of the handler and further out wait.  A deferred statement that
+; fails drops the other Defers of its own block only and
+; does not run again.  (The error in the block of the handler
 ; itself: defer-blocks; End and no handler: defer-end, defer-reported.)
 ; Correct: the checks.  t$ is the way through a case: a letter for each
 ; deferred statement that has run, h for a handler, a dot for the program.
@@ -229,7 +229,7 @@ End Statement
   !CheckStrEq{Peek$(m),"Boom","message"}
 !EndTestCase
 
-!TestCase{other_defers}               ; C and B have run, A does not
+!TestCase{other_defers}               ; those of the block of B drop, the outer A runs
   t$="":n=0
   !sp{s}
   Gosub od_sub
@@ -240,7 +240,7 @@ End Statement
   Gosub od_sub
   t$=t$+"/"
   !sp{v}
-  !CheckStrEq{t$,"CBh/CBh/.A/","order"}
+  !CheckStrEq{t$,"CBhA/CBh/.A/","order"}
   !CheckEq{v-s,0,"stack"}
   Goto od_on
 .od_sub
@@ -389,6 +389,27 @@ End Statement
   !CheckEq{v-s,0,"stack"}
 !EndTestCase
 
+!TestCase{two_blocks}                 ; one exit leaves both: the inner one drops its
+  t$=""                               ; others, the outer one runs in front of the handler
+  Defer dh_run{"M"}
+  SetErr
+    t$=t$+"h"
+    Goto tb_on
+  End SetErr
+  If 1
+    Defer dh_run{"A"}
+    If 1
+      Defer dh_run{"wrong"}
+      Defer dh_fail{"F"}
+      Goto tb_wrong
+    EndIf
+  EndIf
+.tb_wrong
+  t$=t$+"wrong"
+.tb_on
+  !CheckStrEq{t$,"FAh","order"}
+!EndTestCase
+
 !TestCase{while_it_unwinds}           ; a second error, in a Defer the first one runs
   t$="":m=0
   Defer dh_run{"M"}
@@ -434,7 +455,7 @@ End Statement
   !CheckStrEq{t$,"oph/Fqh","order"}
 !EndTestCase
 
-!TestCase{dropped_and_again}          ; a dropped one that is reached again runs
+!TestCase{again_behind_handler}       ; A waits behind the failed F and is reached again
   t$="":n=0
   Gosub da_sub
   t$=t$+"/"
