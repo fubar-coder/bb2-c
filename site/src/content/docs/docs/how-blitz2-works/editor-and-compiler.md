@@ -216,9 +216,16 @@ found:
 *What to change:* write `Pop For` in front of the `Goto`, one for each loop
 it leaves: `Pop For : Goto found`. A loop that keeps nothing on the stack,
 such as `For i=1 To 10` without runtime error checking, gives no warning.
-Nor does it need one there, but with a `Pop For` the source is right with
+Nor does it need a `Pop For` there, but with one the source is right with
 every option. Code that jumps back into the loop needs its data, so leave the
 `Pop For` out there.
+
+In a program with a [`Defer`](/docs/language/defer/), or with a `SetErr` that is not empty,
+the compiler adds the missing `Pop For` itself
+([A missing Pop For](/docs/language/program-flow/#a-missing-pop-for)). The warning then
+tells you that it has done so, and it comes for every `For` loop, also for one that keeps
+nothing on the stack. Such a program must not jump back into the loop. At an `On … Goto`
+the compiler adds nothing: the warning there means that the data stays on the stack.
 
 **`popforstay`: "Pop For without leaving the loop".** The block with the
 `Pop For` ends, and no `Goto`, `Return` or `End` follows in it. The program
@@ -264,7 +271,8 @@ Next
 The loop was not started, so its `Next` finds no end value. *What to change:*
 jump to the `For` itself, or make the part a subroutine and call it with
 `Gosub`. Nothing has to change when the program came out of this loop with
-`Goto`, without `Pop For`, and goes back into it.
+`Goto`, without `Pop For`, and goes back into it. In a program with a `Defer` or a
+`SetErr` this does not work, because the loop has ended at the `Goto`.
 
 A jump from one loop into another is an error, not a warning
 ([Jumps between loops](/docs/language/program-flow/#jumps-between-loops)).

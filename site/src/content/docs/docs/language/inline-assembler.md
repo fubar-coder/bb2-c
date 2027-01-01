@@ -122,21 +122,65 @@ of the `SetErr`: the handler counts as ended then.
 Three things that a Basic program gets from the compiler are up to the
 assembler:
 
-* A subroutine with a `SetErr` ends its handler at a Basic `Return`. If it ends
-  with an `RTS` of its own, the handler stays installed and can start on a part
-  of the stack that is used for something else. Write `ClrErr` in front of the
-  `RTS`.
+* A subroutine with a `SetErr` ends its handler at a Basic `Return`. Do not leave it
+  with an `RTS` of your own: the handler would stay installed and could start on a part
+  of the stack that is used for something else.
 * A jump out of a block, such as a `BRA` out of a loop, does not end the
   handler of the block. Write `ClrErr` in front of it.
-* In a program with a `SetErr` in a subroutine, `Return` keeps all registers but
-  changes the condition codes, as it always does with runtime error checking.
-  Code behind a `Gosub` that needs a result from the subroutine tests the
-  register, not the flags.
+* A `Return` of a subroutine with a `SetErr` or a `Defer` can change the condition
+  codes, and with runtime error checking every `Return` does. Code behind a `Gosub`
+  that needs a result from the subroutine tests the register, not the flags.
 
-The same holds for the statements kept back by [`Defer`](/docs/language/defer/): a jump
-out of a block and an `RTS` of your own do not run them, and no `ClrErr` helps here. Leave a
-subroutine or block with a `Defer` by a Basic statement. In a procedure, use `AsmExit`.
-A `Return` that runs such a statement can change all registers but d0, a4 and a5.
+## Assembler and Defer
+
+A statement kept back by [`Defer`](/docs/language/defer/) runs at a place where the
+compiler has added code for it: at the end of a block, at a `Return`, at the end of a
+procedure. Assembler that goes another way passes this code by. Three rules follow
+from that.
+
+**Leave a block or a call with a `Defer` by a Basic statement.** A `BRA` or `JMP` out of a
+block does not run its `Defer`s. An `RTS` of your own does not run those of the
+subroutine or procedure. The statements may run much later or never, and after an `RTS`
+out of a procedure the program can crash. No `ClrErr` helps here. End a
+subroutine with `Return` and a procedure with `AsmExit`, which runs the `Defer`s:
+
+```basic
+Statement work{n.l}
+  Defer note{"work ends"}
+  GetReg d0,n
+  TST.l d0
+  BEQ leave
+  NPrint "working"
+leave:
+  AsmExit                  ; runs the Defer; an RTS would not
+End Statement
+```
+
+**Do not repair the stack for a `Goto` out of a `For` loop.** A `For` loop can keep values on
+the stack, and some old sources remove them with assembler. In a program with a
+`Defer`, or with a `SetErr` that is not empty, the compiler
+[adds a missing `Pop For`](/docs/language/program-flow/#a-missing-pop-for) at such a
+`Goto`. The values would then be removed twice, and the program
+crashes:
+
+```basic
+For i=1 To n
+  If i=3
+    ADDQ.l #4,a7           ; wrong: the compiler removes the value, too
+    Goto out
+  EndIf
+Next
+out:
+```
+
+Write `Pop For` in place of the assembler line. It is right in every program.
+
+**Take your own values off the stack first.** In a subroutine the program uses the stack
+pointer to find out which call is running. What your assembler has pushed onto the stack
+must be gone before the next `Defer`, `SetErr`, end of a block or `Return`.
+
+A `Return` or `Pop Gosub` that runs a deferred statement can change all registers but a4
+and a5. The end of a block that runs one also keeps d0.
 
 ## GetReg and PutReg
 

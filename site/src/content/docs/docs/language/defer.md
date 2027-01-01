@@ -184,10 +184,40 @@ file cannot be opened, as `firstlength` does.
 :::
 
 A `Goto` to a label in the same block leaves nothing, so it runs no `Defer`. A
-`Return` leaves all blocks of its subroutine and runs their `Defer`s too. `Pop For`,
+`Return` leaves all blocks of its subroutine and runs their `Defer`s too; a `For`
+needs its `Pop For` in front of it, as in every program. `Pop For`,
 `Pop While`, `Pop Repeat`, `Pop If` and `Pop Select` also end a block: they run its
 `Defer`s and those of the blocks inside it, before the program goes on to the
 `Goto` that follows.
+
+### A Goto out of a For loop
+
+A program that leaves a `For` loop with a `Goto` should write `Pop For` in front of it,
+with or without a `Defer`
+([Leaving a loop](/docs/language/program-flow/#leaving-a-loop-pop)). In a program
+with a `Defer` the compiler helps: where the `Pop For` is missing, it puts one in
+itself. So these two lines do the same:
+
+```basic
+For i=1 To 10
+  Defer note{"end of pass "+Str$(i)}
+  If i=3 Then Pop For : Goto out
+  If i=3 Then Goto out        ; the compiler adds the Pop For, and warns
+Next
+out:
+```
+
+The `Defer` of the third pass runs, and then the program goes on at `out`. The
+compiler adds a `Pop For` for each loop that the `Goto` leaves.
+
+blitz2-compiler shows the
+[warning](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings) "Goto out of a
+For loop without Pop For" at such a line. The program is right all the same, but write
+the `Pop For` yourself, so that everyone can see that the loop ends there.
+
+This concerns every `Goto` out of a `For` in the program, also where the
+loop has no `Defer`. The loop is over after such a `Goto`, so the program must not
+jump back into it.
 
 ### The order
 
@@ -477,7 +507,8 @@ program as it was at the error and can go on from there, as in a program without
 deferred statement when it runs, and shows its line.
 
 If you end the program in the debugger while it is stopped, the `Defer`s do not
-run.
+run. `SKP` can skip the end of a block, and its `Defer`s with it. They may then
+run later, or not at all.
 
 ## What can stand behind Defer
 
@@ -542,14 +573,19 @@ deeper:
 
 ### Ways out that run no Defer
 
-* **A `Goto` out of a `For` without `Pop For`.** The loop still counts as
-  running, so its `Defer`s go on waiting. They run at the latest when the subroutine,
-  the procedure or the program ends. If the `Goto` also leaves blocks around the
-  loop, their `Defer`s wait in the same way. Write `Pop For` in front of the `Goto`, as
-  [without a `Defer`](/docs/language/program-flow/#leaving-a-loop-pop).
-* **`On … Goto` out of a block**, and a jump or `RTS` of inline assembler. The
-  statement can run later, or not at all. Use an `If` with a `Goto`, and end
-  subroutines with `Return`.
+* **`On … Goto` out of a block.** The statement can run later, or not at all. This
+  also holds for a `For` loop: here the compiler cannot add the `Pop For`, it can only
+  warn. Use an `If` with a `Goto` instead.
+* **A jump or an `RTS` of inline assembler.** The compiler does not see that the
+  program leaves the block or the subroutine there. After an `RTS` out of a procedure with
+  a `Defer` the program can even crash. Leave with a Basic statement, or with `AsmExit`
+  ([Assembler and Defer](/docs/language/inline-assembler/#assembler-and-defer)).
+
+### A subroutine inside a For loop
+
+Do not write the lines of a subroutine between a `For` and its `Next`. If the `Gosub` or
+the `Return` stands outside this loop, a `Defer` of the subroutine may never run. Write
+the subroutine behind the main program, as usual.
 
 ### A loop made with Goto
 
@@ -559,19 +595,60 @@ for every round. Use `While` or `Repeat` instead.
 
 ### Interrupts
 
-The compiler refuses a `Defer` between `SetInt` and `End SetInt`. But an interrupt can
-call a subroutine or a `Statement` that has a `Defer`, and the compiler does not see
-that. Such a `Defer` does nothing, and its statement never runs.
+The compiler refuses a `Defer` between `SetInt` and `End SetInt`. But the interrupt can
+call other parts of the program, and it makes a difference how it calls them:
 
-### Memory
+```basic
+SetInt 5
+  count{}          ; a Statement: its Defers run
+  Gosub tick       ; a subroutine: its Defers do nothing
+End SetInt
+```
 
-Eight `Defer`s and error handlers can wait at the same time without further
-memory. For more, the program asks AmigaOS for a small block. If there is none
-left, the `Defer` runs its statement at once, so that nothing stays open, and
-then raises "Out of Memory!".
+* **A `Statement` or `Function`** works as everywhere else. Its `Defer`s run when it ends,
+  still inside the interrupt. So they may only do what an interrupt is allowed to do:
+  closing a file, for example, is not.
+* **A subroutine** called with `Gosub` runs, but a `Defer` in it does nothing. Its
+  statement never runs. This also holds for a subroutine inside a `Statement` that the
+  interrupt calls.
 
-A few rare cases, such as an error inside an interrupt or a program built with the
-original libraries, are listed in the
+The `Defer`s of the program that was interrupted are not affected.
+
+## What a Defer costs
+
+**Time.** A `Defer` is fast. In a loop it takes about 155 cycles of the processor in each
+pass, for both the `Defer` and the end of the pass. That is 22 microseconds on
+an A500. The time of the deferred statement itself comes on top. In a `Statement` or
+`Function` it is about 290 to 370 cycles for each call.
+
+A subroutine that is called with `Gosub` is slower. The program first has to find out
+which call the `Defer` belongs to, so a `Defer` and its `Return` take about 800 cycles
+together. If this matters, write a `Statement` instead.
+
+**Memory.** Each `Defer` in the source gets a fixed place of 4 bytes for its call. It does not
+matter how often a loop comes round to it: each pass uses the same place again. `Defer`s in
+blocks side by side, such as an `If` and its `Else`, usually share a place, because only
+one of these blocks runs at a time. So there is no limit on how many `Defer`s can wait, and the
+places can never run out within a call.
+
+The place is ready before the program reaches the `Defer`:
+
+* The main program has its places from the start.
+* A `Statement` or `Function` has them on the stack, as its local variables. One with a
+  single `Defer` uses 8 bytes more for each call, which counts only in a very deep
+  recursion.
+* For subroutines called with `Gosub` the program keeps room for eight calls with `Defer`s
+  or error handlers at the same time. Only a deeper nesting, such as a recursion, needs more
+  memory from AmigaOS. If there is none left, the `Defer` runs its statement at once, so that
+  nothing stays open, and then raises "Out of Memory!".
+
+The details, with all measured times, are on
+[The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/#what-it-costs).
+
+## Rare cases
+
+An error inside an interrupt, a program built with the original libraries and a few
+other rare cases are listed in the
 [developer notes on the extensions](https://github.com/fubar-coder/bb2-c/blob/main/docs/blitz2/extensions.md).
 
 ## Programs that already use the name
@@ -582,5 +659,5 @@ gives a "Syntax Error"
 ([Extensions](/docs/compared-with-original/extensions/#defer)).
 Longer names, such as `deferred`, are not affected, but `defer1` is.
 
-What the compiler writes for a `Defer`, and what it costs, is on
+What the compiler writes for a `Defer` is on
 [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/).

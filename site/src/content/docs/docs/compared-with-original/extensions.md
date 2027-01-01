@@ -473,10 +473,11 @@ program crashes instead:
 | The next pass of the loop with the `SetErr` begins | The handler stays. | The handler has ended with its pass; up to the `SetErr` the one outside the loop applies. |
 | `ClrErr` | Removes the handler of the program. | Removes only the handler of its own block or subroutine. |
 | `SetErr` with nothing in it | The program goes on behind it after an error. | No handler. |
+| `Goto` out of a `For` without `Pop For`, in a program with a `SetErr` that is not empty | The loop keeps its values on the stack. | The compiler adds the `Pop For` and warns. The loop is over. |
 
 **What to change.** A program that has one `SetErr` at its start, outside every
-block, with a handler that leaves with `End` or `Goto`, needs no change. Check
-the others for these three points:
+block, with a handler that leaves with `End` or `Goto`, usually needs no change.
+Only the last of these four points concerns it too. Check the others for all of them:
 
 * **The program goes on behind `End SetErr`.** With the port the
   error ends the program there. Write a `Goto` to a label in that place into the
@@ -499,6 +500,11 @@ the others for these three points:
   it into the block of the `SetErr`. blitz2-compiler finds a `ClrErr` in a block
   without a `SetErr` with the
   [warning](/docs/how-blitz2-works/editor-and-compiler/#warnings) `clrerrscope`.
+* **The program leaves a `For` loop with `Goto` and jumps back into it, or takes the
+  values of the loop off the stack with assembler.** Both go wrong with the `Pop For`
+  that the port adds. Jump to the `For` instead of into the loop, and write `Pop For` in
+  place of the assembler
+  ([A missing Pop For](/docs/language/program-flow/#a-missing-pop-for)).
 
 The port also refuses a few sources that the original compiled: a block that
 begins in front of a `SetErr` and ends in its handler ("Block ends inside
@@ -534,8 +540,12 @@ End
 
 The call is made on every way out, also by `Goto`, `Return` and `End`, and when a
 handler of `SetErr` further out takes an error. What can be deferred, in
-which order several `Defer`s run, and the limits are on
+which order several `Defer`s run, what it costs, and the limits are on
 [Cleaning up with Defer](/docs/language/defer/).
+
+As with `SetErr`, the compiler adds a missing `Pop For` in front of a `Goto` out of a
+`For` loop in such a program
+([A missing Pop For](/docs/language/program-flow/#a-missing-pop-for)).
 
 The original does not know the word and refuses such a program. A program that
 must compile with both cannot use it.

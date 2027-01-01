@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sblock" viewBox="0 0 400 252" width="400" height="252">
+<style>
+.sblock text { fill: var(--sl-color-white); font: 12px var(--__sl-font, system-ui, sans-serif); }
+.sblock .code { font-family: var(--__sl-font-mono, monospace); }
+.sblock .soft { fill: var(--sl-color-gray-2); }
+.sblock .head { font-weight: 700; }
+.sblock .on { fill: var(--sl-color-accent-low); stroke: var(--sl-color-accent); stroke-width: 1.5; }
+.sblock .wait { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-4); }
+.sblock .mark { fill: none; stroke: var(--sl-color-accent); stroke-width: 2; }
+</style>
+<text class="head" x="62" y="14">The frame of load</text>
+<rect class="wait" x="62" y="24" width="130" height="28"/>
+<text class="soft" x="127" y="42" text-anchor="middle">return address</text>
+<rect class="wait" x="62" y="52" width="130" height="28"/>
+<text class="soft" x="127" y="70" text-anchor="middle">a4 of the caller</text>
+<rect class="on" x="62" y="80" width="130" height="28"/>
+<text x="127" y="98" text-anchor="middle">link</text>
+<rect class="on" x="62" y="108" width="130" height="28"/>
+<text x="127" y="126" text-anchor="middle">place 1</text>
+<rect class="on" x="62" y="136" width="130" height="28"/>
+<text x="127" y="154" text-anchor="middle">place 2</text>
+<rect class="on" x="62" y="164" width="130" height="28"/>
+<text x="127" y="182" text-anchor="middle">place 3</text>
+<rect class="wait" x="62" y="192" width="130" height="28"/>
+<text class="soft" x="127" y="210" text-anchor="middle">local variables</text>
+<text class="code" x="4" y="70">a4</text>
+<text class="code" x="4" y="98">a4-4</text>
+<text class="code" x="4" y="126">a4-8</text>
+<text class="code" x="4" y="154">a4-12</text>
+<text class="code" x="4" y="182">a4-16</text>
+<text class="soft" x="214" y="98">to the next Defer block</text>
+<text x="214" y="126">Defer A</text>
+<text x="214" y="154">Defer B or Defer D</text>
+<text x="214" y="182">Defer C</text>
+<path class="mark" d="M199 82H205V190H199"/>
+<rect class="on" x="62" y="232" width="18" height="14" rx="3"/><text x="86" y="243">the Defer block</text>
+</svg>

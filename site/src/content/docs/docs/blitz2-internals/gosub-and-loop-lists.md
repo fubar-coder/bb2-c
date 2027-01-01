@@ -587,27 +587,28 @@ heads, and gives the old a4 back at its end. The program it interrupted never
 notices that its a4 was away.
 
 **SetErr.** An error may happen deep inside procedures, subroutines and loops,
-but the handler goes on in the part of the program where `SetErr` stands. The
-program therefore keeps a record for every
-[handler that is installed](/docs/language/error-handlers/),
-with the stack pointer and both heads at the moment of its `SetErr`. The error
-goes to the newest handler whose place on the stack is still in use. Before the
-handler starts, the stack pointer and the heads get the values of the record,
+but the handler goes on in the part of the program where `SetErr` stands. So every
+[handler that is installed](/docs/language/error-handlers/) has a place in memory, in which
+the `SetErr` stores the stack pointer and both heads. The error
+goes to the newest handler whose subroutine or main program is still running. Before the
+handler starts, the stack pointer and the heads get the stored values,
 and a4 points to the frame of the main program again, the only one in which a
 `SetErr` can stand. The entries that were made after the `SetErr` are out of
 the lists then.
 
-The records also have to go when their subroutine ends. The same holds for the records
-of [`Defer`](/docs/language/defer/), which lie among them. In a program in which a
-subroutine can run a `SetErr` or a `Defer`, `Return` calls a longer form of `gosubret`,
-and `Pop Gosub` one of `gosubpop`. They make the same check, then remove the
-records of the call that ends, run the `Defer`s among them, and only then end the call. These are the ones whose stack pointer is not
-above the return address of the `Gosub`; the records of the calls around it lie
-higher. `Next` and `Pop For` remove the records of their loop in a loop that
-contains a `SetErr` or a `Defer`. In every other program and loop the code is the one shown
-above.
-How the records work is on the page
+**Return in a program with SetErr or Defer.** A handler ends with its subroutine, and a
+[`Defer`](/docs/language/defer/) runs at the end of it. If a `Gosub` can run a `SetErr`
+or a `Defer`, `Return` calls a longer form of `gosubret`, and `Pop Gosub` one of `gosubpop`
+where something can wait. They make the same check, then end the handlers and run the
+`Defer`s of this call, and only then end the call. In every other program the code is the
+one shown above. How the program finds what belongs to a call is on the page
 [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/).
+
+**For in a program with SetErr or Defer.** In such a program no loop is left without its
+`Pop For`: the compiler
+[adds a missing one](/docs/language/program-flow/#a-missing-pop-for) in front of a `Goto`.
+So the two examples with `Goto nextrow` above do not go wrong there. `Next` and `Pop For`
+also end the handler of the pass and run its `Defer`s, if the loop has any.
 
 **RunErrsOff.** Between `RunErrsOff` and `RunErrsOn` the program still keeps
 both lists, and every procedure still has its frame. Only the checks are
@@ -644,8 +645,8 @@ Open the file and search for the name of the function:
 | `Pop For` | [`popnext2` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `popnext` makes the check, `popnext3` removes values and entry; `Next` uses both too |
 | The checks | [`gosubret`, `gosubpop` and `nextchk` in gosublib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/gosublib/gosublib.c) | The assembler of this page, and the two error texts |
 | `SetInt` | [`setint2` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The frame with a4 set to 0 first |
-| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The call of `recset`, which makes the record |
-| The records of the handlers | [`recset`, `recret`, `recpop` and `start` in seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | What a record holds, the longer forms of the checks, and the start of a handler |
+| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `handler+12` and `handler+16`: both heads are stored with the handler |
+| A handler, and the longer checks | [`recset`, `recret`, `recpop` and `took` in seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | The heads are stored, the longer forms of the checks, and the heads are put back |
 | Error in a line typed into the debugger | [`direrr` in debuglib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/acidlibs/debuglib.c) | The loop that takes the line's own entries out of both lists |
 
 Two test programs read the lists while they run, as the example above does, and

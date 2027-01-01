@@ -1,6 +1,6 @@
 ---
 title: The handlers of SetErr
-description: How a program keeps its error handlers and the statements of
+description: Where a program keeps its error handlers and the statements of
   Defer, what the compiler writes for them, the way of an error to its
   handler, and what all this costs.
 sidebar:
@@ -10,15 +10,13 @@ next:
   label: Project structure
 ---
 
-import TwoStacks from "./two-stacks.svg";
-import DeferOrder from "./defer-order.svg";
-import Zones from "./zones.svg";
+import DeferBlock from "./defer-block.svg";
 
 A handler that `SetErr` installs ends with its block or its subroutine, and an
 error goes to the newest handler that is still there. The statement of a `Defer`
 runs when its block, subroutine or procedure ends. Both use the same mechanism.
 
-This page shows how it works: how the program keeps its handlers and `Defer`s, which
+This page shows how it works: where the program keeps its handlers and `Defer`s, which
 code the compiler writes for them, how an error finds its way, and what it costs.
 
 What the statements do, with many examples, is on
@@ -27,271 +25,202 @@ What the statements do, with many examples, is on
 You should also know what a stack is and be able to read a few lines of 68000
 assembler.
 
-## One stack for handlers and Defers \{#one-stack-of-handlers\}
+Three words are used all the time:
 
-The original Blitz Basic 2 remembers one handler for the whole program: its
-address, and the stack pointer it needs. A second `SetErr` overwrites both.
+* A **block** is a part of the source: a loop, a branch of an `If`, a `Case` and so on.
+* A **call** is a part of the program that runs: a `Statement` or `Function`, a subroutine
+  behind a `Gosub`, or the main program. In a recursion, one subroutine has several calls
+  at the same time.
+* A **Defer block** is the memory in which one call keeps its `Defer`s and handlers.
 
-A program of the BB2 C port keeps a *record* for every handler that is
-installed, and for every `Defer` whose statement still waits. The records form a
-stack of their own, apart from the processor's
-stack. 
-Its order makes everything else simple. A new record always belongs to the innermost
-block of the innermost call. Blocks and calls end from the inside out. So the newest
-record is always the first to go.
+## One Defer block for each call
 
-Two numbers in a record say where the handler or the `Defer` belongs:
+Every call that can run a `Defer` or a `SetErr` has one Defer block. It has a *head*
+and a few *places*. A place for a `Defer` has 4 bytes. It holds the address
+of the deferred statement, or 0 if nothing waits.
 
-* **P** is the stack pointer, register a7, at its `SetErr` or `Defer`. It tells which *call*
-  it belongs to, because every `Gosub` and every call of a procedure moves the stack
-  pointer down.
-* **d** is the *depth*: how many blocks are open around the statement in the
-  source. It tells the blocks of one call apart. Most blocks leave nothing on
-  the processor's stack, so the stack pointer cannot do that. The compiler
-  counts them.
-
-This program has four handlers. `load` is called from a loop and has a block of
-its own. Every handler prints how far its stack pointer lies below that of the
-start, and all but the outermost pass the error on:
-
-```blitzbasic
-DEFTYPE .l
-PutReg a7,s
-SetErr
-  PutReg a7,p
-  NPrint "A: S-",s-p
-  End
-End SetErr
-m=1
-For n=1 To m
-  SetErr
-    PutReg a7,p
-    NPrint "B: S-",s-p
-  End SetErr
-  Gosub load
-Next
-End
-
-load:
-  SetErr
-    PutReg a7,p
-    NPrint "C: S-",s-p
-  End SetErr
-  If n=1
-    SetErr
-      PutReg a7,p
-      NPrint "D: S-",s-p
-    End SetErr
-    InitBank 0,2000000000,0    ; fails
-  EndIf
-  Return
-```
-
-```text
-D: S-8
-C: S-8
-B: S-4
-A: S-0
-```
-
-When `InitBank` fails, both stacks look like this. S is the stack pointer at the
-start of the program. The end value `m` is a variable, so the loop keeps its
-value on the stack, 4 bytes. `Gosub` has put the return address below it:
-
-<TwoStacks width="600" height={null} role="img" aria-label="The processor stack and the stack of handlers side by side. Handler A has P = S and depth 0. B has P = S-4, where the end value of the loop lies, and depth 1. C and D both have P = S-8, where the return address of the Gosub lies and where register a7 points; C has depth 0 and D has depth 1. C and D belong to the running call, A and B to the main program around it." />
-
-High addresses are at the top, so both stacks grow downwards. C and D have the
-same P, since an `If` puts nothing on the stack, and only d tells them apart. In
-a new call, d starts at 0 again. The order is therefore: first by call, then by
-depth.
-
-### A Defer lies below the handler of its block
-
-Within one block there is one more rule: its handler is always the newest record. A
-block has at most one handler, but any number of `Defer`s. Here the `If` has a handler H
-and a `Defer` on each side of it:
+The compiler knows all `Defer`s of a procedure, so it can give each of them its place in
+advance. Take this `Statement`. The letters stand for any calls:
 
 ```basic
-If x=1
+Statement load{n}
   Defer A
-  SetErr
-    Goto goon  ; the handler H
-  End SetErr
-  Defer B
-  Gosub load
-goon:
-EndIf
+  If n
+    Defer B
+    Defer C
+  Else
+    Defer D
+  EndIf
+End Statement
 ```
 
-When the program reaches `Defer B`, H is on top of the stack. The new record does not
-go on top of it, but directly below it. All other records are added on top. This
-picture has the newest record at the top, unlike the one before:
+Its Defer block lies in its frame on the stack, between the address of the caller's
+variables and its own local variables:
 
-<DeferOrder width="600" height={null} role="img" aria-label="The stack of records before and behind Defer B, with the newest on top. Before: H, Defer A, and the handler of the block around the If. Behind: Defer B lies between H and Defer A. At the EndIf H goes first, then B runs and goes, then A runs and goes. The outer handler stays." />
+<DeferBlock width="600" height={null} role="img" aria-label="The frame of the Statement load, high addresses at the top: the return address, the caller's a4 at a4, then the Defer block with the link at a4-4, place 1 at a4-8 for Defer A, place 2 at a4-12 for Defer B or Defer D, and place 3 at a4-16 for Defer C. The local variables lie below it." />
 
-With this order the program only ever takes records from the top. The rules for
-handlers and `Defer`s in one block follow from it:
+With this, all work on a `Defer` is simple:
 
-* At the end of a block the handler goes first. An error in a `Defer` of the block
-  then meets the handler further out.
-* An error that the handler takes removes what lies above the handler. The `Defer`s of
-  its own block lie below it, so they stay.
+* **`Defer`** writes the address of its statement into its place.
+* **The end of a block** looks at the places of this block, the last one first. Where one is
+  filled, it clears the place and runs the statement.
+* **The end of a call** does the same with all places of the call.
+* **An error** does it with the calls and blocks that it leaves.
 
-## Two operations
+A block further in has its places behind those of the block around it. "The last place
+first" therefore means: from the inside out, and the last `Defer` first. That is the order
+the language promises, and nothing has to be sorted or searched for it.
 
-Everything the program does with its records is made of two operations:
+Each place is cleared *before* its statement runs. So a statement that fails does not run
+a second time, and the other places stay as they are.
 
-1. **Remove down to a place.** A place is a call and a depth. All records at
-   this place or further inside go. They are always the newest ones. So the program
-   starts at the newest and stops at the first one that stays. A handler
-   just goes. For a `Defer` the program runs its statement first.
-2. **Add** a record.
+### How many places are needed
 
-| Statement | Removes | Then |
+A `Defer` needs only one place, however often the program comes to it. In a loop the end of
+each pass runs the statement and empties the place. If a `Goto` leads back to
+a `Defer` that still waits, it keeps the place it has. So the compiler only has to count
+the `Defer`s in the source, and a Defer block never has to grow.
+
+Often it needs even fewer places:
+
+| Where the `Defer`s stand | Their places |
+|---|---|
+| in blocks beside one another, such as `If` and `Else` | shared, because only one of the blocks is open at a time |
+| in two different subroutines, outside their blocks | shared, because each call runs only one of them |
+| in a block that an `On … Goto` leaves | its own. The statements can still wait when the next block begins. |
+| in two subroutines with a `Goto` from one to the other | their own, because one call can run both |
+
+`Pop Gosub` also prevents sharing: behind it the program goes on in the call of the caller,
+at another place in the source.
+
+### When the order is not fixed
+
+Usually the program meets the `Defer`s of a block in the order of the source. In some
+blocks it can be another one: where a `Goto` leads back over a `Defer`, in a block with a
+`SetErr`, and in one that can be left by `On … Goto`.
+
+There a `Defer` has no place of its own. It takes the first free one of its block, so the
+places are filled in the order in which the program runs.
+
+### The place of a handler
+
+A handler has a fixed place too, behind the head of the Defer block. It needs more
+room than a `Defer`:
+
+| Bytes | Content |
+|---|---|
+| 4 | the address of the handler, 0: none is installed |
+| 4 | the message of the error it has taken |
+| 4 | the stack pointer at the `SetErr` |
+| 8 | only with runtime error checking: the heads of [the two lists](/docs/blitz2-internals/gosub-and-loop-lists/) of `Gosub`s and loops |
+
+A block has at most one handler, so a second `SetErr` in the same block overwrites the
+first. `ClrErr` and the end of the block write a 0. Procedures cannot have a
+handler, so their Defer blocks have only places for `Defer`s.
+
+The handler must go before the `Defer`s of its own block run, and an error must run only
+the `Defer`s of the blocks further in. So the program has to know which places belong to
+which. The compiler writes this number directly in front of the code of the
+handler.
+
+## Where the Defer blocks lie
+
+| The call | Its Defer block lies | Head |
 |---|---|---|
-| `SetErr` | what lies deeper than its block | replaces the handler of its block, or adds one |
-| `Defer` | what lies deeper than its block | adds its record, below the handler of its block |
-| `ClrErr` | what lies deeper than its block, and the handler of the block | |
-| End of a block or of the pass of a loop, `Pop` of a block, `Goto` out of blocks | everything of this call from the outermost block that ends | |
-| `Return`, `Pop Gosub` | everything of this call | |
-| End of a `Statement` or `Function` | everything of this call | |
-| An error | everything above the newest handler | starts this handler |
-| `End SetErr`, `ErrFail` | what lies deeper than the block of the `SetErr`, and the handler | raises its error again |
-| `End`, the end of the source, Ctrl-C | everything | ends the program |
+| a `Statement` or `Function` | in its frame on the stack | 4 bytes: the link |
+| the main program | in front of the global variables, which a5 leads to | 12 bytes: link, stack pointer, next block |
+| a subroutine behind a `Gosub` | in a store of eight Defer blocks | the same 12 bytes |
 
-Normally nothing lies deeper than the block at a `SetErr`, `Defer` or `ClrErr`, since the
-inner blocks have ended. Only an inner block that was left without its end, such as a
-`For` without `Pop For`, can have left something there.
+**A procedure** makes its frame for every call, so a recursion gets a new Defer block each
+time. It lies directly below a4. With runtime error checking the
+heads of the two lists are in between.
 
-In the example, the `EndIf` removes from depth 1 of the call and takes D. The
-`Return` takes C, and would take D too if it were still there. Neither touches B,
-although B has the depth 1 as well: it belongs to another call.
+**A subroutine** has no frame. At the first `Defer` or `SetErr` of a call, the program takes a
+block from the store. The `Return` gives it back. The store is there only if a
+`Gosub` can run a `Defer` or a `SetErr`. All its blocks have the same size: that of the
+largest need in the program.
 
-In a procedure only a `Defer` can add a record, because a
-`SetErr` cannot stand in a `Statement` or `Function`. A procedure without a `Defer`
-of its own therefore removes nothing at its end.
+If more than eight calls need one at the same time, the program gets eight
+more from AmigaOS with `AllocMem`. They stay until the program ends. If there is no
+memory, a `Defer` runs its statement at once and raises "Out of Memory!". A `SetErr`
+raises the same error, and the handler before it takes it.
 
-### Reached again
+### The two chains
 
-A `Goto` can bring the program back to a `Defer` whose record is still there. A
-`Defer` therefore first looks for its own statement in the other records of its block.
-If it is there, the `Defer` does nothing. In a new call it is not there, so in a
-recursion each call gets a record of its own.
+At an error the program needs all Defer blocks, from the innermost call to the outermost.
+Two variables lead to them. One holds the newest Defer block in a frame, the other the
+newest one outside the frames. From there a link leads to the next one. In
+this example the main program has called the subroutine `outer`, which has called `load`,
+which has called `save`:
+
+```mermaid
+flowchart LR
+  accTitle: The two chains of Defer blocks
+  accDescr: The variable for procedures leads to the Defer block of save, which is linked to that of load, where the chain ends. The variable for the other calls leads to the Defer block of outer in the store, which is linked to that of the main program, where the chain ends.
+  subgraph F["in frames on the stack"]
+    direction LR
+    P["newest"] --> S["save"] --> L["load"] --> E1(["end"])
+  end
+  subgraph G["outside the frames"]
+    direction LR
+    N["newest"] --> O["subroutine outer"] --> M["main program"] --> E2(["end"])
+  end
+```
+
+Which of the two newest blocks is further in? The stack tells it. Each call lies below
+its caller there, so the lower address belongs to the call further in.
+
+A procedure enters its Defer block into the chain at its start and takes it out at its
+end. The link is an odd number, and the address of a statement is always even. So the link
+also shows where the places end, and no count is needed.
 
 ### Which call is it?
 
-A call has no number. The program recognises it by comparing P with the stack
-pointer. The running call uses the part of the stack from a7 up to its return
-address, and **K** is the number of bytes its open blocks keep there:
+The same subroutine can run several times at once. How does a `Defer` in it find the Defer
+block of its own call? By the stack pointer, register a7. Every
+`Gosub` moves it down, so each running call has another value. The head of the Defer block
+holds that value, called **P** here.
 
-<Zones width="600" height={null} role="img" aria-label="The processor stack in three zones. Above A7+K lies the stack of the caller: a P there belongs to a call around the running one. From A7 to A7+K, here the end value of a For and the return address, a P belongs to the running call. Below A7 the stack is free: a P there belongs to a call that has ended." />
+A `For` or a `Select` can keep values on the stack. The compiler knows how many bytes
+these are at each place of the source. This number is called **K**. So
+a7+K is the stack pointer at the start of the call, and the program compares it with P of the
+newest Defer block:
 
-* `P < A7`: the call has ended. Its part of the stack is free, and a handler
-  that started there would run on memory that is used for something else. Such
-  records are normally gone already; a subroutine that ends with an assembler
-  `RTS` can leave one behind. The next removal drops it. The statement of a `Defer` does
-  not run then, because its variables may be gone as well.
-* `A7 <= P <= A7+K`: the record belongs to the running call.
-* `A7+K < P`: it belongs to a call around the running one, or to the main
-  program.
+| Comparison | Meaning |
+|---|---|
+| P = a7+K | It is the Defer block of this call. |
+| P > a7+K | It belongs to a call further out. This call has none yet. |
+| P < a7+K | Its call has ended. The block goes back to the store, and the program looks at the next one. |
 
-K is a number from the compiler, as d is. A `For` keeps 0 to 12 bytes on the
-stack for the values that are not constant, and 4 more with runtime error
-checking
-([What an entry is](/docs/blitz2-internals/gosub-and-loop-lists/#what-an-entry-is)).
-A `Select` keeps its value in front of its first `Case`. All other blocks keep
-nothing.
+As a rule the first comparison decides.
 
-### Why K is needed
+The last row is normal. A `Return` at which nothing can wait does not look at the Defer
+blocks at all, and may leave an empty one behind. The next search takes it back.
 
-At first sight `P = A7` would do as the test for the running call. When a block
-ends, the blocks inside it have ended already, and the stack pointer is back at
-the height of the `SetErr`. Two cases are different.
+Most code does not need this comparison. Code that no `Gosub` can run always belongs to the
+main program or to the procedure itself, so the address of the place is fixed. That is
 
-One is a `Pop While` in a `For` loop that stands in this `While`. The handler of
-the `While` has to go, but the value of the `For` still lies below its P. This
-is the situation in the picture above.
+* all code of a main program or procedure without `Gosub`, `On … Gosub`, `?label` and
+  assembler;
+* otherwise the code in front of its first label, unless it stands in a loop with a label.
 
-The other is a loop that is left by a `Goto` without `Pop For`:
-
-```basic
-again:
-For i=1 To m
-  SetErr
-    Goto fix
-  End SetErr
-  Gosub work
-Next
-End
-
-fix:
-  m-1
-  Goto again                 ; Pop For is missing
-```
-
-The value of the abandoned loop stays on the stack, and the new loop puts its own
-below it. The old handler's P is now 4 bytes higher than a7. With K, which is 4
-here, the new `SetErr` still recognises it as the handler of the same block and
-replaces it. Without K it would take the old handler for one of an outer call and
-leave it there, and a handler could later pass its error to it.
+In a procedure with subroutines the other code first compares a7 with a4. If the program is
+at the level of the procedure itself, it goes on with the fixed address.
 
 ## What the compiler writes
 
-The program calls a few short routines of a small library, seterrlib, which the
-compiler adds when they are needed. The listings use the names of the source. As in every
-library, each entry has a token, a number by which the compiler finds it:
-
-| Token | Name | Used for |
-|---|---|---|
-| `$D800` | `recset` | `SetErr` |
-| `$D801` | `recclr` | the end of a block or a pass, `Pop`, `Goto`; `ClrErr` in a program without a `Defer` |
-| `$D802` | `recend` | `End SetErr`, `ErrFail` |
-| `$D803` | `recclh` | `ClrErr` in a program with a `Defer`: removes the handler only |
-| `$D804` | `recdrop` | `Return`; `Pop Gosub` in a program without a `Defer` |
-| `$D805` | `recret` | `Return` with runtime error checking |
-| `$D806` | `recpop` | `Pop Gosub` with runtime error checking |
-| `$D807` | `rectop` | no routine: P, address and d of the newest record |
-| `$D808` | `recdef` | `Defer` |
-| `$D809` | `recproc` | the end of a procedure with a `Defer` |
-| `$D80A` | `reccall` | `Pop Gosub` in a program with a `Defer`; with runtime error checking, also a `Return` behind `RunErrsOff` |
-| `$D80B` | `recall` | `End` and the end of the source in a program with a `Defer` |
-| `$D80C` | `recctrlc` | Ctrl-C in a program with a `Defer` |
-
-### SetErr and End SetErr
-
-This is a `SetErr` at depth 1, with 4 bytes of the loop on the stack:
-
-```asm
-  moveq   #1,d0             ; d
-  lea     4(a7),a1          ; A7+K
-  lea     handler(pc),a0
-  jsr     recset            ; remove, then add
-  jmp     behind            ; go on behind the End SetErr
-handler:
-  ...                       ; the lines of the handler
-  move.l  #$00010004,-(a7)  ; End SetErr: d and K in one long
-  pea     handler(pc)
-  jsr     recend            ; remove, then raise the error again
-  addq.l  #8,a7
-behind:
-```
-
-The program reaches the line behind `recend` only if no error led into the
-handler, for example after a `Goto` to a label in it. `ErrFail`, which can stand
-only in a handler, is the same four instructions.
+The listings show a program without runtime error checking. `place` and `handler` stand
+for fixed distances from a5 or a4.
 
 ### Defer
 
-The statement behind `Defer` becomes a small routine in the middle of the program,
-which the program jumps over. `recdef` notes its address, and also register a4, through
-which the statement finds the local variables of its procedure:
+The deferred statement becomes a small routine in the middle of the program, and the
+program jumps over it:
 
 ```asm
-  moveq   #1,d0             ; d
-  movea.l a7,a1             ; A7+K, here with K = 0
   lea     routine(pc),a0
-  jsr     recdef
-  jmp     behind
+  move.l  a0,place(a4)      ; in the main program: place(a5)
+  bra     behind
 routine:
   ...                       ; the deferred statement
   rts
@@ -301,145 +230,197 @@ behind:
 The routine reads its variables only when it runs. That is why a program must leave them
 unchanged until then.
 
-### Registers
-
-`SetErr` and `Defer` may change d0, a0 and a1. All other statements of this page
-keep every register as long as no `Defer` runs, because d0 can hold a value the program
-still needs, for example that of a `Select`.
-
-If a `Defer` runs, they still keep d0, a4 and a5. At the end of a procedure they also
-keep a3, which marks the end of a string result.
-
-### ClrErr and the end of a block
-
-`ClrErr`, `EndIf`, `Next` and the other statements that end a block call
-`recclr`:
+In code that a `Gosub` can run, the address of the place is not fixed, and a library
+routine fills it:
 
 ```asm
-  move.l  #$00010000,-(a7)  ; d and K
-  jsr     recclr
-  addq.l  #4,a7
+  movea.l a7,a1             ; P; with values on the stack: lea K(a7),a1
+  lea     routine(pc),a0
+  moveq   #-8,d0            ; the place, counted from the head
+  jsr     recadd
+  bra     behind
 ```
 
-At the end of a block, the compiler writes this only if the block, or a block
-inside it, contains a `SetErr` or a `Defer`. The call runs before the block takes its values
-off the stack, so that K still fits.
+### The end of a block
 
-In a loop with a `SetErr` or `Defer` directly in its body, the call stands at the end of the
-pass: in front of the code of `Next`, `Wend` or `Forever`, and in front of the
-condition of `Until`. The exit of the loop then needs none, because the last pass
-has removed its records, and a loop without a pass has added none. A loop that has
-them only in a block inside it has the call at its exit, and nothing in the
-pass.
-
-`recclr` first compares P of the newest record with A7 and A7+K. If P is larger than
-A7+K, there is nothing to do, and it returns at once.
-
-In a program with a `Defer`, `ClrErr` calls `recclh` with the same arguments. It removes the
-handler of the block, and the `Defer`s of the block stay.
-
-### The test in front of the call
-
-If the `SetErr` or `Defer` does not stand in the block itself but only in a block inside it,
-its record is normally gone when the outer block ends:
-
-```basic
-For i=1 To 100
-  If name$<>""
-    SetErr
-      Goto skip
-    End SetErr
-    Gosub load
-skip:
-  EndIf                      ; removes the handler
-Next                         ; normally finds none
-```
-
-For such a place the compiler writes a test in front of the call. The program
-keeps P and d of the newest record in two fixed places, called `top` and
-`topdepth` here:
+For a block with one `Defer` the compiler writes everything in place:
 
 ```asm
-  cmpi.w  #1,topdepth       ; is the newest record as deep as this block?
-  bge.s   remove
-  cmpa.l  top,a7            ; does it belong to a call that has ended?
-  bls.s   done
-remove:
-  move.l  #$00010000,-(a7)
-  jsr     recclr
-  addq.l  #4,a7
+  tst.l   place(a4)         ; does it wait?
+  beq.s   done
+  move.l  d0,-(a7)          ; d0 can hold the value of a Select
+  movea.l place(a4),a0
+  clr.l   place(a4)         ; cleared first
+  jsr     (a0)              ; the deferred statement
+  move.l  (a7)+,d0
 done:
 ```
 
-The test does not need K. Within one call, the depth never falls from an older
-record to a newer one. If the newest has a smaller depth than the block, there
-is none to remove in this call. The second comparison finds the case in which
-the newest belongs to a call that has ended, and leaves it to `recclr`.
+With several `Defer`s it calls a library routine with the number of places and the
+address of the last one:
 
-One rule decides where the test stands: it stands in front of a removal if none
-of the blocks that end has a `SetErr` or `Defer` of its own in front of this place. Where
-there is one, a record is expected, and the test would only cost time. A
-`ClrErr` outside every block never has the test.
+```asm
+  pea     lastplace(a4)
+  move.w  #3,-(a7)
+  jsr     recrun
+  addq.l  #6,a7
+```
+
+In code that a `Gosub` can run, `recone` and `recblk` do the same after they have found the
+Defer block. A block that has `Defer`s only in blocks inside it usually needs no code at
+all: those have emptied their places at their own ends.
+
+In a loop the code stands at the end of the pass, in front of the code of `Next`, `Wend`
+or `Forever` and in front of the condition of `Until`. `Pop` and a `Goto` out of a block
+write the code of all blocks they leave, from the inside out.
+
+### SetErr and End SetErr
+
+A `SetErr` fills three long words, two more with runtime error checking. The end of its
+block clears the first:
+
+```asm
+  lea     code(pc),a0
+  move.l  a0,handler(a5)    ; its address
+  clr.l   handler+4(a5)     ; no message yet
+  move.l  a7,handler+8(a5)  ; the stack pointer
+  jmp     behind            ; go on behind the End SetErr
+  dc.w    ...               ; which places lie further in
+code:
+  ...                       ; the lines of the handler
+  move.l  #...,-(a7)        ; End SetErr: K and the place
+  pea     code(pc)
+  jsr     recend            ; remove the handler, raise the error again
+  addq.l  #8,a7
+behind:
+  ...
+  clr.l   handler(a5)       ; the end of the block
+```
+
+The program reaches the line behind `recend` only if no error led into the
+handler, for example after a `Goto` to a label in it. `ErrFail` is the same as the code of
+`End SetErr`.
+
+### Goto out of a For loop
+
+A `For` can keep values on the stack. If a `Goto` left them there, a7+K would no longer be
+the P of the call, and the program would not find its Defer block. So in a program with a
+`Defer` or a `SetErr`, the compiler writes the code of a `Pop For` at every `Goto` that
+leaves a `For` without one. It warns about it with
+[`forleave`](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings).
+
+At an `On … Goto` this is not possible, because only the running program knows which label
+it takes. So there is just the warning, and the `Defer`s of the call can run
+late or get lost.
 
 ### Return and Pop Gosub
 
-A `Return` has to remove the records of its call, whatever their depth. Nothing
-else is on the stack at that moment, so one comparison with P of the newest
-record is enough. Without runtime error checking, the `rts` of the `Return`
-becomes a `jmp`:
+Most `Return`s are a plain `rts`. The compiler writes a test only where something
+of the call can wait:
 
 ```asm
-  jmp     recdrop           ; in place of rts
-
-recdrop:
-  cmpa.l  top(pc),a7        ; is the newest record one of this call?
-  bcc.s   remove
+  cmpa.l  newest(a5),a7     ; P of the newest Defer block
+  bcc.s   ends
   rts                       ; no: back behind the Gosub
+ends:
+  jmp     recdrop           ; runs what waits, then returns
 ```
 
-At `remove`, all records with `P <= A7` go, and the `Defer`s among them that belong to
-this call run.
+This is the case if one of these holds for the subroutine:
+
+* A `Defer` or `SetErr` stands in front of the `Return`, outside every block or in a
+  block that is still open.
+* A `Goto` leads back over one.
+* A block with one can be left by `On … Goto`.
+* There is a `Pop Gosub`.
+
+Subroutines that are connected by a `Goto` count as one here.
 
 The `Defer`s have to run before the return address leaves the stack. Suppose
-that one in an inner block fails at the `Return`, and the handler of the subroutine takes
-the error. This handler may leave with `Return`, so the return address must still be
-there. That is why the removal comes before the rest of the statement everywhere. In a program with a `Defer`, `Pop Gosub` calls `reccall` in front of its own
-code; without a `Defer` it calls `recdrop` behind it, where the order makes no difference.
-With runtime error checking, `Return` and `Pop Gosub` use
-longer forms of
-[their checks](/docs/blitz2-internals/gosub-and-loop-lists/#gosub-and-return),
-`recret` and `recpop`, which check the call, remove its records and only then end it.
+that one fails, and the handler of the subroutine takes the error. This handler may leave with
+`Return`, so the return address must still be there.
 
-### The end of a procedure
+With runtime error checking a `Return` always calls a routine that
+[checks the `Gosub`](/docs/blitz2-internals/gosub-and-loop-lists/#gosub-and-return). In a
+main program or procedure in which a `Gosub` can run a `Defer` or a `SetErr`, this is
+`recret`, for every `Return`. It checks the call, runs what waits, and only then returns.
+`Pop Gosub` has `recpop` for the same purpose.
 
-Every way out of a procedure, also `Statement Return`, `Function Return` and `AsmExit`, leads
-to one place at its end. If a `Defer` stands in the procedure, the compiler
-writes a test there, in front of the code that frees the local variables:
+### A procedure with a Defer
+
+At its start, the procedure enters its Defer block into the chain:
 
 ```asm
-  cmpa.l  top,a4            ; does the newest record lie below this frame?
-  bls.s   done
-  jsr     recproc
-done:
+  move.l  chain(a5),-4(a4)  ; the link
+  lea     lastplace+1(a4),a0
+  move.l  a0,chain(a5)      ; now the newest one; odd
 ```
 
-Here a4, the address of the procedure's local variables on the stack, tells which records
-belong to it: those with `P < a4`. So a procedure with a `Defer` gets such an address even if
-it has no variables. 
+Every way out, also `Statement Return`, `Function Return` and `AsmExit`, leads to one place
+at its end. There the program runs what waits, and takes the block out:
 
-In a `Function` that returns a string, the result lies in the work area for strings at
-this moment, and a `Defer` may build strings of its own there. So that it does not
-overwrite the result, the program moves the start of the area behind the result while
-the `Defer`s run.
+```asm
+  ...                       ; the code for its places, as at the end of a block
+  move.l  -4(a4),chain(a5)
+```
+
+If the procedure ends inside one of its own subroutines, `recproc` ends the calls of these
+subroutines first.
+
+A `Function` that returns a string has its result in the work area for strings at this
+moment, and a `Defer` may build strings of its own there. So that it does not overwrite the
+result, the program moves the start of the area behind the result while the `Defer`s
+run.
 
 ### The end of the program
 
 In a program with a `Defer`, `End` and the end of the source call `recall` in front
-of the code that ends the program. The libraries clean up only after that.
+of the code that ends the program. It runs everything that waits in all calls. The libraries
+clean up only after that.
 
 Ctrl-C ends a program through a routine of another library. In a program with a `Defer`
-the compiler puts `recctrlc` in its place. This calls `recall` and then jumps to that
+the compiler puts `recctrlc` in its place. This calls `recall` and then goes on to that
 routine.
+
+### Registers
+
+`SetErr` and `Defer` may change d0, d1, a0 and a1. All other statements of this page
+keep every register as long as no `Defer` runs. If a `Defer` runs, this is kept:
+
+| Where | Registers |
+|---|---|
+| the end of a block | d0, a4, a5 |
+| `Return`, `Pop Gosub` | a4, a5 |
+| the end of a procedure | d0 and a3, which hold its result, and a4, a5 |
+
+The condition codes can change everywhere.
+
+### The library
+
+The routines are in a small library, seterrlib, which the compiler adds when a program
+needs it. Each one has a *token*, a number by which the compiler finds it:
+
+| Token | Name | Used for |
+|---|---|---|
+| `$D800` | `recadd` | `Defer`, in code that a `Gosub` can run |
+| `$D801` | `recfind` | the same, for the first free place |
+| `$D802` | `recset` | `SetErr`, in code that a `Gosub` can run |
+| `$D803` | `recone` | the end of a block with one `Defer`, in such code |
+| `$D804` | `recblk` | the same with several `Defer`s |
+| `$D805` | `recclh` | the end of a handler, in such code |
+| `$D806` | `recout` | the end of a block with a handler, if blocks inside it can be left by `On … Goto` |
+| `$D807` | `recend` | `End SetErr`, `ErrFail` |
+| `$D808` | `recdrop` | `Return` |
+| `$D809` | `recret` | `Return` with runtime error checking |
+| `$D80A` | `recpop` | `Pop Gosub` with runtime error checking |
+| `$D80B` | `reccall` | the other cases of `Pop Gosub` and `Return` |
+| `$D80C` | `recproc` | the end of a procedure, for its own subroutines |
+| `$D80D` | `recall` | `End` and the end of the source |
+| `$D80E` | `recctrlc` | Ctrl-C |
+| `$D80F` | `recrun` | the end of a block with several `Defer`s |
+| `$D810` | `recsrch` | `Defer`, for the first free place |
+| `$D811` | `rectell` | behind a `SetErr`, for the original's errtraplib |
+| `$D812`, `$D813` | `recsave`, `recback` | the start and the end of a `SetInt` routine |
 
 ### Programs that pay nothing
 
@@ -447,26 +428,20 @@ routine.
 blocks have the same code as if there were no handlers at all. An empty `SetErr`,
 with nothing up to its `End SetErr`, does not count as one.
 
-**With a single `SetErr` in front of the first label, outside every block,** the
-program has the record, but no tests. No `Gosub` can reach this `SetErr`, so no
-call can have a handler, and every `Return` stays an `rts`. No block contains it,
-so no block end removes anything. The same holds for a `Defer` there.
-
-`Return` and `Pop Gosub` get the longer code when a call could run a `SetErr` or a `Defer`.
-That is so if one stands behind a label of the main program. It is also so
-if a label stands in a loop behind a `SetErr` or `Defer` of that loop: a `Gosub` to the label
-can run on to the end of the loop and come round to it. Each procedure is looked at by
-itself, so its `Return`s get the longer code only if one of its own subroutines can run a `Defer`.
+**With a `SetErr` or a `Defer` in front of the first label, outside every block,** only this
+statement itself costs time. No `Gosub` can reach it, so every
+`Return` stays as it is, and no end of a block has anything to do. The compiler only
+adds the missing `Pop For`s, as in every program with a `SetErr` or a `Defer`.
 
 ## Why such a program is compiled twice
 
 The compiler writes the code while it reads the source from top to bottom. With a
 `SetErr` or a `Defer`, it often needs to know what comes later:
 
-* A `Return` near the start needs the longer code if a `SetErr` or `Defer` stands behind a
-  label anywhere further down.
-* A `Pop For` has to remove records if its loop contains one of them, which may
-  stand below the `Pop For`.
+* The size of a Defer block is needed at the start of a procedure, but its `Defer`s follow
+  only later.
+* A `Return` needs the test if a `Goto` further down leads back over a `Defer`.
+* Whether a `Defer` shares its place depends on the blocks and jumps behind it.
 * An `End` near the start has to run the `Defer`s if there is one further down.
 * A `Goto` to a label further down leaves some blocks, but how many is known only
   at the label.
@@ -474,9 +449,10 @@ The compiler writes the code while it reads the source from top to bottom. With 
 
 The compiler therefore takes notes in the first pass: which block contains a
 `SetErr` or a `Defer`, which `SetErr` is empty, how many blocks are still open where a `Goto`
-arrives, and whether `Return` needs its longer code. If it has met a `Defer`, or a `SetErr`
-that is not empty, it compiles the program again with these notes. Otherwise it
-goes on with the result of the first pass.
+arrives, and which labels begin a subroutine. At the end it gives out the places.
+
+If it has met a `Defer`, or a `SetErr` that is not empty, it compiles the program again
+with these notes. Otherwise it goes on with the result of the first pass.
 
 Both passes number the blocks, the `SetErr`s, the `Defer`s and the `Goto`s in the order of the
 source, so a note finds its place again. At the end the compiler compares the
@@ -487,106 +463,57 @@ This is independent of
 [Make Smallest Code](/docs/how-blitz2-works/compiling/#make-smallest-code), which
 adds a pass of its own.
 
-## The records
-
-A record has 32 bytes:
-
-| Offset | A handler | A `Defer` |
-|---|---|---|
-| 0 | P, the stack pointer at the `SetErr` | the same, at the `Defer` |
-| 4 | the kind, a word: 0 | 1 |
-| 6 | d, the depth, a word | the same |
-| 8 | the record before it, the next one further out | the same |
-| 12 | the record behind it | the same |
-| 16 | the address of the handler | the address of the routine with the statement, 0 while it runs |
-| 20 | the message of the error it has taken, 0 if none | a4 at the `Defer` |
-| 24 | with runtime error checking: the head of the list of `Gosub`s | free |
-| 28 | with runtime error checking: the head of the list of loops | free |
-
-The two list heads are those at the moment of the `SetErr`
-([The lists of Gosubs and For loops](/docs/blitz2-internals/gosub-and-loop-lists/)).
-
-Eight records are part of the program,
-so eight handlers and `Defer`s at the same time need no memory from AmigaOS. A ninth gets
-another block of eight with `AllocMem`, which stays until the program ends. If there is no
-memory for it, the `SetErr` itself fails with "Out of Memory!". Nothing is
-registered then, so the handler before it takes this error. A `Defer` without memory runs its
-statement at once and then fails in the same way. So nothing stays open that
-no record knows of.
-
-The records are linked in both directions, across the blocks too. To remove
-records, the program only moves its pointer to the newest record outwards. The
-records behind it stay linked, and the next `SetErr` or `Defer` uses them again. A `Defer` that
-goes in below a handler takes the first free record and changes the links, so the
-records need not lie in memory in their order.
-
-In front of the first record lies one that never goes, a *sentinel*. Its P is
-`$FFFFFFFF`, higher than any stack pointer, and its depth is -1. To every search
-it looks like a handler of a call further out, so the search ends there at the
-latest, and no loop needs a second test for the end of the list.
-
-### Why the message is in the record
-
-A handler gets the message of its error in register d0, but almost every
-statement changes d0. When the handler reaches its `End SetErr`, the message for
-the next handler has to come from somewhere else.
-
-One place for "the last message" would not do. A handler can call a subroutine
-that has a handler of its own and takes an error there. The last error is then
-the second one, but the first handler has to pass on the first. With the message
-in the record, each handler has its own. `recend` finds the record by the address
-of the handler, among those it removes. In a recursion that is the record of the
-right call.
-
 ## The way of an error
 
 Three libraries share the work. `errtraplib` catches the errors, `seterrlib`
-keeps the records and runs the `Defer`s, and `memlib` manages the memory of strings and arrays. A
-runtime error always begins in the same way: d0 gets the address of the message,
+finds the handler and runs the `Defer`s, and `memlib` manages the memory of strings and
+arrays. A runtime error always begins in the same way: d0 gets the address of the message,
 and the instruction `trap #0` switches the processor to supervisor mode and leads
 to the trap handler of the program.
 
 ```mermaid
 flowchart TB
   accTitle: The way of an error to its handler
-  accDescr: A statement fails, with the message in d0 and trap 0. The trap handler of errtraplib asks seterrlib for the newest handler that is still valid. If there is none, the debugger gets the error, or the open Defers run and a requester gets it. If there is one, seterrlib runs the Defers above it, goes back to the state of its SetErr and stores the message in the record. Then memlib frees the local memory of the procedures that were left, and the handler runs. With Goto, Return or End the error is dealt with. With End SetErr or ErrFail the record is removed and the message raised again, which starts the way from the top.
+  accDescr: A statement fails, with the message in d0 and trap 0. The trap handler of errtraplib asks seterrlib for the newest handler that is still valid. If there is none, the debugger gets the error, or the open Defers run and a requester gets it. If there is one, seterrlib runs the Defers of all calls and blocks inside that of the handler, goes back to the state of its SetErr and stores the message in the place of the handler. Then memlib frees the local memory of the procedures that were left, and the handler runs. With Goto, Return or End the error is dealt with. With End SetErr or ErrFail the handler is removed and the message raised again, which starts the way from the top.
   E(["A statement fails"]) --> T["errtraplib: trap handler, in supervisor mode"]
   T --> C{"seterrlib: a handler of a running call?"}
   C -- "no, with the debugger" --> O(["the debugger"])
   C -- "no, without it" --> A["seterrlib: run all Defers, raise the error again at its place"]
   A --> Q(["a requester"])
-  C -- yes --> U["seterrlib: run the Defers above the handler"]
-  U --> S["seterrlib: back to the state of that SetErr, message into the record"]
+  C -- yes --> U["seterrlib: run the Defers further in than the handler"]
+  U --> S["seterrlib: back to the state of that SetErr, message into its place"]
   S --> M["memlib: free the local memory of the procedures left"]
   M --> H["the handler runs"]
   H -- "Goto, Return, End" --> G(["dealt with"])
-  H -- "End SetErr, ErrFail" --> R["seterrlib: remove its record, raise its message again"]
+  H -- "End SetErr, ErrFail" --> R["seterrlib: remove the handler, raise its message again"]
   R --> E
 ```
 
 1. **errtraplib** asks `seterrlib` for a handler while the processor is still in
    supervisor mode. At this moment the stack of the program is as it was at the
    error.
-2. **seterrlib** searches from the newest record for the first handler with `A7 <= P`,
-   where a7 is the stack pointer of the statement that failed. If it finds one, the
-   program leaves supervisor mode and goes on in a routine of `seterrlib`. This removes
-   all records above the handler and runs the `Defer`s among them. The stack pointer is still that
-   of the error meanwhile, so the variables of all procedures that the error leaves are
-   still there. Records of calls that have ended go without running.
-3. Then it sets a7 to P of the handler and stores the message in the record. Register a4
-   gets the value it has in the main program and, with runtime error checking,
-   the two list heads get those of the record.
-4. **memlib** frees the local memory of every procedure the error has left. The
+2. **seterrlib** goes through the Defer blocks outside the frames, from the newest one on.
+   It skips those with a P below the stack pointer, since their calls have ended. In
+   the others it looks for a handler. If it finds one, the program leaves supervisor mode
+   and goes on in a routine of `seterrlib`.
+3. This routine runs the `Defer`s of all calls further in than that of the handler, and
+   takes their blocks out of the chains. In the call of the handler itself it runs only
+   those of the blocks inside the handler's own block. The stack pointer is still that of the
+   error, so the variables of all procedures that the error leaves are still there.
+4. Then it sets a7 to the value of the `SetErr` and stores the message in the place of the
+   handler. Register a4 gets the value it has in the main program. With runtime error
+   checking the heads of the two lists go back to their values at the `SetErr`.
+5. **memlib** frees the local memory of every procedure the error has left. The
    stack pointer is already that of the handler, and nothing is read from the
    abandoned part of the stack.
-5. The work area for strings is set back too, because the error may have come
+6. The work area for strings is set back too, because the error may have come
    while a string was being built. Then the handler starts, with the message in
    d0.
 
-The record of the handler stays in place while the handler runs, so an error in the handler
+The handler stays in its place while it runs, so an error in the handler
 starts it again, unless a newer handler takes it.
 
-At `End SetErr` or `ErrFail`, the program removes the record, takes the message
+At `End SetErr` or `ErrFail`, the program clears the place, takes the message
 from it and raises it with a new `trap #0`. The way begins again, and now the
 handler further out is the newest one.
 
@@ -595,138 +522,167 @@ the program before it raises this error, since the program ends with it. It firs
 asks `seterrlib` whether a handler will take the error or a `Defer` waits, whose statement may
 still need its strings. If so, it frees nothing.
 
+### Why each handler keeps its message
+
+A handler gets the message of its error in register d0, but almost every
+statement changes d0. When the handler reaches its `End SetErr`, the message for
+the next handler has to come from somewhere else.
+
+One place for "the last message" would not do. A handler can call a subroutine
+that has a handler of its own and takes an error there. The last error is then
+the second one, but the first handler has to pass on the first. With the message
+beside the address, each handler has its own.
+
 ### Without a handler
 
 If no handler is left, it depends on the debugger what happens:
 
-* **With the debugger** nothing is removed. The debugger stops the program at the error, and the
-  user can go on from there, so the `Defer`s must still be waiting.
+* **With the debugger** nothing runs and nothing is cleared. The debugger stops the
+  program at the error, and the user can go on from there, so the `Defer`s must still be
+  waiting.
 * **Without it** the program is going to end. `seterrlib` runs all `Defer`s and then raises the
   error again at the same place, with the same stack pointer. What follows is
   the same as in a program without `Defer`.
 
 ### An error in a deferred statement
 
-An error in a deferred statement must not start the same statement again. Before the
-statement of a `Defer` runs, the program therefore sets the address of its routine in the
-record to 0. The record itself stays until the statement has ended.
-
-Nothing else is special about this error. It takes the way of any other: the program
-removes all records above the handler, from the newest down. For a `Defer` its statement
-runs first. A record without a routine only goes, because its statement has run already.
+An error in a deferred statement needs no special treatment. Its place was cleared before the
+statement ran, so it cannot run again. All other places are as they were, and the
+error takes the way of any other.
 
 Here `A` was deferred in an outer block, and `B` and `C` in a block inside it. The
-handler stands outside both. `C` is the newest, so it ran first, and it failed. The
-table shows the stack of records with the newest on top:
+handler stands outside both. `C` was deferred last, so it ran first, and it failed:
 
-| Record | d | Routine when `C` has failed | What happens |
-|---|---|---|---|
-| `C` | 2 | **0** | the record goes |
-| `B` | 2 | routine of B | B runs, then the record goes |
-| `A` | 1 | routine of A | A runs, then the record goes |
-| handler | 0 | | stays and starts |
+| Place | When `C` has failed | What happens |
+|---|---|---|
+| 3: `C` | **0** | nothing |
+| 2: `B` | statement B | is cleared, then B runs |
+| 1: `A` | statement A | is cleared, then A runs |
+| the handler | its address | stays and starts |
 
-If `B` fails as well, its record has no routine by then, and the way begins again from
+If `B` fails as well, its place is 0 by then, and the way begins again from
 there: `A` runs, and the handler starts once, with the message of `B`. The message of `C`
 is lost. The last error always replaces the one before.
 
-The handler of the block of `B` and `C`, if it had one, has gone before its `Defer`s run.
-So the handler that takes the error always lies below all `Defer`s that still have to run
-for it, and every removal works from the top of the stack.
+If the block of `B` and `C` has a handler of its own, it goes before its `Defer`s run. So it
+cannot take their errors.
 
 ### Interrupts
 
 A `SetInt` routine runs on the stack of the system, in the middle of the program.
-The records belong to the program it has interrupted, so it must not change them.
-Before a change, every operation compares a7 with the bounds of the system stack,
-which AmigaOS keeps in ExecBase. A `SetErr` or `Defer` in a subroutine that the
-interrupt calls therefore does nothing.
+The Defer blocks of the main program and of the store belong to the program it has
+interrupted, so it must not change them. In a program with a `SetInt`, every operation on
+them therefore makes sure that a7 does not lie in the system stack, whose bounds AmigaOS
+keeps in ExecBase. A `SetErr` or `Defer` in a subroutine that the interrupt calls does nothing.
 
-The interrupt can come at any instruction, also while the program is adding a record. So
-the program completes a record before it links it into the stack.
+A `Statement` or `Function` has its Defer block in its own frame, which lies on the
+system stack too. It disturbs nobody, so its `Defer`s work as everywhere else. It enters the
+chain and leaves it again before the interrupt ends.
+
+The interrupt can come at any instruction, also while the program fills a Defer block. So
+the program completes a block before it links it into the chain.
 
 An error in the interrupt itself goes to no handler: `errtraplib` sees that it does not
-come from user mode.
+come from user mode. Procedures that it leaves do not take their Defer blocks
+out of the chain. So with runtime error checking the `SetInt` routine saves the start of the
+chain before anything else and puts it back at its end.
 
 ## What it costs
 
 These are the cycles of the 68000 in an A500, for a program without runtime error
 checking. They were measured in a cycle-exact emulation. On an A500, 100 cycles
-are about 14 microseconds.
+are about 14 microseconds. The time of the deferred statements themselves comes on top in
+every row with a `Defer`.
 
-| Statement | Situation | Cycles |
-|---|---|---|
-| `SetErr` | the call has no handler yet | 333 |
-| `SetErr` | it replaces a handler | 391 |
-| `Defer` | the first one of its call | 325 |
-| `ClrErr` | outside every block, no handler | 219 |
-| End of a block | nothing to remove, with the test in front of the call | 60 |
-| End of a block | one handler | 385 |
-| End of a block | one handler, with the test in front of the call | 415 |
-| End of a block | one `Defer` | 471 |
-| End of a block | two `Defer`s; five | 1025; 1990 |
-| `Return` | nothing to remove | 54 |
-| `Return` | one handler | 311 |
-| `Return` | one `Defer`; two | 634; 935 |
-| `Return` | in a program that needs no tests | 16 |
-| An error | from the failing statement to the handler | 1105 |
-| An error | the same, past one `Defer`; past five | 1825; 3112 |
+**Code that no `Gosub` can run.** This is the usual case, and the fastest:
 
-The time of the deferred statements themselves comes on top in every row with a `Defer`.
-For comparison, a `SetErr` of the original takes 108 cycles: it only stores two
-addresses.
+| Statement | Cycles |
+|---|---|
+| `Defer` | 34 |
+| `Defer` that takes the first free place | about 100 |
+| the end of a block with one `Defer` | 121 |
+| the same, if the program has not reached the `Defer` | 26 |
+| the end of a block with two `Defer`s; with five | about 470; 870 |
+| the end of a block with `Defer`s only in blocks inside it | 0 |
+| the pass of a loop with one `Defer`, in all | 155 |
+| a call of a procedure with one `Defer`, more than without | 370, or 291 if it has local variables |
+| `SetErr`; the end of its block | about 75; 24 |
 
-Every further handler to remove costs 80 cycles at the end of a block and 60 at a
-`Return`. The cycles of an error hold when no procedure with local memory has
-been left; freeing such memory comes on top.
+For comparison, a `SetErr` of the original takes 108 cycles.
 
-A program that has to be fast can draw two conclusions. A `SetErr` in a loop is
-paid for in every pass, with about 720 cycles for installing and removing it, so put it in
-front of the loop if the handler allows that. A `Defer` in a loop costs about 800 cycles
-in each pass.
-And if one handler is enough, put it in front of the first label: the rest of the
-program then costs nothing extra.
+**Code that a `Gosub` can run.** Here the program has to find the Defer block of the call:
 
-The first `SetErr` or `Defer` makes a program about 3 KB larger, the first eight
-records included.
+| Statement | Cycles |
+|---|---|
+| the first `Defer` of a call; each further one | about 260; 120 |
+| `Defer` at the level of a procedure with subroutines | about 55 |
+| the end of a block with one `Defer` | about 320 |
+| `SetErr` | about 320 |
+| `Return` where nothing can wait | 16, a plain `rts` |
+| `Return` with the test, if nothing waits | 42 |
+| `Return` that runs one `Defer`; two | 540; 783 |
+| `Return` that only ends a handler | 341 |
+
+**An error**, from the failing statement to the handler:
+
+| What the error leaves | Cycles |
+|---|---|
+| no `Defer` | 1512 |
+| one `Defer` of a subroutine; five | 2439; 3754 |
+| one `Defer` of a procedure | 2301 |
+
+These hold when no procedure with local memory has been left. Freeing such memory comes on
+top.
+
+A program that has to be fast can draw two conclusions. Use a `Statement` rather
+than a subroutine for a part that needs a `Defer` and is called often. And if one handler
+is enough, put it in front of the first label: the rest of the program then costs
+nothing extra.
+
+### Memory
+
+| What | Bytes |
+|---|---|
+| a `Defer` | 4 for its place, often shared |
+| a call of a procedure with one `Defer` | 8 on the stack |
+| a handler | 12, with runtime error checking 20 |
+| a Defer block of the store | 12 and its places; there are eight |
+| the code of a `Defer`, without the deferred statement | 14, in code that a `Gosub` can run 20 to 24 |
+| the code of a `Return` | 2, with the test 14 |
+| seterrlib | 2488 |
+
+Together with the parts of other libraries that it needs, the first `SetErr` or `Defer`
+makes a program about 3 KB larger.
 
 ## What was rejected
 
 These are other ways that were examined, and why they were not taken.
 
-### Ending a handler with its subroutine
-
-| Idea | Why not |
-|---|---|
-| Keep the [list of Gosubs](/docs/blitz2-internals/gosub-and-loop-lists/) without runtime error checking too | About 124 cycles more for each `Gosub` with its `Return`. The comparison at the `Return` takes 38. |
-| Let every `Gosub` save the current handler, and `Return` restore it | 64 to 68 cycles and 4 bytes of stack for each call. The 4 bytes would also move the parameters that inline assembler reads from the stack. |
-| Let `SetErr` replace the return address of its call by a routine that cleans up | A `Return` would cost nothing extra, but the rules became too complicated. |
-| Recognise the call by its return address | The same `Gosub`, run a second time, has the same return address. A handler of the first call would look as if it belonged to the second. |
-| Write the comparison into every `Return` | 8 cycles faster than the jump to `recdrop`, but 10 bytes longer for each `Return`. |
-
 ### Keeping a Defer
 
 | Idea | Why not |
 |---|---|
-| Keep the `Defer`s in a list of their own, beside the handlers | At every end and every error the program would have to compare the two lists to find the right order. |
-| Keep the record among the local variables of the procedure | The main program has none, and a `Gosub` makes none, so a recursion with `Gosub` needs records anyway. After an assembler `RTS` the record would lie on a part of the stack that is no longer in use. |
-| Run the `Defer`s of a loop when the whole loop ends | One `Defer` has one record, so a loop that opens a file in each pass would close only one of them, and the variable of the loop would have its last value. |
+| Keep all waiting `Defer`s and handlers of the program in one list | Each entry has to say which call and which block it belongs to, and every end has to search the list for them. |
+| Keep the `Defer`s of all calls on one stack of their own | Every statement would have to compare and search, and even a procedure could run out of memory for it. |
+| Let a Defer block grow when it is full | The compiler can count the `Defer`s, so a block never is full. |
+| Keep the `Defer`s of a subroutine in the Defer block of the procedure or main program around it | A recursion with `Gosub` needs the same places several times at once. |
+| Run the `Defer`s of a loop when the whole loop ends | One `Defer` has one place, so a loop that opens a file in each pass would close only one of them, and the variable of the loop would have its last value. |
 | Run the `Defer`s before the debugger shows an error | The program could not go on from the error, since what it still needs would be closed. |
 
-### Finding the place of a handler
+### Ending a call
 
 | Idea | Why not |
 |---|---|
-| Leave out K | It saves at most 20 cycles, and handlers stay behind in the two cases [above](#why-k-is-needed). |
-| Compare P with the exact place of the block, a7 plus the bytes of the blocks inside it | It is right for programs that leave every loop with `Pop For`. After a `Goto` without it, the handler of the abandoned loop stays installed even behind the end of the new loop. |
-| Compare only the depth in the test in front of `recclr` | 30 cycles faster, but the newest handler can belong to a call that has ended, and that one has to go. |
+| Keep the [list of Gosubs](/docs/blitz2-internals/gosub-and-loop-lists/) without runtime error checking too | About 124 cycles more for each `Gosub` with its `Return`. The test at a `Return` takes 26, and most `Return`s do not have it. |
+| Let every `Gosub` save the current handler, and `Return` restore it | 64 to 68 cycles and 4 bytes of stack for each call. The 4 bytes would also move the parameters that inline assembler reads from the stack. |
+| Let the first `Defer` replace the return address of its call by a routine that cleans up | Every `Return` could be an `rts`, but the program would have to know exactly where that address lies. |
+| Recognise the call by its return address | The same `Gosub`, run a second time, has the same return address. A handler of the first call would look as if it belonged to the second. |
 
 ### Passing an error on
 
 | Idea | Why not |
 |---|---|
 | Remember which handler took the last error | After the handler has called a subroutine that took an error of its own, this is the wrong one. |
-| Search all records for the address of the handler | In a recursion every call has a record with this address, and the search can find that of another call. |
 | Look for the handler only after the program has left supervisor mode | An error that no handler takes would no longer reach the debugger unchanged. |
 
 ### Details
@@ -735,6 +691,7 @@ These are other ways that were examined, and why they were not taken.
 |---|---|
 | Put the arguments behind the `jsr` instead of into registers and onto the stack | A debugger may run a library call with another return address, and the routine would look for its arguments there. |
 | Count in a variable whether a `SetInt` routine is running | Every `SetInt` routine would pay for it, and interrupts that a program installs by itself would not be noticed. |
+| Let a `Defer` in a procedure do nothing during an interrupt | Every procedure with a `Defer` would need a test for it. |
 
 ## Following it in the source
 
@@ -742,17 +699,18 @@ Open the file and search for the name:
 
 | Step | Name | What to look for |
 |---|---|---|
-| Depth, K and the notes of the first pass | [`errscope_depth`, `errscope_keep` and `errscope_passend` in errscope.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/errscope.c) | The list of the open blocks, and what is kept from pass to pass |
-| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The arguments and the call of `recset` |
+| The notes of the first pass, the places | [`errscope_passend`, `give` and `giveblocks` in errscope.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/errscope.c) | How blocks and subroutines share places. The rules are in the head of `errscope.h`. |
+| Fixed address or not | [`errscope_bygosub` in errscope.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/errscope.c) | Whether a `Gosub` can run this code |
+| `Defer` | [`dodefer` and `deferplace` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c), [`deferred` in compile.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/compile.c) | The code for the place, and which statements are allowed |
+| `SetErr` | [`doseterr` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The long words that are filled, and the word in front of the handler |
 | `End SetErr`, `ErrFail` | [`doendseterr` and `doerrfail` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `recpass` writes the call of `recend` for both |
-| `Defer` | [`dodefer` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) and [`deferred` in compile.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/compile.c) | The call of `recdef`, and which statements are allowed |
-| `ClrErr`, the end of a block | [`recclear` and `scopeclear` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The test in front of the call; `errscope_expects` decides about it |
-| The end of a pass | [`passends` and `loopends` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `errscope_own` decides whether a loop removes its handlers in every pass or at its exit |
-| `Goto`, `Return` | [`dogoto` and `doreturn` in tokens2.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/tokens2.c) | The removal in front of the jump, and the `jmp` in place of the `rts` |
-| The end of a procedure | [`procends` in tokens2.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/tokens2.c) | The test with a4, and the work area for strings |
+| The end of a block or a pass | [`scopeclear` and `passends` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | `runplaces` for a fixed address, `findplaces` for the others |
+| `Goto` out of blocks | [`gotoleaves` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The ends of all blocks it leaves, and the `Pop For` that the compiler adds |
+| `Return` | [`doreturn` in tokens2.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/tokens2.c) | `errscope_waits` decides about the test |
+| The start and the end of a procedure | [`dblkenter` and `dblkleave` in stmts.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/stmts.c) | The chain, and the work area for strings |
 | `End` | [`rundefers` in compile.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/compile.c) | The call of `recall` |
 | The second pass | [`l_retry` in compile.c](https://github.com/fubar-coder/bb2-c/blob/main/programs/blitz2/src/compile.c) | The test of `errscope.again` |
-| The records | [seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | `recset`, `recdef`, `recclr`, `recend` and `recdrop`; `unwind` runs the `Defer`s, `choose` finds the handler of an error, `leave` removes what lies above it, `start` starts it |
+| The Defer blocks | [seterrlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/seterrlib/seterrlib.c) | The layout is described at the top of the file. `take` finds the block of a call, `choose` the handler of an error, `unwind` runs what the error leaves, `start` starts the handler. |
 | Catching an error | [`newtrap` in errtraplib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/acidlibs/errtraplib.c) | The call of the hook in front of the `rte` |
 | Freeing local memory | [`release` and `err1` in memlib.c](https://github.com/fubar-coder/bb2-c/blob/main/libs/acidlibs/memlib.c) | The lists that go, and "Out of Memory!" |
 

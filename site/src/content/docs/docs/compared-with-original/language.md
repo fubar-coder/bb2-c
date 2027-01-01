@@ -792,6 +792,8 @@ went on there with the end value of the inner loop. Write `Pop For` in
 front of the `Goto`. blitz2-compiler finds these places with the warning
 `forleave`
 ([The warnings about For loops](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings)).
+In a program with `SetErr` or `Defer` the port
+[adds the `Pop For`](/docs/language/program-flow/#a-missing-pop-for) itself.
 
 Issue: [For loops use less stack, and jumps between them are checked (#1440)](https://github.com/fubar-coder/bb2-c/issues/1440).
 

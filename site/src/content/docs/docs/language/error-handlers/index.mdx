@@ -465,7 +465,8 @@ so handlers do not apply to it:
 
 * A `SetErr` there is the compile error "SetErr not allowed in SetInt".
 * If the interrupt calls a subroutine with a `SetErr`, this `SetErr` installs
-  nothing.
+  nothing. A `Defer` there does nothing either, but one in a `Statement` or `Function`
+  works ([Interrupts](/docs/language/defer/#interrupts)).
 * An error in the interrupt goes to no handler, not even to that of the program.
 * The handlers of the program stay as they are while the interrupt runs.
 
@@ -490,7 +491,7 @@ These are all the ways:
 | What happens | Which handlers end |
 |---|---|
 | The block or the pass of a loop ends: `EndIf`, `Else`, `Wend`, `Until`, `Forever`, `Next`, the next `Case`, `Default`, `End Select`, or the end of the line of an `If … Then` | those of the block |
-| `Goto` to a label outside the block | those of every block it leaves; a `For` needs its `Pop For` first |
+| `Goto` to a label outside the block | those of every block it leaves; write `Pop For` in front of it for a `For` |
 | `Pop For`, `Pop While`, `Pop Repeat`, `Pop If`, `Pop Select` | those of that block and of the blocks in it |
 | `Return`, `Pop Gosub` | all those of this subroutine call |
 | `ClrErr` | the one of its own block; outside every block, those of the running subroutine or main program |
@@ -822,17 +823,21 @@ simple remedy:
 
 | Case | What happens | What to do |
 |---|---|---|
-| `Goto` out of a `For` without `Pop For` | The loop still counts as running. Its handler stays, and so do those of blocks around it that the `Goto` leaves. | Write `Pop For` in front of the `Goto`. |
 | `Goto` out of a `Select` from the lines in front of its first `Case` | The `Select` keeps its value on the stack. | Write `Pop Select` in front of the `Goto`. |
-| `On … Goto` out of a block | The handler of the block stays installed. | Write `ClrErr` in front of it, in the block of the `SetErr`. |
+| `On … Goto` out of a block | The handler of the block can stay installed until a block around it or the call ends. | Write `ClrErr` in front of it, in the block of the `SetErr`. |
+| `On … Goto` out of a `For` | The values of the loop stay on the stack as well. | Use an `If` with `Pop For` and `Goto`. |
 | A jump by inline assembler out of a block | The same. | The same. |
-| A subroutine that ends with an assembler `RTS` | Its handler stays installed and can start when the subroutine is long over. The program can crash then. | End it with `Return`, or write `ClrErr` in front of the `RTS`. |
-| `ClrErr`, `SetErr` or the end of a block behind `Pop Gosub` | They act on the handlers of the caller, because the call is over. | Write the `Goto` directly behind `Pop Gosub`. |
-| The text of a subroutine inside a `For` loop | A `ClrErr` in the subroutine can remove a handler of the caller. | Write the subroutine outside the loop. |
+| A subroutine that ends with an assembler `RTS` | Its handler stays installed and can start when the subroutine is long over. The program can crash then. | End it with `Return`. |
+| `ClrErr`, `SetErr` or the end of a block behind `Pop Gosub` | They can act on the handlers of the caller, because the call is over. | Write the `Goto` directly behind `Pop Gosub`. |
+| The text of a subroutine inside a `For` loop | A `ClrErr` in the subroutine can remove a handler of the caller, and a `Goto` out of the loop can end a loop of the caller. | Write the subroutine outside the loop. |
 | A `Goto` or `Gosub` from outside to a label in a handler | The `End SetErr` there can pass on an old error. | Put shared code into a subroutine of its own. |
 
 In the first five cases the `Defer`s can also run late or not
-at all ([Ways out that run no Defer](/docs/language/defer/#ways-out-that-run-no-defer)).
+at all, and in a subroutine inside a `For` loop too
+([Ways out that run no Defer](/docs/language/defer/#ways-out-that-run-no-defer)).
+
+A `Goto` out of a `For` loop without `Pop For` is no such case: the compiler
+[adds the `Pop For`](/docs/language/program-flow/#a-missing-pop-for) and warns.
 
 A block and a handler must also lie completely inside one another. The compiler
 refuses a source in which they cross
@@ -842,38 +847,32 @@ refuses a source in which they cross
 
 You do not need this section to use `SetErr`.
 
-The program keeps a record for every handler that is installed, and for every
-`Defer` that waits. The records lie on
-a stack of their own, apart from the processor's stack, with the newest on top.
-Two things in a record decide how long it stays: where the stack pointer was at the
-`SetErr` or `Defer`, and how many blocks were open around it in the source.
+The compiler knows the source, so it knows which blocks can lie inside one another. It
+gives every `SetErr` and every `Defer` a fixed place in memory. A `SetErr`
+writes its handler into its place, and the end of its block clears the place again. For a
+`Defer` the end of the block also runs the statement. In a loop this happens at the
+end of each pass. A `Pop` and a `Goto` out of the block do the same.
 
-The **stack pointer** tells the calls apart. A `Gosub` or a procedure uses more of
-the processor's stack, and a `Return` gives it back. By comparing the stack
-pointer now with the one in a record, the program sees whether the call that ran
-the `SetErr` is still running. So the same `SetErr` can have several records in a
-recursion, one for each call.
+A block further in has its places behind those of the block around it. So the handler in
+the last place that is filled is the newest one, and it takes the next error.
 
-The **number of blocks** tells the blocks of one call apart, since most blocks
-leave no trace on the processor's stack. The compiler counts them while it reads
-the source. At the end of a block that contains a `SetErr` or a `Defer`, it adds a
-call that removes the records of this block and of the blocks in it. In a loop the
-call stands at the end of the pass. If a record belongs to a `Defer`, its statement
-runs then. A `Pop` and a `Goto` out of the block use the same
-call.
+A subroutine can run several times at once, when it calls itself. So every running call
+of a subroutine has **places of its own**. The program tells the calls apart by the
+stack pointer: a `Gosub` moves it down and the `Return` moves it up again. That is why one
+`SetErr` can have several handlers in a recursion, one for each call.
 
 This also explains the limits above. An assembler `RTS`, or an assembler jump out
-of a block, passes no place where the compiler could add its call, and so nothing
-removes the record.
+of a block, passes no place where the compiler could add its code, and so nothing
+clears the place.
 
-After an error, the program looks for the newest handler whose stack pointer still
-fits. It runs the `Defer`s whose records lie above it, sets the stack pointer back to
-the value of the handler, and jumps to it. When
-the handler passes the error on, its record is removed and the search begins
+After an error, the program looks for the newest handler of a call that is still
+running. It runs the `Defer`s of all calls and blocks inside that of the handler, sets the
+stack pointer back to its value at the `SetErr`, and jumps to the handler. When
+the handler passes the error on, its place is cleared and the search begins
 again.
 
 The page [The handlers of SetErr](/docs/blitz2-internals/seterr-handlers/) shows
-the records, the code the compiler writes and what it costs.
+the places, the code the compiler writes and what it costs.
 
 A program without `SetErr` and `Defer` contains none of this. What else happens on the stack
 is described on

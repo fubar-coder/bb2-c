@@ -407,6 +407,33 @@ the outer `Next` with "Next without For";
 [What the check finds, and what it misses](/docs/blitz2-internals/gosub-and-loop-lists/#what-the-check-finds-and-what-it-misses)
 shows why.
 
+### A missing Pop For
+
+A program with a [`Defer`](#cleaning-up-defer), or with a
+[`SetErr`](#error-handlers-seterr) that is not empty, needs its loops to end properly.
+In such a program the compiler adds the `Pop For` itself when it is missing in front of
+a `Goto`:
+
+```basic
+SetErr
+  Goto failed
+End SetErr
+For i=1 To n
+  If a(i)=0 Then Goto found    ; the compiler adds the Pop For, and warns
+Next
+```
+
+It does this for each loop the `Goto` leaves, in the whole program. blitz2-compiler
+[warns](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings) about the line, since
+the source is clearer with a `Pop For` of its own. Two things are different in such a
+program:
+
+* It must not jump back into the loop, because the loop is over.
+* An `On … Goto` still needs care. The compiler cannot add a `Pop For` there and only
+  warns. Use an `If` with `Pop For` and `Goto` for a label outside the loop.
+
+In a program without a `Defer` and a `SetErr` a `Goto` leaves the stack as it is.
+
 ### Jumps between loops
 
 Three rules hold for `Goto` and `On … Goto`:
@@ -417,7 +444,8 @@ Three rules hold for `Goto` and `On … Goto`:
   loops. Otherwise the compiler reports "On..Goto to different For depths".
 * A jump into a loop from outside is allowed, but only works when that
   loop is still running: when the program left it with `Goto` and without
-  `Pop For`.
+  `Pop For`. In a program with a `Defer` or a `SetErr` it never works, because
+  there the loop [has ended](#a-missing-pop-for).
 
 [Jumps between For loops](/docs/compared-with-original/language/#jumps-between-loops)
 shows how to change a source with one of the errors. `Gosub` may call a
@@ -492,7 +520,8 @@ Blitz Basic 2 manual lists them:
 The code of an interrupt must be short, and must not use strings. In
 Amiga mode it must also not use the blitter, Intuition or files. It cannot
 install an [error handler](#error-handlers-seterr) or contain a
-[`Defer`](#cleaning-up-defer).
+[`Defer`](#cleaning-up-defer). A `Statement` that it calls may have a `Defer`
+([Interrupts](/docs/language/defer/#interrupts)).
 
 ## Error handlers: SetErr
 
@@ -698,9 +727,8 @@ End
 Data.l 1000,2000,2000000000,0
 ```
 
-When the `Pop For` is missing, the program has not left the loop: its handler
-stays installed, and so do the handlers of the blocks around the loop that the
-`Goto` jumps out of.
+When the `Pop For` is missing, the compiler
+[adds it](#a-missing-pop-for) and warns.
 
 ### Rules and limits
 
@@ -715,12 +743,14 @@ stays installed, and so do the handlers of the blocks around the loop that the
   "SetErr not allowed in SetInt". An error in that code goes to no handler,
   and the handlers of the program stay as they are while an interrupt runs.
 * `On … Goto` and the jumps of inline assembler do not end the handlers of the
-  blocks they leave. Write `ClrErr` in front of such a jump.
+  blocks they leave. Write `ClrErr` in front of such a jump, in the block of the
+  `SetErr`.
 * Behind `Pop Gosub` the program is no longer in the subroutine, so a `ClrErr`,
   a `SetErr` or the end of a block there acts on the handlers of the caller.
   Write the `Goto` directly behind it.
 * Do not write the text of a subroutine inside a `For` loop. A `ClrErr` in it
-  can then remove a handler of the caller.
+  can then remove a handler of the caller, and a `Goto` out of the loop can end a loop of
+  the caller.
 * Assembler in a program with handlers has rules of its own
   ([Assembler and error handlers](/docs/language/inline-assembler/#assembler-and-error-handlers)).
 
