@@ -104,3 +104,19 @@ End Function
   !CheckStrEq{a$,"hO"+Chr$(10),"way"}
   !CheckEq{c,0,"rc"}
 !EndTestCase
+
+!TestCase{passon}
+  *r.TLRun=!RunProgram{"@TESTDIR@/passon","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"hdO"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase
+
+!TestCase{wendout}
+  *r.TLRun=!RunProgram{"@TESTDIR@/wendout","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"dO"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase

@@ -45,7 +45,11 @@ blitz2_defer_places_main_prev:defer-places-main/handler.bas-runerrs
 blitz2_defer_places_main_prev:defer-places-main/ifs.bas
 blitz2_defer_places_main_prev:defer-places-main/ifs.bas-runerrs
 blitz2_defer_places_main_prev:defer-places-main/leftdirect.bas
+blitz2_defer_places_main_prev:defer-places-main/passon.bas
+blitz2_defer_places_main_prev:defer-places-main/wendout.bas
 blitz2_defer_places_main_prev:defer-places-main/leftdirect.bas-runerrs
+blitz2_defer_places_main_prev:defer-places-main/passon.bas-runerrs
+blitz2_defer_places_main_prev:defer-places-main/wendout.bas-runerrs
 blitz2_defer_places_main_prev:defer-places-main/leftend.bas
 blitz2_defer_places_main_prev:defer-places-main/leftend.bas-runerrs
 blitz2_defer_places_main_prev:defer-places-main/loop.bas

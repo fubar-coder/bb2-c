@@ -681,12 +681,15 @@ UNLESS_SYSTEM("a1", "3f")
 "   rts\n"
 
 /* mine for recout and recend: a1 = A7 of the statement, d0.w = K.  K = -1: the statement is
-   one of the main program that no Gosub can run, so its block is the newest one that is left,
-   also when a For left by On..Goto has moved A7 */
+   one of the main program that no Gosub can run, so its block is meant, wherever A7 is (a For
+   left by On..Goto), and no call of a subroutine runs: all other blocks are left by a Return
+   without a test, also those with P above A7 (the statement is in a For, the Gosub was not) */
 "mineat:\n"
-"   adda.w  d0,a1\n"
 "   tst.w   d0\n"
-"   bpl.w   mine\n"
+"   bmi.s   1f\n"
+"   adda.w  d0,a1\n"
+"   bra.w   mine\n"
+"1: movea.w d0,a1\n"                  /* $FFFFFFFF, above each P */
 "   bsr.w   stale\n"
 "   cmp.w   d0,d0\n"                  /* EQ */
 "   rts\n"
