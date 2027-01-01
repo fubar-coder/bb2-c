@@ -19,20 +19,27 @@
 #            d1 over a stop (#1441)
 #   selskip  SKP over the first statement behind a Select, a string's Case and a
 #            Select: the stack pointer stays right (#1441)
+#   defer    errors with open Defers, also in a deferred statement, the end of the
+#            source, Ctrl-C and the close gadget (#1477)
 #   panic    !PANIC! of a running program, then another program (panic2.bas; #1431)
 # On Kickstart 1.3 (ks13.cmake, driven by memdrv on the a500; teddrive needs
 # 2.0), each with its twin NAME_broken:
 #   trace_ks13  TRC on a loop: the window grows once and stays inside the
 #               screen (#1387)
-set(dbg_progs flow nested linerr linefor loops select selskip trace end include inc panic panic2 politerun panicwait cdstop)
+set(dbg_progs flow nested linerr linefor loops select selskip trace end defer include inc panic panic2 politerun panicwait cdstop)
+# the programs with a word of the port: the token list of this build
+set(dbg_tokens_defer ${BASIC_TEST_TOKENS} basic_test_tokens)
 set(dbg_tok)
 foreach(p IN LISTS dbg_progs)
 	set(out ${CMAKE_CURRENT_BINARY_DIR}/${p}.bb2)
+	set(tokens ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
+	if(DEFINED dbg_tokens_${p})
+		set(tokens ${dbg_tokens_${p}})
+	endif()
+	list(GET tokens 0 list)
 	add_custom_command(OUTPUT ${out}
-		COMMAND ${TEDSRC} tok ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt
-			${CMAKE_CURRENT_SOURCE_DIR}/${p}.bas ${out}
-		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${p}.bas ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt
-			host_tools
+		COMMAND ${TEDSRC} tok ${list} ${CMAKE_CURRENT_SOURCE_DIR}/${p}.bas ${out}
+		DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${p}.bas ${tokens} host_tools
 		COMMENT "Tokenising tests/debugger/${p}.bas"
 		VERBATIM)
 	list(APPEND dbg_tok ${out})
@@ -70,7 +77,7 @@ set(dbg_twin_panicnodbg "teddrive: FAIL step [0-9]+ no window with this title")
 set(dbg_twin_politecd "teddrive: FAIL step [0-9]+ no window with this title")
 # with the CD's debug module (label originals; skipped without the CD)
 set(dbg_dbug_politecd ${PROJECT_SOURCE_DIR}/archive/cd/ultimate-blitz-basic-2.1/BLITZ2/DEFAULTDBUG)
-foreach(t flow nested linerr linefor loops select selskip trace end include panic politerun politestop panicwait panictwice
+foreach(t flow nested linerr linefor loops select selskip trace end defer include panic politerun politestop panicwait panictwice
 		panicnodbg politecd)
 	set(main ${t})
 	if(DEFINED dbg_main_${t})

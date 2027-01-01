@@ -2647,6 +2647,17 @@ program runs.
   string (its body runs, the string is freed) and over a Select with the code
   in front of its first Case. EVL says what has run, and that the stack
   pointer at the end is the one at the start;
+* `debugger_defer` (an extension of the port, #1477; `defer.bas`, tokenised
+  with the token list of the build, since the word is the port's): errors
+  that no handler takes with `Defer`s open. STP, RUN, EXC that puts the cause
+  right and SKP go on as without a `Defer`, also when the error lies in a
+  deferred statement; the `Defer`s run at the end of their block, where a
+  step stops at each with its line, and OVR runs it. STP over an error that
+  a handler takes stops at the `Defer`, then in the handler. The end of the
+  source runs the `Defer`s in front of "End of Program". The program again: Ctrl-C
+  at a Print ends it behind its `Defer`s, the close gadget at an error
+  without them; a deferred Statement writes a file, which a shell then
+  deletes or does not find;
 * `debugger_panic`: !PANIC! removes a program that runs, twice, then another
   program (`panic2.bas`) is compiled over it and run again without a compile:
   nothing of the first debugger may be left (#1431; without the fix the

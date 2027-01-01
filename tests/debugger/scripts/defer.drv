@@ -1,0 +1,240 @@
+; The debugger and Defer (defer.bas, #1477): an error that no handler takes
+; stops the program and no Defer runs, whatever is pressed then, also when it lies in a
+; deferred statement; with the cause put right or the statement skipped the
+; program goes on and the Defers run at the end of their block, a step stopping
+; at each of them.  An error that a handler takes, the end of the source, Ctrl-C
+; and the close gadget.  Every value EVL shows has a number of its own in its
+; last three digits, so that no older row passes for it.
+timeout 30
+wait req "OKEE DOKEE"
+gad 1
+wait screen
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+dbgtext "***** Interupted"
+log "RUN into the error: stopped, no Defer has run"
+wgad 6
+dbgtext "Array Subscript out of Range"
+dbgtext "q(j)=1"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+101"
+wgad 1
+win "Blitz Debugger"
+dbgtext "101" ; @twin "21101"
+log "STP and RUN run the statement again: the error again, still none has run"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+102"
+wgad 1
+win "Blitz Debugger"
+dbgtext "102"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+103"
+wgad 1
+win "Blitz Debugger"
+dbgtext "103"
+log "the cause put right by EXC, STP: the statement is done"
+wgad 9
+win "Execute..."
+wstr 1 "j=3"
+wgad 1
+win "Blitz Debugger"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "q(3)*1000+104"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1104"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+105"
+wgad 1
+win "Blitz Debugger"
+dbgtext "105"
+log "STP over the Next: stopped at the newer Defer"
+wgad 2
+dbgtext "Next"
+wgad 2
+dbgtext "Defer note{2}"
+wgad 10
+win "Evaluate..."
+wstr 1 "a*1000+106"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1106"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+107"
+wgad 1
+win "Blitz Debugger"
+dbgtext "107"
+log "OVR over it: at the older one"
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+108"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2108"
+log "STP into it, to its first statement, and out of it again"
+wgad 2
+dbgtext "ran=ran*10+k"
+wgad 10
+win "Evaluate..."
+wstr 1 "k*1000+109"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1109"
+wgad 2
+wgad 2
+dbgtext "End Statement"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+110"
+wgad 1
+win "Blitz Debugger"
+dbgtext "21110"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "b*1000+111"
+wgad 1
+win "Blitz Debugger"
+dbgtext "1111"
+log "RUN into an error in a deferred statement: stopped, the older Defer has not run"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+112"
+wgad 1
+win "Blitz Debugger"
+dbgtext "54112" ; @twin "543112"
+log "STP: the error again"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+113"
+wgad 1
+win "Blitz Debugger"
+dbgtext "54113"
+log "SKP goes on behind it, RUN: the older one runs"
+wgad 4
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+114"
+wgad 1
+win "Blitz Debugger"
+dbgtext "54114"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+115"
+wgad 1
+win "Blitz Debugger"
+dbgtext "5483115"
+wgad 10
+win "Evaluate..."
+wstr 1 "b*1000+116"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2116"
+log "an error that a handler takes: STP stops at the statement of the Defer, then in the handler"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "a*1000+117"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2117"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+118"
+wgad 1
+win "Blitz Debugger"
+dbgtext "118"
+wgad 3
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+119"
+wgad 1
+win "Blitz Debugger"
+dbgtext "6119"
+wgad 2
+wgad 10
+win "Evaluate..."
+wstr 1 "h*1000+120"
+wgad 1
+win "Blitz Debugger"
+dbgtext "6120"
+wgad 6
+wgad 10
+win "Evaluate..."
+wstr 1 "b*1000+121"
+wgad 1
+win "Blitz Debugger"
+dbgtext "3121"
+wgad 10
+win "Evaluate..."
+wstr 1 "a*1000+122"
+wgad 1
+win "Blitz Debugger"
+dbgtext "2122"
+log "RUN to the end of the source: the Defers run in front of End of Program"
+wgad 6
+dbgtext "End of Program"
+wgad 10
+win "Evaluate..."
+wstr 1 "ran*1000+123"
+wgad 1
+win "Blitz Debugger"
+dbgtext "7123" ; @twin "123"
+wclose
+timeout 30
+wait screen
+cli "Delete RAM:dbgdefer1"
+log "the program again: Ctrl-C at a Print ends it, and the Defers run"
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+wgad 9
+win "Execute..."
+wstr 1 "way=2"
+wgad 1
+win "Blitz Debugger"
+wgad 6
+wait screen
+timeout 30
+cli "Delete RAM:dbgdefer2"
+log "the program again: the close gadget at an error ends it, and no Defer runs"
+timeout 5
+expectfail menu 4 0
+timeout 60
+win "Blitz Debugger"
+wgad 9
+win "Execute..."
+wstr 1 "way=3"
+wgad 1
+win "Blitz Debugger"
+wgad 6
+dbgtext "Array Subscript out of Range"
+wgad 10
+win "Evaluate..."
+wstr 1 "way*1000+124"
+wgad 1
+win "Blitz Debugger"
+dbgtext "3124"
+wclose
+timeout 30
+wait screen
+expectfail cli "Type RAM:dbgdefer3"
+menu 0 9
+wait exit
