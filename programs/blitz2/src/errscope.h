@@ -80,10 +80,15 @@
  * stands.  Blocks and entries have a common clock for it: a block that is
  * open was open at an earlier place if it began before it.
  *
- * Memory: nothing for a program without a SetErr that counts and a Defer, but for
- * the fields in the compiler's own nodes of a block, a label and a jump, and a word for a
- * Goto to a label further down that leaves a For without Pop For.  Else
- * 16 bytes for each block with an entry in it and 8 for each region.
+ * Memory: the fields in the compiler's own nodes of a block, a label and a jump.  Beside them,
+ * in blocks of WORDMAP_N words, 16 bytes for each block with an entry in it and 8 for each
+ * region; in a program without an entry only 8 for a region that a Goto connects or that has a
+ * Pop Gosub, and a word for a Goto to a label further down that leaves a For without Pop For.
+ *
+ * Limits: 65535 blocks with an entry in them, more are "Out of Memory".  The labels of the
+ * main program and those of all procedures begin REGION_MOST regions each, a further one is
+ * part of the region in front of it: more places and tests, the same order of the Defers.
+ * A procedure for which none is left is "Out of Memory" if it needs one.
  */
 #ifndef ERRSCOPE_H
 #define ERRSCOPE_H
@@ -117,17 +122,17 @@ struct scope {
     uint16_t flags;         /**< NODE_... */
 };
 
-/** @brief A label, part of the compiler's node of it; the one that begins a region
- *         stands for the region. */
+/** @brief A label, part of the compiler's node of it.  A program has many: what a
+ *         region needs is in errplaces.regions. */
 struct spot {
-    struct spot *next;      /**< a region: the next one of the body */
-    struct spot *up;        /**< the region of the label; a region: one further up it is
-                                 connected with, NULL: none */
     uint32_t clock;         /**< errscope.clock at the label */
-    uint32_t region;        /**< the number of the region */
-    uint16_t defers;        /**< a region: the Defers outside every block so far */
-    uint16_t flags;         /**< a region: REGION_... */
+    uint16_t region;        /**< the number of its region */
 };
+
+/** @brief The regions of the main program have the numbers from 1 on, those of the
+ *         procedures from REGION_PROCS + 1 on, so those of a body follow one another. */
+#define REGION_MOST  0x7fff
+#define REGION_PROCS 0x8000U
 
 /** @brief A Goto or On..Goto, part of the compiler's reference to a label
  *         further down. */
@@ -137,7 +142,7 @@ struct errjump {
     uint32_t leaves;        /**< an On..Goto: the clock of the innermost block, which it leaves without
                                  its end if the block ends before the label; a Goto: that of the
                                  innermost For without a Pop For; 0: none */
-    struct spot *from;      /**< its region */
+    uint16_t from;          /**< its region, 0: not judged */
 };
 
 /** @brief The words of a wordmap block. */
@@ -174,11 +179,13 @@ enum {
 
 /** @brief A procedure, or the main program without its procedures. */
 struct errbody {
-    struct spot start;      /**< its first region */
-    struct spot *region;    /**< the one the source is in, the last of the list */
     uint32_t jumped;        /**< the unconditional jump that stood last outside every block: its
                                  number among the statements */
     uint32_t outside;       /**< errscope.clock at the last entry outside every block */
+    uint16_t firstregion;
+    uint16_t region;        /**< the one the source is in, its last; 0: none was left */
+    uint16_t defers;        /**< in it so far: the Defers outside every block */
+    uint16_t regionflags;   /**< the same: REGION_... */
     uint16_t proc;          /**< the procedure, 0: the main program */
     uint16_t firstnode;     /**< the nodes in front of it */
     uint16_t frame;         /**< errscope_setframe */
@@ -190,7 +197,7 @@ struct errbody {
 struct errplaces {
     struct wordmap nodes;   /**< eight words per block with an entry in it or in a block inside
                                  it (errscope.c NODE_...) */
-    struct wordmap regions; /**< four words per region (REGION_...) */
+    struct wordmap regions; /**< four words per region (REGION_...), 0 if it has nothing */
     struct wordmap procs;   /**< four words per procedure with an entry (errscope.c PROC_...) */
     uint16_t places;        /**< of the main program */
     uint16_t own;           /**< of them those of the Defers outside every block */
@@ -217,7 +224,7 @@ struct errscope {
     uint32_t firstdefers;
     uint32_t firstgotos;
     uint32_t clock;         /**< the blocks and entries so far */
-    uint32_t regions;       /**< the regions so far, without the first of the main program */
+    uint16_t regions[2];    /**< the regions so far: of the main program; of the procedures */
     uint16_t nodes;         /**< the blocks with an entry in them so far (first pass) */
     uint8_t inproc;         /**< the index in body */
     struct errbody body[2]; /**< the main program; the procedure that is compiled */

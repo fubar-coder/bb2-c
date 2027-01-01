@@ -59,7 +59,7 @@ struct gotoref {
     struct labref r;        /* 0 */
     struct errjump g;       /* 16 errscope.h */
 };
-SIZE(gotoref, 32);
+SIZE(gotoref, 30);
 /* labref.jump of a place (bit 0 set): the reference is a struct gotoref */
 #define PLACE_GOTO      0x8000UL
 
@@ -72,7 +72,7 @@ struct ongo {
     UWORD given;            /* 10 its last warning, 0: none (one for all its targets) */
     struct errjump g;       /* 12 errscope.h (change defer-block-heads) */
 };
-SIZE(ongo, 28);
+SIZE(ongo, 26);
 
 /* a message about a line further up, given at the end of the pass
    (firstlate; #1440, no asm counterpart), in the order of the lines */

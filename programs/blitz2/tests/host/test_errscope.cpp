@@ -13,7 +13,7 @@
 // main program and in procedures (change scope-cleanup, #1477), no answer
 // outside a compile, and the places (change defer-block-heads, design, decisions 1
 // to 5): each row and point of decision 2, both kinds of code of decision 3, each
-// point of decision 4.  Built a second time with BLITZ2_SIZECHECK, where every
+// point of decision 4, and the limits of their numbers.  Built a second time with BLITZ2_SIZECHECK, where every
 // pass gives out the places and compares them (errscopecheck).
 #include <cstdint>
 #include <cstdlib>
@@ -873,10 +873,13 @@ TEST_CASE("places: procedures in the text of the main program")
 
 TEST_CASE("places: memory")
 {
-    // jumps between subroutines and blocks, an empty SetErr, and no entry
+    // jumps in a subroutine and blocks, an empty SetErr, and no entry
     long made = blocksmade;
-    CHECK(compile("Gosub :a While >b Wend >b Return :b If >a EndIf *a,c SetErr EndSetErr PopGosub >a :c ? Return")[0] == '1');
+    CHECK(compile("Gosub :a While >b Wend >b If >a EndIf *a,b SetErr EndSetErr :b ? Return :c x :d >c Return")[0] == '1');
     CHECK(blocksmade == made);
+    // but the connection of two subroutines: an entry can still come
+    CHECK(compile("Gosub End :a >b Return :b Return")[0] == '1');
+    CHECK(blocksmade == made + 1);
 
     // a large source: blocks inside one another and beside one another, and subroutines
     std::string source, want, end;
@@ -894,6 +897,41 @@ TEST_CASE("places: memory")
     }
     bool same = places(source) == want + "N302";
     CHECK(same);
+}
+
+TEST_CASE("places: more subroutines than regions")
+{
+    // the main program itself is the first region: the last label that gets one is REGION_MOST - 2
+    std::string source, want;
+    for (int i = 0; i < REGION_MOST + 1; i++) {
+        source += "End :l" + std::to_string(i) + " Defer ";
+        want += i < REGION_MOST - 1 ? "D0 " : i == REGION_MOST - 1 ? "D1 " : "D2 ";
+    }
+    bool same = places(source) == want + "N3";
+    CHECK(same);
+
+    // the last procedure has none: it can have a Defer in a block only
+    std::string procs;
+    for (int i = 0; i < REGION_MOST; i++)
+        procs += "Proc EndProc ";
+    CHECK(compile(procs + "Proc x End :a >a EndProc") == "1 >0");
+    CHECK(places(procs + "Proc End :a If Defer EndIf EndProc").ends_with(" P1 D0 }0-1 N0"));
+    reader r;
+    CHECK_THROWS_AS(r.compile(procs + "Proc Defer EndProc"), nomem);
+    errscope_stop();
+    CHECK(blocksheld == 0);
+}
+
+TEST_CASE("places: more blocks with an entry than have a number")
+{
+    std::string source;
+    for (int i = 0; i < 0xffff; i++)
+        source += "If Defer EndIf ";
+    CHECK(places(source).ends_with(" D0 }0-1 N1"));
+    reader r;
+    CHECK_THROWS_AS(r.compile(source + "If Defer EndIf"), nomem);
+    errscope_stop();
+    CHECK(blocksheld == 0);
 }
 
 #ifdef BLITZ2_SIZECHECK
@@ -965,6 +1003,11 @@ TEST_CASE("out of memory")
     }
     blocksleft = needed;
     CHECK(compile(source) == "2 S100 >1 Wend1");
+    // the connection of two subroutines
+    blocksleft = 0;
+    CHECK_THROWS_AS(r.compile("End :a >b Return :b Return"), nomem);
+    errscope_stop();
+    CHECK(blocksheld == 0);
     blocksleft = -1;
 }
 

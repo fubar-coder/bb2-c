@@ -49,8 +49,15 @@ enum {
 enum { PROC_PLACES, PROC_GOSUB, PROC_FRAME, PROC_WORDS = 4 };
 
 /* the words of a region in errplaces.regions */
-enum { REGION_FIRST, REGION_TOTAL, REGION_FLAGS, REGION_WORDS = 4 };
-/* REGION_FLAGS, and spot.flags in front of the line */
+enum {
+    REGION_DEFERS,          /* until the places are given out: the Defers outside every block */
+    REGION_FIRST = REGION_DEFERS,   /* the place of the first of them */
+    REGION_TOTAL,           /* the places of all that are connected */
+    REGION_FLAGS,
+    REGION_UP,              /* one further up it is connected with, 0: none */
+    REGION_WORDS = 4
+};
+/* REGION_FLAGS, and errbody.regionflags in front of the line */
 #define REGION_ENTRY    1   /* an entry stands outside every block */
 #define REGION_SETERR   2   /* a SetErr that counts does */
 #define REGION_BACK     4   /* a Goto leads back over an entry outside every block */
@@ -184,8 +191,10 @@ static uint32_t placesum(struct errplaces *p)
     errscopecheck.sum = 0;
     for (n = 0; n <= errscope.nodes * (uint32_t)NODE_WORDS + NODE_WORDS; n++)
         checksum(wordmap_get(&p->nodes, n));
-    for (n = 0; n < (errscope.regions + 1) * REGION_WORDS; n++)
+    for (n = 0; n < (errscope.regions[0] + 1U) * REGION_WORDS; n++)
         checksum(wordmap_get(&p->regions, n));
+    for (n = 0; n < (errscope.regions[1] + 1U) * REGION_WORDS; n++)
+        checksum(wordmap_get(&p->regions, REGION_PROCS * REGION_WORDS + n));
     for (n = 0; n < (errscope.procs + 1U) * PROC_WORDS; n++)
         checksum(wordmap_get(&p->procs, n));
     checksum((uint32_t)p->places << 16 | p->own);
@@ -207,9 +216,14 @@ static uint16_t *node(struct errplaces *p, uint16_t n)
     return record(&p->nodes, n, NODE_WORDS);
 }
 
-static uint16_t *region(struct errplaces *p, const struct spot *s)
+static uint16_t *region(struct errplaces *p, uint32_t n)
 {
-    return record(&p->regions, s->region, REGION_WORDS);
+    return record(&p->regions, n, REGION_WORDS);
+}
+
+static uint16_t regionword(struct errplaces *p, uint32_t n, unsigned word)
+{
+    return wordmap_get(&p->regions, n * REGION_WORDS + word);
 }
 
 static uint16_t atleast(uint16_t a, uint16_t b)
@@ -244,8 +258,8 @@ static void entry(uint16_t defer)
             s->flags |= NODE_HANDLER;
     } else {
         b->outside = errscope.clock;
-        b->region->defers += defer;
-        b->region->flags |= defer ? REGION_ENTRY : REGION_ENTRY | REGION_SETERR;
+        b->defers += defer;
+        b->regionflags |= defer ? REGION_ENTRY : REGION_ENTRY | REGION_SETERR;
     }
     b->flags |= b->flags & BODY_LABEL ? BODY_ENTRY | BODY_CALLED : BODY_ENTRY;
     if (errscope.pass != ERRSCOPE_FIRST) {
@@ -262,6 +276,8 @@ static void entry(uint16_t defer)
     while (errscope.open && !errscope.open->node) {
         for (s = errscope.open; s->outer && !s->outer->node; s = s->outer)
             ;
+        if (errscope.nodes == 0xffff)
+            errscope_nomem();
         s->node = ++errscope.nodes;
         wordmap_or(&errscope.held, s->number, s->node);
         nodestart(s);
@@ -306,31 +322,62 @@ static void ends(const struct scope *s)
         flags |= NODE_LEFT;
     if (s->kind > SCOPE_REPEAT)
         flags &= ~NODE_LABEL;
-    BODY->region->flags |= flags & NODE_LEFT ? REGION_LEFT : flags & NODE_GOSUB ? REGION_GOSUBS : 0;
+    BODY->regionflags |= flags & NODE_LEFT ? REGION_LEFT : flags & NODE_GOSUB ? REGION_GOSUBS : 0;
     n = node(errscope_collected(), s->node);
     n[NODE_OWN] = s->defers;
     n[NODE_FLAGS] |= flags;
 }
 
-/* the region the region s is connected with, the one furthest up */
-static struct spot *root(struct spot *s)
+/* the source is in a new region of the body b; of the same one if none is left */
+static void regionstart(struct errbody *b)
 {
-    while (s->up) {
-        if (s->up->up)
-            s->up = s->up->up;
-        s = s->up;
-    }
-    return s;
+    uint16_t *n = &errscope.regions[errscope.inproc];
+
+    if (*n < REGION_MOST)
+        b->region = (errscope.inproc ? REGION_PROCS : 0) + ++*n;
+    b->defers = b->regionflags = 0;
 }
 
-static void connect(struct spot *a, struct spot *b)
+/* the region the source is in ends: what stood in it */
+static void regionend(const struct errbody *b)
 {
-    a = root(a);
-    b = root(b);
-    if (a->region < b->region)
-        b->up = a;
+    uint16_t *r;
+
+    if (!errscope_judged() || !(b->defers | b->regionflags))
+        return;
+    if (!b->region)
+        errscope_nomem();
+    r = region(errscope_collected(), b->region);
+    r[REGION_DEFERS] = b->defers;
+    r[REGION_FLAGS] = b->regionflags;
+}
+
+/* the region the region n is connected with, the one furthest up */
+static uint16_t root(struct errplaces *p, uint16_t n)
+{
+    uint16_t up, above;
+
+    while ((up = regionword(p, n, REGION_UP)) != 0) {
+        above = regionword(p, up, REGION_UP);
+        if (above)
+            region(p, n)[REGION_UP] = up = above;
+        n = up;
+    }
+    return n;
+}
+
+static void connect(uint16_t a, uint16_t b)
+{
+    struct errplaces *p = errscope_collected();
+
+    if (a == b)
+        return;
+    a = root(p, a);
+    b = root(p, b);
+    if (a < b)
+        region(p, b)[REGION_UP] = a;
     else if (a != b)
-        a->up = b;
+        region(p, a)[REGION_UP] = b;
 }
 
 /* the places of the blocks of the body b, whose Defers outside every block have own
@@ -385,31 +432,39 @@ static uint16_t giveblocks(struct errplaces *p, const struct errbody *b, uint16_
 static void give(struct errbody *b)
 {
     struct errplaces *p = errscope_collected();
-    struct spot *s, *c;
-    uint16_t *r, *all, flags, own = 0, places, handlers = 0;
+    uint16_t pops = b->flags & BODY_POPS ? b->firstregion : 0;
+    uint16_t *r, *all, c, flags, own = 0, places, handlers = 0;
+    uint32_t n;
 
     if (!(b->flags & BODY_ENTRY))
         return;                 /* nothing waits in it */
+    regionend(b);
     /* the Defers outside every block: one place behind the other in the order of the
        source for all regions that are connected, with a Pop Gosub for all of the body */
-    for (s = &b->start; s; s = s->next) {
-        c = b->flags & BODY_POPS ? &b->start : root(s);
-        r = region(p, s);
-        all = region(p, c);
-        r[REGION_FIRST] = all[REGION_TOTAL];
-        all[REGION_TOTAL] += s->defers;
-        own = atleast(own, all[REGION_TOTAL]);
-        all = region(p, root(s));
-        if (all[REGION_FLAGS] & REGION_ENTRY)
-            r[REGION_FLAGS] |= REGION_BEHIND;
-        all[REGION_FLAGS] |= s->flags;
-        if (s->flags & REGION_SETERR)
+    for (n = b->firstregion; n <= b->region; n++) {
+        c = root(p, n);
+        r = region(p, n);
+        flags = r[REGION_FLAGS];
+        if (flags & REGION_SETERR)
             handlers = 1;
+        if (c != n) {
+            all = region(p, c);
+            if (all[REGION_FLAGS] & REGION_ENTRY)
+                r[REGION_FLAGS] |= REGION_BEHIND;
+            all[REGION_FLAGS] |= flags;
+        }
+        all = region(p, pops ? pops : c);
+        places = all[REGION_TOTAL];
+        all[REGION_TOTAL] += r[REGION_DEFERS];
+        own = atleast(own, all[REGION_TOTAL]);
+        r[REGION_FIRST] = places;
     }
-    for (s = &b->start; s; s = s->next) {
-        r = region(p, s);
-        r[REGION_TOTAL] = region(p, b->flags & BODY_POPS ? &b->start : root(s))[REGION_TOTAL];
-        flags = region(p, root(s))[REGION_FLAGS];
+    for (n = b->firstregion; n <= b->region; n++) {
+        c = root(p, n);
+        flags = regionword(p, c, REGION_FLAGS);
+        places = regionword(p, pops ? pops : c, REGION_TOTAL);
+        r = region(p, n);
+        r[REGION_TOTAL] = places;
         if (flags & (REGION_BACK | REGION_POP | REGION_LEFT) ||
             (b->flags & BODY_POPS && flags & REGION_GOSUBS))
             r[REGION_FLAGS] |= REGION_WAITS;
@@ -438,13 +493,9 @@ static void give(struct errbody *b)
 
 static void bodystart(struct errbody *b, uint16_t proc)
 {
-    struct spot *s = &b->start;
-
-    s->next = s->up = NULL;
-    s->clock = errscope.clock;
-    s->region = errscope.regions;
-    s->defers = s->flags = 0;
-    b->region = s;
+    b->region = 0;
+    regionstart(b);
+    b->firstregion = b->region;
     b->jumped = b->outside = 0;
     b->proc = proc;
     b->firstnode = errscope.nodes;
@@ -467,7 +518,6 @@ void errscope_proc(uint16_t proc)
     if (behindjump(BODY))
         BODY->flags |= BODY_DEAD;
     errscope.inproc = 1;
-    errscope.regions++;
 #ifdef BLITZ2_SIZECHECK
     errscope.procs = proc;
 #endif
@@ -563,7 +613,8 @@ void errscope_passstart(void)
     errscope.blocks = errscope.seterrs = errscope.defers = errscope.gotos = 0;
     errscope.statements = errscope.ended = errscope.handler = 0;
     errscope.begun = 0;
-    errscope.clock = errscope.regions = 0;
+    errscope.clock = 0;
+    errscope.regions[0] = errscope.regions[1] = 0;
     errscope.nodes = 0;
     errscope.inproc = 0;
     bodystart(BODY, 0);
@@ -645,7 +696,7 @@ void errscope_popgosub(void)
     if (errscope.pass == ERRSCOPE_OFF)
         return;
     BODY->flags |= BODY_POPS;
-    BODY->region->flags |= REGION_POP;
+    BODY->regionflags |= REGION_POP;
 }
 
 void errscope_jump(void)
@@ -809,18 +860,12 @@ void errscope_label(struct spot *l)
     errscope.ended = 0;
     if (errscope.pass == ERRSCOPE_OFF)
         return;
-    l->next = NULL;
-    l->clock = errscope.clock;
-    l->defers = l->flags = 0;
-    if (!errscope.open && behindjump(b)) {
-        l->up = NULL;
-        l->region = ++errscope.regions;
-        b->region->next = l;
-        b->region = l;
-    } else {
-        l->up = b->region;
-        l->region = b->region->region;
+    if (!errscope.open && behindjump(b) && errscope.regions[errscope.inproc] < REGION_MOST) {
+        regionend(b);
+        regionstart(b);
     }
+    l->clock = errscope.clock;
+    l->region = b->region;
     b->flags |= BODY_LABEL;
     if (errscope.open)
         errscope.open->flags |= NODE_LABEL;
@@ -859,7 +904,7 @@ static void jump(struct spot *label, struct scope *from, struct errjump *g)
     g->number = 0;
     g->leaves = from ? from->clock : 0;
     g->clock = errscope.clock;
-    g->from = NULL;
+    g->from = 0;
     if (!errscope_judged())
         return;
     g->from = b->region;
@@ -868,7 +913,7 @@ static void jump(struct spot *label, struct scope *from, struct errjump *g)
             from->pending++;
         return;
     }
-    connect(b->region, label);
+    connect(b->region, label->region);
     for (s = errscope.open; s && s->clock > label->clock; s = s->outer) {
         left |= s == from;
         if (left)
@@ -879,7 +924,7 @@ static void jump(struct spot *label, struct scope *from, struct errjump *g)
         if (s->entered > label->clock)
             s->flags |= NODE_BACK;
     } else if (b->outside > label->clock)
-        b->region->flags |= REGION_BACK;
+        b->regionflags |= REGION_BACK;
 }
 
 uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left)
@@ -897,7 +942,7 @@ uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left)
         /* the call has ended, and so has all that waited in it */
         jump(NULL, NULL, g);
         if (label && g->from)
-            connect(g->from, label);
+            connect(g->from, label->region);
     } else {
         jump(label, NULL, g);
         if (loop && !label)
@@ -943,7 +988,7 @@ int errscope_forward(const struct errjump *g, struct spot *label)
                                    the jump among its pending ones (ends) */
     }
     if (errscope_judged() && g->from)
-        connect(g->from, label);
+        connect(g->from, label->region);
     if (!g->number)
         return left;
     errscope_event('F', g->number, stay - 1);
@@ -1047,7 +1092,7 @@ void errscope_deferplace(struct deferplace *p)
         n = region(&errscope.given, BODY->region);
         p->first = 0;
         p->end = n[REGION_TOTAL];
-        p->place = n[REGION_FIRST] + BODY->region->defers - 1;
+        p->place = n[REGION_FIRST] + BODY->defers - 1;
         p->search = (n[REGION_FLAGS] & REGION_SEARCH) != 0;
     }
 }
@@ -1104,9 +1149,8 @@ int errscope_waits(void)
     for (s = errscope.open; s; s = s->outer)
         if (s->entered || (s->node && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_BACK))
             return 1;
-    return BODY->region->flags & REGION_ENTRY ||
-           wordmap_get(&errscope.given.regions, BODY->region->region * REGION_WORDS + REGION_FLAGS) &
-               (REGION_BEHIND | REGION_WAITS);
+    return BODY->regionflags & REGION_ENTRY ||
+           regionword(&errscope.given, BODY->region, REGION_FLAGS) & (REGION_BEHIND | REGION_WAITS);
 }
 
 uint16_t errscope_places(uint16_t proc)
