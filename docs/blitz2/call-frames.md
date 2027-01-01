@@ -194,71 +194,73 @@ the saved A4; it is no guarantee and may change.
 ## SetErr
 
 SetErr is allowed in the main program only (`doseterr`,
-`programs/blitz2/src/stmts.c`), but it can be executed inside a
-subroutine reached by Gosub, and the error can come from a procedure
-called from a deeper subroutine. The handlers are therefore kept by
-seterrlib (`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to
-`$D80C`), which the compiler embeds with compilerlib: one record per
-registered handler, with the handler's address, the stack pointer at its
-SetErr, the number of blocks open around it in the source and, with runtime
-error checking, the two heads (`-4(a4)`, `-8(a4)`). The newest record that
-belongs to a call still running takes the error: the stack pointer, A4 and
-the heads are set back to the record's, and the handler starts with the
-message in D0. A Return in the subroutine that executed SetErr goes on
-behind its Gosub.
+`programs/blitz2/src/stmts.c`), but it can be executed inside a subroutine
+reached by Gosub, and the error can come from a procedure called from a deeper
+subroutine. The handlers are therefore kept by seterrlib
+(`libs/seterrlib/seterrlib.c`, library 64010, `$D800` to `$D80C`), which the
+compiler embeds with compilerlib, together with the Defers ([Defer](#defer))
+in one stack, the chain: a record of 32 bytes per registered handler, with the
+handler's address, the stack pointer at its SetErr, the number of blocks open
+around it in the source and, with runtime error checking, the two heads
+(`-4(a4)`, `-8(a4)`). The newest handler that belongs to a call still running
+takes the error: the stack pointer, A4 and the heads are set back to the
+record's, and the handler starts with the message in D0. A Return in the
+subroutine that executed SetErr goes on behind its Gosub.
 
-A handler applies until the end of the block its SetErr is written in: a
-For, While or Repeat, a branch of an If or of a Select, or the part of a
-Select in front of its first Case (conditional compilation is no block).
-Outside every block it applies until the running subroutine ends, in the
-main program until the program ends. Then the handler that applied before
-applies again, and every call of a recursion has handlers of its own. In the
-body of a loop it applies until the end of the pass (#1475): in front of the
-Next, the Wend, the condition of Until or the Forever. The condition of a While
-or Until is outside the pass, so an error in it goes to the handler outside the
-loop. ClrErr
-removes only the handler of its own block, outside every block that of the
-running subroutine or main program, and nothing in a Statement or Function.
-A handler that has dealt with its error leaves with Goto, Return or End; at
-its End SetErr, or with ErrFail, the error goes to the handler further out.
+A handler applies until the end of the block its SetErr is written in: a For,
+While or Repeat, a branch of an If or of a Select, or the part of a Select in
+front of its first Case (conditional compilation is no block). Outside every
+block it applies until the running subroutine ends, in the main program until
+the program ends. Then the handler that applied before applies again, and
+every call of a recursion has handlers of its own. In the body of a loop it
+applies until the end of the pass (#1475): in front of the Next, the Wend, the
+condition of Until or the Forever. The condition of a While or Until is
+outside the pass, so an error in it goes to the handler outside the loop.
+ClrErr removes only the handler of its own block, outside every block that of
+the running subroutine or main program, and nothing in a Statement or
+Function; it leaves the Defers of the block alone. A handler that has dealt
+with its error leaves with Goto, Return or End; at its End SetErr, or with
+ErrFail, the error goes to the handler further out.
 
 | Statement | Code |
 |---|---|
 | SetErr | `moveq #d,d0`, `lea K(a7),a1`, `lea handler(pc),a0`, `jsr recset` (`$D800`), `jmp` behind the handler |
-| ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7` |
-| the end of a block, Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr, if the block or one inside it has a SetErr; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
-| the end of a pass of a loop with a SetErr directly in its body | the code of ClrErr in front of all that the Next does, for each variable of `Next i,j`, of the branch of the Wend or Forever, and of the condition of Until; nothing at the exit of the loop (`passends`, `loopends`). A loop with a SetErr only in a block inside it has the test and the code at its exit |
-| Goto out of a block | the code of ClrErr in front of the `jmp`, if a block it leaves has a SetErr; with the test, if none stands in front of the Goto in one of them itself, or a Pop has removed that block |
+| ClrErr | `move.l #d<<16+K,-(a7)`, `jsr recclr` (`$D801`), `addq.l #4,a7`; in a program with a Defer `recclh` (`$D803`) in place of `recclr` |
+| the end of a block, Pop For, Pop While, Pop Repeat, Pop If, Pop Select | the code of ClrErr with `recclr`, if the block or one inside it has a SetErr or Defer; if only one inside it has, a test in front of it: `cmpi.w #d,rectop+8`, `bge.s`, `cmpa.l rectop,a7`, `bls.s` behind the code (`$D807`, 18 bytes) |
+| the end of a pass of a loop with a SetErr or Defer directly in its body | the code of ClrErr in front of all that the Next does, for each variable of `Next i,j`, of the branch of the Wend or Forever, and of the condition of Until; nothing at the exit of the loop (`passends`, `loopends`). A loop with one only in a block inside it has the test and the code at its exit |
+| Goto out of a block | the code of ClrErr with `recclr` in front of the `jmp`, if a block it leaves has a SetErr or Defer; with the test, if none stands in front of the Goto in one of them itself, or a Pop has removed that block |
 | End SetErr, ErrFail | `move.l #d<<16+K,-(a7)` with the d of the SetErr, `pea handler(pc)` (`pea handler` beyond 32 KB), `jsr recend` (`$D802`), `addq.l #8,a7` |
-| Return | `jsr recret` (`$D805`), `rts`; without runtime error checking `jmp recdrop` (`$D804`), behind `RunErrsOff` the inline code and `jmp recdrop` in place of its `rts` |
-| Pop Gosub | `jsr recpop` (`$D806`); without checking and behind `RunErrsOff` the code of a program without SetErr and `jsr recdrop` |
+| Return | `jsr recret` (`$D805`), `rts`; without runtime error checking `jmp recdrop` (`$D804`) in place of the `rts`; behind `RunErrsOff` the inline code and `jmp recdrop` in place of its `rts`, in a program with a Defer `jsr reccall` (`$D80A`) in front of the inline code and its `rts` |
+| Pop Gosub | `jsr recpop` (`$D806`); without checking and behind `RunErrsOff` the code of a program without SetErr and `jsr recdrop`, in a program with a Defer `jsr reccall` in front of that code instead |
 
-d is the number of blocks open around the statement, K the bytes they keep
-on the stack there. Where `move.l #d<<16+K,-(a7)` has d = 0 it is `pea K.w`; a
-SetErr with K = 0 has `movea.l a7,a1`, one in more than 127 blocks
-`move.w #d,d0`. SetErr changes D0, A0 and A1 (the original's D0 and A0), every
-other statement here keeps all registers; the condition codes are lost. The
-routines are in the header comment of `seterrlib.c`, their structure and their
-costs in the design of the change seterr-scope (D2, "Measured costs"). A SetErr
-takes the place of the one before it in the same block and call, and ClrErr
-removes only that one. A SetErr that contains nothing registers no handler:
-it is ClrErr, and nothing at all in a program without another SetErr. Such a
-program and one without SetErr contain nothing of seterrlib.
+d is the number of blocks open around the statement, K the bytes they keep on
+the stack there. Where `move.l #d<<16+K,-(a7)` has d = 0 it is `pea K.w`; a
+SetErr with K = 0 has `movea.l a7,a1`, one in more than 127 blocks `move.w
+#d,d0`. SetErr changes D0, A0 and A1 (the original's D0 and A0), every other
+statement here keeps all registers as long as no Defer runs; the condition
+codes are lost. The routines are in the header comment of `seterrlib.c`, their
+structure and their costs in the design of the change seterr-scope (D2,
+"Measured costs"). A SetErr takes the place of the one before it in the same
+block and call, and ClrErr removes only that one. A SetErr that contains
+nothing registers no handler: it is ClrErr, and nothing at all in a program
+without another SetErr or a Defer. Such a program and one without SetErr and
+Defer contain nothing of seterrlib.
 
-Return and Pop Gosub remove the handlers of the call that ends, so the one that
-applied before the Gosub applies again. Their stack pointers lie at the return
-address of the Gosub or below it, those of outer calls above it. `recret` and
-`recpop` are `gosubret` and `gosubpop` with this removal in front of what they
-change; they keep every register, A0 too, when no Defer runs. Only a program in which a call can run a SetErr gets
-this code (`errscope_tests`, `errscope.h`): one with a SetErr that contains
-something and stands behind a label of the main program, or with a label in a
-loop behind such a SetErr anywhere in that loop. In every other program Return
-and Pop Gosub are as described above, and so they are in every procedure, where
-no SetErr can stand.
+Return and Pop Gosub remove the handlers of the call that ends, so the one
+that applied before the Gosub applies again. Their stack pointers lie at the
+return address of the Gosub or below it, those of outer calls above it.
+`recret` and `recpop` are `gosubret` and `gosubpop` with this removal in front
+of what they change; they keep every register, A0 too, when no Defer runs.
+Only where a call can run a SetErr or a Defer do Return and Pop Gosub get this
+code (`errscope_tests`, `errscope.h`): for SetErr in a program with one that
+contains something and stands behind a label of the main program, or with a
+label in a loop behind such a SetErr anywhere in that loop; for a Defer the
+main program and each procedure are looked at on their own. Everywhere else
+Return and Pop Gosub are as described above.
 
 A Goto leaves the blocks that are open at it and not at its label. A For that
 no Pop For has removed counts as not left, and so do the blocks around it: its
-values are still on the stack. On..Goto and a jump of inline assembler remove
+values may still be on the stack. On..Goto and a jump of inline assembler remove
 nothing. Behind a Pop Gosub, up to the next Goto, Return, End, label or SetErr
 in the same block, neither a Goto nor a Pop of a block with nothing on the
 stack removes a handler: those it would find are the caller's.
@@ -273,13 +275,14 @@ SetErr or ErrFail when no other handler takes it. Before the first error both
 do nothing. ErrFail stands only between SetErr and End SetErr, elsewhere it is the
 compile error "ErrFail outside SetErr" (#1475), so a routine for it is not needed.
 
-A handler also starts with the base of the string work area (the library
-variable of strings1lib) at its value from the start of the program, and with
-A3 at the same address. An error that leaves a Function called in a string
-expression would leave the base behind the unfinished string (#1470).
-seterrlib's init, which runs behind that of strings1lib, keeps the value; the
-start code gives it the address of the variable (`seterrargs`, `libcall.c`), 0
-in a program without strings1lib.
+The Defers of the calls and blocks that the error leaves run first
+([Defer](#defer)). A handler also starts with the base of the string work area
+(the library variable of strings1lib) at its value from the start of the
+program, and with A3 at the same address. An error that leaves a Function
+called in a string expression would leave the base behind the unfinished
+string (#1470). seterrlib's init, which runs behind that of strings1lib, keeps
+the value; the start code gives it the address of the variable (`seterrargs`,
+`libcall.c`), 0 in a program without strings1lib.
 
 Before the handler starts, the local memory of the procedures the error has
 left is freed (#1471): `start` of seterrlib calls `release` of memlib, an entry
@@ -302,10 +305,11 @@ answer is no: no handler takes an error there. memlib's init clears the pointer.
 
 In a SetInt routine, where the stack pointer lies in the system stack
 (`SysStkLower` to `SysStkUpper` of ExecBase), no routine of seterrlib changes
-the handlers: they are those of the interrupted program. A SetErr that the
-routine reaches through a Gosub registers nothing there. While the program is in
-exec's `SuperState()` the system stack is the program's own and a routine is
-not recognised: its SetErr registers a handler, which goes at its Return.
+the chain: it is that of the interrupted program. A SetErr or Defer that the
+routine reaches through a Gosub or a procedure registers nothing there. While
+the program is in exec's `SuperState()` the system stack is the program's own
+and a routine is not recognised: its SetErr or Defer registers an entry, which
+goes at its Return.
 
 A block and a handler lie inside one another: a block that begins in front of a
 SetErr and ends in its handler ("Block ends inside SetErr") and one that begins
@@ -357,8 +361,8 @@ These are not repaired:
   until the next SetErr, ClrErr or block end at the same or a lower depth, or
   the Return. So does a Goto behind Pop Gosub for the caller's blocks.
 * Behind Pop Gosub the rest of the subroutine's text acts on the caller's
-  handlers: a block end, ClrErr or SetErr there can remove them. The Goto
-  should follow at once.
+  handlers and Defers: a block end, ClrErr or SetErr there can remove the
+  handlers and run the Defers. The Goto should follow at once.
 * A Goto out of the part of a Select in front of its first Case leaves the
   value on the stack, as one out of a For does.
 * A Goto or Gosub to a label inside a handler can pass on an old message at
@@ -369,13 +373,15 @@ These are not repaired:
 * ClrErr in a line of the debugger does not remove the program's handler.
 * A subroutine whose text stands inside a For counts that loop, which the call
   does not have: ClrErr there can remove a handler of the caller.
-* A SetInt routine that reaches a SetErr through a Gosub while the main
-  program is in `SuperState()` with eight or more handlers registered would
-  call `AllocMem` in an interrupt.
+* A SetInt routine that reaches a SetErr or Defer through a Gosub while the
+  main program is in `SuperState()` with eight or more entries in the chain
+  would call `AllocMem` in an interrupt.
 * With the CD's errtraplib the newest handler takes every error, so one that
   is no longer live (the cases above) takes an error of the main program too.
   A program with runtime error checking that has the CD's rundebuglib and the
   port's errtraplib runs no handler.
+
+The limits of Defer: [extensions.md](extensions.md), "Defer".
 
 ### A subroutine that only installs a handler
 
@@ -388,6 +394,51 @@ SetErr
   Goto fatal_error
 End SetErr
 ```
+
+## Defer
+
+What `Defer` does and its limits: [extensions.md](extensions.md), "Defer". It
+uses the chain of [SetErr](#seterr), and a program with a Defer is treated as
+one with a SetErr: it gets seterrlib.
+
+| Place | Code |
+|---|---|
+| Defer | `moveq #d,d0`, `lea K(a7),a1`, `lea routine(pc),a0`, `jsr recdef` (`$D808`), `jmp` behind the routine; the routine is the deferred statement and an `rts` (`dodefer`, `stmts.c`) |
+| the ends of blocks and passes, Pop, Goto, Return, Pop Gosub | the table of [SetErr](#seterr) |
+| the end of a Statement or Function with a Defer | `cmpa.l rectop,a4`, `bls.s` behind the call, `jsr recproc` (`$D809`); a string Function moves the base of the string work area behind its result around the `jsr` (`procends`, `tokens2.c`) |
+| End, the end of the source | `jsr recall` (`$D80B`), with runtime error checking at the end of the source in front of "End of Program" |
+| Ctrl-C | the calls of runerrlib's `ctrlcend` are linked to `recctrlc` (`$D80C`), which runs the open Defers and jumps to `ctrlcend` (`fixjsrs`, `asmlibs.c`) |
+
+A Statement or Function with a Defer has a frame also without parameters and
+local variables, and without runtime error checking: A4 tells the runtime whose
+Defers the chain holds.
+
+**The chain.** A Defer is the newest entry of its block, except that it goes in
+below the handler of that block: a block has at most one handler, and that is its
+newest entry. So every removal takes entries from the top. At the end of a
+block the handler goes first, then the Defers run. ClrErr, SetErr and an empty
+SetErr replace or remove the handler and keep the Defers of their block. A call
+is known by its part of the stack; the entries of one that has ended by an
+assembler `RTS` go without running. Eight entries are part of the library,
+further ones come in blocks of eight from `AllocMem`, which stay until the
+program ends.
+
+**Running.** The routine gets A4 as it was at the Defer, and A5; it may change
+every other register and leaves the stack as it was. An exit that runs a Defer
+keeps D0, A4 and A5, the end of a procedure also A3; a Return or Pop Gosub keeps
+no more, and without a Defer to run changes none. The entry stays in the chain
+while its statement runs, marked as running, with the entry at which its exit
+stops, so what the statement opens lies above it.
+
+**At an error** that a handler takes, each running entry first drops the Defers
+that its exit had still to run. Then the Defers above the handler run, the newest
+first, with the stack pointer of the error, so the frames and variables they
+read are still there. Only then is the local memory of the procedures freed and
+the handler started (`start` of seterrlib).
+
+The routines and the layout of a record are in the header comment of
+`seterrlib.c`; the decisions and the measured costs in `design.md` of the change
+scope-cleanup (`openspec/changes/`).
 
 ## What RunErrsOff and RunErrsOn switch
 
@@ -431,15 +482,17 @@ the main program:
   debugger stops at Basic statements only; an assembler line has no trap.
 * **A procedure in assembler** that ends with its own `RTS` removes its
   frame first: `UNLK a4` in front of the `RTS` (or `AsmExit`, which jumps to
-  the end of the procedure that does it). A procedure with parameters or
-  locals needs this always, one without both with runtime error checking: an `RTS` without the `UNLK` returns with
-  the frame still on the stack.
+  the end of the procedure that does it). A procedure with parameters,
+  locals or a Defer needs this always, one without them with runtime error
+  checking: an `RTS` without the `UNLK` returns with the frame still on the
+  stack.
 * **Assembler in the main program**: without runtime error checking a
   changed A4 does no harm there, since the main program keeps its variables
   at A5. With it the next Gosub or For writes to `-4(a4)` or `-8(a4)`,
   whatever A4 points to.
 
-Compiled without runtime error checking nothing of this applies.
+Compiled without runtime error checking only the `UNLK a4` of a procedure in
+assembler applies.
 
 ### Libraries
 
@@ -471,4 +524,5 @@ program's Gosub and For depend on it as well.
 recursion, the list of Gosubs, Return and Pop Gosub with their errors, End
 from a procedure, Ctrl-C, SetInt routines and SetErr, and the directives.
 `for-list`: the list of loops, also in procedures, in SetInt routines and with
-SetErr. The handlers themselves: `tests/blitz2/seterr-*`.
+SetErr. The handlers themselves: `tests/blitz2/seterr-*`; the Defers:
+`tests/blitz2/defer-*`.

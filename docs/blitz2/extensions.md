@@ -2,7 +2,8 @@
 
 `blitz2` compiles a Blitz Basic 2 source to a program that behaves as the
 one of the CD's compiler. Its extensions give a meaning to sources the
-original refuses (`#__debug`, the size `.s` of the inline assembler), or
+original refuses (`#__debug`, `Defer`, the size `.s` of the inline
+assembler), or
 compile a few library calls as inline code (the intrinsics): the program
 prints and writes the same, only its executable differs from the
 original's. The one exception is a branch of the inline assembler with
@@ -129,6 +130,148 @@ AmiBlitz3 v3.14.0 keeps the branches word branches whatever their size
 the branch is 2 bytes shorter. Of the CD's sources only
 `EXTRAS/LIBSDEV/USERLIBSRC/ROMULUSCRUNCHLIB.BB` has one (32 of them; all
 in range, the executable is 64 bytes shorter).
+
+## `Defer`
+
+`Defer <statement>` does not run the statement where it stands, but when the
+block around it ends (#1477; OpenSpec spec `compiler/scope-cleanup`):
+
+```
+If ReadFile(0,"RAM:data")
+  Defer CloseFile 0
+  FileInput 0
+  a$=Edit$(80)
+  DefaultInput
+EndIf                           ; CloseFile 0 runs here
+```
+
+The runtime and the code the compiler writes: [call-frames.md](call-frames.md),
+"Defer".
+
+### What it holds
+
+One call: of a Statement, of the operating system, of a command or a function
+of a library (the result is dropped), or `Free` with an object:
+`Defer MyCleanup{i}`, `Defer CloseLibrary_ *base`, `Defer CloseFile 0`,
+`Defer Free BitMap 0`. The statement is one routine that reads its variables
+when it runs.
+
+| Source | Compile error |
+|---|---|
+| a statement of the compiler (`Goto`, `Return`, `Pop`, `SetErr`, `ClrErr`, `ErrFail`, `Dim`, `End`, `If`, `Use`, a second `Defer` and so on), a label, an assignment, an assembler instruction | "Not allowed in Defer" |
+| a Function of the program | "Illegal Procedure Call", as a statement elsewhere |
+| `Defer(`: a list of variables is not supported | "Defer with a variable list is not supported" |
+| between `SetInt` and `End SetInt` | "Defer not allowed in SetInt" |
+| a line of the debugger's direct mode (EXC) | "Illegal direct mode command" |
+
+A macro is expanded before: of one that expands to several statements only
+the first is deferred, the others run where the `Defer` stands. The line of a
+one-line `If` is a block of its own, so in `If f Then Defer CloseFile 0` the
+file is closed at the end of that line, at once when nothing follows.
+
+### When it runs
+
+* The block is the innermost `For`, `While`, `Repeat`, `If` or `Select`
+  around the `Defer`; each branch of an `If` or `Select`, and the part of a
+  `Select` in front of its first `Case`, is a block of its own. Outside every
+  block it is the subroutine call, the Statement or Function, or the program. A
+  `Defer` in a handler belongs to the block of its `SetErr`. A `Defer` that is
+  not reached runs nothing.
+* In the body of a loop the statement runs at the end of each pass, in front of
+  the `Next`, the `Wend`, the condition of `Until` or the `Forever`.
+* A `Goto` out of a block runs the `Defer`s of the blocks it leaves, from the
+  inside out; a `Goto` within the block runs none. `Pop For`, `Pop While`, `Pop
+  Repeat`, `Pop If` and `Pop Select` run those of their block and of the blocks
+  inside it, at the `Pop`.
+* `Return` and `Pop Gosub` run all `Defer`s of the subroutine call. A
+  Statement or Function runs its own at its end, also at `Statement Return`,
+  `Function Return` and `AsmExit`, while its local variables are still there.
+* The `Defer` executed last runs first. One that is executed again while it
+  still waits in the same call and block changes nothing and keeps its place.
+  Each call has its own, also in a recursion.
+* `End` and the end of the source run all open `Defer`s, those of all calls,
+  in front of the end of the libraries. With runtime error checking so does the
+  end by Ctrl-C at `Print`, `NPrint`, `Edit` or `Edit$` (#43), with return
+  code 20; a handler does not start then. `End` or Ctrl-C in a deferred
+  statement ends that statement, and the others that still wait run.
+* A `Defer` changes neither the result of a Function nor the value of a
+  `Select`. A `Return` or `Pop Gosub` that runs one can change the registers.
+
+A `Defer` that gets no memory for its entry (more than eight handlers and
+`Defer`s at a time need memory) runs its statement at once and then raises "Out
+of Memory!".
+
+### Errors
+
+* **A handler takes an error.** The `Defer`s of all calls and blocks inside
+  the block of the handler run before the handler, from the inside out. Those
+  of its own block and further out wait: the program goes on there.
+* **An error in a deferred statement** is a runtime error like any other. The
+  statement does not run again, and the `Defer`s that the same exit still had
+  to run are dropped without running; those of blocks and calls further out
+  wait for their own end. At the end of a block the handler of that block has
+  ended before its `Defer`s run, so the error goes to the handler further out.
+* **A deferred statement that fails at `End`, at the end of the source or
+  after Ctrl-C** is taken by a handler that is still registered, and the
+  program goes on in it. When the `End` stands in a deferred statement, the
+  `Defer`s that the exit around it had still to run can be dropped.
+* **No handler, without the debugger:** all open `Defer`s run, then the error
+  is reported as in a program without them. "Out of Memory!" keeps the memory
+  of the program for them.
+* **No handler, with the debugger** (a run from the editor with runtime error
+  checking): the program stops at the error with no `Defer` run, and can go on
+  by step, skip or run as without them; they run when their blocks end. Ending
+  the program there, or at any other place, by the debugger runs none. A
+  deferred statement is shown with its source line, and a step stops at it.
+
+### Limits
+
+Variables and objects:
+
+* A program must not change the variables of a deferred statement between the
+  `Defer` and the end of its block: their values there are undefined. The
+  object that `Use` has made current is the one at the time the statement runs.
+* The statement is compiled for the mode, Blitz or Amiga, that is in force at
+  the `Defer`, and runs in the mode the program is in then. With runtime error
+  checking a command of one mode raises its error there when the mode differs.
+
+Jumps (the compiler gives no warning):
+
+* A loop made of `Goto`s is no block: a `Defer` in it waits once for all
+  rounds.
+* A `For` left by `Goto` without `Pop For` counts as still open: its `Defer`s,
+  and those of the blocks left with it, wait, at the latest until the call
+  ends. A `Defer`, `SetErr`, `ClrErr` or end of a block outside that loop can
+  run them earlier.
+* Such a `For` with values on the stack (every `For` with runtime error
+  checking, and one whose end value or step is no constant) also disturbs the
+  blocks around it: their `Defer`s can run only at the end of the call, or more
+  than once, and a `Defer` behind the loop can run before the handler of its
+  own block starts. A `Return` behind it does not find its return address, with
+  checking "Return without Gosub".
+* A `Goto` out of a `Select` in front of its first `Case` without `Pop Select`
+  leaves the value on the stack, with the same effect on the blocks around the
+  `Select`.
+* After `Pop Gosub`, a `Goto` out of the block of the `Gosub` runs none of the
+  caller's `Defer`s: its blocks count as not left.
+* `On..Goto` out of a block and an assembler jump or `RTS` can leave `Defer`s
+  waiting, drop them, or let them run later in another call.
+
+Where no `Defer` runs after an error:
+
+* In a `SetInt` routine: the error is reported and the program ends.
+* In supervisor mode: the runtime does not get the error.
+* A CPU exception without runtime error checking. With it the exception is the
+  runtime error "GURU! - ..." like any other.
+* In a run from the editor without the debugger's module
+  `blitz2:defaultdbug`: the program ends without a message. `End` and Ctrl-C
+  run them.
+* With the CD's libraries (errtraplib): the `Defer`s that an error leaves are
+  dropped, and without a handler none runs. The ends of blocks, passes and
+  calls, `End` and the end of the source run them.
+
+A `Defer` in a subroutine or procedure that a `SetInt` routine calls is not
+refused: it registers nothing, and its statement never runs.
 
 ## Includes in blitz2-compiler
 
@@ -359,6 +502,8 @@ out, and a checked command of the library crashes (fixed, #1446;
 
 ## Tests
 
+* `Defer`: `tests/blitz2/defer-*` (`extension = 1477`) and `debugger_defer`
+  (`tests/debugger/`);
 * the library file: `blitz2_libfile_renamed__renamed` (renamed after the
   start: "not found"; renamed back: it compiles),
   `blitz2_libfile_resized__resized` (a longer file copied over it:
