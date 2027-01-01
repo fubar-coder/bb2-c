@@ -66,3 +66,23 @@ End Statement
   Return
 .ls_on
 !EndTestCase
+
+!TestCase{pop_gosub_goto}             ; a Goto behind Pop Gosub out of the block of the
+  t$=""                               ; Gosub: that block counts as not left
+  Gosub pg_sub
+  t$=t$+"/"
+  !CheckStrEq{t$,".A/","order"}
+  Goto pg_on
+.pg_sub
+  While t$=""
+    Defer dt_run{"A"}
+    Gosub pg_inner
+  Wend
+.pg_out
+  t$=t$+"."
+  Return
+.pg_inner
+  Pop Gosub
+  Goto pg_out
+.pg_on
+!EndTestCase
