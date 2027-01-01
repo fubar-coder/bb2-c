@@ -163,18 +163,26 @@ requirement says which are dropped.
 
 ### Requirement: An error in a deferred statement
 An error in a deferred statement SHALL be raised as any other runtime error and SHALL not
-run that statement again. The Defers that the same exit had still to run SHALL be dropped
-without running, also when the handler leaves with Return. A handler that takes the error
-SHALL be able to leave with Goto, Return or End. Defers of blocks and calls further out
-SHALL keep waiting for their own end.
+run that statement again. The other Defers of its block that had still to run SHALL be dropped
+without running. The Defers of all other blocks and calls SHALL run as after any other error,
+or wait for their own end. When the error ends several deferred statements that lie inside one
+another, this SHALL hold for the block of each.
 
 #### Scenario: At a Return
 - **WHEN** a subroutine installs a handler that ends with Return, and returns from an If whose Defer fails
 - **THEN** the failed statement has run once, the program goes on behind the Gosub, and later Gosubs return as usual, with and without runtime error checking
 
-#### Scenario: The other Defers of the exit
-- **WHEN** a subroutine with a handler executes Defers A, B and C, and B fails at its Return, and the handler leaves with Return
+#### Scenario: The other Defers of the block
+- **WHEN** a subroutine with a handler executes Defers A, B and C in an If, and B fails at a Return in the If, and the handler leaves with Return
 - **THEN** C and B have run once each, and A does not run
+
+#### Scenario: A Defer of an outer block
+- **WHEN** a subroutine with a handler executes Defer A and, in an If, Defers B and C, and B fails at a Return in the If, and the handler leaves with Return
+- **THEN** C and B have run once each before the handler, and A runs once, at the Return of the handler
+
+#### Scenario: Two blocks inside the handler
+- **WHEN** a handler is installed, an If executes Defer A and an If inside it Defers B and C, a Goto leaves both, and C fails
+- **THEN** B does not run, and A runs once before the handler
 
 #### Scenario: The error does not come from a Defer
 - **WHEN** a subroutine with a handler executes a Defer, another statement raises an error, and the handler leaves with Return
@@ -221,8 +229,7 @@ the debugger ends the program, also when it had stopped there at an error. The s
 ### Requirement: A Defer that fails at the end of the program
 When a deferred statement that runs at `End`, at the end of the source or after Ctrl-C raises an
 error and a handler is registered, the program SHALL go on in that handler. The Defers of the
-block of the handler and those further out SHALL keep waiting; when the `End` stands in a
-deferred statement, those that the exit around it had still to run MAY be dropped.
+block of the handler and those further out SHALL keep waiting.
 
 #### Scenario: At End with a handler
 - **WHEN** the main program executes a Defer A and installs a handler, a block executes Defers B and C and then `End`, C fails, and the handler goes on behind the block by Goto

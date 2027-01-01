@@ -4,8 +4,8 @@ at most one handler; a call has the scopes that are open in it.  The program is 
 tree, a jump is an exception that carries the scope it goes to.
 
 What is decided is written where it is done: 11 the pass is the scope, 13 the block of the
-handler keeps its Defers, 14 the order and "reached again", 15 an error in a Defer drops what
-that exit had still to run, 16 the end of the program, 17 calls, 18 the handler of a block
+handler keeps its Defers, 14 the order and "reached again", 15 a Defer that fails drops the
+others of its block, 16 the end of the program, 17 calls, 18 the handler of a block
 goes first, 24 no memory, 25 a For left without Pop For.
 
 Where the spec leaves the runtime a choice (the Defers of a For left without Pop For, here
@@ -76,8 +76,8 @@ class Reference:
         self.left = set()               # the Defers of calls left by an assembler RTS
         self.at = 0                     # events so far
         self.calls = []
-        self.exits = []                 # each (why, list of (call, scopes, which loose must
-                                        # run))
+        self.running = []               # (call, scope or None) of each deferred statement in
+                                        # progress; None: a loose one
         self.time = self.number = self.done = 0
         self.last = None
         self.count = Counter()
@@ -109,8 +109,6 @@ class Reference:
 
     def finish(self, plan, why):
         """Ends the scopes of the plan, from the inside out."""
-        me = (why, plan)
-        self.exits.append(me)
         for call, scopes, must in plan:
             for s in scopes:
                 self.runloose(call, why)
@@ -121,7 +119,7 @@ class Reference:
                         break
                     i = max(s.defers.values(), key=lambda i: i.time)    # 14
                     del s.defers[i.site]                        # each once, also when it fails
-                    self.run(i)
+                    self.run(i, call, s)
             while True:
                 self.runloose(call, why)
                 left = [i for i in call.loose if must(i) and not i.maybe]
@@ -129,8 +127,7 @@ class Reference:
                     break
                 i = max(left, key=lambda i: i.time)
                 call.loose.remove(i)
-                self.run(i)
-        self.exits.remove(me)
+                self.run(i, call)
 
     def runloose(self, call, why):
         while True:
@@ -139,7 +136,7 @@ class Reference:
                 return
             call.loose.remove(i)
             self.count['loose Defer run'] += 1
-            self.run(i)
+            self.run(i, call)
 
     def here(self, why, scopes=()):
         """Scopes of the running call, whose loose Defers may run now."""
@@ -148,12 +145,17 @@ class Reference:
     def whole(self, calls):
         return [(c, c.scopes[::-1], lambda i: True) for c in reversed(calls)]
 
-    def run(self, i):
+    def run(self, i, call=None, scope=None):
+        me = (call, scope)
+        if call:
+            self.running.append(me)
         self.emit('D', i.site, i.number)
         if i.what is None:
             self.point('e:lib', i.site)
         else:
             self.procedure(self.p.procs[i.what], 'deferred')
+        if call:
+            self.running.pop()
 
     # ------------------------------------------------------------ an error
 
@@ -161,43 +163,15 @@ class Reference:
         # the newest handler registered takes it
         found = [(s.since, n, m) for n, c in enumerate(self.calls)
                  for m, s in enumerate(c.scopes) if s.handler is not None]
-        # 15: what the exits in progress had still to run, wherever it stands.  Of an End only
-        # what lies inside the block of the handler: the program goes on in that one.
-        # Left open: of an exit that runs a statement with that End, what lies in the block of the
-        # handler and further out.  The rest of one exit is dropped or kept as a whole, as the
-        # chain did it; a kept one waits as before and has to run once
-        for k, (why, plan) in enumerate(self.exits):
-            both = set()
-            open_ = found and any(w == 'End' for w, _ in self.exits[k + 1:])
-            for call, scopes, must in plan:
-                far = []
-                if found and (why == 'End' or open_):
-                    _, n, m = max(found)
-                    c = self.calls.index(call)
-                    if c < n:
-                        scopes, far = [], scopes
-                    elif c == n:
-                        inner = call.scopes[m + 1:]
-                        far = [s for s in scopes if s not in inner]
-                        scopes = [s for s in scopes if s in inner]
-                    if why == 'End' and c < n:
-                        continue
-                for s in scopes:
-                    self.count['Defer dropped'] += len(s.defers)
-                    s.defers.clear()
-                if open_ and why != 'End':
-                    for s in far:
-                        for i in list(s.defers.values()):
-                            gone = self.other.dropped.get(i.number) == self.at
-                            self.count['left open: Defer ' + ('dropped' if gone else 'kept')] += 1
-                            both.add(gone)
-                            if gone:
-                                del s.defers[i.site]
-                            if len(both) > 1:
-                                raise Mismatch(('one rest', 'dropped in part'))
-                for i in call.loose:
-                    i.maybe = True
-        self.exits = []
+        # 15: each deferred statement in progress has failed, and the other Defers of its
+        # block go without running.  All others stay
+        for call, scope in self.running:
+            if scope:
+                self.count['Defer dropped'] += len(scope.defers)
+                scope.defers.clear()
+            for i in call.loose:
+                i.maybe = True
+        self.running = []
         if not found:
             self.finish(self.whole(self.calls), 'error')        # 16
             self.emit('report', msg)

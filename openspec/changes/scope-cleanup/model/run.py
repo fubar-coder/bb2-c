@@ -15,24 +15,19 @@ from reference import Excluded, Mismatch, Reference                             
 
 BROKEN = [
     'Defer above the handler',
-    'the place is not used',
+    'an error drops nothing',
+    'the whole exit is dropped',
+    'the depth is not compared',
+    'the call is not compared',
+    'only the topmost running entry drops',
+    'dropped only when met',
+    'a running entry is run again',
     'the call is touched first',
     'ClrErr removes the Defers',
     'ClrErr runs the Defers',
     'SetErr removes the Defers',
-    'a running entry is run again',
     'no search',
     'reached again moves',
-    'the drop takes handlers',
-    'the drop ends at the handler',
-    'End drops below the handler',
-    'only the topmost running entry drops',
-    'all from the topmost to the lowest place is dropped',
-    'everything from the top is dropped',
-    'dropped only when met',
-    'an empty chain as a place means End',
-    'an emptied Defer counts as waiting',
-    'End leaves the running entries in the chain',
 ]
 
 

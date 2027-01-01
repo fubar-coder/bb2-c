@@ -42,7 +42,7 @@ Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr
 ## 4. Errors and the end of the program
 
 - [x] 4.1 Add tests in both modes for the scenarios on errors and the end of the program; verify that they fail before 4.2 to 4.5
-- [ ] 4.2 Unwind down to the handler before the stack pointer goes back, with the memory of the calls freed behind it, and drop the rest of an exit whose `Defer` fails; verify the scenarios of "An error runs the Defers it leaves", "An error in a deferred statement" and "No memory for a Defer"
+- [x] 4.2 Unwind down to the handler before the stack pointer goes back, with the memory of the calls freed behind it, and drop the other `Defer`s of the block of one that fails; verify the scenarios of "An error runs the Defers it leaves", "An error in a deferred statement" and "No memory for a Defer"
 - [x] 4.3 Run the open `Defer`s at `End` and at the end of the source, in front of "End of Program"; verify `End` in a block, a subroutine, a procedure and a deferred `Statement`
 - [x] 4.4 Run them at an error without a handler as designed for each of the three cases, and keep the memory for them at "Out of Memory!"; verify the scenarios without the debugger, and in `tests/debugger/` those of "The debugger goes through Defers in order"
 - [x] 4.5 Run them after Ctrl-C by the way found in 1.6; verify the scenario and the return code 20
