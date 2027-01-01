@@ -3,6 +3,20 @@
 Status: a sketch. It builds on the chain of
 [scope-cleanup](../scope-cleanup/design.md), whose decisions 1 to 9 hold here too.
 
+## The chain as scope-cleanup built it
+
+What the sketch below has to fit to ([design](../scope-cleanup/design.md), `libs/seterrlib/seterrlib.c`):
+
+- The entries are records of 32 bytes in seterrlib, not in the frame: eight in the library, more in blocks of eight from
+  `AllocMem`. Only a program with a `SetErr` or a `Defer` has seterrlib and with it a chain.
+- An entry has P (the stack pointer at its statement), a kind (0 a handler, 1 a `Defer`), the depth d of its block, the links in both
+  directions, the routine and A4. A `Defer` has two longs free.
+- The order is that of (P, d). The handler of a block is its newest entry, a `Defer` goes in below it. Every removal works from the
+  top, and nothing is taken out of the middle.
+- A `Defer` has 0 in place of its routine while its statement runs. If it fails, the `Defer`s directly below it with the same P and d
+  are dropped without running. So an entry of another purpose needs a kind of its own, or it would be dropped with them.
+- The end of a procedure calls seterrlib (`recproc`) only when the procedure has a `Defer` in its own body.
+
 ## The structure
 
 All variables of a call that own memory are one entry in the chain of cleanups. Its release
@@ -82,11 +96,11 @@ of fields, so the table leaves it out. A program that wants it freed says so wit
    some cycles more for each variable than a generated routine.
 
    **Preferred: the table,** since it needs no release routine for each procedure. The runtime has one routine for all tables. The
-   entry of a call is (that routine, the table) and lies at a fixed place in the frame. A
-   release routine gets the address of its entry, so this one finds the frame from the
-   entry and the table in it. An entry of a `Defer` is (its generated routine, the frame).
-   If question 1 of scope-cleanup puts the entries outside the frame, this one needs the frame as a third
-   value. To be confirmed by the measurements below.
+   entry of a call needs three values: that routine, the frame and the table, since the entries of scope-cleanup lie in
+   records outside the frame. A record has room for the table behind the routine and A4. The routine of a `Defer` gets A4 and A5 and not the
+   address of its entry, so the general routine needs a kind of its own that passes the table. An entry at a fixed place in
+   the frame, outside the chain, stays possible, as in question 1 of
+   [call-memory-cleanup](../call-memory-cleanup/design.md). To be confirmed by the measurements below.
 2. **Return values.** The result of a Function must survive the cleanups, a local string as
    the result too.
 3. **The strings of an abandoned call:** how they are found, the first of the

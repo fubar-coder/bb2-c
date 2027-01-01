@@ -60,4 +60,4 @@ Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr
 
 - [ ] 6.1 Measure the final code as in 1.3 and record it in design.md; verify that programs without `Defer` and `SetErr` are byte-identical to the prev build except for what 1.6 names, and that `memory_a500` is within its budget or the user has accepted the new value
 - [ ] 6.2 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify that there are no warnings and only the named results changed
-- [ ] 6.3 Correct `call-memory-cleanup` and `local-variable-cleanup` by what was built, the place of their entries above all; verify that their designs name the chain as it is
+- [x] 6.3 Correct `call-memory-cleanup` and `local-variable-cleanup` by what was built, the place of their entries above all; verify that their designs name the chain as it is
