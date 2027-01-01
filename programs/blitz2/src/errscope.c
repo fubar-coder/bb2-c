@@ -289,7 +289,7 @@ static void begins(struct scope *s)
 {
     s->number = ++errscope.blocks;
     s->clock = ++errscope.clock;
-    s->own = 0;
+    s->seterr = 0;
     s->entered = 0;
     s->node = s->defers = s->pending = s->flags = 0;
     if (errscope.pass != ERRSCOPE_LATER || !errscope.any)
@@ -768,7 +768,7 @@ void errscope_seterr(void)
     errscope.gosubpopped = 0;
     errscope.handler = errscope.blocks + 1;
     if (errscope.open)
-        errscope.open->own |= SCOPE_SETERR;
+        errscope.open->seterr = 1;
     BODY->nested++;
     errscope_event('S', errscope.seterrs, (uint16_t)errscope_counts());
     if (errscope_counts()) {
@@ -809,8 +809,6 @@ void errscope_defer(uint16_t proc)
 {
     errscope.defers++;
     errscope.gosubpopped = 0;
-    if (errscope.open)
-        errscope.open->own |= SCOPE_DEFER;
     entry(1);
     if (errscope.pass == ERRSCOPE_FIRST) {
         errscope.anydefer = 1;
@@ -840,7 +838,7 @@ int errscope_open_inside(void)
 
 int errscope_clrerr(void)
 {
-    return errscope.pass != ERRSCOPE_OFF && errscope.open && !(errscope.open->own & SCOPE_SETERR);
+    return errscope.pass != ERRSCOPE_OFF && errscope.open && !errscope.open->seterr;
 }
 
 int errscope_returns(void)
@@ -1044,27 +1042,9 @@ uint16_t errscope_removal(const struct scope *s)
     return n;
 }
 
-int errscope_own(const struct scope *s)
-{
-    return s->own != 0;
-}
-
 uint16_t errscope_popremoval(const struct scope *s)
 {
     return errscope.gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);
-}
-
-int errscope_expects(uint16_t d)
-{
-    const struct scope *s;
-    uint16_t n = errscope_depth();
-
-    if (!d)
-        return 1;
-    for (s = errscope.open; s && n >= d; s = s->outer, n--)
-        if (s->own && !s->popped)
-            return 1;
-    return 0;
 }
 
 int errscope_tests(uint16_t proc)

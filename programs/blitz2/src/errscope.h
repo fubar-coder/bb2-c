@@ -29,8 +29,6 @@
  *   errscope_goto      the blocks a Goto leaves, none behind a Pop Gosub.  In front of it the
  *                      compiler ends each of them, and for a For without Pop For writes the
  *                      missing one
- *   errscope_own       a loop's handlers end with each pass, not at its exit
- *   errscope_expects   a removal finds a handler as a rule
  *   errscope_counts    the SetErr just begun counts
  *   errscope.any       the program has a SetErr that counts or a Defer
  *   errscope_defers    the program has a Defer
@@ -102,17 +100,13 @@ extern "C" {
 /** @brief The kinds of a block (scope.kind). */
 enum { SCOPE_FOR = 1, SCOPE_WHILE, SCOPE_REPEAT, SCOPE_IF, SCOPE_SELECT };
 
-/** @brief What stood in a block (scope.own). */
-enum { SCOPE_SETERR = 1, SCOPE_DEFER = 2 };
-
 /** @brief An open block, part of the compiler's node of it. */
 struct scope {
     struct scope *outer;    /**< the block around it, NULL: none */
     uint32_t number;        /**< 1 for the first block of the source, 2, ... */
     uint16_t popped;        /**< 0, or 1 + the depth of its Pop (tokens2.c scopepopped) */
     uint8_t kind;           /**< SCOPE_... */
-    uint8_t own;            /**< SCOPE_SETERR, SCOPE_DEFER: one stood in it, not only in a block
-                                 inside it */
+    uint8_t seterr;         /**< a SetErr stood in it, not only in a block inside it */
     uint32_t clock;         /**< errscope.clock at its start */
     uint32_t entered;       /**< the same at the last entry directly in it, 0: none */
     uint16_t node;          /**< its number in errplaces.nodes, 0: none (so far) */
@@ -366,22 +360,12 @@ uint16_t errscope_keep(void);
  *         counts or a Defer, else 0 (s may be NULL). */
 uint16_t errscope_removal(const struct scope *s);
 
-/** @brief A SetErr or a Defer stood in the open block s up to here, not only in
- *         a block inside it: a pass of a loop then ends its handlers (#1475). */
-int errscope_own(const struct scope *s);
-
 /** @brief errscope_removal for a Pop of the block s.  Behind a Pop Gosub, up to the
  *         next jump, label, SetErr or Defer or the end of the block with the Pop
  *         Gosub, the handlers of the call have gone already, and those the
  *         removal would find belong to the caller: 0 for a block that has
  *         nothing on the stack. */
 uint16_t errscope_popremoval(const struct scope *s);
-
-/** @brief A removal from the depth d on finds a handler as a rule: a SetErr or a
- *         Defer stands in front of it in one of the open blocks from that depth on that no
- *         Pop has removed, not only in a block inside them that has ended.  1
- *         for d = 0, the ClrErr outside every block. */
-int errscope_expects(uint16_t d);
 
 /** @brief A Pop Gosub; an unconditional jump (Goto, Return, End). */
 void errscope_popgosub(void);

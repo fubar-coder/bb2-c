@@ -95,7 +95,6 @@ struct reader {
     std::string given;                      // the places the last pass got (place)
     std::string depths;                     // what errscope_goto gives in the last pass
     int lefts = 0;                          // the Gotos that leave a For without Pop For, in the first
-    bool tests = false;                     // note the removals that expect no handler
 
     static uint8_t kindof(const std::string &w)
     {
@@ -136,12 +135,6 @@ struct reader {
         for (auto &s : open)
             s.popped = 0;
         errscope_jump();
-    }
-    void removal(const std::string &w, uint16_t d)
-    {
-        note(w, d);
-        if (tests && d && !errscope_expects(d))
-            found += "t";
     }
     std::list<struct scope>::iterator innermost(uint8_t kind)
     {
@@ -217,14 +210,12 @@ struct reader {
                 errscope_endseterr();
             } else if (w == "Else" || w == "Case") {
                 auto s = innermost(w == "Else" ? SCOPE_IF : SCOPE_SELECT);
-                removal(w, errscope_removal(&*s));
+                note(w, errscope_removal(&*s));
                 endplaces(&*s);
                 errscope_branch(&*s);
                 incase.insert(&*s);
             } else if (w == "bygosub?") {
                 place(errscope_bygosub() ? "@1" : "@0");
-            } else if (w == "own?") {
-                note("own", errscope_own(&open.front()));
             } else if (w == "PopGosub") {
                 place(errscope_waits() ? "r1" : "r0");
                 errscope_popgosub();
@@ -237,11 +228,11 @@ struct reader {
                 auto s = open.begin();
                 while (s != open.end() && (s->kind != kind || s->popped))
                     ++s;
-                removal(w, errscope_popremoval(&*s));
+                note(w, errscope_popremoval(&*s));
                 s->popped = 1;
             } else if (kind && (w[0] == 'E' || w == "Next" || w == "Wend" || w == "Until")) {
                 auto s = innermost(kind);
-                removal(w, errscope_removal(&*s));
+                note(w, errscope_removal(&*s));
                 endplaces(&*s);
                 errscope_close(&*s);
                 open.erase(s);
@@ -266,7 +257,7 @@ struct reader {
                 const struct scope *s = errscope.open;
                 for (; d && n > d; n--)
                     s = s->outer;
-                removal(">", d ? errscope_removal(s) : 0);
+                note(">", d ? errscope_removal(s) : 0);
                 unpop();
                 if (!labelat(w.substr(1)))
                     refs.push_back({ w.substr(1), g });
@@ -302,11 +293,10 @@ struct reader {
     }
 };
 
-std::string compile(const std::string &source, bool tests = false)
+std::string compile(const std::string &source)
 {
     reader r;
 
-    r.tests = tests;
     std::string s = r.compile(source);
 
     errscope_stop();
@@ -392,16 +382,6 @@ TEST_CASE("which SetErr count")
     CHECK(compile("While SetErr If x EndIf EndSetErr Wend") == "2 S100 EndIf0 Wend1");
 }
 
-TEST_CASE("a loop with a SetErr of its own")
-{
-    // up to the place, not further down
-    CHECK(compile("For own? SetErr x EndSetErr own? Next") == "2 own0 S104 own1 Next1");
-    // only in a block inside it
-    CHECK(compile("While If SetErr x EndSetErr own? EndIf own? Wend") == "2 S200 own1 EndIf2 own0 Wend1");
-    // each branch and each new loop begins without one
-    CHECK(compile("If SetErr x EndSetErr Else own? EndIf Repeat own? Until") == "2 S100 Else1 own0 EndIf0 own0 Until0");
-}
-
 TEST_CASE("a program without a SetErr that counts has one pass and no memory")
 {
     long made = blocksmade;
@@ -427,28 +407,11 @@ TEST_CASE("the ends of blocks")
     // several Pops from the inside out
     CHECK(compile("For For SetErr x EndSetErr If PopFor PopFor >o EndIf Next Next :o") ==
           "2 S208 PopFor2 PopFor1 >1 EndIf0 Next2 Next1");
+    // a Goto out of the block inside it, which has none; an empty SetErr beside it
+    CHECK(compile("While SetErr x EndSetErr If >o EndIf Wend :o") == "2 S100 >1 EndIf0 Wend1");
+    CHECK(compile("While SetErr EndSetErr If SetErr x EndSetErr EndIf Wend") == "2 s100 S200 EndIf2 Wend1");
     // blocks that do not nest: "For : If : Next : End If"
     CHECK(compile("For If SetErr x EndSetErr Next SetErr x EndSetErr EndIf") == "2 S204 Next1 S100 EndIf1");
-}
-
-TEST_CASE("a removal that expects no handler")
-{
-    const std::string s = " SetErr x EndSetErr ";
-
-    // the block has a SetErr of its own, or only one inside it that has ended
-    CHECK(compile("While" + s + "Wend", true) == "2 S100 Wend1");
-    CHECK(compile("While If" + s + "EndIf Wend", true) == "2 S200 EndIf2 Wend1t");
-    // one behind the place does not count, an empty one does
-    CHECK(compile("While If x >o EndIf" + s + "Wend :o", true) == "2 >1t EndIf0 S100 Wend1");
-    CHECK(compile("While SetErr EndSetErr If" + s + "EndIf Wend", true) == "2 s100 S200 EndIf2 Wend1");
-    // each branch for itself
-    CHECK(compile("If" + s + "Else If" + s + "EndIf EndIf", true) == "2 S100 Else1 S200 EndIf2 EndIf1t");
-    // a Goto: any of the blocks it leaves; behind the Pop of the block none
-    CHECK(compile("While If" + s + ">o EndIf Wend :o", true) == "2 S200 >1 EndIf2 Wend1t");
-    CHECK(compile("While" + s + "If >o EndIf Wend :o", true) == "2 S100 >1 EndIf0 Wend1");
-    CHECK(compile("For" + s + "PopFor >o Next :o", true) == "2 S104 PopFor1 >1t Next1");
-    // blocks that do not nest
-    CHECK(compile("For If" + s + "Next EndIf", true) == "2 S204 Next1 EndIf1");
 }
 
 TEST_CASE("the bytes on the stack")
@@ -630,10 +593,9 @@ TEST_CASE("a Defer ends like a handler")
     CHECK(compile(":s While If Defer >o >s EndIf Wend :o") == "t D200 >1 >1 EndIf2 Wend1");
     CHECK(compile("For Defer >o Next :o") == "2 D104 >1 Next1");
     // directly in the body of its loop, or only in a block inside it
-    CHECK(compile("While own? Defer own? If own? EndIf own? Wend") ==
-          "2 own0 D100 own1 own0 EndIf0 own1 Wend1");
-    CHECK(compile("While If Defer EndIf own? Wend", true) == "2 D200 EndIf2 own0 Wend1t");
-    CHECK(compile("While Defer If >o EndIf Wend :o", true) == "2 D100 >1 EndIf0 Wend1");
+    CHECK(compile("While Defer If EndIf Wend") == "2 D100 EndIf0 Wend1");
+    CHECK(compile("While If Defer EndIf Wend") == "2 D200 EndIf2 Wend1");
+    CHECK(compile("While Defer If >o EndIf Wend :o") == "2 D100 >1 EndIf0 Wend1");
     // behind a Pop Gosub it is one of the caller's, as a SetErr is
     CHECK(compile("If Defer PopGosub PopIf EndIf") == "2 D100 PopIf0 EndIf1");
     CHECK(compile("If PopGosub Defer PopIf EndIf") == "2 D100 PopIf1 EndIf1");
