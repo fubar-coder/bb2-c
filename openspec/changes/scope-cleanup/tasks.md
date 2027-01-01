@@ -30,12 +30,14 @@ Until group 3 is done a `Defer` compiles but does not run its statement: groups 
 
 ## 3. The chain
 
-- [ ] 3.1 Add tests in both modes for the scenarios on blocks, leaving a block, order and calls; verify that they fail without the runtime
-- [ ] 3.2 Add cleanups to the records of `seterrlib`: add, link below the handler of the block, reached again, run at a removal with the registers of design.md, "The structure", kept; split the operation of `ClrErr` and `SetErr`, which keep the `Defer`s of their block, from that of a block end; run them at the end of a pass in a loop with a `Defer` directly in its body; put the removal at the first `Case` in front of taking the value off the stack; verify the tests of 3.1 on blocks and order, and that a program with a `SetErr` and no `Defer` behaves as before
-- [ ] 3.3 Run the `Defer`s at Return and Pop Gosub before the entry of the Gosub and the return address are touched, in a recursion and in a subroutine of a procedure too; verify the scenarios of "Each call has Defers of its own", and that a Return without a `Defer` to run changes no register
-- [ ] 3.4 Run them at the one end of a procedure, in front of the freeing of its memory; verify every way out, a local string as an argument, "A string result", and a procedure without parameters and locals, which needs a frame
-- [ ] 3.5 Run the statement at once and raise "Out of Memory!" when an entry gets no memory; verify a failing allocation without a handler, nine and more entries, and that nothing stays allocated after the end (with a handler: 4.2)
-- [ ] 3.6 Leave the chain alone on the system stack; verify the scenario of a subroutine called from an interrupt routine, with the interrupt running while the main program adds and removes entries, on Kickstart 1.3 and 3.1
+- [x] 3.1 Add tests in both modes for the scenarios on blocks, leaving a block, order and calls; verify that they fail without the runtime
+- [x] 3.2 Add cleanups to the records of `seterrlib`: add, link below the handler of the block, reached again, run at a removal with the registers of design.md, "The structure", kept; split the operation of `ClrErr` and `SetErr`, which keep the `Defer`s of their block, from that of a block end; run them at the end of a pass in a loop with a `Defer` directly in its body; put the removal at the first `Case` in front of taking the value off the stack; verify the tests of 3.1 on blocks and order, and that a program with a `SetErr` and no `Defer` behaves as before
+- [x] 3.3 Run the `Defer`s at Return and Pop Gosub before the entry of the Gosub and the return address are touched, in a recursion and in a subroutine of a procedure too; verify the scenarios of "Each call has Defers of its own", and that a Return without a `Defer` to run changes no register
+- [x] 3.4 Run them at the one end of a procedure, in front of the freeing of its memory; verify every way out, a local string as an argument, "A string result", and a procedure without parameters and locals, which needs a frame
+- [x] 3.5 Run the statement at once and raise "Out of Memory!" when an entry gets no memory; verify a failing allocation without a handler, nine and more entries, and that nothing stays allocated after the end (with a handler: 4.2)
+- [x] 3.6 Leave the chain alone on the system stack; verify the scenario of a subroutine called from an interrupt routine, with the interrupt running while the main program adds and removes entries, on Kickstart 1.3 and 3.1
+
+Changed results: `libs/seterrlib/seterrlib.obj` and every program with a `SetErr` (740 bytes more, the library) or a `Defer`.
 
 ## 4. Errors and the end of the program
 
