@@ -952,10 +952,10 @@ In the port the requester is the host's: `compile` asks `host_buffers()`
 (`compui/buffers.c`), the headless editor enlarges up to four times and
 then gives up (`edstub_buffers`, `shared/edstub/services.c`).
 
-In the port a program with a SetErr that contains something is compiled once
-more after the first `dopass`, before these steps: the code of its blocks,
-Goto and Return depends on what stands further down
-([blitz2/call-frames.md](blitz2/call-frames.md), "SetErr").
+In the port a program with a SetErr that contains something or a Defer is
+compiled once more after the first `dopass`, before these steps: the code of its
+blocks, Goto and Return depends on what stands further down
+([blitz2/call-frames.md](blitz2/call-frames.md), "SetErr" and "Defer").
 
 `dopass` compiles the **whole program in one pass**: labels used before
 their definition are collected as a reference list and filled in at the definition

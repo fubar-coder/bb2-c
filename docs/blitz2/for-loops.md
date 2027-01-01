@@ -103,7 +103,8 @@ the check). Since the entry lies below the values, the check covers S too.
 What it finds: a Next or Pop For without its loop (a jump into the body, a
 subroutine without its own loop) and one whose loop has another S than the
 newest entry. Two loops of the same S are not told apart: after a Goto out
-of an inner loop without Pop For the outer Next takes the inner loop's entry.
+of an inner loop without Pop For (an On..Goto, or a program without Defer and
+SetErr) the outer Next takes the inner loop's entry.
 With S = 0 the outer loop still counts right, since it needs nothing from the
 stack; its entry stays there.
 
@@ -146,7 +147,14 @@ its Pop For, a later Pop For meant for the outer loop is counted for the
 inner one again. With loops of the same size on the stack the result is right
 all the same.
 
-A Goto removes nothing, so jumping out of the body and back into it works.
+In a program without a Defer and without a SetErr that contains something a
+Goto removes nothing, so jumping out of the body and back into it works. In a
+program with one of them a Goto that leaves a loop without Pop For gets the
+code of the Pop For from the compiler (`gotoleaves` in `stmts.c`), one for each
+loop it leaves, in front of the `jmp`, except behind a Pop Gosub, where the
+loop is the caller's. The loop has then ended: a jump back into it breaks it,
+and so does inline assembler in front of the Goto that has taken the values
+from the stack itself. An On..Goto gets no Pop For.
 
 A block, or a branch of it, that ends with a mark of its own still set gives
 the warning `popforstay` at the line of the Pop For: no unconditional jump
@@ -164,7 +172,7 @@ enters (`forgoto`, `forforward`, `forjudge` in `tokens2.c`):
 | Leaves | Enters | Result |
 |---|---|---|
 | 0 | 0 | nothing |
-| 1 or more | 0 | the warning `forleave` when a loop is left that no Pop For of the block has removed and that has something on the stack (with runtime error checking every loop, by its entry) |
+| 1 or more | 0 | the warning `forleave` when a loop is left that no Pop For of the block has removed and that has something on the stack (with runtime error checking every loop, by its entry); in a program with a Defer or a SetErr that contains something also for a Goto that leaves a loop with nothing on the stack |
 | 0 | 1 or more | the warning `forenter` |
 | 1 or more | 1 or more | the error "Goto from one For loop into another" |
 

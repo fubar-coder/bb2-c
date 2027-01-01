@@ -363,10 +363,12 @@ stay for the contract of the original's library; the port's compiler does
 not call them.
 
 seterrlib (`libs/seterrlib/seterrlib.c`, system library 64010 with the
-tokens `$D800` to `$D80C`) is joined into the same BigLib. It keeps the
-registered SetErr handlers and Defers of a program and chooses the one that takes an
-error; how it works with errtraplib is in
-[../blitz2/call-frames.md](../blitz2/call-frames.md), "SetErr" (#1466).
+tokens `$D800` to `$D813`) is joined into the same BigLib. It keeps the
+SetErr handlers and Defers of a program, in one Defer block for each call,
+chooses the handler that takes an error and runs the Defers; how it works,
+also with errtraplib and with debuglib's token `$D50A` (`setcut`), is in
+[../blitz2/call-frames.md](../blitz2/call-frames.md), "SetErr" and "Defer"
+(#1466, #1477).
 
 gosublib and seterrlib, unlike compilerlib (below), are copied whole into a
 program that uses one of their routines.

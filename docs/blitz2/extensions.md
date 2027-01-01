@@ -188,7 +188,15 @@ file is closed at the end of that line, at once when nothing follows.
   `Function Return` and `AsmExit`, while its local variables are still there.
 * The `Defer` executed last runs first. One that is executed again while it
   still waits in the same call and block changes nothing and keeps its place.
-  Each call has its own, also in a recursion.
+  Each call has its own, also in a recursion. The `Defer`s of a block that was
+  left without its end (`On..Goto`, or a block with a `Gosub` in a text with
+  `Pop Gosub`) run before those of the block around it.
+* A `Goto` out of a `For` without `Pop For` ends the loop: in a program with a
+  `Defer` or a `SetErr` that is not empty the compiler writes the missing `Pop
+  For` itself and warns (`forleave`), with and without runtime error checking
+  ([for-loops.md](for-loops.md)).
+* The statements of a `Defer` left by `On..Goto`, or by a `Gosub` in a text with
+  `Pop Gosub`, run later: at the latest with the block around it or the call.
 * `End` and the end of the source run all open `Defer`s, those of all calls,
   in front of the end of the libraries. With runtime error checking so does the
   end by Ctrl-C at `Print`, `NPrint`, `Edit` or `Edit$` (#43), with return
@@ -197,9 +205,11 @@ file is closed at the end of that line, at once when nothing follows.
 * A `Defer` changes neither the result of a Function nor the value of a
   `Select`. A `Return` or `Pop Gosub` that runs one can change the registers.
 
-A `Defer` that gets no memory for its entry (more than eight handlers and
-`Defer`s at a time need memory) runs its statement at once and then raises "Out
-of Memory!".
+A `Defer` of a subroutine call that gets no memory for the block of the call
+(eight calls by `Gosub` with a `Defer` or `SetErr` at a time need none, further
+ones come from `AllocMem`) runs its statement at once and then raises "Out of
+Memory!". A `Statement` or `Function` and the main program need no memory for
+their `Defer`s.
 
 ### Errors
 
@@ -236,27 +246,33 @@ Variables and objects:
   the `Defer`, and runs in the mode the program is in then. With runtime error
   checking a command of one mode raises its error there when the mode differs.
 
-Jumps (the compiler gives no warning):
+Jumps:
 
 * A loop made of `Goto`s is no block: a `Defer` in it waits once for all
   rounds.
-* A `For` left by `Goto` without `Pop For` counts as still open: its `Defer`s,
-  and those of the blocks left with it, wait, at the latest until the call
-  ends. A `Defer`, `SetErr`, `ClrErr` or end of a block outside that loop can
-  run them earlier.
-* Such a `For` with values on the stack (every `For` with runtime error
-  checking, and one whose end value or step is no constant) also disturbs the
-  blocks around it: their `Defer`s can run only at the end of the call, or more
-  than once, and a `Defer` behind the loop can run before the handler of its
-  own block starts. A `Return` behind it does not find its return address, with
-  checking "Return without Gosub".
+* A program that jumps back into a `For` that a `Goto` without `Pop For` has
+  left breaks, since the loop has ended (warning `forenter`). So does one that
+  repairs the stack pointer by assembler in front of such a `Goto`.
 * A `Goto` out of a `Select` in front of its first `Case` without `Pop Select`
-  leaves the value on the stack, with the same effect on the blocks around the
-  `Select`.
+  leaves the value on the stack. In code that a `Gosub` can run, the `Defer`s
+  registered until then are no longer found by the ends of their blocks.
+* `On..Goto` out of a `For` with values on the stack (every `For` with runtime
+  error checking, and one whose end value or step is no constant) gives only the
+  warning: the `Defer`s of the call can run later or be lost.
 * After `Pop Gosub`, a `Goto` out of the block of the `Gosub` runs none of the
   caller's `Defer`s: its blocks count as not left.
-* `On..Goto` out of a block and an assembler jump or `RTS` can leave `Defer`s
-  waiting, remove them without running, or let them run later in another call.
+* A subroutine in the text of a `For` with values on the stack, whose `Gosub` or
+  `Return` stands outside that loop: its `Defer`s can be lost.
+* `On..Goto` out of a block and an assembler jump can leave `Defer`s waiting,
+  remove them without running, or let them run later in another call. A
+  `Statement`, `Function` or subroutine with a `Defer` that leaves with an `RTS`
+  of its own is not supported; `AsmExit` leaves a procedure and runs them.
+
+Others: a deep recursion needs more stack (4 bytes and 4 for each `Defer` of the
+procedure, and the frame). `SKP` of the debugger on the end of a block passes its
+code by, so its `Defer`s can run at the end of another block or be dropped. A
+second task that runs BASIC code with a `Defer` (`CreateThread`) is not
+supported.
 
 Where no `Defer` runs after an error:
 
@@ -271,8 +287,10 @@ Where no `Defer` runs after an error:
   not run, and without a handler none runs. The ends of blocks, passes and
   calls, `End` and the end of the source run them.
 
-A `Defer` in a subroutine or procedure that a `SetInt` routine calls is not
-refused: it registers nothing, and its statement never runs.
+A `Defer` in a subroutine that a `SetInt` routine calls is not refused: it
+registers nothing, and its statement never runs. The `Defer`s of a `Statement`
+or `Function` called there run. A line of the debugger that fails runs none of
+the `Defer`s of the calls it has made.
 
 ## Includes in blitz2-compiler
 
