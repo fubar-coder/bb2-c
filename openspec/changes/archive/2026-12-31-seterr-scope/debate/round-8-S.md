@@ -232,6 +232,8 @@ S9: without removal and test, wrong stack). Emit it for the other Pops too.
 
 ## Method and limits of the simulation
 
+(The Python programs are not in the repository.)
+
 `sim/model.py`: a small compiler and runtime for SetErr, ClrErr, ErrFail, blocks,
 For/Select stack values, Gosub, Return and Pop, stack kept cell by cell; "wrong
 stack" = what lies above P differs from the time of the SetErr. `scen*.py`: S1-S13.

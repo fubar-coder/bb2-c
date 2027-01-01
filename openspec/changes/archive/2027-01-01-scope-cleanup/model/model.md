@@ -1,5 +1,7 @@
 # The rule "the handler is the newest entry of its block" on a host model
 
+The programs named here were throw-away ones and are not in the repository.
+
 Task 1.2 of [scope-cleanup](../tasks.md). A one-off analysis kept as evidence, no part of the build.
 
 ```
