@@ -7,7 +7,8 @@
 #                 (the program's output and rc=N; tools/lib/corpusexpect)
 # The build step writes the sources from the site (siteexamples extract: it
 # fails for a block without an entry in the manifest or an entry without a
-# block), tokenises them like TED (tedsrc tok) and the passes run them:
+# block), tokenises them like TED (tedsrc tok, with the token list of the build,
+# which has the port's own words such as Defer) and the passes run them:
 #   site_examples_run      the run examples compiled by blitz2-c with the
 #                          C libraries (and the prev build), run, the
 #                          output compared with expect/default/NAME.out
@@ -28,7 +29,7 @@ set(SE_MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/examples.txt)
 set(SE_EXPECT ${CMAKE_CURRENT_SOURCE_DIR}/expect)
 set(SE_TEXT ${CMAKE_CURRENT_BINARY_DIR}/text)
 set(SE_SRC ${CMAKE_CURRENT_BINARY_DIR}/src)
-set(SE_TOKENS ${PROJECT_SOURCE_DIR}/tests/data/ted-tokens.txt)
+set(SE_TOKENS ${BASIC_TEST_TOKENS})
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SE_MANIFEST})
 
 # the manifest: name, mode and userlibs of every entry (the tool checks the
@@ -104,7 +105,7 @@ foreach(g IN LISTS se_groups)
 		add_custom_command(OUTPUT ${SE_SRC}/${g}/${n}.bb2
 			COMMAND ${CMAKE_COMMAND} -E make_directory ${SE_SRC}/${g}
 			COMMAND ${TEDSRC} tok ${tok} ${SE_TEXT}/${n}.bas ${SE_SRC}/${g}/${n}.bb2
-			DEPENDS ${SE_TEXT}/${n}.bas ${tok} ${TEDSRC} host_tools
+			DEPENDS ${SE_TEXT}/${n}.bas ${tok} ${TEDSRC} basic_test_tokens host_tools
 			COMMENT "Tokenising site example ${n}"
 			VERBATIM)
 		list(APPEND _se_tokenised ${SE_SRC}/${g}/${n}.bb2)
@@ -212,7 +213,7 @@ set(_se_broken_src ${CMAKE_CURRENT_BINARY_DIR}/selftest/broken.bb2)
 add_custom_command(OUTPUT ${_se_broken_src}
 	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/selftest
 	COMMAND ${TEDSRC} tok ${SE_TOKENS} ${CMAKE_CURRENT_SOURCE_DIR}/selftest/broken.bas ${_se_broken_src}
-	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/selftest/broken.bas ${SE_TOKENS} ${TEDSRC} host_tools
+	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/selftest/broken.bas ${SE_TOKENS} ${TEDSRC} basic_test_tokens host_tools
 	COMMENT "Tokenising the broken site example"
 	VERBATIM)
 add_custom_target(site_examples_selftest_sources ALL DEPENDS ${_se_broken_src})
