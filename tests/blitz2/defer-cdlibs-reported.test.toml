@@ -1,0 +1,21 @@
+# defer-cdlibs-reported.test.bas: an extension of the port (#1477).  The
+# original has no Defer: the compile ends at the word, whose token it does not
+# know.  The port with the CD's libraries and runtime error checking, and with
+# its own for the contrast (the Defers run there: defer-reported).
+extension = 1477
+exclude = ["compiler=orig210,libs=clib"]
+runtime-errors = "on"
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+
+[asserts]
+output = "not contains \"wrong\""
+
+[deviations."compiler=orig210"]
+"end.case" = "not exists"
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

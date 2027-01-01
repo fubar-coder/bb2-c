@@ -1,0 +1,23 @@
+# defer-memory-handler.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# The port with its own libraries: with the CD's errtraplib an error drops the
+# Defers (defer-cdlibs).
+extension = 1477
+runwrap = "@INJECT@|track"
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib", "compiler=orig210,runtime-errors=off"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[asserts]
+inject = "contains \"track: 0 allocations left, 0 bytes\""
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+inject = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

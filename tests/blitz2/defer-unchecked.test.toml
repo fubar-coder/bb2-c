@@ -1,0 +1,34 @@
+# defer-unchecked.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# Without runtime error checking; the port with its own libraries: with the
+# CD's errtraplib the Defers do not run (defer-cdlibs).
+extension = 1477
+runtime-errors = "off"
+exclude = ["compiler=port,libs=cd", "compiler=orig210,libs=clib", "compiler=orig210,machine=a500"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+machine = ["a500", "a1200"]
+
+[asserts]
+session = "== crash"
+requester = "count == 1"
+"crash.alert" = "== $80000020"
+rc = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+
+[asserts."machine=a500"]
+"crash.alert" = "== $00000020"
+
+[asserts."case=defers"]
+"check.dn_last.order" = "== ok"
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+session = "== done"
+requester = "count == 0"
+"crash.alert" = "not exists"
+output = "not exists"
+"check.dn_last.order" = "== not-run"

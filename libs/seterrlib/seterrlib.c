@@ -55,7 +55,7 @@
  *   recproc those of the procedure, P < A4, its subroutines included;
  *   recset, recdef, recclh, recend what lies deeper than d, left by a For without
  *          Pop For or an On..Goto; recset then replaces the handler of its block;
- *   recall all entries.
+ *   recall all entries, and an error those above its handler.
  * A handler only goes, a Defer runs its statement.  Entries of calls that have
  * ended, by an RTS of the program, go first and without running: their frame
  * is gone.  With nothing to remove recclr returns after one or two comparisons,
@@ -126,14 +126,26 @@
  * a Defer (errscope.h, errscope_tests), elsewhere gosublib's.
  *
  * An error: errtraplib's newtrap asks choose, in supervisor mode, for the
- * newest handler with A7 <= P (sethook, $D206); none: the error goes to the
- * trap handler before.  The entries above it go, the Defers among them without
- * running, as all that are left at the end of the program.
- * An errtraplib without sethook (the CD's) has one
- * handler: recset registers start there, the removal of the last one
- * clears it; the error goes to the newest handler.  start loads the
- * registers of the record and jumps to its handler with the message in d0.
- * Fixed (#1470): it also puts the string base, the library variable of
+ * newest handler with A7 <= P (sethook, $D206).  choose changes nothing in the
+ * chain; the program goes on at start, with the stack pointer of the error, which
+ * takes off all above the handler (leave), then loads the registers of its
+ * record and jumps to it with the message in d0.  No handler: with the debugger
+ * the error goes to the trap handler before, and the chain stays, since the
+ * program can go on.  Otherwise the program goes on at final, which takes
+ * all entries off, loads the registers of the error and raises it again at its own
+ * TRAP #0; the chain is empty then, and the trap handler before gets it.
+ * leave takes two steps.  First each running entry drops the rest of its exit:
+ * the Defers below it down to its place get an empty routine, handlers stay,
+ * and nothing runs.  With the place 0 that ends at the handler that takes the
+ * error, the first one below.  The empty ones below the handler go with their
+ * block. Then the Defers that are left run, from the top down to the handler;
+ * the running entries only go.
+ * An errtraplib without sethook (the CD's) has one handler: recset registers
+ * direct there, the removal of the last one clears it; the error goes to the newest
+ * handler.  The stack pointer is that of a SetErr already, so the Defers above it
+ * go without running; without a handler they stay.
+ * Before the handler starts:
+ * Fixed (#1470): start puts the string base, the library variable of
  * strings1lib, back to its value at the program's start and loads a3 from it.
  * A Function called while a statement builds a string moves the base, and an
  * error that leaves the Function leaves it there; the original goes on so.
@@ -153,11 +165,12 @@
  * whose statement can still need its strings.
  *
  * The init gets four longs on the stack from the compiler (makeinits,
- * libcall.c): 4(sp) runtime error checking, 8(sp) errtraplib's sethook, 0
- * without it, 12(sp) the address of the string base, 0 in a program without
- * strings1lib, 16(sp) memlib's jump table, 0 without memlib or when its
- * header lacks BL_RECOVER (the CD's).  A program can run again without being
- * loaded again, so it sets everything.
+ * libcall.c): 4(sp) bit 0 runtime error checking, bit 1, only set in a program
+ * with a Defer, the debugger (debuglib is linked), 8(sp) errtraplib's sethook,
+ * 0 without it, 12(sp) the address of the string base, 0 in a program without
+ * strings1lib, 16(sp) memlib's jump table, 0 without memlib or when its header
+ * lacks BL_RECOVER (the CD's).  A program can run again without being loaded
+ * again, so it sets everything.
  */
 #include "blitzlib.h"
 
@@ -199,7 +212,11 @@ BLITZ_LIBFIN();
 #define SBASE  "24"             /* its value at the program's start */
 #define MEMBASE "28"            /* memlib's jump table with release, 0: none */
 #define BLOCKS "32"             /* the blocks of AllocMem, 0: none */
-#define FIRST  "52"             /* the first records, behind the sentinel at 36 */
+#define TAKER  "36"             /* the handler that takes the error, the sentinel: none */
+#define AGAIN  "40"             /* the TRAP #0 of an error without a handler */
+#define PROGA5 "44"             /* a5 of the program */
+#define DEBUGGED "48"           /* a byte: the debugger */
+#define FIRST  "66"             /* the first records, behind the sentinel at 50 */
 /* an entry: P at 0 */
 #define KIND   "4"              /* a word: 0 a handler, 1 a Defer, 2 its statement runs */
 #define DEPTH  "6"
@@ -239,7 +256,8 @@ BLITZ_ASM_BLOCK(seterrlib,
 "_rectop:\n"
 "data:   .long   -1,0\n"
 "   .word   -1,0\n"
-"   .long   0,0,0,0,0,0\n"
+"   .long   0,0,0,0,0,0,0,0,0\n"
+"   .word   0\n"
 "sentinel: .long -1\n"
 "   .word   0,-1\n"
 "   .long   0,0\n"
@@ -253,6 +271,9 @@ BLITZ_ASM_BLOCK(seterrlib,
 "   movem.l d0/a0-a1/a3,-(sp)\n"        /* the arguments are at 20 */
 "   lea     data(pc),a3\n"
 "   move.l  a4," ROOT "(a3)\n"
+"   move.l  a5," PROGA5 "(a3)\n"
+"   btst    #1,23(sp)\n"
+"   sne     " DEBUGGED "(a3)\n"
 "   clr.l   " LASTMSG "(a3)\n"
 "   clr.l   " BLOCKS "(a3)\n"
 "   tst.w   22(sp)\n"
@@ -377,7 +398,7 @@ SETHEAD("a0")
 
 /* the entries down to a1, which stays, are taken off, the newest first, and the
    Defers among them run, but one whose statement runs already (the end of the
-   program) only goes; there is at least one entry.  unwindto: a0 = the
+   program, an error) only goes; there is at least one entry.  unwindto: a0 = the
    place.  Keeps d0, a1, a3 and a4, and without a Defer every register but a0 and a2 */
 "unwind:\n"
 "   movea.l a1,a0\n"
@@ -491,7 +512,7 @@ ONTOP
 "   move.l  -8(a4)," FORS "(a1)\n"
 "2: tst.w   (a0)\n"
 "   bpl.s   3f\n"
-"   pea     start(pc)\n"
+"   pea     direct(pc)\n"
 "   move.l  (sp)+,d0\n"
 "   jsr     _blitz_tok+0x8000d201\n"    /* seterr, changes a0 */
 "3: rts\n"
@@ -837,21 +858,37 @@ UNLESS_SYSTEM("a0", "1f")
 "   bne.w   unwindto\n"
 "   rts\n"
 
-/* the hook of errtraplib's newtrap, in supervisor mode: d1 = start, 0: no
-   handler is live.  Changes d1 only */
+/* the hook of errtraplib's newtrap, in supervisor mode: d1 = where the program goes
+   on, 0: the error goes to the trap handler before.  Behind the return address lies the
+   frame of the TRAP #0: SR, PC.  Changes d1 only */
 "choose:\n"
 "   movem.l a0-a1,-(sp)\n"
 "   move    usp,a0\n"
-"   bsr.w   find\n"
-"   bsr.w   handler\n"
+"   movea.l data+" TOP "(pc),a1\n"
+"   bra.s   2f\n"
+"1: movea.l " PREV "(a1),a1\n"
+"2: cmpa.l  (a1),a0\n"
+"   bhi.s   1b\n"
+"   tst.w   " KIND "(a1)\n"
+"   bne.s   1b\n"
+"   lea     data(pc),a0\n"
+"   move.l  a1," TAKER "(a0)\n"
 "   move.l  (a1),d1\n"
 "   addq.l  #1,d1\n"
-"   beq.s   1f\n"                      /* the sentinel */
-"   bsr.w   settop\n"
+"   beq.s   5f\n"                      /* the sentinel */
 "   lea     start(pc),a0\n"
-"   move.l  a0,d1\n"
-"1: movem.l (sp)+,a0-a1\n"
+"3: move.l  a0,d1\n"
+"4: movem.l (sp)+,a0-a1\n"
 "   rts\n"
+"5: cmpa.l  " TOP "(a0),a1\n"
+"   beq.s   4b\n"                      /* nothing to run, d1 = 0 */
+"   tst.b   " DEBUGGED "(a0)\n"
+"   bne.s   4b\n"
+"   move.l  14(sp),d1\n"
+"   subq.l  #2,d1\n"
+"   move.l  d1," AGAIN "(a0)\n"
+"   lea     final(pc),a0\n"
+"   bra.s   3b\n"
 
 /* memlib's err1 asks before it frees the program's memory (setlive): d0 = 0,
    when no handler will take an error its caller raises and no Defer waits.  Changes
@@ -872,16 +909,71 @@ UNLESS_SYSTEM("a0", "1f")
 "3: movem.l (sp)+,a0-a1\n"
 "   rts\n"
 
-/* the newest handler takes the error with the message d0; the data at a1,
-   since a3 belongs to the program */
-"start:\n"
+/* an error leaves all above TAKER: a0 = its A7, d1 = the place.  Keeps nothing but
+   the stack; a5 may be any at the error */
+"leave:\n"
+"   movea.l data+" PROGA5 "(pc),a5\n"
+"   move.l  d1,-(sp)\n"
+"   bsr.w   find\n"
+"   bsr.w   settop\n"
+"   lea     norun(pc),a3\n"
+/* what the running ones had still to do is dropped */
+"1: cmpa.l  data+" TAKER "(pc),a1\n"
+"   beq.s   5f\n"
+"   cmpi.w  #2," KIND "(a1)\n"
+"   bne.s   4f\n"
+"   movea.l a1,a0\n"
+"   move.l  " PLACE "(a1),d1\n"
+"2: movea.l " PREV "(a0),a0\n"
+"   cmpa.l  d1,a0\n"
+"   beq.s   4f\n"
+"   tst.w   " KIND "(a0)\n"
+"   beq.s   3f\n"
+"   move.l  a3," ROUTINE "(a0)\n"
+"   bra.s   2b\n"
+"3: tst.l   d1\n"
+"   bne.s   2b\n"                      /* a handler in between stays */
+"4: movea.l " PREV "(a1),a1\n"
+"   bra.s   1b\n"
+/* the rest runs */
+"5: movea.l (sp)+,a0\n"
+"   cmpa.l  data+" TOP "(pc),a1\n"
+"   bne.w   unwindto\n"
+"   rts\n"
+
+/* an error without a handler: the Defers, then the error again at its place */
+"final:\n"
+"   movem.l d0-d7/a0-a6,-(sp)\n"
+"   lea     60(sp),a0\n"
+"   moveq   #0,d1\n"
+"   bsr.s   leave\n"
+"   movem.l (sp)+,d0-d7/a0-a6\n"
+"   move.l  data+" AGAIN "(pc),-(sp)\n"
+"   rts\n"
+
+/* the same from an errtraplib that does not ask choose */
+"direct:\n"
 "   movea.l data+" TOP "(pc),a1\n"
-"   tst.w   " KIND "(a1)\n"
-"   beq.s   1f\n"                      /* always when errtraplib has asked choose */
 "   bsr.w   handler\n"
 "   bsr.w   settop\n"
-"1: movea.l a1,a0\n"
+"   movea.l a1,a0\n"
 "   lea     data(pc),a1\n"
+"   bra.s   took\n"
+/* the handler TAKER takes the error with the message d0; sp is that of the error */
+"start:\n"
+"   lea     data(pc),a1\n"
+"   movea.l " TAKER "(a1),a0\n"
+"   cmpa.l  " TOP "(a1),a0\n"
+"   beq.s   took\n"
+"   move.l  a0,d1\n"
+"   movea.l sp,a0\n"
+"   move.l  d0,-(sp)\n"
+"   bsr.w   leave\n"
+"   move.l  (sp)+,d0\n"
+"   lea     data(pc),a1\n"
+"   movea.l " TOP "(a1),a0\n"
+/* a0 is the handler, a1 the data, since a3 belongs to the program */
+"took:\n"
 "   move.l  (a0),sp\n"
 "   move.l  d0," MSG "(a0)\n"
 "   move.l  d0," LASTMSG "(a1)\n"

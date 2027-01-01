@@ -1,0 +1,22 @@
+# defer-cdlibs.test.bas: an extension of the port (#1477).  The original
+# has no Defer: the compile ends at the word, whose token it does not know.
+# The port with the CD's libraries: their errtraplib moves the stack pointer
+# before the runtime of Defer gets control.  With its own libraries for the
+# contrast: there the error runs the Defers it leaves.
+extension = 1477
+exclude = ["compiler=orig210,runtime-errors=off", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig210"]
+libs = ["cd", "clib"]
+runtime-errors = ["off", "on"]
+
+[asserts."libs=clib,case=error_to_handler"]
+"check.error_to_handler.order" = "== fail"
+
+[deviations."compiler=orig210"]
+compile = "contains \"Garbage at End of Line\""
+output = "not exists"
+"end.case" = "not exists"
+"end.run" = "not exists"
+rc = "not exists"

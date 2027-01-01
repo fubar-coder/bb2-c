@@ -953,7 +953,7 @@ static void rootframe(void)
 }
 
 /* no asm counterpart (change seterr-scope): the four longs the init of
-   seterrlib takes on the stack: runtime error checking, below it sethook of
+   seterrlib takes on the stack: 1 with runtime error checking, below it sethook of
    an errtraplib that has it, else 0, the address of the string base (the
    library variable of strings1lib, whose init has run: makeinits goes down),
    0 in a program without strings1lib (#1470), and the jump table of a memlib
@@ -961,7 +961,8 @@ static void rootframe(void)
    whether sethook and release are there: a token does not, since b2findtoke
    takes the first library with the token's range.  All libraries of the
    program are known here; memlib is only looked at, so this neither links it
-   nor gives a procedure a local list */
+   nor gives a procedure a local list.  In a program with a Defer (#1477) the
+   first is 3 with the debugger, where an error unwinds nothing */
 static void seterrargs(void)
 {
     const struct blitzlib *bl = findlibnoerr(65530);
@@ -986,7 +987,7 @@ static void seterrargs(void)
         pokel(hook);
     } else
         pokewd(0x42a7);                 /* clr.l -(a7) */
-    pokel(0x48780000UL | (chklayout ? 1 : 0));  /* pea n.w */
+    pokel(0x48780000UL | (!chklayout ? 0 : errscope_defers() && !makeexec ? 3 : 1));    /* pea n.w */
 }
 
 /* blitz2.s:11140 makeinits - make any initialing jsr's */

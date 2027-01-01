@@ -293,7 +293,8 @@ program ends.
 
 "Out of Memory!" is raised by memlib's `err1`, which frees all memory of the
 program first, global memory included. It frees nothing when a handler will take
-the error (#1472): through `setlive`, at 20 of the same table, the init of
+the error (#1472) or a Defer waits, whose statement can still need its
+strings (#1477): through `setlive`, at 20 of the same table, the init of
 seterrlib gives it the routine `live`, which looks for a handler above the stack
 pointer as `choose` does. With an errtraplib without `sethook` the newest handler
 counts, live or not, since it takes the error there. In a SetInt routine the
@@ -325,12 +326,16 @@ errtraplib asks seterrlib for the handler (`sethook`, `$D206`) before its
 trap handler returns, so an error that no handler takes reaches the debugger
 with its place and stack. The flag `LIBF_RECOVER` in its header tells the
 compiler that it can (`seterrargs`, `libcall.c`). The original's errtraplib
-cannot: SetErr registers seterrlib's routine `start` with it, which starts the
-newest handler.
+cannot: SetErr registers seterrlib's routine `direct` with it, which starts the
+newest handler; open Defers above it are dropped (#1477).
 
 ### When no handler takes an error
 
-The error ends the program as in one without a SetErr. With runtime error
+The error ends the program as in one without a SetErr. Open Defers run first, except under
+the debugger, which stops with everything as it was: errtraplib's hook makes the
+program go on at `final` of seterrlib, which runs them and raises the error
+again at its own `TRAP #0`, with the same stack pointer and registers but D1
+(#1477). With runtime error
 checking the debugger stops at it (a run from the editor) or the program shows
 a requester with the message (an executable). Without it there is no handler
 for the trap but the system's: the program ends in "Software Failure", without
