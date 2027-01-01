@@ -519,6 +519,34 @@ static void procfixer(void)
     pokewd(0x4e75);
 }
 
+/* no asm counterpart (#1477): the open Defers of the procedure run (libs/seterrlib
+   recproc), if it has one: the newest entry lies below its frame.  Its result is in
+   d0 or, a string, in the work area up to a3 with its length on the stack; the
+   string base goes behind it for the strings of the statements */
+static void procends(void)
+{
+    BOOL text = thisproc->rettype == T_STRING;
+    UWORD base = 0;
+    ULONG top = tokeaddr(rectop);
+
+    pokewd(0xb9f9);                     /* cmpa.l top,a4 */
+    addoff();
+    pokel(top);
+    pokewd(text ? 0x6312 : 0x6306);     /* bls.s behind the call */
+    if (text) {
+        base = (UWORD)uselib(65235)->varoff;
+        pokewd(0x2f2d);                 /* move.l base,-(a7) */
+        pokewd(base);
+        pokewd(savesbase2[0]);          /* move.l a3,base */
+        pokewd(base);
+    }
+    tokejsr(recproc);
+    if (text) {
+        pokewd(0x2b5f);                 /* move.l (a7)+,base */
+        pokewd(base);
+    }
+}
+
 /* blitz2.s:14001 endstate - End Statement / End Function */
 static void endstate(void)
 {
@@ -533,6 +561,8 @@ static void endstate(void)
     if (!nomemleft)
         for (pend = firstpend; pend; pend = pend->next)
             L_(pend->addr) = pc;
+    if (procdefer)
+        procends();
     if (proctraps)
         maketrap(5);
     statics = calcstatic2(firstlocal, &tab);
