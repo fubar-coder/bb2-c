@@ -22,7 +22,7 @@ Each run takes at most about a minute and half of the processors. The seeds are 
 | `reference.py` | the rules of the spec read literally, without places and without a stack |
 | `program.py` | the programs as trees, their random generator, printer and shrinker. `Sparse` makes subroutines that mostly have no `Defer` outside their blocks, `Jumps` blocks with many labels and `Goto`s, `Ons` the same with `On..Goto` |
 | `wild.py` | two kinds of programs that `reference.py` cannot follow. `wild`: `Goto`s across subroutines and into blocks, `Pop Gosub` with any target, subroutines in the text of a loop. `flat`: short texts without a `Defer` in a block, full of `Pop Gosub`s and of `Goto`s between subroutines |
-| `scenarios.py` | 75 programs by hand with the trace the spec demands |
+| `scenarios.py` | 77 programs by hand with the trace the spec demands |
 | `run.py` | the comparisons and the rules broken on purpose |
 
 `chain.py`, `reference.py` and `program.py` come from the model of
@@ -35,7 +35,7 @@ The whole trace is compared: every statement, every `Defer` with its number, eve
 
 | Programs | Compared with | Result |
 |---|---|---|
-| 75 by hand | the trace the spec demands | all alike |
+| 77 by hand | the trace the spec demands | all alike |
 | 150000 random ones | the reference | no difference |
 | 100000 with sparse `Defer`s | the reference | no difference |
 | 120000 with many jumps | the reference | no difference |
@@ -66,7 +66,7 @@ Of the `Return`s in the random and sparse programs at which nothing waited, 81 o
 | one left by a `Pop Gosub` and a `Goto` does | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | an `On..Goto` leaves no program block open | 0 | 0 | 0 | 10 | 0 | 0 | 2 |
 | the end of a program block forgets those left open in it | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| a `Return` asks only for the program blocks around it | 476 | 162 | 360 | 290 | 86 | 1189 | 15 |
+| a `Return` asks only for the program blocks around it | 476 | 162 | 360 | 290 | 86 | 1189 | 16 |
 | it does not ask for program blocks left open | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | it does not ask behind a jump back | 0 | 0 | 0 | 0 | 1 | 9 | 1 |
 | it does not ask behind a `Pop Gosub` | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
@@ -88,7 +88,8 @@ The random programs and the reviews of the structure brought these in:
   calls that have ended, and a block must not keep the A4 of its call;
 - the end of a program block that runs the places of one left open inside it must remove that one's handler first;
 - a `Return` in the text of a `For` counts the values of the loop: the loop belongs to the caller;
-- code behind a `Return` can be reached by a `Goto` into a block there, so a subroutine begins only directly behind a jump.
+- code behind a `Return` can be reached by a `Goto` into a block there, so a subroutine begins only directly behind a jump;
+- the text behind a handler goes on in the subroutine in front of it, so none begins in the code of a handler.
 
 ## Not modelled
 

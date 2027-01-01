@@ -1,6 +1,6 @@
 $ python3 -I run.py scenarios
 Scenarios of the spec
-  75 scenarios, 0 wrong
+  77 scenarios, 0 wrong
 
 Left out of the comparison: what this structure does
   A block around a For left by Goto without Pop For: it waits too, as the spec says
@@ -389,7 +389,7 @@ A rule broken on purpose: how many programs show it, of 4000 of each kind (flat:
   a block left by Pop Gosub shares                     0       0       0       0       0       0       1
   an On..Goto leaves nothing open                      0       0       0      10       0       0       2
   the end of a block forgets those left in it          0       0       0       0       0       0       2
-  Return asks only for blocks                        476     162     360     290      86    1189      15
+  Return asks only for blocks                        476     162     360     290      86    1189      16
   Return does not ask for blocks left open             0       0       0       0       0       0       2
   Return does not ask behind a jump back               0       0       0       0       1       9       1
   Return does not ask behind a Pop Gosub               0       0       0       0       0       6       2

@@ -92,7 +92,8 @@ Its `Defer`s stay until the program block around it or the call ends.
 
 **Connected** are two subroutines if a `Goto`, also the one behind a `Pop Gosub`, or an `On..Goto` leads from one into the other,
 directly or by way of further ones. A subroutine begins at a label directly behind a `Goto`, `Return`, `Statement Return`,
-`Function Return` or `End`, if both stand outside every program block.
+`Function Return` or `End`, if both stand outside every program block. None begins in the code of a handler or of a `SetInt` routine: the text
+behind it goes on in the subroutine in front of it.
 
 **Order.** As a rule `Defer`s run in the order of the source, and each has a fixed place. The order can be another one where
 

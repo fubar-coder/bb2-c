@@ -22,7 +22,7 @@ block keep all registers; `live` gives memlib the right answer at each statement
 
 | Programs | Result |
 |---|---|
-| by hand | 74 alike |
+| by hand | 76 alike |
 | no memory | 5 alike |
 | random | 19471 alike |
 | sparse | 19651 alike |

@@ -133,8 +133,9 @@ class Code:
         self.dead = True
 
     def newlabel(self):
-        """A label outside every block: directly behind an unconditional jump a new region begins."""
-        if self.dead:
+        """A label outside every block: directly behind an unconditional jump a new region begins,
+        but not in a handler: the text behind that one goes on in the region in front of it."""
+        if self.dead and not self.nested:
             self.region += 1
             self.dead = False
             if self.n == 1:
