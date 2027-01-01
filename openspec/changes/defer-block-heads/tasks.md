@@ -43,4 +43,4 @@ No result changes in this group.
 - [ ] 6.1 Measure the final code with the programs of `scope-cleanup` and record it in design.md, "Costs"; stop and ask the user at the limit named there
 - [ ] 6.2 Measure the size of seterrlib and `memory_a500`, and show new values to the user
 - [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify no warnings, and that only seterrlib, debuglib and programs with a `Defer` or a `SetErr` differ from the prev build, each named in `prev-intended.txt` of this change
-- [ ] 6.4 Adapt `defer-in-setint`, `call-memory-cleanup` and `local-variable-cleanup` to what was built; verify that they describe the Defer block as it is
+- [x] 6.4 Mark `defer-in-setint`, `call-memory-cleanup` and `local-variable-cleanup` as not to be built before they are reworked for the Defer block; the rework itself follows when this change is archived

@@ -1,5 +1,8 @@
 # Proposal
 
+**Not to be built as it stands.** This plan describes a structure other than the one that is built: one Defer block for each call, in the
+frame of a procedure, with a place for each `Defer` (header of `libs/seterrlib/seterrlib.c`). It is to be reworked first.
+
 The second step of the plan that began with
 [scope-cleanup](../archive/2027-01-01-scope-cleanup/proposal.md): the chain with `Defer`, the local memory of a
 call, the local variables.

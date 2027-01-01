@@ -1,5 +1,8 @@
 # Proposal
 
+**Not to be built as it stands.** This plan describes a structure other than the one that is built: one Defer block for each call, in the
+frame of a procedure, with a place for each `Defer` (header of `libs/seterrlib/seterrlib.c`). It is to be reworked first.
+
 ## Why
 
 A `Defer` in a procedure that a `SetInt` routine calls never runs, and nothing tells the user. In the `SetInt` block itself

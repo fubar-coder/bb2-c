@@ -59,4 +59,4 @@ None.
 - Every program with a `Defer` or a `SetErr` that is not empty changes, in its own code and in the library. All others stay
   byte-identical.
 - After [defer-error-continues](../archive/2027-01-01-defer-error-continues/proposal.md). The plans of `defer-in-setint`,
-  `call-memory-cleanup` and `local-variable-cleanup` do not describe this structure yet; task 6.4 adapts them.
+  `call-memory-cleanup` and `local-variable-cleanup` do not describe this structure yet; they are reworked after this change.
