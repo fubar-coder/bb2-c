@@ -568,6 +568,7 @@ TEST_CASE("a Goto out of a For without Pop For")
         { "For PopGosub Proc x EndProc >o Next :o Defer", 0 },
         { "PopGosub Proc For If >o EndIf Next :o Defer EndProc", 1 },
         { "Proc PopGosub EndProc For If >o EndIf Next :o Defer", 1 },
+        { "PopGosub For If >o EndIf Next :o Defer", 1 },    // a For behind it is no loop of the caller
     };
     for (const auto &[source, lefts] : popped) {
         reader r;

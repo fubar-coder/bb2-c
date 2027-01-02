@@ -709,6 +709,8 @@ void errscope_jump(void)
 void errscope_open(struct scope *s, uint8_t kind)
 {
     counts();
+    if (kind == SCOPE_FOR)
+        BODY->gosubpopped = 0;  /* it is not the caller's */
     s->outer = errscope.open;
     s->popped = 0;
     s->kind = kind;

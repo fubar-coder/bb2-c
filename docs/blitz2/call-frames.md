@@ -495,7 +495,7 @@ with a Defer or a SetErr that contains something it also writes the Pop For
 that the source does not have ([for-loops.md](for-loops.md), "Jumps into and
 out of loops"). A Goto within a block ends nothing, and neither does On..Goto
 or a jump of inline assembler. Behind a Pop Gosub, up to the next Goto, Return,
-End, label, SetErr or Defer in the same block, a Goto ends nothing, and a Pop of
+End, label, For, SetErr or Defer in the same block, a Goto ends nothing, and a Pop of
 a block with nothing on the stack ends nothing: what it would find is the
 caller's.
 

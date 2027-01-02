@@ -112,6 +112,29 @@ End Statement
 .pf_on
 !EndTestCase
 
+!TestCase{for_behind_pop_gosub}       ; a For that begins behind the Pop Gosub is no loop of
+  t$="":n=3                           ; the caller: the compiler writes its Pop For
+  Gosub fb_a
+  t$=t$+"/"
+  !CheckStrEq{t$,"x.A/","order"}
+  Goto fb_on
+.fb_a
+  Defer dt_run{"A"}
+  Gosub fb_b
+  t$=t$+"wrong"
+  Return
+.fb_b
+  Pop Gosub
+  For i=1 To n
+    If i=2 Then Goto fb_out
+    t$=t$+"x"
+  Next
+.fb_out
+  t$=t$+"."
+  Return
+.fb_on
+!EndTestCase
+
 !TestCase{two_loops}                  ; with values on the stack, and a Defer behind them
   t$="":n=3:k=1
   MOVE.l a7,d0:PutReg d0,s

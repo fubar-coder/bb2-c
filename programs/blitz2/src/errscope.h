@@ -186,7 +186,7 @@ struct errbody {
     uint8_t nested;         /**< in the code of a handler or a SetInt routine */
     uint8_t flags;          /**< errscope.c BODY_... */
     struct scope *gosubin;  /**< the innermost open block at the last Pop Gosub */
-    uint8_t gosubpopped;    /**< behind that, before the next jump, label, SetErr or Defer */
+    uint8_t gosubpopped;    /**< behind that, before the next jump, label, For, SetErr or Defer */
 };
 
 /** @brief What the first pass gives out. */
@@ -361,7 +361,7 @@ uint16_t errscope_keep(void);
 uint16_t errscope_removal(const struct scope *s);
 
 /** @brief errscope_removal for a Pop of the block s.  Behind a Pop Gosub, up to the
- *         next jump, label, SetErr or Defer or the end of the block with the Pop
+ *         next jump, label, For, SetErr or Defer or the end of the block with the Pop
  *         Gosub, the handlers of the call have gone already, and those the
  *         removal would find belong to the caller: 0 for a block that has
  *         nothing on the stack. */
