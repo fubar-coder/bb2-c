@@ -21,6 +21,7 @@ Statement setp{m.l,a$}
   Wend
 End Statement
 Function.l diff{}
+  WaitBlit_                     ; BitMapPoly returns before its last blit is done (#1478)
   a.l=Peek.l(Addr BitMap(0)+8) : b.l=Peek.l(Addr BitMap(1)+8) : n.l=0
   For i.l=0 To 7999
     If Peek.b(a+i)<>Peek.b(b+i) Then n=n+1
@@ -28,6 +29,7 @@ Function.l diff{}
   Function Return n
 End Function
 Function.l nset{}
+  WaitBlit_
   a.l=Peek.l(Addr BitMap(1)+8) : n.l=0
   For i.l=0 To 7999
     If Peek.b(a+i)<>0 Then n=n+1

@@ -1,6 +1,10 @@
 # windowslib-title-leak.test.bas: the CD's libraries lose the copies of the
 # titles in all three parts
 fixed-orig = 318
+# 100 windows opened and closed print nothing; on a loaded host they took
+# longer than the default 8 s of silence (3 of 6 runs ended as a hang, alone the
+# test takes 7 s per cell), so a hang is judged only after 30 s
+hang-after = 30
 
 [deviations."libs=cd"]
 "check.lost_memory.wtitle_under_limit" = "== fail"
