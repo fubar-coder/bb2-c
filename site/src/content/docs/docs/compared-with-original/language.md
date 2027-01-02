@@ -859,11 +859,12 @@ Issue: [Compile Select/Case without persistent expression stack entries (#1441)]
 #### A `SetErr` without `End SetErr`, or with a procedure in it {#open-seterr}
 
 The original did not notice a missing `End SetErr`. It wrote the program all the
-same, and the program crashed as soon as it came to the `SetErr`:
+same. At the `SetErr` the program then jumped to a random address, where it was meant
+to go on behind the `End SetErr`:
 
 ```basic
 NPrint "start"
-SetErr             ; original: crashes here    port: "SetErr without End SetErr"
+SetErr             ; original: compiles    port: "SetErr without End SetErr"
   NPrint "error"
   End
 ```

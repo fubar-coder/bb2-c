@@ -162,7 +162,7 @@ when it runs.
 | a Function of the program | "Illegal Procedure Call", as a statement elsewhere |
 | `Defer(`: a list of variables is not supported | "Defer with a variable list is not supported" |
 | between `SetInt` and `End SetInt` | "Defer not allowed in SetInt" |
-| more than 8000 `Defer`s in a procedure or the main program, or more than the variable area has room for (64 KB with the variables of the program; about 1900 in a subroutine) | "Too many Defers or SetErrs" |
+| more than 4000 `Defer`s in a procedure or the main program, or Defer blocks that need more than half of the 64 KB for variables (about 900 `Defer`s in a subroutine) | "Too many Defers or SetErrs" |
 | a line of the debugger's direct mode (EXC) | "Illegal direct mode command" |
 
 A macro is expanded before: of one that expands to several statements only
@@ -267,7 +267,8 @@ Jumps:
   error checking, and one whose end value or step is no constant) gives only the
   warning: the `Defer`s of the call can run later or be lost.
 * After `Pop Gosub`, a `Goto` out of the block of the `Gosub` runs none of the
-  caller's `Defer`s: its blocks count as not left. What a `For` of the caller has
+  caller's `Defer`s: its blocks count as not left. (This ends at the next label,
+  `SetErr`, `Defer` or `For`.) What a `For` of the caller has
   on the stack stays there, so the ends of the blocks around it no longer find
   their `Defer`s, which run at the end of the program.
 * A subroutine in the text of a `For` with values on the stack, whose `Gosub` or

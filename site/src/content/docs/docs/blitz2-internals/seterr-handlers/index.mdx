@@ -622,7 +622,7 @@ For comparison, a `SetErr` of the original takes 108 cycles.
 | `Return` where nothing can wait | 16, a plain `rts` |
 | `Return` with the test, if nothing waits | 42 |
 | `Return` that runs one `Defer`; two | 540; 783 |
-| `Return` that only ends a handler; in a program that also has a `Defer` | 319; 341 |
+| `Return` that only ends a handler; in a program that also has a `Defer` | about 340; 360 |
 
 **An error**, from the failing statement to the handler:
 

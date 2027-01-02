@@ -641,15 +641,15 @@ together. If this matters, write a `Statement` instead.
 matter how often a loop comes round to it: each pass uses the same place again. `Defer`s in
 blocks side by side, such as an `If` and its `Else`, usually share a place, because only
 one of these blocks runs at a time. So the places can never run out while the program runs. Only
-a source with thousands of `Defer`s needs more room than there is: the compiler refuses it with
-"Too many Defers or SetErrs".
+a source with very many `Defer`s, about 900 in one subroutine, needs more room than there is: the
+compiler refuses it with "Too many Defers or SetErrs".
 
 The place is ready before the program reaches the `Defer`:
 
 * The main program has its places from the start.
 * A `Statement` or `Function` has them on the stack, as its local variables. One with a
-  single `Defer` uses 8 bytes more for each call, or 12 if it has neither parameters nor
-  local variables. This counts only in a very deep recursion.
+  single `Defer` uses 8 to 12 bytes more for each call, which counts only in a very deep
+  recursion.
 * For subroutines called with `Gosub` the program keeps room for eight calls with `Defer`s
   or error handlers at the same time. Only a deeper nesting, such as a recursion, needs more
   memory from AmigaOS. If there is none left, the `Defer` runs its statement at once, so that
