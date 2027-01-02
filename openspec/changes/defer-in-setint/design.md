@@ -2,7 +2,7 @@
 
 ## Context
 
-The chain is that of [defer-block-heads](../defer-block-heads/design.md): a stack of heads in pieces, with its three values at `rectop`. A `SetInt` routine runs
+The chain is that of [defer-block-heads](../archive/2027-01-02-defer-block-heads/design.md): a stack of heads in pieces, with its three values at `rectop`. A `SetInt` routine runs
 in supervisor mode on the system stack, at any instruction of the program, also in the middle of a change of the chain. So seterrlib does nothing there today.
 With runtime error checking the routine already has a root frame of its own (`setint2`, `stmts.c`).
 

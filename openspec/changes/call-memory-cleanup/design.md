@@ -4,7 +4,7 @@
 
 See [proposal.md](proposal.md) for the reasons. Three changes come before this one: every `Defer` above the handler runs
 ([defer-error-continues](../archive/2027-01-01-defer-error-continues/design.md)), the chain is a stack with one head for each block or call
-([defer-block-heads](../defer-block-heads/design.md)), and each `SetInt` routine has a chain of its own
+([defer-block-heads](../archive/2027-01-02-defer-block-heads/design.md)), and each `SetInt` routine has a chain of its own
 ([defer-in-setint](../defer-in-setint/design.md)).
 
 What is there today (read in the code; the lists also compiled and counted, build of 2026-12-31):

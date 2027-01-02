@@ -18,7 +18,7 @@ repository. They compared three things on random programs, small trees of blocks
 | by hand | 81 programs with the trace the spec demands |
 
 The reference cannot follow the wild and the flat ones, so they are compared with the runtime of today. What is compared and how is as in
-[scope-cleanup](../../archive/2027-01-01-scope-cleanup/model/model.md), with the rule of `defer-error-continues`: an error in a `Defer` drops
+[scope-cleanup](../../2027-01-01-scope-cleanup/model/model.md), with the rule of `defer-error-continues`: an error in a `Defer` drops
 no other one.
 
 ## Result

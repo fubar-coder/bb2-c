@@ -36,8 +36,8 @@ The rules for when a `Defer` runs, in which order, and what an error does stay a
 
 - `Defer` with a list of captured values. Design, "What comes later", says how it fits.
 - `Defer` between `SetInt` and `End SetInt`, and in a subroutine that a `SetInt` routine calls
-  ([defer-in-setint](../defer-in-setint/proposal.md)).
-- The local memory and the variables of a call ([call-memory-cleanup](../call-memory-cleanup/proposal.md)).
+  ([defer-in-setint](../../defer-in-setint/proposal.md)).
+- The local memory and the variables of a call ([call-memory-cleanup](../../call-memory-cleanup/proposal.md)).
 
 ## Capabilities
 
@@ -58,5 +58,5 @@ None.
   (rewritten), `libs/acidlibs/debuglib.c` (one hook).
 - Every program with a `Defer` or a `SetErr` that is not empty changes, in its own code and in the library. All others stay
   byte-identical.
-- After [defer-error-continues](../archive/2027-01-01-defer-error-continues/proposal.md). The plans of `defer-in-setint`,
+- After [defer-error-continues](../2027-01-01-defer-error-continues/proposal.md). The plans of `defer-in-setint`,
   `call-memory-cleanup` and `local-variable-cleanup` do not describe this structure yet; they are reworked after this change.

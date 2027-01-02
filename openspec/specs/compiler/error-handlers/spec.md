@@ -54,8 +54,7 @@ condition of a While or Until SHALL be outside the pass.
 Pop For, Pop While, Pop Repeat, Pop If and Pop Select SHALL end the handler of
 the block they belong to and those of blocks inside it, also when the SetErr
 stands behind the Pop in the source. A Goto out of a block SHALL end the handlers
-of the blocks it leaves. A For loop left by Goto without Pop For SHALL count as
-still open. A Goto within the same block SHALL end no handler.
+of the blocks it leaves, also of a For without Pop For. A Goto within the same block SHALL end no handler.
 
 #### Scenario: The handler leaves its block with Goto
 - **WHEN** handler A is installed, an If installs handler B, an error enters B, and B leaves the If with Goto
@@ -132,6 +131,28 @@ recursion. This SHALL hold with and without runtime error checking.
 - **WHEN** a Repeat loop in front of all other code installs a handler and contains a label behind it, a Gosub to that label runs through the loop's end and returns, and then a library command raises an error in a second subroutine
 - **THEN** the handler of the ended call does not run
 
+### Requirement: A Return where nothing can wait
+Without runtime error checking a Return in a program with a SetErr or a Defer SHALL be an RTS, unless a Gosub can run one of
+them and one of these holds for its subroutine, together with those that Gotos or On..Gotos connect with it, directly or by
+way of others: a SetErr or a Defer stands in front of it, outside every block or in a block open around it; a Goto leads back
+over one; a block with one can be left without its end; there is a Pop Gosub.
+
+#### Scenario: Another subroutine has the Defer
+- **WHEN** the first of two subroutines has a Defer and ends with a Return, the second one has no Defer, SetErr and Pop Gosub, and no Goto or On..Goto leads from one into the other
+- **THEN** the Return of the second one is an RTS
+
+#### Scenario: In front of the first Defer
+- **WHEN** a subroutine has a Return in front of its only Defer, and no Goto leads from behind the Defer to in front of that Return
+- **THEN** that Return is an RTS
+
+#### Scenario: Behind a block with a Defer
+- **WHEN** the only Defer of a subroutine stands in an If without a Goto, and the Return behind its End If
+- **THEN** the statement runs at the End If, and the Return is an RTS
+
+#### Scenario: A Pop Gosub, and no Gosub can run the SetErr
+- **WHEN** the only SetErr of a program stands in front of the first label and in no loop, and a subroutine has a Pop Gosub and a Return
+- **THEN** both have the code of the program without the SetErr
+
 ### Requirement: End SetErr passes the error on
 When a handler reaches its End SetErr, the handler SHALL end and the error it
 took SHALL be raised again with the same message, for the outer handler, or the
@@ -164,9 +185,9 @@ empty and that has no Defer SHALL get no additional code in Gosub, Return and Po
 - **THEN** A runs
 
 ### Requirement: No memory for a handler
-When SetErr cannot get memory for its handler, it SHALL raise "Out of Memory!"
-without changing the registered handlers. Eight handlers and Defers registered at a
-time SHALL need no allocation.
+When SetErr cannot get memory for the Defer block of its call, it SHALL raise "Out of Memory!" without changing the registered
+handlers. Eight calls by Gosub with a handler or a Defer at a time SHALL need no allocation, and neither SHALL a handler of the
+main program in front of its first label that stands in no loop with a label.
 
 #### Scenario: An allocation fails in a recursion
 - **WHEN** handler A is installed in the main program, a recursion installs handlers until an allocation for one fails
@@ -276,6 +297,19 @@ nest SetErr". A subroutine that the handler calls MAY install a handler of its o
 #### Scenario: A SetErr in a handler
 - **WHEN** a second SetErr stands in front of the End SetErr of the first
 - **THEN** the compiler reports "Can't nest SetErr" at its line
+
+### Requirement: An open SetErr is reported
+A source that ends between SetErr and End SetErr SHALL be the compile error `SetErr without End SetErr` at the line of the
+SetErr. A Statement or Function between SetErr and End SetErr SHALL be the compile error `Procedure not allowed in SetErr` at
+its line.
+
+#### Scenario: No End SetErr
+- **WHEN** a source has a SetErr in line 2 and no End SetErr
+- **THEN** the compiler reports `SetErr without End SetErr` at line 2 and writes no executable
+
+#### Scenario: A procedure in a handler
+- **WHEN** a Statement is defined behind a SetErr and in front of its End SetErr
+- **THEN** the compiler reports `Procedure not allowed in SetErr` at the line of the Statement
 
 ### Requirement: SetErr is refused in the debugger's direct mode
 A SetErr in a line executed by the debugger SHALL be refused with "Illegal direct

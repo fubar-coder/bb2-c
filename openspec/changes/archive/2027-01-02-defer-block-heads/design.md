@@ -3,7 +3,7 @@
 ## Context
 
 Today every `Defer` that waits and every `SetErr` handler is a record of 32 bytes in one linked list
-([scope-cleanup](../archive/2027-01-01-scope-cleanup/design.md)): stack pointer, depth, two links, routine, A4. Each
+([scope-cleanup](../2027-01-01-scope-cleanup/design.md)): stack pointer, depth, two links, routine, A4. Each
 statement tells the runtime the depth and the bytes on the stack, and the runtime searches the list with them.
 
 Words used here:
@@ -157,7 +157,7 @@ a `Return` the test is one comparison and one branch in the code itself, 42 cycl
 in the text of a `For` call the runtime for it.
 
 *Alternative:* put another return address on the stack at the first `Defer`, so that every `Return` is an `RTS`. Dropped in
-[seterr-scope](../archive/2026-12-31-seterr-scope/design.md): it has to know exactly where that address lies.
+[seterr-scope](../2026-12-31-seterr-scope/design.md): it has to know exactly where that address lies.
 
 ### 5. SetErr
 

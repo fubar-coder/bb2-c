@@ -544,7 +544,7 @@ of the procedures freed and the handler started (`start` of seterrlib).
 
 The routines and the layout of the blocks are in the header comment of
 `seterrlib.c`, the decisions and the measured costs in `design.md` in
-`openspec/changes/defer-block-heads/` (#1477). For a 68000 without runtime
+`openspec/changes/archive/2027-01-02-defer-block-heads/` (#1477). For a 68000 without runtime
 error checking, without the deferred statement: a Defer reached directly takes
 34 cycles, the end of a block with it 120, a Return with its test and nothing
 waiting 42 (an `RTS` takes 16), a call of a procedure with one Defer about 370

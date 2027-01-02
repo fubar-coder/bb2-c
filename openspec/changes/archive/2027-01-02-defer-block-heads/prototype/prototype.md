@@ -30,7 +30,7 @@ Not run: `reccut` (the debugger) and the branch for the system stack.
 
 ## Cycles
 
-Measured as in [scope-cleanup](../../archive/2027-01-01-scope-cleanup/prototype/prototype.md): on a cycle-exact A500, interrupts off, 2000
+Measured as in [scope-cleanup](../../2027-01-01-scope-cleanup/prototype/prototype.md): on a cycle-exact A500, interrupts off, 2000
 passes for each value, less the same pass without the code. Here each call of the runtime goes through a table in front of it, which a
 library does not have; its 10 cycles are taken off. Every deferred statement is an empty routine, and its `RTS` (16) is in the values.
 

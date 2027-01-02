@@ -45,7 +45,7 @@ None.
 
 ## Impact
 
-- After [defer-error-continues](../archive/2027-01-01-defer-error-continues/proposal.md), [defer-block-heads](../defer-block-heads/proposal.md) and
+- After [defer-error-continues](../archive/2027-01-01-defer-error-continues/proposal.md), [defer-block-heads](../archive/2027-01-02-defer-block-heads/proposal.md) and
   [defer-in-setint](../defer-in-setint/proposal.md), before `local-variable-cleanup`. Group 2 of the tasks (#1461, #1467) depends on none of them.
 - `programs/blitz2/src/` (procedure entry and exit, `SetInt`, which procedures need memory), `seterrlib`, `memlib`.
 - Every program with a procedure that has, or today gets, local memory changes, and every one with a `SetErr`

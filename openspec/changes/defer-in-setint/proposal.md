@@ -34,6 +34,6 @@ None.
 
 ## Impact
 
-- After [defer-block-heads](../defer-block-heads/proposal.md), before `call-memory-cleanup`, which relies on it.
+- After [defer-block-heads](../archive/2027-01-02-defer-block-heads/proposal.md), before `call-memory-cleanup`, which relies on it.
 - `programs/blitz2/src/stmts.c` and `tokens2.c` (`SetInt`, `End SetInt`, the refusal), `seterrlib`.
 - Programs with both a `SetInt` and a `Defer` change; those with only one of them keep their own code.
