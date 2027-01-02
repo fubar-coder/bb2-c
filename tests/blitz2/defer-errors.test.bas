@@ -3,9 +3,9 @@
 ; at the line of the Defer (asserted in defer-errors.test.toml).  A Defer
 ; holds one call: of a Statement, of the operating system, of a command or a
 ; function of a library, or Free with an object.  All else is "Not allowed in
-; Defer"; a list of variables, a SetInt routine, a Defer without a statement
-; and a Function of the program, which is refused as a statement everywhere,
-; have messages of their own.  The case itself has no Defer.
+; Defer"; a list of variables, a SetInt routine, a Defer without a statement,
+; a Function of the program, which is refused as a statement everywhere, and
+; more Defers than the program has room for have messages of their own.  The case itself has no Defer.
 ; Correct: each compile gives its result.
 !TestCase{refused}
   n.l=1

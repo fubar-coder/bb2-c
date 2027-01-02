@@ -70,6 +70,7 @@ runtime-errors = ["off", "on"]
 "listspace.bas" = "basic-compile"
 "setint.bas" = "basic-compile"
 "setintblock.bas" = "basic-compile"
+"toomany.bas" = "basic-compile"
 "empty.bas" = "basic-compile"
 "function.bas" = "basic-compile"
 
@@ -135,6 +136,7 @@ runtime-errors = ["off", "on"]
 "data.listspace.bas" = "== \"error 3 Defer with a variable list is not supported\""
 "data.setint.bas" = "== \"error 3 Defer not allowed in SetInt\""
 "data.setintblock.bas" = "== \"error 4 Defer not allowed in SetInt\""
+"data.toomany.bas" = "== \"error 13 Too many Defers or SetErrs\""
 "data.empty.bas" = "== \"error 3 Syntax Error\""
 "data.function.bas" = "== \"error 5 Illegal Procedure Call\""
 
@@ -200,5 +202,6 @@ runtime-errors = ["off", "on"]
 "data.listspace.bas" = "== \"error 3 Garbage at End of Line\""
 "data.setint.bas" = "== \"error 3 Garbage at End of Line\""
 "data.setintblock.bas" = "== \"error 4 Garbage at End of Line\""
+"data.toomany.bas" = "== \"error 13 Garbage at End of Line\""
 "data.empty.bas" = "== \"error 3 Garbage at End of Line\""
 "data.function.bas" = "== \"error 5 Garbage at End of Line\""

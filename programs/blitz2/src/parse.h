@@ -207,6 +207,7 @@ NORETURN void errerr6(void);       /* "ErrFail outside SetErr" */
 NORETURN void defererr1(void);     /* "Not allowed in Defer" */
 NORETURN void defererr2(void);     /* "Defer with a variable list is not supported" */
 NORETURN void defererr3(void);     /* "Defer not allowed in SetInt" */
+NORETURN void defererr4(void);     /* "Too many Defers or SetErrs" */
 NORETURN void noarrayerr(void);    /* "Array not found" */
 NORETURN void nolisterr(void);     /* "Array is not a List" */
 NORETURN void defaerr(void);       /* "Default without Select" */

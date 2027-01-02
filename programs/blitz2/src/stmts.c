@@ -322,6 +322,21 @@ void dblkvars(void)
         varoff += REC_STORE * (4 * errscope.given.storeplaces + dblkend());
 }
 
+/* at a Defer or SetErr: the code reaches a place by a signed word from the base of its
+   block and a procedure its frame by one from a4 (the rest is for its variables), and the
+   blocks lie in the 64 KB of the variable area */
+#define PLACESMOST 8000
+static void dblkcheck(void)
+{
+    ULONG end = REC_HEAD + (ULONG)errscope.given.handlers * dblkhandler();
+    ULONG bytes = REC_VARS + 4UL * errscope_places(0) + end;
+
+    if (errscope.given.storeplaces || errscope.given.storehandlers)
+        bytes += REC_STORE * (4UL * errscope.given.storeplaces + end);
+    if (bytes > 0xffff || errscope_places(procmode ? (UWORD)procnum : 0) > PLACESMOST)
+        defererr4();
+}
+
 /* behind it, when the first libraries are there: some of the code calls nothing of
    seterrlib, and a program without a variable would have no area */
 void dblklibs(void)
@@ -1073,6 +1088,7 @@ void doseterr(UWORD c)
         clearhandler();
         return;
     }
+    dblkcheck();
     h = errscope_handlerplace(&behind);
     errplace = handleroff(h);
     if (errscope_bygosub())
@@ -1159,6 +1175,7 @@ void dodefer(UWORD c)
     bakup();
     errscope_defer((UWORD)procnum);
     if (errscope_handlers()) {
+        dblkcheck();
         errscope_deferplace(&p);
         if (!errscope_bygosub())
             deferplace(&p, TRUE, at[n++]);
