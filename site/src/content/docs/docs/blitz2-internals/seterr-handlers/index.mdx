@@ -309,9 +309,9 @@ the P of the call, and the program would not find its Defer block. So in a progr
 leaves a `For` without one. It warns about it with
 [`forleave`](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings).
 
-At an `On … Goto` this is not possible, because only the running program knows which label
-it takes. So there is just the warning, and the `Defer`s of the call can run
-late or get lost.
+At an `On … Goto` this is not possible. With a value outside its list it does not jump at all,
+and then the loop has to go on. So there is just the warning, and the `Defer`s of the call
+can run late or get lost.
 
 ### Return and Pop Gosub
 
@@ -326,7 +326,8 @@ ends:
   jmp     recdrop           ; runs what waits, then returns
 ```
 
-This is the case if one of these holds for the subroutine:
+There is a test only if a `Gosub` can run a `Defer` or a `SetErr` of the program at all, and one of
+these holds for the subroutine:
 
 * A `Defer` or `SetErr` stands in front of the `Return`, outside every block or in a
   block that is still open.
@@ -478,7 +479,7 @@ flowchart TB
   E(["A statement fails"]) --> T["errtraplib: trap handler, in supervisor mode"]
   T --> C{"seterrlib: a handler of a running call?"}
   C -- "no, with the debugger" --> O(["the debugger"])
-  C -- "no, without it" --> A["seterrlib: run all Defers, raise the error again at its place"]
+  C -- "no, without it" --> A["seterrlib: run all Defers, raise the error again"]
   A --> Q(["a requester"])
   C -- yes --> U["seterrlib: run the Defers further in than the handler"]
   U --> S["seterrlib: back to the state of that SetErr, message into its place"]
@@ -541,8 +542,8 @@ If no handler is left, it depends on the debugger what happens:
   program at the error, and the user can go on from there, so the `Defer`s must still be
   waiting.
 * **Without it** the program is going to end. `seterrlib` runs all `Defer`s and then raises the
-  error again at the same place, with the same stack pointer. What follows is
-  the same as in a program without `Defer`.
+  error again, with the stack pointer it had before. What follows is the same as in a
+  program without `Defer`.
 
 ### An error in a deferred statement
 
@@ -600,11 +601,11 @@ every row with a `Defer`.
 |---|---|
 | `Defer` | 34 |
 | `Defer` that takes the first free place | about 100 |
-| the end of a block with one `Defer` | 121 |
+| the end of a block with one `Defer` | 120 |
 | the same, if the program has not reached the `Defer` | 26 |
 | the end of a block with two `Defer`s; with five | about 470; 870 |
 | the end of a block with `Defer`s only in blocks inside it | 0 |
-| the pass of a loop with one `Defer`, in all | 155 |
+| the pass of a loop with one `Defer`, in all | 154 |
 | a call of a procedure with one `Defer`, more than without | 370, or 291 if it has local variables |
 | `SetErr`; the end of its block | about 75; 24 |
 
@@ -621,7 +622,7 @@ For comparison, a `SetErr` of the original takes 108 cycles.
 | `Return` where nothing can wait | 16, a plain `rts` |
 | `Return` with the test, if nothing waits | 42 |
 | `Return` that runs one `Defer`; two | 540; 783 |
-| `Return` that only ends a handler | 341 |
+| `Return` that only ends a handler; in a program that also has a `Defer` | 319; 341 |
 
 **An error**, from the failing statement to the handler:
 
@@ -644,12 +645,12 @@ nothing extra.
 | What | Bytes |
 |---|---|
 | a `Defer` | 4 for its place, often shared |
-| a call of a procedure with one `Defer` | 8 on the stack |
+| a call of a procedure with one `Defer` | 8 on the stack, or 12 if it has no parameters and no local variables |
 | a handler | 12, with runtime error checking 20 |
 | a Defer block of the store | 12 and its places; there are eight |
 | the code of a `Defer`, without the deferred statement | 14, in code that a `Gosub` can run 20 to 24 |
 | the code of a `Return` | 2, with the test 14 |
-| seterrlib | 2488 |
+| seterrlib | 2492 |
 
 Together with the parts of other libraries that it needs, the first `SetErr` or `Defer`
 makes a program about 3 KB larger.

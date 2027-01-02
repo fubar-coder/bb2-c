@@ -212,8 +212,20 @@ compiler adds a `Pop For` for each loop that the `Goto` leaves.
 
 blitz2-compiler shows the
 [warning](/docs/how-blitz2-works/editor-and-compiler/#loop-warnings) "Goto out of a
-For loop without Pop For" at such a line. The program is right all the same, but write
-the `Pop For` yourself, so that everyone can see that the loop ends there.
+For loop without Pop For" at such a line. The program works, but write the `Pop For`
+yourself, so that everyone can see that the loop ends there.
+
+Write it directly in front of the `Goto`. A `Pop For` in an `If` that has ended before does
+not count for the `Goto`. The compiler adds a second one, the loop is ended twice, and the
+program crashes:
+
+```basic
+For i=1 To n
+  If i=3 Then Pop For : found=1     ; warning: Pop For without leaving the loop
+  If found Then Goto out            ; wrong: the compiler ends the loop once more
+Next
+out:
+```
 
 This concerns every `Goto` out of a `For` in the program, also where the
 loop has no `Defer`. The loop is over after such a `Goto`, so the program must not
@@ -522,8 +534,8 @@ run later, or not at all.
 | a function of AmigaOS | `Defer CloseLibrary_ *base` |
 
 Everything else is the compile error "Not allowed in Defer": an assignment, a
-`Goto`, `Return`, `End`, `Pop`, `Use`, `Dim`, `SetErr`, `ClrErr`, an `If` or another
-block, a label, assembler, and a second `Defer`. A `Function` of the program
+`Goto`, `Return`, `End`, `Pop`, `Use`, `Dim`, `SetErr`, `ClrErr`, `VWait`, `MouseWait`, an
+`If` or another block, a label, assembler, and a second `Defer`. A `Function` of the program
 cannot be deferred either. Write a `Statement` for these cases.
 
 An opening bracket directly behind the word, `Defer(`, is the compile error "Defer
@@ -628,15 +640,16 @@ together. If this matters, write a `Statement` instead.
 **Memory.** Each `Defer` in the source gets a fixed place of 4 bytes for its call. It does not
 matter how often a loop comes round to it: each pass uses the same place again. `Defer`s in
 blocks side by side, such as an `If` and its `Else`, usually share a place, because only
-one of these blocks runs at a time. So there is no limit on how many `Defer`s can wait, and the
-places can never run out within a call.
+one of these blocks runs at a time. So the places can never run out while the program runs. Only
+a source with thousands of `Defer`s needs more room than there is: the compiler refuses it with
+"Too many Defers or SetErrs".
 
 The place is ready before the program reaches the `Defer`:
 
 * The main program has its places from the start.
 * A `Statement` or `Function` has them on the stack, as its local variables. One with a
-  single `Defer` uses 8 bytes more for each call, which counts only in a very deep
-  recursion.
+  single `Defer` uses 8 bytes more for each call, or 12 if it has neither parameters nor
+  local variables. This counts only in a very deep recursion.
 * For subroutines called with `Gosub` the program keeps room for eight calls with `Defer`s
   or error handlers at the same time. Only a deeper nesting, such as a recursion, needs more
   memory from AmigaOS. If there is none left, the `Defer` runs its statement at once, so that

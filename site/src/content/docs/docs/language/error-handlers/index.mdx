@@ -146,8 +146,9 @@ label of the program. The program then runs as fast as without a handler, if
 it has no other `SetErr` and no [`Defer`](/docs/language/defer/): no `Return` and no
 end of a block has anything to check.
 
-Behind a label it is different. A `Gosub` to that label could run the `SetErr` in a
-subroutine, so every `Return` has to check whether a handler ends with it.
+Behind a label it is different, because a `Gosub` to that label could run the `SetErr` in a
+subroutine. The `SetErr` itself then takes longer, and a `Return` in that part of the program
+has to check whether a handler ends with it. With runtime error checking every `Return` does.
 
 ### If and Else
 
