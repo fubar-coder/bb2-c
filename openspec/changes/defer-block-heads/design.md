@@ -67,8 +67,8 @@ twice already, the first pass counts and the second one uses it.
 So no Defer block has to grow, and none needs a pointer to a further one. Nor does the head need a pointer to a routine that
 works off the places: the compiler knows each program block and calls the fitting one.
 
-There is room for 8000 places in a call, as far as a signed word reaches, and for all Defer blocks together in the 64 KB of the variable
-area. More is a compile error.
+A call can have 4000 places, and all Defer blocks together can take half of the 64 KB of the variable area; the rest is for the
+variables. More is a compile error.
 
 In the store all Defer blocks have the size that the largest procedure or main program with such code needs. What the compiler cannot know is how many calls run
 at the same time; the store is for that.
@@ -250,6 +250,7 @@ Measured in finished programs, the others are within two cycles of "New":
 | | New | Built |
 |---|---|---|
 | a `Return` with one `Defer`; two | 518; 760 | 540; 783 |
+| a `Return` that only ends a handler; in a program that also has a `Defer` | 319; 341 | about 340; 360 |
 | the runtime, code and data | 2316 | 2492 |
 | the smallest program with a `Defer`; with a `SetErr` | | about 190 bytes more than today |
 | while a program is compiled: a label; one that begins a subroutine | | 7 bytes; 8 more in a table, if something in the subroutine needs it |

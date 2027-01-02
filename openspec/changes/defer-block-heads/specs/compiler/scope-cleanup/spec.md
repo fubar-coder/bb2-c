@@ -18,7 +18,8 @@ Defer MAY never run if the Gosub or the Return stands outside that For.
 ### Requirement: A Goto out of a For ends the loop
 In a program with a Defer or a SetErr that is not empty, a Goto that leaves a For without a Pop For SHALL act as
 if the Pop For stood in front of it, for each loop it leaves, with and without runtime error checking. Behind a
-Pop Gosub it SHALL leave the loops as they are: there they are those of the caller.
+Pop Gosub it SHALL leave the loops around it as they are, since they are those of the caller, but not a For that begins
+behind it.
 
 #### Scenario: A For left with Goto
 - **WHEN** a For loop executes a Defer and is left with Goto and without Pop For
@@ -36,12 +37,16 @@ Pop Gosub it SHALL leave the loops as they are: there they are those of the call
 - **WHEN** a For loop with a variable as its limit executes a Defer and a Gosub, and the subroutine executes `Pop Gosub` and a Goto to a label behind the loop
 - **THEN** the statement does not run at the Goto, and the values of the loop stay on the stack
 
+#### Scenario: A For that begins behind a Pop Gosub
+- **WHEN** a subroutine executes `Pop Gosub` and then a For loop with a variable as its limit, leaves the loop with Goto and returns
+- **THEN** the Return goes back behind the Gosub of the caller's call
+
 ### Requirement: More Defers than there is room for
-When a procedure or the main program needs more than 8000 places for its Defers, or the Defer blocks need more than the 64 KB
-of the variable area, the compiler SHALL report `Too many Defers or SetErrs` at the first Defer or SetErr concerned.
+When a procedure or the main program needs more than 4000 places for its Defers, or the Defer blocks need more than half of
+the 64 KB of the variable area, the compiler SHALL report `Too many Defers or SetErrs` at a Defer or SetErr.
 
 #### Scenario: A subroutine with very many Defers
-- **WHEN** a subroutine has 1900 Defers outside every block
+- **WHEN** a program has no Defer but 1000 in a subroutine, outside every block
 - **THEN** the compiler reports `Too many Defers or SetErrs` at the first of them and writes no executable
 
 ## REMOVED Requirements

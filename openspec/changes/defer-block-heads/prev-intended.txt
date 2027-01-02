@@ -210,6 +210,13 @@ corpus_runerr:t156_bmpoly
 corpus_runerr:t157_chunky
 corpus_runerr:t159_polyfuzz
 corpus_runerr:t74_mouse
+examples_a500:blits
+examples_a500:colorcycle
+examples_a500:display
+examples_a500:doublebuffer
+examples_a500:errhandler
+examples_a500:scrolling
+examples_a500:sprites
 examples_a1200:blits
 examples_a1200:colorcycle
 examples_a1200:display
