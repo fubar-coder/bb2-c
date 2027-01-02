@@ -185,6 +185,8 @@ struct errbody {
     uint16_t frame;         /**< errscope_setframe */
     uint8_t nested;         /**< in the code of a handler or a SetInt routine */
     uint8_t flags;          /**< errscope.c BODY_... */
+    struct scope *gosubin;  /**< the innermost open block at the last Pop Gosub */
+    uint8_t gosubpopped;    /**< behind that, before the next jump, label, SetErr or Defer */
 };
 
 /** @brief What the first pass gives out. */
@@ -240,8 +242,6 @@ struct errscope {
     uint8_t behind;         /**< one stood in front of the SetErr just begun */
     uint8_t begun;          /**< in a SetErr that does not count so far */
     uint8_t filled;         /**< a statement has begun in it */
-    uint8_t gosubpopped;    /**< behind a Pop Gosub, before the next jump, label, SetErr or Defer */
-    struct scope *gosubin;  /**< the innermost open block at that Pop Gosub */
 };
 extern struct errscope errscope;
 

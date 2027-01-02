@@ -120,3 +120,11 @@ End Function
   !CheckStrEq{a$,"dO"+Chr$(10),"way"}
   !CheckEq{c,0,"rc"}
 !EndTestCase
+
+!TestCase{popproc}
+  *r.TLRun=!RunProgram{"@TESTDIR@/popproc","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,".o1b"+Chr$(10),"way"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase

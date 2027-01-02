@@ -561,6 +561,20 @@ TEST_CASE("a Goto out of a For without Pop For")
         CHECK(r.lefts == 0);
         errscope_stop();
     }
+    // behind a Pop Gosub the loops are the caller's, also where a procedure stands in between;
+    // but not in the procedure, and a Pop Gosub in a procedure says nothing of the text behind it
+    const std::pair<const char *, int> popped[] = {
+        { "For PopGosub >o Next :o Defer", 0 },
+        { "For PopGosub Proc x EndProc >o Next :o Defer", 0 },
+        { "PopGosub Proc For If >o EndIf Next :o Defer EndProc", 1 },
+        { "Proc PopGosub EndProc For If >o EndIf Next :o Defer", 1 },
+    };
+    for (const auto &[source, lefts] : popped) {
+        reader r;
+        CHECK(r.compile(source) != "differs");
+        CHECK(r.lefts == lefts);
+        errscope_stop();
+    }
     CHECK(blocksheld == 0);
 }
 

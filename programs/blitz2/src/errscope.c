@@ -501,6 +501,7 @@ static void bodystart(struct errbody *b, uint16_t proc)
     b->firstnode = errscope.nodes;
     b->frame = 0;
     b->nested = b->flags = 0;
+    b->gosubpopped = 0;
     if (errscope_handlers() &&
         (proc ? wordmap_get(&errscope.given.procs, proc * (uint32_t)PROC_WORDS + PROC_GOSUB) : errscope.given.gosub))
         b->flags = BODY_GIVEN;
@@ -618,7 +619,6 @@ void errscope_passstart(void)
     errscope.nodes = 0;
     errscope.inproc = 0;
     bodystart(BODY, 0);
-    errscope.gosubpopped = 0;
     errscope.again = 0;
 #ifdef BLITZ2_SIZECHECK
     errscopecheck.sum = 0;
@@ -684,15 +684,15 @@ static void counts(void)
    Pop Gosub in it said ends too */
 static void gosubend(const struct scope *s)
 {
-    if (errscope.gosubin == s)
-        errscope.gosubpopped = 0;
+    if (BODY->gosubin == s)
+        BODY->gosubpopped = 0;
 }
 
 void errscope_popgosub(void)
 {
     dumpplaces('r', 0, (uint16_t)errscope_waits(), 0, 0);
-    errscope.gosubpopped = 1;
-    errscope.gosubin = errscope.open;
+    BODY->gosubpopped = 1;
+    BODY->gosubin = errscope.open;
     if (errscope.pass == ERRSCOPE_OFF)
         return;
     BODY->flags |= BODY_POPS;
@@ -765,7 +765,7 @@ void errscope_seterr(void)
     errscope.behind = (BODY->flags & BODY_LABEL) != 0;
     errscope.begun = 1;
     errscope.filled = 0;
-    errscope.gosubpopped = 0;
+    BODY->gosubpopped = 0;
     errscope.handler = errscope.blocks + 1;
     if (errscope.open)
         errscope.open->seterr = 1;
@@ -788,7 +788,7 @@ void errscope_endseterr(void)
     if (!errscope.begun && !errscope.open)
         errscope.ended = errscope.statements;
     errscope.begun = 0;
-    errscope.gosubpopped = 0;
+    BODY->gosubpopped = 0;
     errscope.handler = 0;
     BODY->nested--;
 }
@@ -808,7 +808,7 @@ static void callruns(uint16_t proc)
 void errscope_defer(uint16_t proc)
 {
     errscope.defers++;
-    errscope.gosubpopped = 0;
+    BODY->gosubpopped = 0;
     entry(1);
     if (errscope.pass == ERRSCOPE_FIRST) {
         errscope.anydefer = 1;
@@ -854,7 +854,7 @@ void errscope_label(struct spot *l)
 
     counts();
     errscope_event('l', errscope.blocks, 0);
-    errscope.gosubpopped = 0;
+    BODY->gosubpopped = 0;
     errscope.ended = 0;
     if (errscope.pass == ERRSCOPE_OFF)
         return;
@@ -936,7 +936,7 @@ uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left)
     for (s = errscope.open; s && !loop; s = s->outer)
         if (s->kind == SCOPE_FOR && !s->popped)
             loop = s;
-    if (errscope.gosubpopped) {
+    if (BODY->gosubpopped) {
         /* the call has ended, and so has all that waited in it */
         jump(NULL, NULL, g);
         if (label && g->from)
@@ -949,7 +949,7 @@ uint16_t errscope_goto(struct spot *label, struct errjump *g, uint8_t *left)
     }
     if (errscope.open)
         g->number = errscope.gotos;
-    if (errscope.pass == ERRSCOPE_LATER && errscope.any && !errscope.gosubpopped) {
+    if (errscope.pass == ERRSCOPE_LATER && errscope.any && !BODY->gosubpopped) {
         depth = errscope_depth();
         if (label)
             stay = openthen(label->clock);
@@ -1044,7 +1044,7 @@ uint16_t errscope_removal(const struct scope *s)
 
 uint16_t errscope_popremoval(const struct scope *s)
 {
-    return errscope.gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);
+    return BODY->gosubpopped && !errscope_bytes(s) ? 0 : errscope_removal(s);
 }
 
 int errscope_tests(uint16_t proc)
