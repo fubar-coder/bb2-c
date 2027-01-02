@@ -88,6 +88,30 @@ End Statement
 .pg_on
 !EndTestCase
 
+!TestCase{pop_gosub_for}              ; the same out of a For with values on the stack: it
+  t$="":n=3                           ; is the caller's, so the compiler writes no Pop For
+  Gosub pf_sub
+  t$=t$+"/"
+  !CheckStrEq{t$,".A/","order"}
+  !Check{w<u,"stack_behind_the_goto"}
+  Goto pf_on
+.pf_sub
+  MOVE.l a7,d0:PutReg d0,u
+  For i=1 To n
+    Defer dt_run{"A"}
+    Gosub pf_inner
+  Next
+.pf_out
+  MOVE.l a7,d0:PutReg d0,w
+  t$=t$+"."
+  GetReg d0,u:MOVE.l d0,a7            ; takes them off, so the Return finds its call
+  Return
+.pf_inner
+  Pop Gosub
+  Goto pf_out
+.pf_on
+!EndTestCase
+
 !TestCase{two_loops}                  ; with values on the stack, and a Defer behind them
   t$="":n=3:k=1
   MOVE.l a7,d0:PutReg d0,s
