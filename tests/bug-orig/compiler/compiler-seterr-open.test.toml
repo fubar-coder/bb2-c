@@ -1,0 +1,30 @@
+# compiler-seterr-open.test.bas: the originals compile a SetErr without End
+# SetErr and a procedure in a SetErr (blitz2 1.95 and 2.10)
+fixed-orig = 1479
+exclude = ["compiler=orig195,libs=clib", "compiler=orig210,libs=clib"]
+
+[matrix]
+compiler = ["port", "orig195", "orig210"]
+libs = ["cd", "clib"]
+
+[data]
+"noend.bas" = "basic-compile"
+"statement.bas" = "basic-compile"
+"function.bas" = "basic-compile"
+"setint.bas" = "basic-compile"
+
+[asserts]
+"data.noend.bas" = "== \"error 2 SetErr without End SetErr\""
+"data.statement.bas" = "== \"error 3 Procedure not allowed in SetErr\""
+"data.function.bas" = "== \"error 2 Procedure not allowed in SetErr\""
+"data.setint.bas" = "== ok"
+
+[deviations."compiler=orig195"]
+"data.noend.bas" = "== ok"
+"data.statement.bas" = "== ok"
+"data.function.bas" = "== ok"
+
+[deviations."compiler=orig210"]
+"data.noend.bas" = "== ok"
+"data.statement.bas" = "== ok"
+"data.function.bas" = "== ok"

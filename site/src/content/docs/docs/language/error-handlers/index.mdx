@@ -413,7 +413,8 @@ A `ClrErr` in a procedure removes nothing. An `ErrFail` there is a compile error
 
 A handler is not a scope of its own. Its lines belong to the block in which its
 `SetErr` stands, and a second `SetErr` between `SetErr` and `End SetErr` is the
-compile error "Can't nest SetErr".
+compile error "Can't nest SetErr". A `Statement` or `Function` cannot be defined
+there either ("Procedure not allowed in SetErr"), but the handler can call one.
 
 An error in the handler starts the same handler again from its beginning. If the
 same statement fails each time, this never ends. There are two ways to deal with

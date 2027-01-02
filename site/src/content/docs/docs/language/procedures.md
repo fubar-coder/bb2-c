@@ -95,6 +95,9 @@ values are converted to the type of the parameter, as in an assignment.
 A procedure must be defined in the source before it is called; a call
 before the definition is the compile error "Procedure not found".
 
+Write a definition outside every block. Inside an `If`, a loop, a `Select`, a `SetInt`, a
+`SetErr` or another procedure it is a compile error.
+
 ## Local and shared variables
 
 Every variable used inside a procedure is a local variable of the

@@ -8244,3 +8244,12 @@ rows:
     short: "Strings have their whole work area after an error in a Function."
     page: compiled-programs
     anchor: string-area-after-error
+  - issue: 1479
+    severity: 4
+    topic: "Compiler"
+    library: "Compiler"
+    command: "SetErr"
+    text: "A `SetErr` without `End SetErr` is \"SetErr without End SetErr\", and a `Statement` or `Function` inside a `SetErr` is \"Procedure not allowed in SetErr\"; the original compiled both, and without the `End SetErr` the program crashed."
+    short: "A missing `End SetErr` and a procedure inside a `SetErr` are compile errors."
+    page: language
+    anchor: open-seterr

@@ -856,6 +856,37 @@ each `Case` on a line of its own
 
 Issue: [Compile Select/Case without persistent expression stack entries (#1441)](https://github.com/fubar-coder/bb2-c/issues/1441).
 
+#### A `SetErr` without `End SetErr`, or with a procedure in it {#open-seterr}
+
+The original did not notice a missing `End SetErr`. It wrote the program all the
+same, and the program crashed as soon as it came to the `SetErr`:
+
+```basic
+NPrint "start"
+SetErr             ; original: crashes here    port: "SetErr without End SetErr"
+  NPrint "error"
+  End
+```
+
+It also accepted a `Statement` or `Function` between `SetErr` and `End SetErr`.
+In every other block, such as an `If` or a loop, a procedure was an error
+already:
+
+```basic
+SetErr
+  Statement hint{}      ; port: "Procedure not allowed in SetErr"
+    NPrint "error"
+  End Statement
+  hint{}
+  End
+End SetErr
+```
+
+**What to change:** add the missing `End SetErr`. Write the procedure in front of the
+`SetErr`; it can be called there as before.
+
+Issue: [An open SetErr was not noticed (#1479)](https://github.com/fubar-coder/bb2-c/issues/1479).
+
 #### `Dcb` with a count of 0 or less {#dcb-count}
 
 The original took the count of `Dcb` as an unsigned number, so a count of

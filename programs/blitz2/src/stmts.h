@@ -27,6 +27,7 @@ extern ULONG errjmp_;           /* 3685 asm `errjmp` (renamed: errjmp is the
                                    0: none */
 extern ULONG errstart;          /* not in blitz2.s: pc in front of the SetErr */
 extern UWORD intlineat;         /* 3726 SetInt line (errchx) */
+extern UWORD errlineat;         /* SetErr line (errchx2, #1479) */
 extern UWORD intallox;          /* 3790 unused */
 extern ULONG intdata1;          /* 3792 where in data1 a5 is kept for ints */
 extern ULONG intjmpat;          /* 3794 JMP operand to patch at End SetInt */

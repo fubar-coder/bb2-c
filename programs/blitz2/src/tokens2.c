@@ -370,6 +370,8 @@ static void dofunc2(WORD mode, UWORD c)
 
     (void)c;
     errchx();
+    if (inerr)                  /* Fixed (#1479): in a SetErr as in every other block */
+        errerr7();
     prolineat = linenumat;
     procnum2++;
     procnum = procnum2;

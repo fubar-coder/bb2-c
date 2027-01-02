@@ -61,6 +61,7 @@ ULONG errstart;         /* not in blitz2.s: pc in front of the SetErr */
 
 /* blitz2.s:3726 */
 UWORD intlineat;
+UWORD errlineat;
 
 /* blitz2.s:3790-3800 */
 UWORD intallox;         /* mask for allocates for interrupts (unused) */
@@ -1045,12 +1046,11 @@ void doendseterr(UWORD c)
    and does what its End SetErr does: the error goes to the handler around it.
    The original takes it everywhere, and errtraplib's ErrFail gives the last
    error to the debugger.  As at End SetErr the first pass writes nothing: the
-   program is compiled again.  A procedure in the handler is not part of it,
-   and a line of direct mode has no handler (doseterr) */
+   program is compiled again.  A line of direct mode has no handler (doseterr) */
 void doerrfail(UWORD c)
 {
     (void)c;
-    if (!inerr || procmode || dirmode)
+    if (!inerr || dirmode)
         errerr6();
     if (errjmp_)
         recpass();
@@ -1078,6 +1078,7 @@ void doseterr(UWORD c)
     if (intstring)
         errerr4();                          /* #1466: not in blitz2.s */
     inerr = ~inerr;
+    errlineat = linenumat;
     errscope_seterr();
     clrerrknown();
     errstart = pc;

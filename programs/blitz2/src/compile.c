@@ -928,6 +928,10 @@ void errchx2(void)
     if (connest)
         chxerr4();
     errchx();
+    if (inerr) {                /* Fixed (#1479): errchx does not look for it */
+        linenumat = errlineat;
+        errerr8();
+    }
     forlate();                  /* #1440: not in blitz2.s */
 }
 
