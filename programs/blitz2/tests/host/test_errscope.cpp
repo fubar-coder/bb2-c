@@ -734,8 +734,8 @@ TEST_CASE("places: a Pop Gosub")
     CHECK(places("Defer End :a Defer Return :b PopGosub >c :c End") == "D?0-2 D?0-2 r1 r1 N2");
     // a block with a Gosub can be left: an inner one and the one around it, not one beside it
     CHECK(places("If Gosub If Defer Gosub EndIf EndIf If Defer EndIf :c End :b PopGosub >c") ==
-          "D?0-1 }0-1 }0-1 D1 }1-2 r1 N2");
-    CHECK(places("If Defer EndIf If Defer EndIf End :b PopGosub >c :c End") == "D0 }0-1 D0 }0-1 r1 N1");
+          "D?0-1 }0-1 }0-1 D1 }1-2 r0 N2");
+    CHECK(places(":s If Defer EndIf If Defer EndIf End :b PopGosub >c :c End") == "D0 }0-1 D0 }0-1 r1 N1");
     // its Goto connects, and leaves no block of its own subroutine
     CHECK(places("End :a For If Defer PopGosub >c EndIf Next Return :c If Defer EndIf Return :d Return") ==
           "D0 r1 }0-1 r1 D0 }0-1 r1 r0 N1");
@@ -784,16 +784,16 @@ TEST_CASE("places: directly or by the stack pointer")
 TEST_CASE("places: a Return")
 {
     // a Defer or SetErr in front of it, outside every block or in one around it
-    CHECK(places("Return Defer Return") == "r0 D0 r1 N1");
-    CHECK(places("SetErr x EndSetErr Return") == "H0/0 r1 N0 M1");
-    CHECK(places("If Return Defer If Return EndIf EndIf If Return EndIf Return") == "r0 D0 r1 }0-1 r0 r0 N1");
-    CHECK(places("If SetErr x EndSetErr Return EndIf") == "H0/0 r1 }0-0h0 N0 M1");
+    CHECK(places(":s Return Defer Return") == "r0 D0 r1 N1");
+    CHECK(places(":s SetErr x EndSetErr Return") == "H0/0 r1 N0 M1");
+    CHECK(places(":s If Return Defer If Return EndIf EndIf If Return EndIf Return") == "r0 D0 r1 }0-1 r0 r0 N1");
+    CHECK(places(":s If SetErr x EndSetErr Return EndIf") == "H0/0 r1 }0-0h0 N0 M1");
     CHECK(places("SetErr EndSetErr If Defer EndIf Return") == "D0 }0-1 r0 N1");
     // a Goto back over one
     CHECK(places("End :a If Return EndIf Defer If >a EndIf End") == "r1 D?0-1 N1");
     CHECK(places("While :l If Return EndIf Defer If >l EndIf Wend Return") == "r1 D?0-1 }0-1 r0 N1");
     // a block with an entry, also further in, that can be left without its end
-    CHECK(places("Return For If Defer EndIf *o Next :o Return") == "r1 D0 }0-1 r1 N1");
+    CHECK(places(":s Return For If Defer EndIf *o Next :o Return") == "r1 D0 }0-1 r1 N1");
     CHECK(places("Return For If EndIf *o Next :o If Defer EndIf Return") == "r0 D0 }0-1 r0 N1");
     CHECK(places("Return For If Defer EndIf >o Next :o Return") == "r0 D0 }0-1 r0 N1");
     // a Pop Gosub, if an entry is there at all
@@ -803,6 +803,13 @@ TEST_CASE("places: a Return")
     CHECK(places("End :a Return :b Defer >a :c Return") == "r1 D?0-1 r0 N1");
     // behind it in the source and not connected
     CHECK(places("End :a Defer Return :b Return") == "D0 r1 r0 N1");
+    // none where no Gosub can run an entry: all stand in front of the first label and in no loop
+    // with one, whatever follows; each procedure and the main program for itself
+    CHECK(places("SetErr x EndSetErr Return :a Return PopGosub >b End :b Return") == "H0/0 r0 r0 r0 r0 N0 M1");
+    CHECK(places("If Defer *a EndIf :a Return") == "D?0-1 }0-1 r0 N1");
+    CHECK(places("While Defer :a Return Wend Return") == "D0 r1 }0-1 r0 N1");
+    CHECK(places("Proc Defer End :a PopGosub Return EndProc End :b Defer Return") == "P1 D?0-1 r0 r0 D0 r1 N1");
+    CHECK(places("Proc :a Defer Return EndProc Defer End :b PopGosub Return") == "P1 D0 r1 D?0-1 r0 r0 N1");
 }
 
 TEST_CASE("places: the handlers")

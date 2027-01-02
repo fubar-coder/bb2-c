@@ -86,3 +86,11 @@ End Statement
   Goto rd_back
 .rd_on
 !EndTestCase
+
+!TestCase{only_at_the_start}          ; no Gosub can run the only SetErr: also Pop Gosub stays
+  *r.TLRun=!RunProgram{"@TESTDIR@/atstart","child"}
+  a$=*r\printed
+  c=*r\rc
+  !CheckStrEq{a$,"rts"+Chr$(10)+"addq.w #4,a7"+Chr$(10),"code"}
+  !CheckEq{c,0,"rc"}
+!EndTestCase

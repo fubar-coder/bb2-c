@@ -4,3 +4,6 @@ runtime-errors = "off"
 
 [matrix]
 libs = ["cd", "clib"]
+
+[data]
+"atstart.bas" = "basic-compile"

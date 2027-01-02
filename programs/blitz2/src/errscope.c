@@ -1124,7 +1124,7 @@ int errscope_waits(void)
 {
     const struct scope *s;
 
-    if (!errscope_handlers())
+    if (!errscope_tests(BODY->proc))
         return 0;
     for (s = errscope.open; s; s = s->outer)
         if (s->entered || (s->node && node(&errscope.given, s->node)[NODE_FLAGS] & NODE_BACK))
