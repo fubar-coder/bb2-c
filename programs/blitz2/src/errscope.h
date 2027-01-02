@@ -16,8 +16,8 @@
  * every pass alike.  A SetErr counts when it contains a statement or a
  * label, a Defer always.  A program with one that counts is compiled again
  * (errscope.again), and from that pass on the questions below are answered.  A
- * Defer has an entry of the list the handlers are in, so all that is said
- * here of the handlers of a block and of a call holds for its Defers too,
+ * Defer has a place in the Defer block of its call, as a handler has, so all that
+ * is said here of the handlers of a block and of a call holds for its Defers too,
  * except for the warnings and errscope_counts.
  *
  *   errscope_depth     the depth d of the place

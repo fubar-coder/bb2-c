@@ -153,8 +153,9 @@ program with one of them a Goto that leaves a loop without Pop For gets the
 code of the Pop For from the compiler (`gotoleaves` in `stmts.c`), one for each
 loop it leaves, in front of the `jmp`, except behind a Pop Gosub, where the
 loop is the caller's. The loop has then ended: a jump back into it breaks it,
-and so does inline assembler in front of the Goto that has taken the values
-from the stack itself. An On..Goto gets no Pop For.
+and so does what has taken its values from the stack before the Goto: inline
+assembler, or a Pop For in a block that has ended since, whose mark is gone
+(the warning `popforstay`). An On..Goto gets no Pop For.
 
 A block, or a branch of it, that ends with a mark of its own still set gives
 the warning `popforstay` at the line of the Pop For: no unconditional jump

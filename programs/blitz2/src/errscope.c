@@ -803,8 +803,8 @@ static void callruns(uint16_t proc)
         errscope.tests = 1;
 }
 
-/* its own statement has been met (errscope_statement), so a SetErr around it
-   counts already */
+/* a SetErr directly in front of it counts only from the next statement on, in the first
+   pass: both are entries of the same block, so their order makes no difference */
 void errscope_defer(uint16_t proc)
 {
     errscope.defers++;

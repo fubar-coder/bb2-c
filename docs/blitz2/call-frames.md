@@ -501,8 +501,9 @@ caller's.
 
 ### Return and Pop Gosub
 
-A Return or Pop Gosub ends its call. It has a test only where something of the
-call can wait (`errscope_waits`), connected subroutines counting as one: a
+A Return or Pop Gosub ends its call. It has a test only where a Gosub can run
+a Defer or SetErr at all, and something of the call can wait
+(`errscope_waits`), connected subroutines counting as one: a
 Defer or SetErr stands in front of it, outside every block or in a block open
 around it; a Goto leads back over one; a block of the subroutine that has one
 can be left without its end; or the subroutine has a Pop Gosub.
