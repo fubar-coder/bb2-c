@@ -83,7 +83,7 @@
  * region; in a program without an entry only 8 for a region that a Goto connects or that has a
  * Pop Gosub, and a word for a Goto to a label further down that leaves a For without Pop For.
  *
- * Limits: 65535 blocks with an entry in them, more are "Out of Memory".  The labels of the
+ * Limits: 65535 Defers and as many blocks with an entry in them, more are "Out of Memory".  The labels of the
  * main program and those of all procedures begin REGION_MOST regions each, a further one is
  * part of the region in front of it: more places and tests, the same order of the Defers.
  * A procedure for which none is left is "Out of Memory" if it needs one.

@@ -809,7 +809,8 @@ static void callruns(uint16_t proc)
    pass: both are entries of the same block, so their order makes no difference */
 void errscope_defer(uint16_t proc)
 {
-    errscope.defers++;
+    if (++errscope.defers > 0xffff)
+        errscope_nomem();
     BODY->gosubpopped = 0;
     entry(1);
     if (errscope.pass == ERRSCOPE_FIRST) {

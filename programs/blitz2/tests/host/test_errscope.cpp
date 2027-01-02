@@ -912,9 +912,11 @@ TEST_CASE("places: more blocks with an entry than have a number")
     for (int i = 0; i < 0xffff; i++)
         source += "If Defer EndIf ";
     CHECK(places(source).ends_with(" D0 }0-1 N1"));
-    reader r;
-    CHECK_THROWS_AS(r.compile(source + "If Defer EndIf"), nomem);
-    errscope_stop();
+    for (const char *more : { "If SetErr x EndSetErr EndIf", "Defer" }) {     // and more Defers than that
+        reader r;
+        CHECK_THROWS_AS(r.compile(source + more), nomem);
+        errscope_stop();
+    }
     CHECK(blocksheld == 0);
 }
 

@@ -323,10 +323,9 @@ void dblkvars(void)
         varoff += REC_STORE * (4 * errscope.given.storeplaces + dblkend());
 }
 
-/* at a Defer or SetErr: the code reaches a place by a signed word from the base of its
-   block and a procedure its frame by one from a4 (the rest is for its variables), and the
-   blocks lie in the 64 KB of the variable area */
-#define PLACESMOST 8000
+/* at a Defer or SetErr: the blocks may take half of the variable area, which has 64 KB, and the
+   places of a procedure half of a frame, which has 32; the rest is for the variables */
+#define PLACESMOST 4000
 static void dblkcheck(void)
 {
     ULONG end = REC_HEAD + (ULONG)errscope.given.handlers * dblkhandler();
@@ -334,7 +333,7 @@ static void dblkcheck(void)
 
     if (errscope.given.storeplaces || errscope.given.storehandlers)
         bytes += REC_STORE * (4UL * errscope.given.storeplaces + end);
-    if (bytes > 0xffff || errscope_places(procmode ? (UWORD)procnum : 0) > PLACESMOST)
+    if (bytes > 0x8000 || errscope_places(procmode ? (UWORD)procnum : 0) > PLACESMOST)
         defererr4();
 }
 
