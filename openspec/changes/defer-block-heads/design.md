@@ -67,6 +67,9 @@ twice already, the first pass counts and the second one uses it.
 So no Defer block has to grow, and none needs a pointer to a further one. Nor does the head need a pointer to a routine that
 works off the places: the compiler knows each program block and calls the fitting one.
 
+There is room for 8000 places in a call, as far as a signed word reaches, and for all Defer blocks together in the 64 KB of the variable
+area. More is a compile error.
+
 In the store all Defer blocks have the size that the largest procedure or main program with such code needs. What the compiler cannot know is how many calls run
 at the same time; the store is for that.
 
@@ -87,7 +90,8 @@ run out of memory in a procedure too.
 - each program block that an `On..Goto` leaves;
 - a program block that contains a `Gosub`, in a procedure or main program with a `Pop Gosub`: the `Goto` behind that can leave it.
 
-Its `Defer`s stay until the program block around it or the call ends.
+Its `Defer`s run at the latest when the program block around it or the call ends. Those of an `If` also run when the program comes to
+the same `If` again and skips it, since the code for its end stands behind the branch.
 
 **Connected** are two subroutines if a `Goto`, also the one behind a `Pop Gosub`, or an `On..Goto` leads from one into the other,
 directly or by way of further ones. A subroutine begins at a label directly behind a `Goto`, `Return`, `Statement Return`,
@@ -139,7 +143,8 @@ would need a test in every procedure.
 
 ### 4. Return
 
-A `Return` or `Pop Gosub` has a test only where something of its call can wait. Connected subroutines count as one:
+A `Return` or `Pop Gosub` has a test only where a `Gosub` can run a `Defer` or `SetErr` at all, and something of its call can
+wait. Connected subroutines count as one:
 
 - in front of it stands a `Defer` or `SetErr`, outside every program block or in one that is open around it;
 - a `Goto` leads back over one;
@@ -245,8 +250,8 @@ Measured in finished programs, the others are within two cycles of "New":
 | | New | Built |
 |---|---|---|
 | a `Return` with one `Defer`; two | 518; 760 | 540; 783 |
-| the runtime, code and data | 2316 | 2488 |
-| the smallest program with a `Defer`; with a `SetErr` | | 188 bytes more than today |
+| the runtime, code and data | 2316 | 2492 |
+| the smallest program with a `Defer`; with a `SetErr` | | about 190 bytes more than today |
 | while a program is compiled: a label; one that begins a subroutine | | 7 bytes; 8 more in a table, if something in the subroutine needs it |
 
 **Limit:** if the final code misses a value of "New" by more than a tenth, or the fixed part grows by more than 300 bytes, the work

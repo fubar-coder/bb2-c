@@ -44,3 +44,4 @@ No result changes in this group.
 - [x] 6.2 Measure the size of seterrlib and `memory_a500`, and show new values to the user
 - [ ] 6.3 Run `all`, `bug-orig` and `originals` with a clean rebuild; verify no warnings, and that only seterrlib, debuglib and programs with a `Defer` or a `SetErr` differ from the prev build, each named in `prev-intended.txt` of this change
 - [x] 6.4 Mark `defer-in-setint`, `call-memory-cleanup` and `local-variable-cleanup` as not to be built before they are reworked for the Defer block; the rework itself follows when this change is archived
+- [x] 6.5 Let readers who had no part in it check the finished work, and run random programs through the compiler and the library; correct what they find. 5146 programs ran as the model says

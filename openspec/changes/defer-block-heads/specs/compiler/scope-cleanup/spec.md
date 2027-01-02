@@ -32,6 +32,18 @@ Pop Gosub it SHALL leave the loops as they are: there they are those of the call
 - **WHEN** a While with a Defer contains a For that is left without Pop For to a label in front of the Wend, with runtime error checking
 - **THEN** the statement runs once in each pass, at the Wend
 
+#### Scenario: Behind a Pop Gosub
+- **WHEN** a For loop with a variable as its limit executes a Defer and a Gosub, and the subroutine executes `Pop Gosub` and a Goto to a label behind the loop
+- **THEN** the statement does not run at the Goto, and the values of the loop stay on the stack
+
+### Requirement: More Defers than there is room for
+When a procedure or the main program needs more than 8000 places for its Defers, or the Defer blocks need more than the 64 KB
+of the variable area, the compiler SHALL report `Too many Defers or SetErrs` at the first Defer or SetErr concerned.
+
+#### Scenario: A subroutine with very many Defers
+- **WHEN** a subroutine has 1900 Defers outside every block
+- **THEN** the compiler reports `Too many Defers or SetErrs` at the first of them and writes no executable
+
 ## REMOVED Requirements
 
 ### Requirement: Blocks around a For left without Pop For
@@ -39,6 +51,16 @@ Pop Gosub it SHALL leave the loops as they are: there they are those of the call
 **Migration**: "A Goto out of a For ends the loop".
 
 ## MODIFIED Requirements
+
+### Requirement: A Goto behind Pop Gosub or out of a Select without Pop
+A Goto behind a Pop Gosub that leaves the block of the Gosub SHALL run none of the caller's
+Defers: its blocks count as not left. It leaves what the For loops of the caller have on the stack, and a
+Goto out of a Select in front of its first Case without Pop Select leaves the value of the Select. The Defers
+that wait in the call MAY then run later, up to the end of the program, or never.
+
+#### Scenario: Goto out of the caller's block
+- **WHEN** a While executes a Defer and a Gosub, the subroutine executes `Pop Gosub` and a Goto to a label behind the While, and the program ends
+- **THEN** the statement does not run at the Goto
 
 ### Requirement: Exits that do not run Defers
 An `On..Goto` out of a block and an assembler jump SHALL run no Defer at the jump. They MAY leave
@@ -74,7 +96,7 @@ SHALL run as elsewhere; in a subroutine it MAY never run.
 ### Requirement: No memory for a Defer
 A Defer of a Statement or Function that none of its own subroutines executes SHALL need no allocation, and
 neither SHALL one of the main program in front of its first label that stands in no loop with a label. When any
-other Defer cannot get memory for its entry, it SHALL run its statement at once and then raise "Out of Memory!",
+other Defer cannot get memory for the Defer block of its call, it SHALL run its statement at once and then raise "Out of Memory!",
 without changing what is registered.
 
 #### Scenario: A deep recursion of a Statement

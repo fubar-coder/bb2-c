@@ -60,6 +60,8 @@ blitz2_defer_places_main_prev:defer-places-main/outside.bas
 blitz2_defer_places_main_prev:defer-places-main/outside.bas-runerrs
 blitz2_defer_places_main_prev:defer-places-main/procend.bas
 blitz2_defer_places_main_prev:defer-places-main/procend.bas-runerrs
+blitz2_defer_places_main_prev:defer-places-main/popproc.bas
+blitz2_defer_places_main_prev:defer-places-main/popproc.bas-runerrs
 blitz2_defer_places_popgosub_prev:defer-places-popgosub
 blitz2_defer_places_popgosub_prev:defer-places-popgosub-runerrs
 blitz2_defer_places_prev:defer-places
@@ -69,6 +71,7 @@ blitz2_defer_procedures_prev:defer-procedures
 blitz2_defer_procedures_prev:defer-procedures-runerrs
 blitz2_defer_reported_prev:defer-reported-runerrs
 blitz2_defer_return_prev:defer-return
+blitz2_defer_return_prev:defer-return/atstart.bas
 blitz2_defer_setint_error_prev:defer-setint-error-runerrs
 blitz2_defer_setint_prev:defer-setint
 blitz2_defer_setint_prev:defer-setint-runerrs
@@ -259,3 +262,5 @@ site_examples_run:page-language-program-flow-seterr-fatal
 site_examples_run:page-language-program-flow-seterr-goto
 site_examples_run:page-language-program-flow-seterr-nested
 site_examples_run:page-language-program-flow-seterr-pop-for
+blitz2_defer_errors_prev:defer-errors/toomany.bas
+blitz2_defer_errors_prev:defer-errors/toomany.bas-runerrs
